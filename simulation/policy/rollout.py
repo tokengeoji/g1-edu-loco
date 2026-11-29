@@ -3,6 +3,7 @@
 import argparse
 from collections import deque
 from contextlib import nullcontext
+from datetime import datetime, timezone
 import csv
 import json
 import math
@@ -20,7 +21,7 @@ from PIL import Image
 from prepare import DEFAULT_MODEL, FILES, HERE, verify
 
 sys.path.insert(0, str(HERE.parent / "mujoco"))
-from terrain_scene import add_terrain
+from terrain_scene import add_terrain, add_terrain_arguments, terrain_options
 
 DEFAULT_XML = HERE.parent / "vendor/unitree_mujoco/unitree_robots/g1/g1_29dof.xml"
 # Inference joint order from project-instinct/instinct_onboard, G1_29Dof_TorsoBase.
@@ -143,9 +144,12 @@ class HeadDepth:
 
 
 class VirtualG1:
-    def __init__(self, xml, terrain, cfg):
+    def __init__(self, xml, terrain, cfg, terrain_settings):
         spec = mujoco.MjSpec.from_file(str(xml))
-        self.truth = add_terrain(spec, terrain)
+        self.truth = add_terrain(spec, terrain, **terrain_settings)
+        spec.worldbody.add_light(name="iic_course_light", type=mujoco.mjtLightType.mjLIGHT_DIRECTIONAL,
+                                 pos=[0, -2, 4], dir=[0.3, 0.4, -1], diffuse=[0.85, 0.85, 0.85])
+        spec.visual.headlight.ambient = [0.4, 0.4, 0.4]
         self.model = model = spec.compile()
         self.data = data = mujoco.MjData(model)
         model.opt.timestep = 0.002
@@ -214,12 +218,13 @@ def save_depth(output, name, policy, sample_time, torso_xyz, speed):
 
 
 def run(args, trace):
+    opened_utc = datetime.now(timezone.utc).isoformat()
     policy = StairPolicy(args.checkpoint)
-    robot = VirtualG1(args.xml, args.terrain, policy.cfg)
-    data, model = robot.data, robot.model
+    robot = VirtualG1(args.xml, args.terrain, policy.cfg, args.terrain_settings)
+    data = robot.data
     if args.viewer:
-        from mujoco import viewer
-        window = viewer.launch_passive(model, data)
+        from interactive_view import PolicyView
+        window = PolicyView(robot, args.show_depth)
     else:
         window = nullcontext()
     result = "time_limit"
@@ -230,15 +235,12 @@ def run(args, trace):
     approach_saved = False
     last_sample = None
     with window as view:
-        if view:
-            view.cam.distance = 3.0
-            view.cam.azimuth = 115
-            view.cam.elevation = -14
         for tick in range(math.ceil(args.seconds / 0.02)):
-            start = time.monotonic()
-            if view and not view.is_running():
-                result = "viewer_closed"
+            if view and not view.wait_for_step():
+                result = "viewer_closed" if tick else "cancelled_before_start"
                 break
+            start = time.monotonic()
+            sample_time = float(data.time)
             speed = args.speed if tick * 0.02 >= 1.0 else 0.0
             target, depth = robot.observe(policy, np.array([speed, 0, 0]))
             if args.output:
@@ -256,6 +258,8 @@ def run(args, trace):
             if trace:
                 trace.writerow((f"{data.time:.3f}", x, y, z, upright, speed, float(depth.min()),
                                 float(depth.max()), *[t == data.time for t in last_contact]))
+            if view:
+                view.show_sample(depth, sample_time)
             if not np.isfinite(data.qpos).all() or z < .40 or upright < .50:
                 result = "fall"
                 break
@@ -269,12 +273,14 @@ def run(args, trace):
                     result = "landing_reached"
                     break
             if view:
-                view.cam.lookat[:] = data.xpos[robot.torso]
-                view.sync()
                 time.sleep(max(0, .02 - (time.monotonic() - start)))
+        if view and result not in ("viewer_closed", "cancelled_before_start"):
+            view.hold_result(result)
     if last_sample is not None:
         save_depth(args.output, "last8", policy, *last_sample)
     return {"outcome": result, "terrain": args.terrain,
+            "session_opened_utc": opened_utc, "mujoco_version": mujoco.__version__,
+            "onnxruntime_version": ort.__version__,
             "speed_m_s": args.speed, "sim_time_s": round(data.time, 3),
             "max_progress_x_m": round(max_x - start_x, 3), "last_torso_xyz_m": data.xpos[robot.torso].tolist(),
             "left_right_landing_contacts_seen": [math.isfinite(t) for t in last_contact], "course": robot.truth}
@@ -288,8 +294,16 @@ def main():
     parser.add_argument("--xml", type=Path, default=DEFAULT_XML)
     parser.add_argument("--checkpoint", type=Path, default=DEFAULT_MODEL)
     parser.add_argument("--output", type=Path, help="new run directory for trajectory.csv and result.json")
-    parser.add_argument("--viewer", action="store_true")
+    parser.add_argument("--viewer", action="store_true", help="open paused MuJoCo window; Space play/pause, N step, Q close")
+    parser.add_argument("--show-depth", action="store_true", help="show the most recent 32x18 policy input in the viewer")
+    add_terrain_arguments(parser)
     args = parser.parse_args()
+    try:
+        args.terrain_settings = terrain_options(args)
+    except ValueError as exc:
+        parser.error(str(exc))
+    if args.show_depth and not args.viewer:
+        parser.error("--show-depth requires --viewer")
     if not (math.isfinite(args.seconds) and args.seconds > 0 and math.isfinite(args.speed) and args.speed >= 0):
         parser.error("expected positive finite duration and nonnegative finite speed")
     if not args.xml.is_file() or not (args.checkpoint / "exported/actor.onnx").is_file():

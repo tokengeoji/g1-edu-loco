@@ -1,70 +1,93 @@
 <!-- Author: Codex (IIC) -->
-# 머리 깊이 영상으로 29관절 보행 정책 실행
+# MuJoCo 창에서 G1과 머리 깊이 입력을 보며 정책 실행하기
 
-전용 Ubuntu 22.04 시뮬레이터 PC에서 가상 G1이 계단·경사로 앞에서 보는 깊이 영상과 관절 상태를 저자의 학습 가중치에 넣고, 출력을 매 순간 MuJoCo에 다시 적용한다. 실험에 필요한 센서는 몸통과 함께 움직이는 머리 위치의 가상 깊이 카메라 하나다. 실행 중에는 G1 네트워크, SDK 제어 서비스, RealSense USB 장치가 필요하지 않다. 이 실행 프로그램은 IIC가 구현한 MuJoCo 이식판이며 Unitree 모델과 원본 ONNX를 사용한다. 논문 저자가 배포한 별도의 MuJoCo 환경·체크포인트 실행 절차도 제공한다. [저자 공식 MuJoCo 경로](instinctmj-ko.md) · [가상 PC 설치](../README.md)
+별도 Ubuntu 22.04 시뮬레이션 PC에서 [공통 설치](../README.md)를 마친 다음, 그 PC의 그래픽 데스크톱에서 실행한다. 이 프로그램은 논문 저자의 공개 Stair ONNX를 불러와 Unitree의 29관절 G1 모델에 적용한다. 한 스텝마다 머리 위치에서 깊이를 읽고, 정책이 출력한 관절 목표로 MuJoCo 물리를 진행한다. 로봇 네트워크나 USB 카메라는 필요 없다. 논문 저자가 직접 배포한 공식 MuJoCo 환경도 별도로 사용할 수 있다. [InstinctMJ 설치·재생](instinctmj-ko.md)
 
-## 처음 실행
+## 1. 모델 준비
 
-아래 명령은 모두 **별도의 Ubuntu 22.04 시뮬레이션 PC, 저장소 루트**에서 실행한다. 먼저 상위 문서의 `bash simulation/setup.sh`를 완료한다.
+**시뮬레이션 PC · 저장소 루트**
 
 ```bash
 source simulation/.venv/bin/activate
 python simulation/policy/prepare.py
-python simulation/policy/rollout.py --terrain stairs --seconds 10 --output simulation/runs/sim-stairs-01
-python simulation/policy/rollout.py --terrain ramp --seconds 10 --output simulation/runs/sim-ramp-01
 ```
 
-첫 명령으로 가상환경을 활성화한 다음 저자의 공개 ZIP에서 `parkour_onboard_preview_stair`의 ONNX 두 개와 환경 설정만 설치한다. 파일 위치는 `simulation/vendor/hiking_stair`다. ZIP과 세 파일의 SHA-256을 검증한다. 직접 다운로드가 막히면 저자의 Drive에서 원본 ZIP을 받아 아래와 같이 설치한다. [저자 공개 파일](https://drive.google.com/file/d/10tQylYHdKLVDVnmVHrygLB70neHnPdoF/view)
+준비 명령은 저자의 ZIP에서 `parkour_onboard_preview_stair` 모델 파일 두 개와 설정을 받아 SHA-256을 검증하고 `simulation/vendor/hiking_stair`에 설치한다. 자동 다운로드가 막히면 [저자 공개 ZIP](https://drive.google.com/file/d/10tQylYHdKLVDVnmVHrygLB70neHnPdoF/view)을 받은 뒤 `python simulation/policy/prepare.py --archive "$HOME/Downloads/data&model.zip"`을 실행한다.
 
-**시뮬레이션 PC · 브라우저로 받은 ZIP 사용**
+## 2. 정지한 상태에서 창을 열고 직접 시작
+
+**시뮬레이션 PC · 계단 장면**
 
 ```bash
-python simulation/policy/prepare.py --archive "$HOME/Downloads/data&model.zip"
+run="simulation/runs/stairs-$(date +%Y%m%d-%H%M%S)"
+python simulation/policy/rollout.py --viewer --show-depth \
+  --terrain stairs --steps 4 --step-height 0.15 --step-depth 0.35 \
+  --speed 0.5 --seconds 12 --output "$run"
 ```
 
-화면을 보려면 런처에 `--viewer`를 추가한다. 기본값은 그래픽 창이 없는 CPU 실행이다. 각 실험은 새 출력 디렉터리에 저장한다. 지형 기본값은 계단이며 처음 1초 동안 전진 지령은 0, 이후 0.5 m/s다.
+창이 뜨면 **PAUSED**와 시뮬레이션 시각 **0.000 s**를 확인한다. G1과 계단을 마우스로 둘러본 뒤 MuJoCo 창을 클릭한다. 아래의 거리는 m, 경사각은 °다. 단수·단높이·디딤 깊이·경사각은 원하는 장면을 만들기 위해 입력하는 설계값이다.
 
-**시뮬레이션 PC · 화면으로 경사로 관찰 또는 한 변수만 바꾸어 계단 재실험**
+| 조작 | 창에서 보이는 동작 |
+|---|---|
+| 왼쪽 버튼 드래그 / 오른쪽 버튼 드래그 / 휠 | 카메라 회전 / 화면 이동 / 확대·축소 |
+| `N` | 정책 입력과 물리를 한 제어 주기(20 ms)만 진행한 뒤 정지한다. 왼쪽 아래에 인코더에 들어간 가장 최근 깊이 영상과 촬영 시각이 표시된다. |
+| Space | 연속 실행을 시작하거나 일시정지한다. 처음 1초의 시뮬레이션 시간 동안 목표 속도는 0이며 그 뒤 `--speed`를 적용한다. 일시정지 중에는 시뮬레이션 시각이 멈춘다. |
+| `Q` 또는 창 닫기 | 현재 세션을 닫고 터미널에 결과를 출력한다. 시간 제한, 낙상, 상단 도달로 계산이 끝나면 마지막 자세와 판정이 화면에 남는다. `Q`를 눌러 기록 저장을 마친다. |
+
+깊이 영상에서 검정은 0 m, 흰색은 2.5 m의 정규화 상한이다. 32×18 영상을 확대해 보여준다. 시작 전에 `No policy sample yet`가 표시되며 첫 번째 스텝부터 영상이 갱신된다. 화면 왼쪽 위의 `sim`은 물리를 진행한 후의 시각이고 깊이 옆의 시각은 그 스텝 직전이다. 마우스로 관찰 시점을 바꿔도 G1 몸통에 고정된 정책용 카메라는 같은 자세를 유지한다.
+
+**시뮬레이션 PC · 언덕 장면 예시**
 
 ```bash
-python simulation/policy/rollout.py --terrain ramp --seconds 10 --viewer
-python simulation/policy/rollout.py --terrain stairs --speed 0.65 --seconds 10 --output simulation/runs/sim-stairs-speed065
-python simulation/policy/rollout.py --terrain flat --seconds 10 --output simulation/runs/sim-flat-01
+run="simulation/runs/ramp-$(date +%Y%m%d-%H%M%S)"
+python simulation/policy/rollout.py --viewer --show-depth \
+  --terrain ramp --slope-deg 12 --speed 0.5 --seconds 12 --output "$run"
 ```
 
-## 실제 정책이 본 영상 확인
+| 옵션 | 사용법 |
+|---|---|
+| `--terrain stairs` | `--steps` 단수, `--step-height` 단높이(m), `--step-depth` 한 단의 수평 깊이(m)를 정한다. |
+| `--terrain ramp` / `--terrain flat` | 경사로는 `--slope-deg`로 각도를 정한다. 평지는 별도 지형 크기 인자가 없다. |
+| `--viewer`, `--show-depth` | 첫 옵션은 정지 상태의 시각화 창을 열고, 두 번째는 정책 입력을 창에 겹쳐 표시한다. 두 옵션을 모두 생략하면 창 없이 즉시 계산한다. |
+| `--speed`, `--seconds` | 각각 전진 지령(m/s)과 최대 시뮬레이션 시간(s)이다. 화면에서 기다리거나 일시정지한 시간은 제외된다. |
+| `--output` | 새 실험 디렉터리를 지정한다. 기존 디렉터리를 지정하면 덮어쓰기를 막기 위해 중단한다. 생략하면 터미널로 결과만 확인한다. |
 
-`trajectory.csv`에는 20 ms마다 몸통 위치, 몸통의 위쪽 축과 수직축의 정렬 정도, 속도 지령, 정규화된 깊이 범위와 양발의 상단 접촉 상태를 기록한다. 상태·접촉은 물리 스텝 직후, 영상·명령은 해당 스텝 직전 값이다. `result.json`에서 결과, 종료 시각, 최대 전진 거리와 지형 규격을 확인할 수 있다.
+## 3. 내 실행에서 생성된 기록 확인
 
-코스 시작 20 cm 앞에 몸통이 도달하면 `depth_approach.png`, 마지막 정책 입력에서는 `depth_last8.png`를 저장한다. 각 그림은 **실제로 인코더에 사용한 8장**을 왼쪽 위부터 시간순으로 표시한다. 오른쪽 아래가 가장 최근 영상이다. 밝을수록 멀며 흰색은 2.5 m 포화값이다. 초기 이력을 채울 때에는 첫 관측을 반복한다. 같은 이름의 NPZ에는 표시용 확대 전 `float32[8,18,32]`와 시각·몸통 위치·속도·상대 프레임 시각을 보관한다.
-
-**시뮬레이션 PC · 실제 입력 텐서와 시각 확인**
+위 명령에 사용한 터미널에서 창을 닫고 아래를 실행한다.
 
 ```bash
-xdg-open simulation/runs/sim-stairs-01/depth_approach.png
-python - <<'PY'
+cat "$run/result.json"
+head "$run/trajectory.csv"
+```
+
+| 결과 또는 파일 | 확인할 내용 |
+|---|---|
+| `cancelled_before_start` | 스텝을 한 번도 실행하지 않고 창을 닫았다. CSV에는 헤더만 쓰이고 정책 깊이 파일은 생성되지 않는다. |
+| `viewer_closed` | 계산을 진행하다 사용자가 종료했다. 종료 전까지의 궤적을 확인한다. |
+| `time_limit` | 설정한 시뮬레이션 시간이 끝났다. |
+| `fall`, `landing_reached` | 각각 이 프로그램의 낙상, 상단 도달 판정이 충족되었다. `result.json`에는 해당 세션의 시각·버전·장면 규격이 함께 기록된다. |
+| `trajectory.csv` | 20 ms마다 몸통 위치, 몸통 상방축의 수직 성분, 속도 지령, 정규화 깊이 범위, 좌·우 발 상단 접촉 여부를 기록한다. |
+| `depth_approach.png/.npz` | 몸통이 코스 시작 20 cm 앞에 도달했을 때 실제 입력한 깊이 8장이다. 해당 위치에 도달한 실행에서 생성된다. |
+| `depth_last8.png/.npz` | 마지막으로 실행한 정책 입력 8장이다. NPZ에는 원래의 `float32[8,18,32]` 텐서와 촬영 시각·몸통 위치·속도·상대 시각이 들어 있다. PNG의 왼쪽 위는 가장 오래된 관측, 오른쪽 아래는 가장 최근 관측이다. |
+
+실제 보행을 한 후에는 아래와 같이 원본 입력을 열 수 있다. `N` 한 번만 눌렀다면 초기 이력에는 첫 관측이 반복하여 채워진다.
+
+```bash
+xdg-open "$run/depth_last8.png"
+python - "$run/depth_last8.npz" <<'PYTHON'
+import sys
 import numpy as np
-with np.load("simulation/runs/sim-stairs-01/depth_approach.npz") as sample:
+with np.load(sys.argv[1]) as sample:
     print("encoder frames:", sample["frames"].shape, sample["frames"].dtype)
     print("simulation time:", sample["sim_time_s"], "seconds")
-    print("input ages (s):", -sample["frame_offsets_s"])
-PY
+    print("frame ages (s):", -sample["frame_offsets_s"])
+PYTHON
 ```
 
-## 검증 결과
+상단 도달은 몸통이 상단 코스 안쪽에 있고 해당 지형보다 0.5 m 초과로 높으며, 몸통 상방축의 수직 성분이 0.8을 넘고, 최근 0.5초에 좌·우 발이 각각 상단에 접촉한 상태를 0.25초 이상 유지한 경우다. 낙상 판정은 몸통 높이 0.40 m 미만, 상방축의 수직 성분 0.50 미만 또는 유한하지 않은 위치 상태에 적용한다. 각 판정은 이번 실행의 물리 상태로 계산한다. 계단 치수만 먼저 측정하려면 [깊이 카메라 가이드](../mujoco/README.md)를 따른다.
 
-고정한 x86_64 Linux 환경에서 Python 3.10, MuJoCo 3.3.7, ONNX Runtime 1.23.2의 CPU 실행으로 확인했다. 첫 지령, 모델, 카메라, 시작 자세와 코스가 동일하다. 사용자의 RTX 3080 PC에서 직접 얻은 수치는 아니다.
-
-| 가상 지형 | 전진 지령 | 관찰한 결과 | 시뮬레이션 시각 | 몸통의 최대 전진 거리 |
-|---|---:|---|---:|---:|
-| 평지 | 0.50 m/s | 10초까지 보행 유지 | 10.00 s | 5.271 m |
-| 12° 경사로 | 0.50 m/s | 상단 도달, 양발 접촉 관측 | 5.66 s | 2.509 m |
-| 15 cm 단높이 · 35 cm 디딤면 · 4단 | 0.50 m/s | 상단 접촉 전에 낙상 | 3.28 s | 1.337 m |
-| 같은 계단 | 0.65 m/s | 상단 접촉 전에 낙상 | 3.02 s | 1.345 m |
-
-`landing_reached`는 이 실험의 판정이다. 몸통이 상단의 코스 안쪽에 있고 높이가 상단보다 0.5 m 넘게 높으며 몸통 상방축의 수직 성분이 0.8을 넘고, 최근 0.5초에 **각 발이 상단과 접촉**한 상태가 0.25초 이상 지속되어야 한다. 낙상 판정은 몸통 높이 0.40 m 미만 또는 상방축의 수직 성분 0.50 미만 등이다. 이 결과로 G1-EDU의 계단 등반 한계나 논문 성공률을 추정할 수 없다. 같은 코스에서 깊이 기반 치수 계산만 독립 검증하려면 [시뮬레이션 안내](../README.md)를 따른다.
-
-계단 접근 시점(2.38 s)에서 카메라가 행동에 영향을 주는지도 따로 확인했다. 동일한 768개 고유감각·명령 입력을 유지하고 깊이 스택만 모두 0으로 바꾸자, 인코더 특징의 최대 절대차가 4.3263이었고 29개 관절의 원시 행동이 모두 바뀌었다(절대차 1e-5 초과). 최대 행동 차이는 오른쪽 고관절 pitch의 0.8204였다. 이 값은 원시 네트워크 출력 단위이며, 해당 스텝의 새 행동을 기체에 적용한 실험은 아니다.
+이전 개발 환경에서 한 설치·동작 확인의 조건은 따로 정리했다. [개발 환경 점검 기록](../docs/development-check.md)
 
 ## 관측·동작 대응과 차이
 
