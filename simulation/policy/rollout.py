@@ -1,0 +1,312 @@
+# Author: Codex (IIC)
+"""Run the released 29-joint stair policy against a moving virtual G1 head camera."""
+import argparse
+from collections import deque
+from contextlib import nullcontext
+import csv
+import json
+import math
+from pathlib import Path
+import re
+import sys
+import time
+
+import mujoco
+import numpy as np
+import onnxruntime as ort
+import yaml
+from PIL import Image
+
+from prepare import DEFAULT_MODEL, FILES, HERE, verify
+
+sys.path.insert(0, str(HERE.parent / "mujoco"))
+from terrain_scene import add_terrain
+
+DEFAULT_XML = HERE.parent / "vendor/unitree_mujoco/unitree_robots/g1/g1_29dof.xml"
+# Inference joint order from project-instinct/instinct_onboard, G1_29Dof_TorsoBase.
+# The torso-root training model defines all three waist joints with reversed signs.
+JOINTS = [s + "_joint" for s in (
+    "left_shoulder_pitch", "right_shoulder_pitch", "waist_pitch", "left_shoulder_roll", "right_shoulder_roll",
+    "waist_roll", "left_shoulder_yaw", "right_shoulder_yaw", "waist_yaw", "left_elbow", "right_elbow",
+    "left_hip_pitch", "right_hip_pitch", "left_wrist_roll", "right_wrist_roll", "left_hip_roll", "right_hip_roll",
+    "left_wrist_pitch", "right_wrist_pitch", "left_hip_yaw", "right_hip_yaw", "left_wrist_yaw", "right_wrist_yaw",
+    "left_knee", "right_knee", "left_ankle_pitch", "right_ankle_pitch", "left_ankle_roll", "right_ankle_roll")]
+SIGNS = np.array([-1 if s.startswith("waist_") else 1 for s in JOINTS])
+OBS_NAMES = ("base_ang_vel", "projected_gravity", "velocity_commands", "joint_pos", "joint_vel", "actions")
+
+
+class ConfigLoader(yaml.SafeLoader):
+    """The release uses sequence tags for tuples and slice metadata."""
+
+
+for tag in ("python/tuple", "python/object/apply:builtins.slice"):
+    ConfigLoader.add_constructor("tag:yaml.org,2002:" + tag, ConfigLoader.construct_sequence)
+
+
+def resolve(config, name, default=None):
+    if isinstance(config, (float, int)):
+        return config
+    for pattern, value in config.items():
+        if re.fullmatch(pattern, name):
+            return value
+    if default is None:
+        raise ValueError(f"Missing model setting for {name}")
+    return default
+
+
+class StairPolicy:
+    def __init__(self, path):
+        for filename, digest in FILES.items():
+            verify((path / filename).read_bytes(), digest)
+        self.cfg = yaml.load((path / "params/env.yaml").read_text(), Loader=ConfigLoader)
+        options = ort.SessionOptions()
+        options.intra_op_num_threads = 1
+        options.inter_op_num_threads = 1
+        def session(name):
+            return ort.InferenceSession(str(path / "exported" / name), options, providers=["CPUExecutionProvider"])
+        self.encoder = session("0-depth_encoder.onnx")
+        self.actor = session("actor.onnx")
+        self.prev = np.zeros(29, np.float32)
+        self.histories = {}
+        self.depth_history = deque(maxlen=37)
+        terms = self.cfg["observations"]["policy"]
+        self.scales = [terms[key]["scale"] or 1 for key in OBS_NAMES]
+        for name in OBS_NAMES:
+            self.histories[name] = deque(maxlen=terms[name]["history_length"])
+
+    def depth_frames(self):
+        return np.stack([self.depth_history[-1 - i] for i in range(35, -1, -5)])
+
+    def action(self, angular, gravity, cmd, q_rel, dq, depth):
+        if not self.depth_history:
+            self.depth_history.extend([depth] * self.depth_history.maxlen)
+        else:
+            self.depth_history.append(depth)
+        # Eight frames, oldest to newest, spaced by 5 policy ticks. Zero optional frame delay.
+        frames = self.depth_frames()[None]
+        latent = self.encoder.run(None, {self.encoder.get_inputs()[0].name: frames})[0]
+        terms = []
+        for name, scale, obs in zip(OBS_NAMES, self.scales, (angular, gravity, cmd, q_rel, dq, self.prev)):
+            history = self.histories[name]
+            obs = np.asarray(obs, dtype=np.float32) * scale
+            if not history:
+                history.extend([obs] * history.maxlen)
+            else:
+                history.append(obs)
+            terms.append(np.stack(history).ravel())
+        actor_input = np.concatenate([*terms, latent.ravel()])[None]
+        self.prev = self.actor.run(None, {self.actor.get_inputs()[0].name: actor_input})[0][0]
+        if not np.isfinite(self.prev).all():
+            raise ValueError("Non-finite policy action")
+        return self.prev
+
+
+class HeadDepth:
+    def __init__(self, cfg):
+        p = cfg["pattern_cfg"]
+        w, h = p["width"], p["height"]
+        # Isaac camera axes in world convention: X forward, Y left, Z up.
+        row, col = np.mgrid[:h, :w]
+        ry = (0.5 - (col + 0.5) / w) * p["horizontal_aperture"] / p["focal_length"]
+        rz = (0.5 - (row + 0.5) / h) * p["vertical_aperture"] / p["focal_length"]
+        vec = np.stack([np.ones_like(ry), ry, rz], axis=-1).reshape(-1, 3)
+        self.shape = h, w
+        self.directions = vec / np.linalg.norm(vec, axis=1, keepdims=True)
+        self.geomids = np.empty(w * h, np.int32)
+        self.dist = np.empty(w * h)
+        self.offset = np.array(cfg["offset"]["pos"])
+        quat = np.array(cfg["offset"]["rot"])
+        self.rotation = np.zeros(9)
+        mujoco.mju_quat2Mat(self.rotation, quat / np.linalg.norm(quat))
+        self.rotation = self.rotation.reshape(3, 3)
+        self.min_distance = cfg["min_distance"]
+        self.depth_range = cfg["noise_pipeline"]["depth_normalization"]["depth_range"]
+        gaussian = np.exp(-0.5 * np.arange(-1, 2, dtype=float)**2)
+        self.kernel = gaussian / gaussian.sum()
+
+    def capture(self, model, data, torso):
+        rotation = data.xmat[torso].reshape(3, 3)
+        origin = data.xpos[torso] + rotation @ self.offset
+        world_vec = self.directions @ (rotation @ self.rotation).T
+        mujoco.mj_multiRay(model, data, origin, world_vec.ravel(), None, 1, torso,
+                           self.geomids, self.dist, len(self.dist), 8.0)
+        axial = self.dist * self.directions[:, 0]
+        axial[self.dist < self.min_distance] = self.depth_range[1]
+        image = axial.reshape(self.shape)[18:, 16:-16]
+        # Match the released 3x3 sigma=1 blur with reflected borders.
+        for axis in (0, 1):
+            pads = [(0, 0), (0, 0)]
+            pads[axis] = (1, 1)
+            windows = np.lib.stride_tricks.sliding_window_view(np.pad(image, pads, mode="reflect"), 3, axis=axis)
+            image = windows @ self.kernel
+        return np.clip(image / self.depth_range[1], 0, 1).astype(np.float32)
+
+
+class VirtualG1:
+    def __init__(self, xml, terrain, cfg):
+        spec = mujoco.MjSpec.from_file(str(xml))
+        self.truth = add_terrain(spec, terrain)
+        self.model = model = spec.compile()
+        self.data = data = mujoco.MjData(model)
+        model.opt.timestep = 0.002
+        self.torso = model.body("torso_link").id
+        self.feet = [model.body(side + "_ankle_roll_link").id for side in ("left", "right")]
+        joints = np.array([model.joint(name).id for name in JOINTS])
+        self.qidx = model.jnt_qposadr[joints]
+        self.vidx = model.jnt_dofadr[joints]
+        self.motor = np.array([np.flatnonzero(model.actuator_trnid[:, 0] == joint).item() for joint in joints])
+        robot = cfg["scene"]["robot"]
+        gains = [next(group for group in robot["actuators"].values() if any(re.fullmatch(p, name)
+                      for p in group["joint_names_expr"])) for name in JOINTS]
+        def setting(key):
+            return np.array([resolve(group[key], name) for group, name in zip(gains, JOINTS)])
+        self.kp, self.kd = setting("stiffness"), setting("damping")
+        self.limits = setting("effort_limit_sim")
+        model.dof_armature[self.vidx] = setting("armature")
+        self.default = np.array([resolve(robot["init_state"]["joint_pos"], name, 0.) for name in JOINTS])
+        self.action_scale = np.array([resolve(cfg["actions"]["joint_pos"]["scale"], name) for name in JOINTS])
+        data.qpos[self.qidx] = self.default * SIGNS
+        mujoco.mj_forward(model, data)
+        # Set the training torso spawn height on the pelvis-root MJCF.
+        data.qpos[2] += robot["init_state"]["pos"][2] - data.xpos[self.torso, 2]
+        mujoco.mj_forward(model, data)
+        self.camera = HeadDepth(cfg["scene"]["camera"])
+
+    def observe(self, policy, cmd):
+        model, data = self.model, self.data
+        angular_linear = np.empty(6)
+        mujoco.mj_objectVelocity(model, data, mujoco.mjtObj.mjOBJ_BODY, self.torso, angular_linear, 1)
+        gravity = -data.xmat[self.torso].reshape(3, 3)[2]
+        depth = self.camera.capture(model, data, self.torso)
+        action = policy.action(angular_linear[:3], gravity, cmd, data.qpos[self.qidx] * SIGNS - self.default,
+                               data.qvel[self.vidx] * SIGNS, depth)
+        return (self.default + self.action_scale * action) * SIGNS, depth
+
+    def step(self, target):
+        model, data = self.model, self.data
+        for _ in range(round(0.02 / model.opt.timestep)):
+            effort = self.kp * (target - data.qpos[self.qidx]) - self.kd * data.qvel[self.vidx]
+            data.ctrl[self.motor] = np.clip(effort, -self.limits, self.limits)
+            mujoco.mj_step(model, data)
+        mujoco.mj_forward(model, data)
+
+    def landing_feet(self):
+        if self.truth["terrain"] == "flat":
+            return set()
+        landing = self.model.geom("iic_landing").id
+        contacts = set()
+        for contact in self.data.contact:
+            if landing in contact.geom and contact.dist <= 0:
+                other = contact.geom[1] if landing == contact.geom[0] else contact.geom[0]
+                body = self.model.geom_bodyid[other]
+                if body in self.feet:
+                    contacts.add(self.feet.index(body))
+        return contacts
+
+
+def save_depth(output, name, policy, sample_time, torso_xyz, speed):
+    frames = policy.depth_frames()
+    np.savez_compressed(output / f"depth_{name}.npz", frames=frames, sim_time_s=sample_time,
+                        torso_xyz_m=torso_xyz, cmd_vx_m_s=speed, frame_offsets_s=np.arange(-7, 1) * .10)
+    gray = (255 * frames).round().astype(np.uint8)
+    montage = np.concatenate([np.concatenate(row, axis=1) for row in (gray[:4], gray[4:])], axis=0)
+    Image.fromarray(montage).resize((512, 144), Image.Resampling.NEAREST).save(output / f"depth_{name}.png")
+
+
+def run(args, trace):
+    policy = StairPolicy(args.checkpoint)
+    robot = VirtualG1(args.xml, args.terrain, policy.cfg)
+    data, model = robot.data, robot.model
+    if args.viewer:
+        from mujoco import viewer
+        window = viewer.launch_passive(model, data)
+    else:
+        window = nullcontext()
+    result = "time_limit"
+    last_contact = [-math.inf, -math.inf]
+    stable_time = 0.
+    start_x = float(data.xpos[robot.torso, 0])
+    max_x = start_x
+    approach_saved = False
+    last_sample = None
+    with window as view:
+        if view:
+            view.cam.distance = 3.0
+            view.cam.azimuth = 115
+            view.cam.elevation = -14
+        for tick in range(math.ceil(args.seconds / 0.02)):
+            start = time.monotonic()
+            if view and not view.is_running():
+                result = "viewer_closed"
+                break
+            speed = args.speed if tick * 0.02 >= 1.0 else 0.0
+            target, depth = robot.observe(policy, np.array([speed, 0, 0]))
+            if args.output:
+                last_sample = (float(data.time), data.xpos[robot.torso].copy(), speed)
+                approach_x = robot.truth.get("start_x_m", .85) - .20
+                if not approach_saved and last_sample[1][0] >= approach_x:
+                    save_depth(args.output, "approach", policy, *last_sample)
+                    approach_saved = True
+            robot.step(target)
+            x, y, z = map(float, data.xpos[robot.torso])
+            max_x = max(max_x, x)
+            upright = float(data.xmat[robot.torso].reshape(3, 3)[2, 2])
+            for side in robot.landing_feet():
+                last_contact[side] = data.time
+            if trace:
+                trace.writerow((f"{data.time:.3f}", x, y, z, upright, speed, float(depth.min()),
+                                float(depth.max()), *[t == data.time for t in last_contact]))
+            if not np.isfinite(data.qpos).all() or z < .40 or upright < .50:
+                result = "fall"
+                break
+            truth = robot.truth
+            if args.terrain != "flat":
+                on_top = (truth["finish_x_m"] <= x <= truth["landing_end_x_m"] and
+                          abs(y) < truth["width_m"] / 2 and upright > .8 and
+                          z > truth["landing_z_m"] + .5 and data.time - min(last_contact) < .5)
+                stable_time = stable_time + .02 if on_top else 0.
+                if stable_time >= .25:
+                    result = "landing_reached"
+                    break
+            if view:
+                view.cam.lookat[:] = data.xpos[robot.torso]
+                view.sync()
+                time.sleep(max(0, .02 - (time.monotonic() - start)))
+    if last_sample is not None:
+        save_depth(args.output, "last8", policy, *last_sample)
+    return {"outcome": result, "terrain": args.terrain,
+            "speed_m_s": args.speed, "sim_time_s": round(data.time, 3),
+            "max_progress_x_m": round(max_x - start_x, 3), "last_torso_xyz_m": data.xpos[robot.torso].tolist(),
+            "left_right_landing_contacts_seen": [math.isfinite(t) for t in last_contact], "course": robot.truth}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--terrain", choices=("flat", "stairs", "ramp"), default="stairs")
+    parser.add_argument("--seconds", type=float, default=12)
+    parser.add_argument("--speed", type=float, default=.5, help="forward command in m/s after first simulated second")
+    parser.add_argument("--xml", type=Path, default=DEFAULT_XML)
+    parser.add_argument("--checkpoint", type=Path, default=DEFAULT_MODEL)
+    parser.add_argument("--output", type=Path, help="new run directory for trajectory.csv and result.json")
+    parser.add_argument("--viewer", action="store_true")
+    args = parser.parse_args()
+    if not (math.isfinite(args.seconds) and args.seconds > 0 and math.isfinite(args.speed) and args.speed >= 0):
+        parser.error("expected positive finite duration and nonnegative finite speed")
+    if not args.xml.is_file() or not (args.checkpoint / "exported/actor.onnx").is_file():
+        parser.error("Model missing. Run the simulation setup and simulation/policy/prepare.py first.")
+    if args.output:
+        args.output.mkdir(parents=True, exist_ok=False)
+    with ((args.output / "trajectory.csv").open("x", newline="") if args.output else nullcontext()) as file:
+        trace = csv.writer(file) if file else None
+        if trace:
+            trace.writerow(("sim_time_s", "torso_x_m", "torso_y_m", "torso_z_m", "torso_up_z", "cmd_vx_m_s",
+                            "depth_norm_min", "depth_norm_max", "left_landing_contact", "right_landing_contact"))
+        result = run(args, trace)
+    report = json.dumps(result, indent=2, ensure_ascii=False)
+    if args.output:
+        (args.output / "result.json").write_text(report + "\n")
+    print(report)
+
+
+if __name__ == "__main__":
+    main()

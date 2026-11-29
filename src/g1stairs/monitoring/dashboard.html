@@ -36,17 +36,19 @@
   </section>
   <section aria-label="IMU와 수신 상태">
     <dl>
+      <div id="simulation-time" hidden><dt>시뮬레이션 시간</dt><dd id="sim-time">—</dd></div>
+      <div id="simulation-sensors" hidden><dt>모터·IMU 온도 / 배터리 / 모터 전압</dt><dd>모델에서 제공하지 않음</dd></div>
       <div><dt>관절 수</dt><dd id="joint-count">—</dd></div>
-      <div><dt>IMU Roll / Pitch / Yaw</dt><dd id="rpy">—</dd></div>
-      <div><dt>IMU 온도</dt><dd id="imu-temp">—</dd></div>
-      <div><dt>온도 측정 후 경과</dt><dd id="temp-age">—</dd></div>
-      <div><dt>DDS tick</dt><dd id="tick">—</dd></div>
-      <div><dt>모터 각도 모드</dt><dd id="pr">—</dd></div>
+      <div class="hardware"><dt>IMU Roll / Pitch / Yaw</dt><dd id="rpy">—</dd></div>
+      <div class="hardware"><dt>IMU 온도</dt><dd id="imu-temp">—</dd></div>
+      <div class="hardware"><dt>온도 측정 후 경과</dt><dd id="temp-age">—</dd></div>
+      <div class="hardware"><dt>DDS tick</dt><dd id="tick">—</dd></div>
+      <div class="hardware"><dt>모터 각도 모드</dt><dd id="pr">—</dd></div>
     </dl>
   </section>
   <section aria-label="관절별 값">
     <table>
-      <thead><tr><th scope="col">ID</th><th scope="col">관절</th><th scope="col">각도 (rad)</th><th scope="col">각속도 (rad/s)</th><th scope="col">추정 토크 (N·m)</th><th scope="col">케이싱 (°C)</th><th scope="col">권선 (°C)</th></tr></thead>
+      <thead><tr><th scope="col">ID</th><th scope="col">관절</th><th scope="col">각도 (rad)</th><th scope="col">각속도 (rad/s)</th><th scope="col" id="torque">추정 토크 (N·m)</th><th scope="col">케이싱 (°C)</th><th scope="col">권선 (°C)</th></tr></thead>
       <tbody id="joints"></tbody>
     </table>
   </section>
@@ -65,7 +67,13 @@ function showStatus(text, warning) {
 }
 
 function paint(data) {
-  const message = {
+  const simulated = data.source === 'mujoco';
+  const message = simulated ? {
+    waiting: '시뮬레이터 기록 대기',
+    live: 'MuJoCo 관절 상태',
+    finished: 'MuJoCo 기록 종료',
+    recorded: 'MuJoCo 기록 재생',
+  }[data.status] : {
     waiting: 'DDS 데이터 대기',
     stale: 'DDS 수신 지연 · 마지막 샘플',
     live: 'DDS 실시간',
@@ -79,9 +87,14 @@ function paint(data) {
     byId('sample-number').textContent = (data.sample_index + 1) + ' / ' + data.sample_count;
   }
   const s = data.sample;
+  byId('simulation-time').hidden = !simulated;
+  byId('simulation-sensors').hidden = !simulated;
+  for (const item of document.querySelectorAll('.hardware')) item.hidden = simulated;
+  byId('torque').textContent = simulated ? '모의 구동 토크 (N·m)' : '추정 토크 (N·m)';
   if (!s) return;
+  if (simulated) byId('sim-time').textContent = value(s.sim_time_s, 3) + ' s';
   byId('joint-count').textContent = s.joints.length;
-  byId('rpy').textContent = s.imu.rpy.map(n => value(n, 3)).join(' / ');
+  byId('rpy').textContent = (s.imu.rpy || []).map(n => value(n, 3)).join(' / ');
   byId('imu-temp').textContent = s.imu.temperature_c == null ? '—' : s.imu.temperature_c + ' °C';
   const temperatureAge = (s.host_rx_monotonic_ns - s.temperature_host_rx_monotonic_ns) / 1e9 + (data.age_s || 0);
   byId('temp-age').textContent = Number.isFinite(temperatureAge) ? temperatureAge.toFixed(1) + '초' : '—';
@@ -91,7 +104,7 @@ function paint(data) {
   for (const joint of s.joints) {
     const row = document.createElement('tr');
     const fields = [joint.index, joint.name, value(joint.q_rad, 3), value(joint.dq_rad_s, 3),
-      value(joint.tau_est_nm, 3), value(joint.temperature_casing_c, 0), value(joint.temperature_winding_c, 0)];
+      value(simulated ? joint.sim_actuator_torque_nm : joint.tau_est_nm, 3), value(joint.temperature_casing_c, 0), value(joint.temperature_winding_c, 0)];
     for (const field of fields) {
       const cell = document.createElement('td');
       cell.textContent = field;
