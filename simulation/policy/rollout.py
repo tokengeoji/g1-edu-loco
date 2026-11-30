@@ -39,6 +39,7 @@ JOINTS = [s + "_joint" for s in (
     "left_knee", "right_knee", "left_ankle_pitch", "right_ankle_pitch", "left_ankle_roll", "right_ankle_roll")]
 SIGNS = np.array([-1 if s.startswith("waist_") else 1 for s in JOINTS])
 OBS_NAMES = ("base_ang_vel", "projected_gravity", "velocity_commands", "joint_pos", "joint_vel", "actions")
+DEPTH_HISTORY_INDICES = range(-36, 0, 5)  # Eight observations, oldest first.
 
 
 class ConfigLoader(yaml.SafeLoader):
@@ -75,19 +76,22 @@ class StairPolicy:
         self.prev = np.zeros(29, np.float32)
         self.histories = {}
         self.depth_history = deque(maxlen=37)
+        self.last_encoder_input = None
+        self.last_frame_times_s = None
         terms = self.cfg["observations"]["policy"]
         self.scales = [terms[key]["scale"] or 1 for key in OBS_NAMES]
         for name in OBS_NAMES:
             self.histories[name] = deque(maxlen=terms[name]["history_length"])
 
     def depth_frames(self):
-        return np.stack([self.depth_history[-1 - i] for i in range(35, -1, -5)])
+        return np.stack([self.depth_history[i][1] for i in DEPTH_HISTORY_INDICES])
 
-    def action(self, angular, gravity, cmd, q_rel, dq, depth):
+    def action(self, angular, gravity, cmd, q_rel, dq, depth, sample_time_s):
+        sample = (sample_time_s, depth)
         if not self.depth_history:
-            self.depth_history.extend([depth] * self.depth_history.maxlen)
+            self.depth_history.extend([sample] * self.depth_history.maxlen)
         else:
-            self.depth_history.append(depth)
+            self.depth_history.append(sample)
         # Eight frames, oldest to newest, spaced by 5 policy ticks. Zero optional frame delay.
         frames = self.depth_frames()[None]
         latent = self.encoder.run(None, {self.encoder.get_inputs()[0].name: frames})[0]
@@ -104,6 +108,8 @@ class StairPolicy:
         self.prev = self.actor.run(None, {self.actor.get_inputs()[0].name: actor_input})[0][0]
         if not np.isfinite(self.prev).all():
             raise ValueError("Non-finite policy action")
+        self.last_encoder_input = frames
+        self.last_frame_times_s = np.array([self.depth_history[i][0] for i in DEPTH_HISTORY_INDICES])
         return self.prev
 
 
@@ -120,6 +126,7 @@ class HeadDepth:
         self.directions = vec / np.linalg.norm(vec, axis=1, keepdims=True)
         self.geomids = np.empty(w * h, np.int32)
         self.dist = np.empty(w * h)
+        self.last_axial_m = None
         self.offset = np.array(cfg["offset"]["pos"])
         quat = np.array(cfg["offset"]["rot"])
         self.rotation = np.zeros(9)
@@ -137,7 +144,10 @@ class HeadDepth:
         mujoco.mj_multiRay(model, data, origin, world_vec.ravel(), None, 1, torso,
                            self.geomids, self.dist, len(self.dist), 8.0)
         axial = self.dist * self.directions[:, 0]
-        axial[self.dist < self.min_distance] = self.depth_range[1]
+        invalid = self.dist < self.min_distance  # Includes MuJoCo's -1 for a missed ray.
+        self.last_axial_m = axial.reshape(self.shape).astype(np.float32)
+        self.last_axial_m.reshape(-1)[invalid] = np.nan
+        axial[invalid] = self.depth_range[1]
         image = axial.reshape(self.shape)[18:, 16:-16]
         # Match the released 3x3 sigma=1 blur with reflected borders.
         for axis in (0, 1):
@@ -190,7 +200,7 @@ class VirtualG1:
         gravity = -data.xmat[self.torso].reshape(3, 3)[2]
         depth = self.camera.capture(model, data, self.torso)
         action = policy.action(angular_linear[:3], gravity, cmd, data.qpos[self.qidx] * SIGNS - self.default,
-                               data.qvel[self.vidx] * SIGNS, depth)
+                               data.qvel[self.vidx] * SIGNS, depth, float(data.time))
         return (self.default + self.action_scale * action) * SIGNS, depth
 
     def step(self, target):
@@ -216,9 +226,10 @@ class VirtualG1:
 
 
 def save_depth(output, name, policy, sample_time, torso_xyz, speed):
-    frames = policy.depth_frames()
+    frames = policy.last_encoder_input[0]
     np.savez_compressed(output / f"depth_{name}.npz", frames=frames, sim_time_s=sample_time,
-                        torso_xyz_m=torso_xyz, cmd_vx_m_s=speed, frame_offsets_s=np.arange(-7, 1) * .10)
+                        torso_xyz_m=torso_xyz, cmd_vx_m_s=speed, frame_times_s=policy.last_frame_times_s,
+                        frame_offsets_s=policy.last_frame_times_s - sample_time)
     gray = (255 * frames).round().astype(np.uint8)
     montage = np.concatenate([np.concatenate(row, axis=1) for row in (gray[:4], gray[4:])], axis=0)
     Image.fromarray(montage).resize((512, 144), Image.Resampling.NEAREST).save(output / f"depth_{name}.png")

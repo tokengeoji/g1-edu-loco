@@ -84,6 +84,10 @@ class SimClient:
     def health(self):
         return self.request("health")
 
+    def capture_camera(self, name):
+        """Save RGB, metric-encoded depth and any last sampled policy input in this world."""
+        return self.request("camera", action="capture", name=name)
+
     def idle(self, method):
         """Choose joint-controlled stand or the walking policy at zero velocity."""
         return self.request("idle", method=method)

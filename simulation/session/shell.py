@@ -22,6 +22,7 @@ HELP = """G1 시뮬레이터 콘솔
   policy                        현재 지형에서 계단 정책 준비 (resume으로 시작)
   stop / pause / resume         정지 / 일시정지 / 재개
   status / health               위치·지형·실행 상태 / 관절 상태
+  camera capture NAME           현재 머리 RGB·깊이와 최근 계단 정책 입력 저장
   idle stand / idle policy      기립 관절 제어 / 보행 정책에 속도 0 입력
   record start NAME / stop      현재 창의 명령·물리 상태 기록 / 저장
   help / exit                   도움말 / 콘솔 나가기 (시뮬레이터는 계속 실행)
@@ -133,7 +134,11 @@ def number(value):
 def execute(client, words):
     """Execute the same command words in one-shot and interactive modes."""
     command, *args = words
-    if command == "record":
+    if command == "camera":
+        if len(args) != 2 or args[0] != "capture":
+            raise ValueError("사용법  camera capture 이름")
+        return json.dumps(client.capture_camera(args[1]), ensure_ascii=False, indent=2)
+    elif command == "record":
         if len(args) == 2 and args[0] == "start":
             info = client.start_recording(args[1])
         elif args == ["stop"]:

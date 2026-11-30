@@ -119,7 +119,7 @@ def preview(model, data, truth):
             time.sleep(1 / 30)
 
 
-def capture(model, data):
+def capture(model, data, *, pose="static_qpos0"):
     cam = model.camera(CAMERA).id
     focal = HEIGHT / (2 * math.tan(math.radians(model.cam_fovy[cam]) / 2))
     intrinsics = {"width": WIDTH, "height": HEIGHT, "fx": focal, "fy": focal,
@@ -129,7 +129,7 @@ def capture(model, data):
     rotation = data.cam_xmat[cam].reshape(3, 3) @ np.diag([1.0, -1.0, -1.0])
     calibration = {"source_frame": FRAME, "frame_id": "sim_world", "ground_z_m": 0.0,
                    "rotation": rotation.tolist(), "translation_m": data.cam_xpos[cam].tolist(),
-                   "source": "mujoco_cam_xpos_xmat", "pose": "static_qpos0"}
+                   "source": "mujoco_cam_xpos_xmat", "pose": pose}
     rgb, z16 = render_head_camera(model, data)
     return rgb, z16, intrinsics, calibration
 
@@ -152,24 +152,32 @@ def depth_preview(z16):
     return np.where(z16 > 0, 1 + np.rint(intensity * 254), 0).astype(np.uint8)
 
 
+def head_manifest(terrain, model_name, intrinsics):
+    return {"source": "mujoco_head_camera", "model": model_name,
+            "frame_id": FRAME, "clock_domain": "host_monotonic_ns",
+            "encoding": "Z16", "dtype": "uint16", "depth_scale_m": SCALE_M,
+            "invalid_depth_code": 0, "frame_count": 1, "frame_number_source": "recorder_sequence",
+            "intrinsics": intrinsics, "valid_axial_range_m": [MIN_M, MAX_M],
+            "mujoco_version": mujoco.__version__, "terrain": terrain}
+
+
+def write_head_frame(out, rgb, z16, calibration, truth, simulation_time_s):
+    (out / "frames").mkdir()
+    frame_path = "frames/000000.npy"
+    np.save(out / frame_path, z16, allow_pickle=False)
+    with (out / "frames.jsonl").open("w", encoding="utf-8") as handle:
+        dump_line(handle, {"frame_number": 0, "host_rx_monotonic_ns": time.monotonic_ns(),
+                           "simulation_time_s": simulation_time_s, "file": frame_path})
+    write_json(out / "calibration.json", calibration)
+    write_json(out / "scene_truth.json", truth)
+    Image.fromarray(rgb).save(out / "rgb.png")
+    Image.fromarray(depth_preview(z16)).save(out / "depth_preview.png")
+
+
 def record(args, rgb, z16, intrinsics, calibration, truth):
-    metadata = {"source": "mujoco_head_camera", "model": "ideal_pinhole_on_g1_29dof",
-                "frame_id": FRAME, "clock_domain": "host_monotonic_ns",
-                "encoding": "Z16", "dtype": "uint16", "depth_scale_m": SCALE_M,
-                "invalid_depth_code": 0, "frame_count": 1, "frame_number_source": "recorder_sequence",
-                "intrinsics": intrinsics, "valid_axial_range_m": [MIN_M, MAX_M],
-                "mujoco_version": mujoco.__version__, "terrain": args.terrain}
+    metadata = head_manifest(args.terrain, "ideal_pinhole_on_g1_29dof", intrinsics)
     with create_part(args.runs_dir, args.run, "depth", metadata) as out:
-        (out / "frames").mkdir()
-        frame_path = "frames/000000.npy"
-        np.save(out / frame_path, z16, allow_pickle=False)
-        with (out / "frames.jsonl").open("w", encoding="utf-8") as handle:
-            dump_line(handle, {"frame_number": 0, "host_rx_monotonic_ns": time.monotonic_ns(),
-                               "simulation_time_s": 0.0, "file": frame_path})
-        write_json(out / "calibration.json", calibration)
-        write_json(out / "scene_truth.json", truth)
-        Image.fromarray(rgb).save(out / "rgb.png")
-        Image.fromarray(depth_preview(z16)).save(out / "depth_preview.png")
+        write_head_frame(out, rgb, z16, calibration, truth, simulation_time_s=0.)
 
 
 def ramp_measurement(points):

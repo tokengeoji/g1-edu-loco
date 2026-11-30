@@ -12,6 +12,27 @@ session_command() {
   exec python -m simulation.session.shell "$@"
 }
 case "$command" in
+  service)
+    # Keep attached shells available after the operator closes the viewer.
+    # On Docker stop, allow the simulation to finish writing any active recording.
+    shutdown_service() {
+      if [[ -v keepalive_pid ]]; then
+        kill "$keepalive_pid" 2>/dev/null || true
+      fi
+      if python -m simulation.session.server shutdown 2>/dev/null; then
+        local session_lock
+        session_lock=$(python -c 'from simulation.session.client import socket_path; print(socket_path().with_suffix(".lock"))')
+        flock --shared --timeout 8 "$session_lock" true || true
+      fi
+      exit 0
+    }
+    trap shutdown_service TERM INT
+    python -m simulation.session.server start "$@"
+    echo 'G1 시뮬레이터가 준비되었습니다. g1 terminal 또는 g1 teleop으로 연결하세요.'
+    sleep infinity &
+    keepalive_pid=$!
+    wait "$keepalive_pid"
+    ;;
   terminal)
     start_session
     cd /workspace
@@ -30,7 +51,7 @@ case "$command" in
   health)
     if (($# == 0)); then session_command health; fi
     exec python -m simulation.monitoring.health "$@" ;;
-  status|fsm|walk|terrain|move|stop|pause|resume|record|idle) session_command "$command" "$@" ;;
+  status|fsm|walk|terrain|move|stop|pause|resume|record|idle|camera) session_command "$command" "$@" ;;
   monitor) exec python -m simulation.monitoring "$@" ;;
   policy)
     if (($# == 0)); then session_command policy; fi
@@ -46,6 +67,7 @@ G1 MuJoCo 시뮬레이터
   g1 fsm                             현재 모의 FSM 확인 (시작값 502)
   g1 idle stand / g1 idle policy     무입력 조건 선택 (관절 기립 제어 / 보행 정책에 0 입력)
   g1 record start NAME / stop        현재 실험 기록 시작 / 종료 (/workspace/runs)
+  g1 camera capture NAME             현재 머리 카메라 영상과 입력 데이터 저장
   g1 health / status                 현재 관절 상태 / 지형·실행 상태
   g1 move VX VY YAW / stop           보행 속도 입력 / 정지
   g1 pause / resume / shutdown       일시정지 / 재개 / 창 닫기

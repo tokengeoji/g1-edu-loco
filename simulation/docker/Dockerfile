@@ -28,7 +28,8 @@ RUN install -m 0755 simulation/docker/g1 /usr/local/bin/g1
 RUN useradd --uid 1000 --create-home --shell /bin/bash sim \
     && chmod 0755 simulation/vendor/unitree_mujoco simulation/vendor/unitree_rl_gym \
     && chmod -R a+rX simulation/vendor/hiking_stair \
-    && install -d -o sim -g sim /opt/g1/simulation/runs
+    && install -d -o sim -g sim /opt/g1/simulation/runs /workspace
+COPY --chown=sim:sim workspace/first_walk.py workspace/stand_walk_trial.py workspace/inspect_camera.py /workspace/
 ENV PYTHONPATH=/opt/g1:/opt/g1/src
 USER sim
-CMD ["sleep", "infinity"]
+CMD ["g1", "service"]

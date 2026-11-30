@@ -17,12 +17,23 @@
 
 ## Docker 시뮬레이터 시작
 
-**처음 설치할 때** Ubuntu 데스크톱 터미널에서 아래 명령을 실행한다. 이미지에 Python 3.10, MuJoCo 3.3.7, CPU PyTorch, ONNX Runtime, 두 보행 정책을 설치한다. 이 PC용 설정은 Docker Compose, NVIDIA CDI 장치 `nvidia.com/gpu=0`, 현재 X11 세션을 사용할 수 있는 UID 1000을 사용한다. Compose는 호스트 네트워크의 로컬 X11 소켓을 통해 화면을 연다.
+**시뮬레이션 PC의 준비 조건.** 이 구성은 Ubuntu 22.04 x86_64의 그래픽 데스크톱에서 검증했다. 호스트에는 Docker Engine과 Compose, NVIDIA 드라이버, NVIDIA Container Toolkit이 필요하다. `docker compose version`과 `nvidia-ctk cdi list`를 실행해 Compose와 `nvidia.com/gpu=0`을 확인한다. 터미널의 `echo "$DISPLAY"`에 현재 X11 디스플레이가 나와야 한다. 이미지의 실행 사용자는 UID 1000이다. 이 PC에서는 같은 UID의 데스크톱 계정이 X11 로컬 연결을 허용하며 Compose가 호스트 네트워크의 로컬 X11 소켓을 사용한다. [Docker 설치](https://docs.docker.com/engine/install/ubuntu/) · [NVIDIA CDI 설정](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/cdi-support.html)
+
+**처음 설치할 때** Ubuntu 데스크톱 터미널에서 아래 명령을 실행한다. 빌드는 Python 3.10의 시스템 환경에 MuJoCo 3.3.7, CPU PyTorch, ONNX Runtime, G1 모델, 두 보행 정책, 카메라 분석 도구와 예제를 설치한다. 첫 빌드에는 체크포인트를 받을 인터넷 연결이 필요하다. Compose를 시작하면 컨테이너가 평지의 MuJoCo 창을 열고 502로 기립한다.
 
 ```bash
 git clone --branch jsj --single-branch https://github.com/tokengeoji/g1-edu-loco.git ~/g1-edu-loco-sim
 cd ~/g1-edu-loco-sim
 docker compose up -d --build sim
+```
+
+**기존 체크아웃을 업데이트할 때** 실험 기록을 마친 뒤 Ubuntu 터미널에서 다음을 실행한다. `workspace/`는 PC 폴더에 저장되므로 이미지를 다시 빌드한 뒤에도 코드와 측정값을 열 수 있다. 시작 상태는 `g1 status`로, 창이 열리지 않았을 때 시작 오류는 `docker compose logs sim`으로 확인한다.
+
+```bash
+cd ~/g1-edu-loco-sim
+git pull --ff-only origin jsj
+docker compose up -d --build sim
+docker compose exec sim g1 status
 ```
 
 **이미 설치된 PC에서 시뮬레이터 터미널 열기.** 아래는 Ubuntu 터미널에 입력한다. 컨테이너가 실행 중이면 둘째 줄만 입력한다. 새 세션은 평지에서 G1이 선 채로 입력을 기다린다. 창에는 사용자가 지정한 초기 모드 `FSM 502`가 표시된다. 이후에 연 터미널도 같은 창과 로봇 상태에 연결된다.
@@ -84,6 +95,51 @@ g1 pause
 ```
 
 MuJoCo 창에서 `H`는 머리 시점, `D`는 깊이 영상, `Q`는 창 닫기다. 터미널의 `exit`는 해당 셸을 닫는다. 시뮬레이터까지 종료할 때는 `g1 shutdown`을 사용한다. `g1 console`을 입력하면 `g1>` 프롬프트에서 `terrain flat`, `health`처럼 짧게 명령을 입력할 수 있다.
+
+<a id="camera-inputs"></a>
+
+### 현재 장면에서 카메라 입력 분석하기
+
+**관측용 머리 카메라**는 모든 모드에서 로봇 자세를 따라 움직인다. MuJoCo 창에서 `H`로 RGB 시점, `D`로 깊이 미리보기를 본다. **29관절 계단 정책**은 장착 각도와 해상도가 다른 가상 카메라의 광축 깊이를 사용한다. 502 기립과 12관절 평지 텔레옵은 카메라를 입력으로 사용하지 않는다. 두 카메라 모두 MuJoCo 장면을 측정하며 물리 D435i의 결측·노이즈나 실측 장착 오차를 재현하지 않는다.
+
+| 분석할 데이터 | 캡처할 때 저장하는 값 |
+| --- | --- |
+| 관측용 RGB와 깊이 | `rgb.png`는 424×240 RGB, `frames/000000.npy`는 같은 자세의 240행×424열 Z16 광축 깊이다. 1은 1 mm, 유효 범위는 0.2~5 m, 0은 무효다. `manifest.json`에 내부 파라미터, `calibration.json`에 광학 좌표에서 세계 좌표로의 변환이 있다. |
+| 계단 정책의 전처리 전 깊이 | `policy_depth_m.npy`는 36행×64열의 `float32` 광축 깊이(m)다. 최근 추론 시각의 측정이며 광선과 물체의 교차점을 찾지 못했거나 너무 가까운 픽셀은 `NaN`이다. |
+| 계단 정책에 전달한 입력 | `policy_input.npy`는 ONNX 인코더에 전달한 `float32[1,8,18,32]` 배열이다. 각 깊이 영상에서 위 18행·좌우 16열을 잘라내고 가우시안 필터를 적용한 뒤 2.5 m 기준으로 0~1로 정규화한다. 50 Hz로 관측하고 5주기 간격으로 8장을 선택한다. 정상적으로 이력이 쌓이면 0.7초를 담고, 처음에는 가장 오래된 자리를 첫 프레임으로 채운다. |
+
+**컨테이너 실험 터미널**에서 현재 502 자세를 캡처하고 깊이의 유효 픽셀 수와 거리 분포를 확인한다. 한 번의 명령은 스냅숏 한 건을 저장한다. 이후 캡처에는 새 이름을 쓴다.
+
+```bash
+g1 camera capture head-01
+python inspect_camera.py runs/head-01
+```
+
+**같은 터미널에서 계단 정책 입력을 확인할 때** 아래 명령을 순서대로 실행한다. 정책은 `g1 resume`부터 추론한다. 한두 걸음을 관찰한 뒤 `g1 pause`로 멈추면 같은 상태를 반복해 분석할 수 있다.
+
+```bash
+g1 terrain stairs
+g1 policy
+g1 resume
+# 원하는 자세에서 아래 명령을 입력한다.
+g1 pause
+g1 camera capture stairs-01
+python inspect_camera.py runs/stairs-01
+```
+
+결과는 PC의 `~/g1-edu-loco-sim/workspace/runs/stairs-01/depth/`에 남는다. `policy_frames.png`는 입력 8장을 오래된 순서로 배치하며 밝을수록 정규화 값이 크다. `capture.json`에는 관측용 영상의 시각과 가장 최근 추론에 사용한 8장의 시각이 각각 있다. 계단 정책은 물리 스텝 직전의 영상을 사용하므로 현재 자세를 촬영한 시각과 차이가 날 수 있다. Python 코드에서는 `SimClient().capture_camera("stairs-02")`로 같은 기록을 남길 수 있다. 다시 기본 502 대기로 돌아가려면 `g1 terrain flat` 후 `g1 walk`를 실행한다. [분석 예제](../workspace/inspect_camera.py) · [계단 정책 입력 처리](policy/rollout.py)
+
+아래는 기본 4단 계단에서 시뮬레이션 1.000초에 멈춰 추출한 정책 입력이다. 8장의 시각은 0.280~0.980초였고 정규화한 입력값은 0.216~0.645였다.
+
+![계단 제어기가 실제로 받은 깊이 프레임 8장과 각 관측 시각](docs/live-policy-input.png)
+
+**관측용 깊이로 계단 치수를 측정할 때**는 실험 터미널에서 정지 장면을 캡처해 같은 저장소의 계단 분석기에 전달한다. `geometry/stairs.jsonl`에 깊이에서 추정한 치수가, `depth/scene_truth.json`에 장면을 만들 때 입력한 치수가 남는다.
+
+```bash
+g1 terrain stairs
+g1 camera capture dimensions-01
+python -m g1stairs.geometry measure --runs-dir /workspace/runs --run dimensions-01
+```
 
 ### 내 Python 코드 실행하기
 
