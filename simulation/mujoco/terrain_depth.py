@@ -14,7 +14,10 @@ import mujoco
 import numpy as np
 from PIL import Image
 
-from terrain_scene import add_terrain, add_terrain_arguments, terrain_options
+if __package__:
+    from .terrain_scene import add_terrain, add_terrain_arguments, terrain_options
+else:
+    from terrain_scene import add_terrain, add_terrain_arguments, terrain_options
 
 SIM_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SIM_DIR.parent / "src"))
@@ -30,22 +33,24 @@ SCALE_M = 0.001
 MIN_M, MAX_M = 0.2, 5.0
 
 
+def add_head_camera(spec, body="torso_link", pos=(0.095, 0, 0.39)):
+    pitch = math.radians(28.0)
+    spec.body(body).add_camera(name=CAMERA, pos=pos, fovy=62,
+                               xyaxes=[0, -1, 0, math.sin(pitch), 0, math.cos(pitch)])
+    spec.visual.global_.offwidth, spec.visual.global_.offheight = WIDTH, HEIGHT
+    # Depth is deprojected through pixel centers. Use one sample per pixel on every GL backend.
+    spec.visual.quality.offsamples = 0
+
+
 def build_scene(model_path, terrain, options):
     spec = mujoco.MjSpec.from_file(str(model_path.resolve()))
-    torso = spec.body("torso_link")
-    if torso is None or spec.modelname != "g1_29dof":
+    if spec.body("torso_link") is None or spec.modelname != "g1_29dof":
         raise ValueError("--model requires Unitree's floorless g1_29dof.xml")
-    # In the Unitree model the head mesh is rigidly attached to torso_link.
-    pitch = math.radians(28.0)
-    torso.add_camera(name=CAMERA, pos=[0.095, 0, 0.39], fovy=62,
-                    xyaxes=[0, -1, 0, math.sin(pitch), 0, math.cos(pitch)])
+    add_head_camera(spec)
     truth = add_terrain(spec, terrain, **options)
     spec.worldbody.add_light(type=mujoco.mjtLightType.mjLIGHT_DIRECTIONAL,
                              pos=[-1, -2, 4], dir=[0.4, 0.4, -1], diffuse=[0.8, 0.8, 0.8])
     spec.visual.headlight.ambient = [0.35, 0.35, 0.35]
-    spec.visual.global_.offwidth, spec.visual.global_.offheight = WIDTH, HEIGHT
-    # Depth is deprojected through pixel centers. Use one sample per pixel on every GL backend.
-    spec.visual.quality.offsamples = 0
     model = spec.compile()
     data = mujoco.MjData(model)
     mujoco.mj_forward(model, data)

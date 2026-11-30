@@ -18,7 +18,10 @@ import onnxruntime as ort
 import yaml
 from PIL import Image
 
-from prepare import DEFAULT_MODEL, FILES, HERE, verify
+if __package__:
+    from .prepare import DEFAULT_MODEL, FILES, HERE, verify
+else:
+    from prepare import DEFAULT_MODEL, FILES, HERE, verify
 
 sys.path.insert(0, str(HERE.parent / "mujoco"))
 sys.path.insert(0, str(HERE.parents[1]))
@@ -146,12 +149,14 @@ class HeadDepth:
 
 
 class VirtualG1:
-    def __init__(self, xml, terrain, cfg, terrain_settings):
+    def __init__(self, xml, terrain, cfg, terrain_settings, configure_scene=None):
         spec = mujoco.MjSpec.from_file(str(xml))
         self.truth = add_terrain(spec, terrain, **terrain_settings)
         spec.worldbody.add_light(name="iic_course_light", type=mujoco.mjtLightType.mjLIGHT_DIRECTIONAL,
                                  pos=[0, -2, 4], dir=[0.3, 0.4, -1], diffuse=[0.85, 0.85, 0.85])
         spec.visual.headlight.ambient = [0.4, 0.4, 0.4]
+        if configure_scene is not None:
+            configure_scene(spec)
         self.model = model = spec.compile()
         self.data = data = mujoco.MjData(model)
         model.opt.timestep = 0.002

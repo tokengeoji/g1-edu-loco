@@ -8,6 +8,8 @@ services:
       dockerfile: simulation/docker/Dockerfile
     container_name: jsj-g1-mujoco
     init: true
+    volumes:
+      - ./workspace:/workspace
     network_mode: host
     devices:
       - "nvidia.com/gpu=0"

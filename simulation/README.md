@@ -25,14 +25,79 @@ cd ~/g1-edu-loco-sim
 docker compose up -d --build sim
 ```
 
-**이미 설치된 PC에서 장면 열기.** 아래부터는 어느 디렉터리에서든 실행할 수 있다. 정지한 G1과 계단이 나타나면 MuJoCo 창을 클릭하고 `H`로 머리 시점, `D`로 깊이 영상, `Q`로 종료한다.
+**이미 설치된 PC에서 시뮬레이터 터미널 열기.** 아래는 Ubuntu 터미널에 입력한다. 컨테이너가 실행 중이면 둘째 줄만 입력한다. 새 세션은 평지에서 G1이 선 채로 입력을 기다린다. 창에는 사용자가 지정한 초기 모드 `FSM 502`가 표시된다. 이후에 연 터미널도 같은 창과 로봇 상태에 연결된다.
 
 ```bash
 docker start jsj-g1-mujoco
-docker exec -it jsj-g1-mujoco g1 scene
+docker exec -it jsj-g1-mujoco g1 terminal
 ```
 
-**평지 보행과 상태 보기.** 서로 다른 터미널에서 다음 두 명령을 실행한다. 두 명령에 같은 기록 경로를 사용하고, 실험을 반복할 때는 `walk-01`을 새 이름으로 바꾼다.
+### 같은 창에서 조작하기
+
+**두 번째 Ubuntu 터미널**에서 다음 명령을 입력하면 현재 열린 로봇에 키보드가 연결된다. 로봇 앞에 창을 띄워 놓고 다른 터미널로 제어하고 싶을 때 쓰는 명령이다. 이미 컨테이너 셸에 들어가 있다면 `g1 teleop`만 입력한다.
+
+```bash
+docker exec -it jsj-g1-mujoco g1 teleop
+```
+
+| 텔레옵 터미널에 입력 | 동작 |
+| --- | --- |
+| `f` / `?` | 현재 모드 조회 / 키 메뉴 |
+| `v` → `Enter` | 일반 보행 모드 500 |
+| `8` → `Enter` | 실기체 텔레옵의 501 선택 |
+| `2` → `Enter` | 이 연구실 설정의 Run 모드 802 선택 |
+| `i` / `,` / `j` / `l` | 선택한 모드에서 전진 / 후진 / 좌회전 / 우회전 |
+| `k` 또는 Space | 정지. 마지막 이동 입력이 끊겨도 1초 뒤 정지 |
+| `b` → `Enter` | 시뮬레이터 기본 대기 502로 복귀 |
+| `Ctrl+C` | 키보드 조작을 끝내고 터미널로 복귀 |
+
+모드 키와 `Enter`는 4초 안에 차례로 누른다. 502는 이 시뮬레이터의 기본 대기 ID다. 500·501·802 입력은 실기체 텔레옵의 확인 절차를 거치며, 물리 보행은 같은 공개 12관절 정책이 담당한다. 실물 501의 허리 3축 제어와 802의 전용 보법은 해당 펌웨어에 있다. [실기체에서 확인한 501·802](../docs/teleop-802-501-comparison.md) · [Unitree SDK의 Start와 StopMove](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/include/unitree/robot/g1/loco/g1_loco_client.hpp#L214-L240)
+
+**첫 번째 시뮬레이터 터미널**에서는 조종 중에도 현재 상태를 읽을 수 있다.
+
+```bash
+g1 fsm
+g1 status
+g1 health
+```
+
+### 무입력 밀림과 정지 응답 실험
+
+첫 번째 시뮬레이터 터미널에서 `g1 record start manual-01`을 입력하고, 두 번째 터미널의 텔레옵으로 모드를 선택해 걷고 멈춘다. 첫 터미널에서 `g1 record stop`을 입력하면 PC의 `~/g1-edu-loco-sim/workspace/runs/manual-01/`에 명령 이벤트, 골반 궤적, 요약이 남는다. 실험마다 새 이름을 사용한다. 지형이나 모델을 바꿨을 때의 시작 자세 변화는 걷기로 이동한 거리에 합산하지 않는다.
+
+같은 실험을 반복하려면 아래 예제를 **시뮬레이터 터미널**에서 실행한다. 매회 평지에서 무입력 5초, 전진 0.20 m/s 명령 3초, 정지 후 5초를 시뮬레이션 시간으로 측정한다. 시험 중에는 두 번째 터미널에서 이동 입력을 보내지 않는다.
+
+```bash
+python stand_walk_trial.py
+python stand_walk_trial.py --idle policy
+```
+
+두 실행의 차이는 속도 입력이 없을 때 사용하는 제어기다. 기본 `stand`는 기립 제어기를, `policy`는 공개 보행 정책에 속도 0을 입력하는 원래 조건을 사용한다. `trial.json`의 `world_dx_m`과 `world_dy_m`는 각 구간의 실제 골반 변위(m)이며 목표 속도와 구분된다. 이 비교로 입력 만료·정지 응답과 무입력 밀림을 평가할 수 있다. 실물 501·802의 보행 성능을 비교하려면 해당 모드에서 얻은 기체 궤적이나 제조사 제어기가 추가로 필요하다.
+
+같은 창에서 경사로나 계단 정책으로 바꿀 수 있다. `g1 terrain stairs`는 기본 4단 계단을 만든다. 치수를 바꾸려면 `g1 terrain stairs 6 0.12 0.30`처럼 단수·높이(m)·깊이(m)를 입력한다. 지형이나 로봇 모델을 바꾸면 시작 자세로 돌아간다. `pause`와 `resume`은 현재 자세에서 멈추고 재개한다.
+
+```bash
+g1 terrain ramp 12
+g1 policy
+g1 resume
+g1 pause
+```
+
+MuJoCo 창에서 `H`는 머리 시점, `D`는 깊이 영상, `Q`는 창 닫기다. 터미널의 `exit`는 해당 셸을 닫는다. 시뮬레이터까지 종료할 때는 `g1 shutdown`을 사용한다. `g1 console`을 입력하면 `g1>` 프롬프트에서 `terrain flat`, `health`처럼 짧게 명령을 입력할 수 있다.
+
+### 내 Python 코드 실행하기
+
+PC의 `~/g1-edu-loco-sim/workspace/`와 시뮬레이터 터미널의 `/workspace/`는 같은 폴더다. PC에서 파일을 편집하거나 추가한 뒤 터미널에서 바로 실행한다. [예제 first_walk.py](../workspace/first_walk.py)는 평지에서 2초간 전진 속도를 갱신한 뒤 정지한다.
+
+```bash
+python first_walk.py
+```
+
+자신의 스크립트에서는 `from simulation.session.client import SimClient`와 `sim = SimClient()`로 현재 창에 연결한다. `sim.health()`는 관절 상태, `sim.status()`는 위치·지형·모드를 반환한다. 보행 중 `sim.move(vx, vy, yaw)`에 주는 단위는 m/s, m/s, rad/s다. 마지막 속도 입력은 1초 뒤 만료된다. 이 API는 컨테이너 내부의 Unix 소켓을 사용한다. 실제 로봇의 Unitree DDS 통신이나 펌웨어 FSM을 사용하는 프로그램은 시뮬레이션용 제어 호출로 연결해야 한다.
+
+### 개별 실험을 파일로 기록하기
+
+아래는 별도 보행 실험을 열고 기록하거나 재생하는 명령이다. 현재 창의 관절 상태를 즉시 볼 때는 위의 `g1 health`를 사용한다. 실험을 기록할 때는 서로 다른 Ubuntu 터미널에서 두 명령에 같은 경로를 지정하고, 다음 실험에서는 `walk-01`을 새 이름으로 바꾼다.
 
 ```bash
 # 터미널 1 · 이 터미널에 i 전진, 쉼표 후진, j/l 회전, k 정지, Ctrl+C 종료

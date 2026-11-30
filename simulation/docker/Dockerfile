@@ -29,6 +29,6 @@ RUN useradd --uid 1000 --create-home --shell /bin/bash sim \
     && chmod 0755 simulation/vendor/unitree_mujoco simulation/vendor/unitree_rl_gym \
     && chmod -R a+rX simulation/vendor/hiking_stair \
     && install -d -o sim -g sim /opt/g1/simulation/runs
-ENV PYTHONPATH=/opt/g1/src
+ENV PYTHONPATH=/opt/g1:/opt/g1/src
 USER sim
 CMD ["sleep", "infinity"]

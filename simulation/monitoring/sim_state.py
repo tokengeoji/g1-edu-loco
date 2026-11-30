@@ -7,18 +7,37 @@ from pathlib import Path
 import mujoco
 
 
+def actuator_joints(model):
+    joints = []
+    for actuator in range(model.nu):
+        joint = int(model.actuator_trnid[actuator, 0])
+        if (model.actuator_trntype[actuator] != mujoco.mjtTrn.mjTRN_JOINT
+                or model.jnt_type[joint] != mujoco.mjtJoint.mjJNT_HINGE):
+            raise ValueError("Expected a motor attached to a hinge joint")
+        joints.append((model.joint(joint).name, int(model.jnt_qposadr[joint]),
+                            int(model.jnt_dofadr[joint])))
+    return joints
+
+
+def state_sample(data, actuators):
+    joints = [
+        {"index": index, "name": name, "q_rad": float(data.qpos[qpos]),
+         "dq_rad_s": float(data.qvel[dof]),
+         "sim_actuator_torque_nm": float(data.qfrc_actuator[dof]),
+         "temperature_casing_c": None, "temperature_winding_c": None}
+        for index, (name, qpos, dof) in enumerate(actuators)
+    ]
+    return {
+        "source": "mujoco", "sim_time_s": float(data.time), "joints": joints,
+        "imu": {"temperature_c": None}, "bms": None, "motor_bus_voltage_v": None,
+    }
+
+
 class SimStateRecorder:
     """Sample the same MjData that the walking policy steps, at 10 Hz in sim time."""
 
     def __init__(self, model, run_dir):
-        self.joints = []
-        for actuator in range(model.nu):
-            joint = int(model.actuator_trnid[actuator, 0])
-            if (model.actuator_trntype[actuator] != mujoco.mjtTrn.mjTRN_JOINT
-                    or model.jnt_type[joint] != mujoco.mjtJoint.mjJNT_HINGE):
-                raise ValueError("Expected a motor attached to a hinge joint")
-            self.joints.append((model.joint(joint).name, int(model.jnt_qposadr[joint]),
-                                int(model.jnt_dofadr[joint])))
+        self.joints = actuator_joints(model)
         self.path = Path(run_dir) / "state"
         self.path.mkdir(parents=True, exist_ok=False)
         self.stream = (self.path / "samples.jsonl").open("x", encoding="utf-8")
@@ -44,17 +63,7 @@ class SimStateRecorder:
         now = float(data.time)
         if self.last_time is not None and now - self.last_time < 0.1 - 1e-9:
             return
-        joints = [
-            {"index": index, "name": name, "q_rad": float(data.qpos[qpos]),
-             "dq_rad_s": float(data.qvel[dof]),
-             "sim_actuator_torque_nm": float(data.qfrc_actuator[dof]),
-             "temperature_casing_c": None, "temperature_winding_c": None}
-            for index, (name, qpos, dof) in enumerate(self.joints)
-        ]
-        sample = {
-            "source": "mujoco", "sim_time_s": now, "joints": joints,
-            "imu": {"temperature_c": None}, "bms": None, "motor_bus_voltage_v": None,
-        }
+        sample = state_sample(data, self.joints)
         self.stream.write(json.dumps(sample, allow_nan=False, separators=(",", ":")) + "\n")
         self.stream.flush()
         self.metadata["sample_count"] += 1

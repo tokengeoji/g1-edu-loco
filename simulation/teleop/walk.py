@@ -80,7 +80,7 @@ def handle_key(controller, key, received_at=None):
 class G1Walk:
     """Same policy inputs, gains, action conversion and timing as upstream g1.yaml."""
 
-    def __init__(self, unitree_root):
+    def __init__(self, unitree_root, configure_scene=None):
         import mujoco
         import numpy as np
         import torch
@@ -99,7 +99,12 @@ class G1Walk:
 
         self.np, self.mujoco, self.torch = np, mujoco, torch
         self.gravity, self.pd = get_gravity_orientation, pd_control
-        self.model = mujoco.MjModel.from_xml_path(asset("xml_path"))
+        if configure_scene is None:
+            self.model = mujoco.MjModel.from_xml_path(asset("xml_path"))
+        else:
+            spec = mujoco.MjSpec.from_file(asset("xml_path"))
+            configure_scene(spec)
+            self.model = spec.compile()
         self.data = mujoco.MjData(self.model)
         self.model.opt.timestep = self.config["simulation_dt"]
         torch.set_num_threads(1)  # Single small CPU policy on the interactive physics thread.

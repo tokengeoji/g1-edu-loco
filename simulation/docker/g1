@@ -4,16 +4,52 @@ set -euo pipefail
 cd /opt/g1
 command=${1:-help}
 if (($#)); then shift; fi
+start_session() {
+  python -m simulation.session.server start
+}
+session_command() {
+  start_session
+  exec python -m simulation.session.shell "$@"
+}
 case "$command" in
-  scene)   exec python simulation/mujoco/terrain_depth.py --preview --terrain stairs "$@" ;;
-  teleop)  exec python -m simulation.teleop.walk "$@" ;;
-  health)  exec python -m simulation.monitoring.health "$@" ;;
+  terminal)
+    start_session
+    cd /workspace
+    printf '%s\n' 'G1 시뮬레이터 터미널 · g1 fsm / g1 teleop / g1 health' \
+      '내 코드 실행: python first_walk.py · 시뮬레이터 명령: g1 --help'
+    exec bash -i ;;
+  start)    exec python -m simulation.session.server start "$@" ;;
+  shutdown) exec python -m simulation.session.server shutdown "$@" ;;
+  console)  session_command "$@" ;;
+  scene)
+    if (($# == 0)); then session_command scene; fi
+    exec python simulation/mujoco/terrain_depth.py --preview --terrain stairs "$@" ;;
+  teleop)
+    if (($# == 0)); then session_command teleop; fi
+    exec python -m simulation.teleop.walk "$@" ;;
+  health)
+    if (($# == 0)); then session_command health; fi
+    exec python -m simulation.monitoring.health "$@" ;;
+  status|fsm|walk|terrain|move|stop|pause|resume|record|idle) session_command "$command" "$@" ;;
   monitor) exec python -m simulation.monitoring "$@" ;;
-  policy)  exec python simulation/policy/rollout.py "$@" ;;
+  policy)
+    if (($# == 0)); then session_command policy; fi
+    exec python simulation/policy/rollout.py "$@" ;;
   -h|--help|help)
     cat <<'HELP'
 G1 MuJoCo 시뮬레이터
-  g1 scene                         정지한 G1과 계단 보기 (H 시점, D 깊이, Q 종료)
+  g1 terminal                        시뮬레이터에 연결한 Bash 셸 (/workspace)
+  g1 console                         같은 창에 명령을 연속 입력 (help로 목록)
+  g1 terrain flat | stairs | ramp    현재 창에서 지형 선택
+  g1 scene / walk / policy           정지 관찰 / 키보드 보행 모델 / 계단 정책
+  g1 teleop                          같은 창에서 터미널 키로 보행
+  g1 fsm                             현재 모의 FSM 확인 (시작값 502)
+  g1 idle stand / g1 idle policy     무입력 조건 선택 (관절 기립 제어 / 보행 정책에 0 입력)
+  g1 record start NAME / stop        현재 실험 기록 시작 / 종료 (/workspace/runs)
+  g1 health / status                 현재 관절 상태 / 지형·실행 상태
+  g1 move VX VY YAW / stop           보행 속도 입력 / 정지
+  g1 pause / resume / shutdown       일시정지 / 재개 / 창 닫기
+별도 기록 실험
   g1 teleop --run-dir DIR          터미널 키로 평지 보행, 상태 기록
   g1 health --run-dir DIR          모의 보행 중 관절 상태와 센서 제공 여부 확인
   g1 health --check-temperature T0 T1   입력한 온도로 실기체 경보 코드 시험 (°C)

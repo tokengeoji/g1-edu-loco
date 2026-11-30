@@ -312,7 +312,7 @@ class Controller:
                 return "속도 0 요청 수락." + self._stop(force=True)
             if key == "f":
                 return self._status(self._fsm())
-            if previous is not None and key not in MODES:
+            if previous is not None and key not in self.modes:
                 return "모드 선택을 취소했습니다."
             if key in SPEED_FACTORS or key in ("+", "-", "="):
                 return self._adjust_speed(key)
@@ -324,12 +324,12 @@ class Controller:
                 mode, limit = SPEED_LIMITS[key]
                 self._check("SetSpeedMode", self.client.SetSpeedMode(mode))
                 return f"SetSpeedMode({mode}) 수락 · 달리기 속도 상한 {limit:.1f} m/s."
-            if key not in VELOCITY and key not in MODES:
+            if key not in VELOCITY and key not in self.modes:
                 if self._moving_key:
                     self._stop()
                     return "이동 중단 · 속도 0 요청 수락."
                 return None
-            if key in MODES:
+            if key in self.modes:
                 self._stop()
                 self._pending = key
                 self._confirm_deadline = self.clock() + CONFIRM_SECONDS
