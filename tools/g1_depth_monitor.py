@@ -219,28 +219,12 @@ def run_dds(topic, domain, on_image, status, stop):
         except Exception as exc:
             report(f"DDS receiver on {dds_name}: {exc}")
             stop.wait(2)
-
-
-def scene_range(depth):
-    """Choose metre-based display limits; ignore invalid pixels and isolated outliers."""
-    sample = depth[::2, ::2]
-    valid = sample[np.isfinite(sample)]
-    valid = valid[valid > 0]
-    if not valid.size:
-        return None
-    lo, hi = np.percentile(valid, (2, 98))
-    # Leave at least 20 cm across the scale so a flat wall does not amplify mm-scale noise.
-    mid = (lo + hi) / 2
-    half = max((hi - lo) / 2, .1)
-    return max(0, np.floor((mid - half) * 20) / 20), np.ceil((mid + half) * 20) / 20
-
-
-def render_panel(snapshot, now, min_m, max_m, mouse_xy=None, auto_range=False):
-    """Render the 640 x 480 sensor image at native resolution; mouse_xy uses panel pixels."""
+def render_panel(snapshot, now, min_m, max_m, mouse_xy=None):
+    """Render a 1000 x 560 panel; mouse_xy is in panel pixel coordinates."""
     import cv2
     import numpy as np
 
-    panel = np.full((650, 1000, 3), (35, 30, 26), np.uint8)
+    panel = np.full((560, 1000, 3), (35, 30, 26), np.uint8)
     white = (241, 242, 240)
     muted = (185, 186, 180)
     amber = (98, 196, 242)
@@ -274,7 +258,7 @@ def render_panel(snapshot, now, min_m, max_m, mouse_xy=None, auto_range=False):
     text("Optical-axis depth (Z)", 20, 32, 0.86)
     text(state, 680, 32, 0.64, green if live and snapshot.get("valid_count") else amber)
     text(snapshot.get("topic") or "Waiting for depth topic", 20, 62, 0.55, muted, 960)
-    left, top, box_w, box_h = 20, 80, 640, 480
+    left, top, box_w, box_h = 20, 80, 634, 390
     cv2.rectangle(panel, (left, top), (left + box_w - 1, top + box_h - 1), (0, 0, 0), -1)
     mouse_value = "Move cursor onto image"
     if live:
@@ -301,13 +285,13 @@ def render_panel(snapshot, now, min_m, max_m, mouse_xy=None, auto_range=False):
         text("Waiting for a fresh depth frame", left + 112, top + box_h // 2, 0.66, muted)
 
     ramp = np.tile(np.linspace(0, 255, box_w).astype(np.uint8), (12, 1))
-    panel[576:588, left:left + box_w] = cv2.applyColorMap(ramp, cv2.COLORMAP_VIRIDIS)
-    text(f"{min_m:g} m", left, 610)
-    text("Auto color scale (P2-P98)" if auto_range else "Fixed color scale", 219, 610, 0.49, muted)
+    panel[486:498, left:left + box_w] = cv2.applyColorMap(ramp, cv2.COLORMAP_VIRIDIS)
+    text(f"{min_m:g} m", left, 520)
+    text("Fixed color scale", 260, 520, 0.49, muted)
     right_label = f"{max_m:g} m"
     label_width = cv2.getTextSize(right_label, cv2.FONT_HERSHEY_SIMPLEX, 0.52, 1)[0][0]
-    text(right_label, left + box_w - label_width, 610)
-    text("Black pixels: no valid depth", left, 635, 0.46, muted)
+    text(right_label, left + box_w - label_width, 520)
+    text("Black pixels: no valid depth", left, 545, 0.46, muted)
 
     x = 680
     def row(label, value, y):
@@ -342,7 +326,7 @@ def main():
     parser.add_argument("--address", type=ipaddress.IPv4Address, help="local wired IPv4 address")
     parser.add_argument("--source", choices=("auto", "ros", "dds"), default="auto")
     parser.add_argument("--u16-scale", type=float, help="metres per raw 16UC1 unit; project topics default to 0.001")
-    parser.add_argument("--range", type=float, nargs=2, metavar=("NEAR_M", "FAR_M"), help="fixed colour scale in metres (default: fit to scene)")
+    parser.add_argument("--range", type=float, nargs=2, metavar=("NEAR_M", "FAR_M"), default=(0.2, 4.0))
     parser.add_argument("--terminal", action="store_true", help="print JSON readings once per second without a window")
     parser.add_argument("--save-first", metavar="PNG", help="save the first received depth panel")
     args = parser.parse_args()
@@ -350,7 +334,7 @@ def main():
         parser.error("--topic requires an absolute ROS topic name")
     if args.u16_scale is not None and (not np.isfinite(args.u16_scale) or args.u16_scale <= 0):
         parser.error("--u16-scale must be positive and finite")
-    if args.range is not None and (not all(np.isfinite(args.range)) or not 0 <= args.range[0] < args.range[1]):
+    if not all(np.isfinite(args.range)) or not 0 <= args.range[0] < args.range[1]:
         parser.error("--range requires 0 <= near < far, in metres")
     if args.save_first and (os.path.exists(args.save_first) or not args.save_first.lower().endswith(".png")):
         parser.error("--save-first requires a new .png path")
@@ -386,8 +370,6 @@ def main():
         except Exception as exc:
             status(str(exc))
 
-    limits = args.range or (0.2, 4.0)
-    next_range_update = 0.0
     mouse = [None]
     title = "G1 depth monitor"
     if not args.terminal:
@@ -406,13 +388,8 @@ def main():
             now = time.monotonic()
             age = None if snap["received"] is None else max(0, now-snap["received"])
             live = age is not None and age <= 2
-            if (not args.terminal or args.save_first) and args.range is None and live and now >= next_range_update:
-                fitted = scene_range(snap["depth"])
-                if fitted is not None:
-                    limits = fitted
-                next_range_update = now + 0.5
             if args.save_first and live:
-                panel = render_panel(snap, now, *limits, auto_range=args.range is None)
+                panel = render_panel(snap, now, *args.range)
                 if not cv2.imwrite(args.save_first, panel):
                     raise OSError(f"Could not write {args.save_first}")
                 print(f"Saved depth panel to {args.save_first}", flush=True)
@@ -432,7 +409,7 @@ def main():
                 print(json.dumps(row, allow_nan=False), flush=True)
                 time.sleep(1)
             else:
-                cv2.imshow(title, render_panel(snap, now, *limits, mouse_xy=mouse[0], auto_range=args.range is None))
+                cv2.imshow(title, render_panel(snap, now, *args.range, mouse_xy=mouse[0]))
                 if cv2.waitKey(66) & 255 in (27, ord("q")) or cv2.getWindowProperty(title, cv2.WND_PROP_VISIBLE) < 1:
                     break
     except KeyboardInterrupt:

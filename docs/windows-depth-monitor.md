@@ -3,7 +3,18 @@
 
 G1의 머리 D435i가 USB로 PC2에 깊이 프레임을 보낸다. PC2의 `/g1_head_camera` 노드가 `/g1/head/depth/image_rect_raw`를 발행한다. Windows 모니터는 로봇 유선망에서 이 토픽을 Cyclone DDS로 직접 구독한다. 모니터를 닫아도 PC2의 발행은 계속된다.
 
-## 처음 열기
+## 현재 Windows 작업 폴더에서 TTY로 보기
+
+Windows 작업 폴더에 있는 `depth_tty.py`를 PowerShell에서 실행한다.
+
+```powershell
+Set-Location 'C:\Users\LG\Documents\Codex\2026-11-30\pc2-d435i-device-busy-0-1\work\G1-depth-monitor-Windows-x64'
+& '.\runtime\python.exe' -B '.\depth_tty.py' --port 8767
+```
+
+이 명령은 해당 폴더에 이미 있는 TTY 스크립트와 Python 런타임을 사용한다. 아래 GitHub ZIP에 포함된 프로그램은 별도의 OpenCV 그래픽 뷰어다.
+
+## GitHub 그래픽 뷰어 열기
 
 1. **Windows x64 PC**를 로봇 유선망에 연결한다. 이 현장의 수신 PC 유선 주소는 `192.168.123.99`, DDS 도메인은 `0`이다.
 2. [Windows 모니터가 들어 있는 브랜치 ZIP](https://github.com/tokengeoji/g1-edu-loco/archive/refs/heads/camera/windows-depth-viewer.zip)을 다운로드한 뒤 탐색기에서 **모두 압축 풀기**를 선택한다.
@@ -30,7 +41,7 @@ ipconfig
 .\tools\windows-depth\run.cmd --address 192.168.123.99 --domain 0 --range 0.6 1.5
 ```
 
-`--address`에는 `ipconfig`에 표시된 Windows PC의 로봇망 **이더넷 IPv4**를 넣는다. 기본 화면은 640×480 깊이 영상을 원본 픽셀 크기로 표시한다. 유효 깊이의 2~98백분위수를 기준으로 0.5초마다 색상 범위를 맞추고 현재 눈금을 화면 아래에 표시한다. 평평한 면에서 미세 잡음이 과장되지 않도록 색상 범위는 0.2 m 이상으로 잡는다. 위 명령은 장면이 바뀌어도 0.6~1.5 m로 색상 눈금을 고정한다. 색상 범위 밖의 유효 픽셀은 끝 색으로 표시하고 수치는 원래 깊이를 유지한다. 화면 없이 수치를 보려면 명령 뒤에 `--terminal`을 붙인다.
+`--address`에는 `ipconfig`에 표시된 Windows PC의 로봇망 **이더넷 IPv4**를 넣는다. 위 예시는 0.6~1.5 m를 색상 눈금으로 쓴다. 색상 범위 밖의 유효 픽셀은 끝 색으로 표시하고 수치는 원래 깊이를 유지한다. 화면 없이 수치를 보려면 명령 뒤에 `--terminal`을 붙인다.
 
 ## 화면이 대기 상태일 때
 
