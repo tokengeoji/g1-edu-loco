@@ -72,7 +72,24 @@ g1 teleop --live --interface eth0 --domain 0
 <a id="depth"></a>
 ## 3. D435i 깊이 카메라
 
-현재 PC2의 USB용 운영 컨테이너는 시작할 때 공식 RealSense SDK로 깊이 발행기를 실행한다. 기존 발행기는 계속 켜 둔다. 같은 카메라를 다시 열면 `DEVICE_BUSY`가 발생할 수 있다.
+D435i가 USB로 깊이 프레임을 보내면, PC2의 `jsj-g1-tools`에서 실행 중인 `/g1_head_camera` 노드가 공식 RealSense SDK로 프레임을 읽고 ROS 2 이미지 메시지를 발행한다. **깊이 이미지 발행자는 하나다.** 전송에 Cyclone DDS를 사용하므로 ROS 2 구독기와 DDS 구독기가 같은 프레임을 각자의 토픽 이름으로 받을 수 있다.
+
+| 구독 방식 | 깊이 영상 토픽 | 메시지 타입 |
+| --- | --- | --- |
+| ROS 2 | `/g1/head/depth/image_rect_raw` | `sensor_msgs/msg/Image` |
+| Cyclone DDS 직접 구독 | `rt/g1/head/depth/image_rect_raw` | `sensor_msgs::msg::dds_::Image_` |
+
+`/g1/head/depth/image_rect_raw`라는 이름은 프로젝트 발행 코드가 정한다. 메시지 구조는 ROS 2 표준이고 픽셀은 D435i의 실측 깊이값이다. 현재 장치의 SDK 단위는 약 1 mm이므로 발행기가 Z16 배열을 그대로 복사한다. 같은 노드가 `/g1/head/depth/camera_info`에 카메라 보정 정보도 발행한다. [토픽 이름과 픽셀 복사 코드](../src/g1stairs/camera/publish.py)
+
+`rt/frontvideostream`은 Unitree의 별도 전방 컬러 영상 토픽이다. 깊이 구독에는 위 표의 이름을 쓴다. 이미 실행 중인 깊이 발행기와 동시에 USB 카메라를 다시 열면 `DEVICE_BUSY`가 발생할 수 있다.
+
+**컨테이너 내부 · 같은 깊이 스트림의 ROS 2 이름과 DDS 이름 확인**
+
+```bash
+G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera discover --seconds 3
+```
+
+출력의 `ros_images`에서 ROS 2 토픽과 실제 프레임 수(`samples_received`)를, `dds_publications`에서 `rt/`로 시작하는 DDS 토픽과 타입을 확인한다. PC2의 `eth0`, 도메인 0에서 3초간 확인했을 때 두 이름이 함께 보였고 깊이 프레임 85장을 수신했다.
 
 **컨테이너 내부 · 발행자와 실제 깊이 프레임 한 장 확인**
 
