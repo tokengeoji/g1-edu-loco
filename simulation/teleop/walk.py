@@ -6,7 +6,6 @@
 import argparse
 from datetime import datetime, timezone
 import json
-import math
 from pathlib import Path
 import select
 import sys
@@ -17,65 +16,65 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT))
 
 from g1_teleop.__main__ import TerminalKeys, keyboard_terminal
-from g1_teleop.control import MAX_STRAIGHT_SPEED, PULSE_SECONDS, SPEED_FACTORS, VELOCITY
+from g1_teleop.control import Controller, MAX_STRAIGHT_SPEED, MODES, PULSE_SECONDS, SPEED_LIMITS, VELOCITY
 
 HELP = """[평지 보행 시뮬레이션] 이 터미널에 키를 입력하세요.
 u i o   전진 좌회전 / 전진 / 전진 우회전
 j k l   좌회전 / 정지 / 우회전
 m , .   후진 우회전 / 후진 / 후진 좌회전
 ↑↓ 전후진 · ←→ 회전 · Shift+J/L 옆걸음 · k/Space 정지
+I / < 전진 / 후진 · U/O/M/> 회전 없는 대각선 이동
 q/z 전체 배율 · w/x 선속도 · e/c 회전속도 · +/- 전체 배율
-키 반복 입력이 1초간 없으면 목표 속도 0 · ? 도움말 · Ctrl+C 종료
-제어기는 Unitree RL Gym 평지 정책 1종입니다. 501/802 모드 전환은 실기체 기능입니다."""
+키 반복 입력이 1초간 없으면 목표 속도 0 · f 정책 상태 · ? 도움말 · Ctrl+C 종료
+정책은 Unitree RL Gym 평지 보행입니다. 숫자/v 모드 전환과 !/@/#/$ Run 속도 상한은 실기체 기능입니다."""
 
 
-class KeyboardCommand:
-    def __init__(self):
-        self.velocity = (0.0, 0.0, 0.0)
-        self.active_key = None
-        self.deadline = 0.0
-        self.linear_scale = 1.0
-        self.turn_scale = 1.0
+class PolicyVelocity:
+    """The teleop Controller's local client. Its only output is the flat policy's velocity input."""
 
-    def stop(self):
-        self.velocity = (0.0, 0.0, 0.0)
-        self.active_key = None
-        self.deadline = 0.0
+    def __init__(self, clock):
+        self.clock = clock
+        self.command = (0.0, 0.0, 0.0)
+        self.valid_until = 0.0
 
-    def expire(self, now):
-        if self.active_key and now >= self.deadline:
-            self.stop()
-            return True
-        return False
+    @property
+    def velocity(self):
+        return self.command if self.clock() < self.valid_until else (0.0, 0.0, 0.0)
 
-    def handle(self, key, now):
-        if key in VELOCITY:
-            vx, vy, wz = VELOCITY[key]
-            vx *= self.linear_scale
-            if vy == 0 and wz == 0:
-                vx = math.copysign(min(abs(vx), MAX_STRAIGHT_SPEED), vx)
-            self.velocity = (vx, vy * self.linear_scale, wz * self.turn_scale)
-            self.active_key = key
-            self.deadline = now + PULSE_SECONDS
-            return "목표 vx={:.2f} vy={:.2f} m/s yaw={:.2f} rad/s".format(*self.velocity)
-        if key in ("k", "K", " ", "\x1b"):
-            self.stop()
-            return "목표 속도 0"
-        if key in SPEED_FACTORS or key in ("+", "-", "="):
-            if key in SPEED_FACTORS:
-                linear, turn = SPEED_FACTORS[key]
-                self.linear_scale *= linear
-                self.turn_scale *= turn
-            else:
-                delta = -0.25 if key == "-" else 0.25
-                self.linear_scale += delta
-                self.turn_scale += delta
-            self.linear_scale = max(0.5, min(2.0, self.linear_scale))
-            self.turn_scale = max(0.5, min(2.0, self.turn_scale))
-            return f"다음 입력에 적용 · 선속도 {self.linear_scale:.2f}배 · 회전 {self.turn_scale:.2f}배"
-        if key == "?":
-            return HELP
-        return "평지 정책 사용 중 · ? 키 안내"
+    def GetFsmId(self):
+        # The shared controller requires a walking state. This is an internal permission
+        # to issue local velocity commands, not a measurement or firmware simulation.
+        return 0, 500
+
+    def Move(self, vx, vy, yaw):
+        return self.SetVelocity(vx, vy, yaw, PULSE_SECONDS)
+
+    def SetVelocity(self, vx, vy, yaw, duration):
+        self.command = (vx, vy, yaw)
+        self.valid_until = self.clock() + duration
+        return 0
+
+    def StopMove(self):
+        return self.SetVelocity(0.0, 0.0, 0.0, 0.0)
+
+
+def handle_key(controller, key, received_at=None):
+    if key in MODES:
+        controller.handle("\x1b")  # A mode selection interrupts active movement on the robot.
+        return "목표 속도 0 · 평지 정책은 실기체 FSM과 자세 전환을 지원하지 않습니다."
+    if key in SPEED_LIMITS:
+        return "Run 속도 상한은 실기체 기능입니다."
+    if key == "f":
+        return "Unitree RL Gym 평지 보행 · " + controller.speed_summary()
+    was_moving = controller.moving_key is not None
+    message = controller.handle("\x1b" if key == "?" else key, received_at=received_at)
+    if key == "?":
+        return HELP + "\n" + controller.speed_summary()
+    if key in VELOCITY and message and controller.moving_key == key:
+        return "모의 목표 vx={:.3f} vy={:.3f} m/s yaw={:.3f} rad/s".format(*controller.client.velocity)
+    if key in ("k", "K", " ") or (was_moving and controller.moving_key is None and key not in VELOCITY):
+        return "모의 목표 속도 0"
+    return message
 
 
 class G1Walk:
@@ -134,9 +133,8 @@ class G1Walk:
         self.target = self.action * cfg["action_scale"] + self.rest
 
 
-def smoke(walk, recorder):
+def smoke(walk, recorder, controller):
     """Drive exactly the interactive key mapper with a deterministic simulation clock."""
-    cmd = KeyboardCommand()
     phase_dx = {}
     min_z = float("inf")
     # Include a full second without repeats after the reverse command.
@@ -144,11 +142,10 @@ def smoke(walk, recorder):
                                 ("backward", 4, ","), ("timeout", 2, None)):
         x0 = float(walk.data.qpos[0])
         for index in range(round(seconds / walk.model.opt.timestep)):
-            now = float(walk.data.time)
             if key and index % walk.config["control_decimation"] == 0:
-                cmd.handle(key, now)
-            cmd.expire(now)
-            walk.step(cmd.velocity)
+                handle_key(controller, key)
+            controller.tick()
+            walk.step(controller.client.velocity)
             recorder.sample(walk.data)
             min_z = min(min_z, float(walk.data.qpos[2]))
         phase_dx[phase] = round(float(walk.data.qpos[0]) - x0, 4)
@@ -156,20 +153,19 @@ def smoke(walk, recorder):
         "base_dx_m": phase_dx,
         "min_base_z_m": round(min_z, 4),
         "simulated_seconds": round(float(walk.data.time), 3),
-        "final_target_velocity": cmd.velocity,
+        "final_target_velocity": controller.client.velocity,
     }
     # Regression criteria for this flat model and checkpoint, not G1 performance specifications.
     result["passed"] = bool(phase_dx["forward"] > 0.1 and phase_dx["backward"] < -0.1
-                            and min_z > 0.45 and cmd.velocity == (0.0, 0.0, 0.0)
+                            and min_z > 0.45 and controller.client.velocity == (0.0, 0.0, 0.0)
                             and walk.np.isfinite(walk.data.qpos).all())
     print(json.dumps(result, indent=2), flush=True)
     return 0 if result["passed"] else 1
 
 
-def interactive(walk, recorder):
+def interactive(walk, recorder, controller):
     import mujoco.viewer
     fd = sys.stdin.fileno()
-    cmd = KeyboardCommand()
     keys = TerminalKeys()
 
     def stop_and_exit(_signum, _frame):
@@ -180,21 +176,21 @@ def interactive(walk, recorder):
             viewer.cam.type = walk.mujoco.mjtCamera.mjCAMERA_TRACKING
             viewer.cam.trackbodyid = walk.model.body("pelvis").id
             viewer.cam.distance = 2.5
-        print(HELP, flush=True)
+        print(HELP + "\n" + controller.speed_summary(), flush=True)
         try:
             while viewer.is_running():
                 started = time.monotonic()
                 if select.select([fd], [], [], 0)[0]:
-                    key = keys.read_from(fd, cmd.active_key, cmd.deadline or None)
+                    received_at = time.monotonic()
+                    key = keys.read_from(fd, controller.moving_key, controller.active_input_deadline)
                     if key == keys.exit_key:
                         break
-                    repeated = key == cmd.active_key
-                    status = cmd.handle(key, time.monotonic())
-                    if not repeated:
+                    status = handle_key(controller, key, received_at)
+                    if status:
                         print(status, flush=True)
-                if cmd.expire(time.monotonic()):
+                if controller.tick():
                     print("키 입력 만료 · 목표 속도 0", flush=True)
-                walk.step(cmd.velocity)
+                walk.step(controller.client.velocity)
                 recorder.sample(walk.data)
                 if walk.counter % walk.config["control_decimation"] == 0:
                     viewer.sync()
@@ -202,21 +198,27 @@ def interactive(walk, recorder):
         except KeyboardInterrupt:
             pass
         finally:
-            cmd.stop()
+            controller.close(force_stop=True)
             # Feed zero into the last policy observation before closing the local world.
             for _ in range(walk.config["control_decimation"]):
-                walk.step(cmd.velocity)
+                walk.step(controller.client.velocity)
                 recorder.sample(walk.data)
             print("목표 속도 0 · 시뮬레이션 종료", flush=True)
     return 0
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--unitree-root", type=Path, default=ROOT / "simulation/vendor/unitree_rl_gym")
     parser.add_argument("--smoke", action="store_true", help="headless forward/stop/reverse/timeout check")
     parser.add_argument("--run-dir", type=Path, help="new simulation run directory")
-    args = parser.parse_args()
+    parser.add_argument("--straight-speed", type=float, metavar="M/S",
+                        help=f"고정 전후진 목표 속력 (0 초과~{MAX_STRAIGHT_SPEED:.2f} m/s)")
+    parser.add_argument("--timed-velocity", action="store_true",
+                        help="실기체 옵션과 동일하게 입력 만료까지 남은 속도 유효시간을 갱신")
+    args = parser.parse_args(argv)
+    if args.straight_speed is not None and not 0 < args.straight_speed <= MAX_STRAIGHT_SPEED:
+        parser.error(f"--straight-speed는 0보다 크고 {MAX_STRAIGHT_SPEED:.2f} m/s 이하여야 합니다.")
     if not args.smoke and not sys.stdin.isatty():
         parser.error("키 입력에는 터미널이 필요합니다. 자동 검증은 --smoke를 사용하세요.")
     if not (args.unitree_root / "deploy/deploy_mujoco/configs/g1.yaml").is_file():
@@ -225,10 +227,13 @@ def main():
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
     run_dir = args.run_dir or ROOT / "simulation/runs" / f"walk-{stamp}"
     walk = G1Walk(args.unitree_root.resolve())
+    clock = (lambda: float(walk.data.time)) if args.smoke else time.monotonic
+    controller = Controller(PolicyVelocity(clock), clock=clock, straight_speed=args.straight_speed,
+                            timed_velocity=args.timed_velocity)
     recorder = SimStateRecorder(walk.model, run_dir)
     print(f"시뮬레이션 기록 {run_dir.resolve()}", flush=True)
     try:
-        return smoke(walk, recorder) if args.smoke else interactive(walk, recorder)
+        return smoke(walk, recorder, controller) if args.smoke else interactive(walk, recorder, controller)
     finally:
         recorder.close()
 

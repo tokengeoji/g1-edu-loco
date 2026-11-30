@@ -2,7 +2,7 @@
 """Run the released 29-joint stair policy against a moving virtual G1 head camera."""
 import argparse
 from collections import deque
-from contextlib import nullcontext
+from contextlib import closing, nullcontext
 from datetime import datetime, timezone
 import csv
 import json
@@ -21,7 +21,9 @@ from PIL import Image
 from prepare import DEFAULT_MODEL, FILES, HERE, verify
 
 sys.path.insert(0, str(HERE.parent / "mujoco"))
+sys.path.insert(0, str(HERE.parents[1]))
 from terrain_scene import add_terrain, add_terrain_arguments, terrain_options
+from simulation.monitoring.sim_state import SimStateRecorder
 
 DEFAULT_XML = HERE.parent / "vendor/unitree_mujoco/unitree_robots/g1/g1_29dof.xml"
 # Inference joint order from project-instinct/instinct_onboard, G1_29Dof_TorsoBase.
@@ -234,7 +236,10 @@ def run(args, trace):
     max_x = start_x
     approach_saved = False
     last_sample = None
-    with window as view:
+    recording = closing(SimStateRecorder(robot.model, args.output)) if args.output else nullcontext()
+    with recording as recorder, window as view:
+        if recorder:
+            recorder.sample(data)
         for tick in range(math.ceil(args.seconds / 0.02)):
             if view and not view.wait_for_step():
                 result = "viewer_closed" if tick else "cancelled_before_start"
@@ -263,6 +268,8 @@ def run(args, trace):
             if not np.isfinite(data.qpos).all() or z < .40 or upright < .50:
                 result = "fall"
                 break
+            if recorder:
+                recorder.sample(data)
             truth = robot.truth
             if args.terrain != "flat":
                 on_top = (truth["finish_x_m"] <= x <= truth["landing_end_x_m"] and

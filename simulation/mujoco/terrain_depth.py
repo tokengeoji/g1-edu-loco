@@ -44,6 +44,8 @@ def build_scene(model_path, terrain, options):
                              pos=[-1, -2, 4], dir=[0.4, 0.4, -1], diffuse=[0.8, 0.8, 0.8])
     spec.visual.headlight.ambient = [0.35, 0.35, 0.35]
     spec.visual.global_.offwidth, spec.visual.global_.offheight = WIDTH, HEIGHT
+    # Depth is deprojected through pixel centers. Use one sample per pixel on every GL backend.
+    spec.visual.quality.offsamples = 0
     model = spec.compile()
     data = mujoco.MjData(model)
     mujoco.mj_forward(model, data)

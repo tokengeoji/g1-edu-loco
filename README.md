@@ -3,7 +3,7 @@
 
 G1-EDU PC2에서 CPU 이미지 **`g1-jsj:base`**를 한 번 빌드하면 Ubuntu·ROS 2·공식 SDK와 운영 도구가 함께 설치된다. **`jsj-g1-tools`**는 이 이미지로 생성하는 컨테이너 이름이다. 각 G1 터미널에서 같은 컨테이너에 접속해 배터리·모터 온도, 키보드 텔레옵, RealSense D435i와 계단 치수를 확인한다. 텔레옵은 기체의 Unitree 고수준 보행기에 명령을 보낸다. [IIC 작업 규칙](AGENTS.md)
 
-**별도 Ubuntu 22.04 시뮬레이션 PC (RTX 3080)**에서 시작하려면 [MuJoCo 설치와 직접 조작 가이드](simulation/README.md)를 연다. 계단이나 언덕을 띄워 머리 카메라로 둘러보고, 준비됐을 때 보행을 시작해 관찰할 수 있다. 아래 PC2용 Docker 명령은 실제 G1에서 사용한다.
+**Ubuntu 22.04 시뮬레이션 PC (RTX 3080)**에서는 [Docker 시뮬레이터 시작 가이드](simulation/README.md#docker-sim)를 따른다. `g1 scene`으로 계단 장면을 열고, `g1 teleop`으로 평지를 걷거나 `g1 health`로 모의 관절 상태와 실측 온도 기록을 확인할 수 있다. 아래 PC2용 Docker 명령은 실제 G1에서 사용한다.
 
 **[현장 시작 가이드](docs/quickstart-ko.md)**에서 본인 상황에 맞춰 시작한다. 이미 `g1 health eth0`가 동작하는 PC2는 기존 컨테이너에서 최신 코드를 적용하고, 처음 설치하는 PC2는 이미지를 빌드한다. 각 명령에는 G1 호스트·G1 컨테이너·Windows PowerShell 중 입력할 위치가 표시돼 있다.
 

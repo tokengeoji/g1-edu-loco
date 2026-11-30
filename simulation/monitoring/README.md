@@ -1,6 +1,16 @@
 <!-- Author: Codex (IIC) -->
 # 모의 보행 중 관절 상태 확인
 
+Docker 사용자는 [시뮬레이터 시작 가이드](../README.md#docker-sim)의 `g1 health`와 `g1 monitor` 예제를 따른다. 평지 텔레옵은 하체 12관절을, `g1 policy --output`은 전신 29관절을 같은 형식으로 기록한다. `g1 health --check-temperature 72 81`은 직접 입력한 두 온도 채널을 실기체 C++ 경보 코드에 전달한다. 실측값은 `g1 health --replay`로 PC2 기록에서 읽는다.
+
+호스트의 Python 가상환경에서 온도 경보를 사용할 때는 C++17 컴파일러로 아래 명령을 한 번 실행한다. Docker 이미지에는 빌드한 라이브러리가 들어 있다.
+
+```bash
+# 시뮬레이션 PC · 호스트 설치를 마친 저장소 루트
+c++ -std=c++17 -O2 -fPIC -shared src/g1_health_monitor/temperature_replay.cpp -o simulation/vendor/libg1_temperature.so
+PYTHONPATH=src python -m simulation.monitoring.health --check-temperature 72 81
+```
+
 별도 Ubuntu 22.04 시뮬레이션 PC에서 [설치 안내](../README.md)를 완료한다. 아래의 터미널은 모두 같은 저장소 루트에서 연다. 모델이 계산하는 각도, 각속도, 구동 토크를 실기체와 같은 웹 대시보드에서 볼 수 있다. 로봇 연결, DDS, ROS 2는 이 실험에 필요하지 않다.
 
 **시뮬레이션 PC · 터미널 1 · 평지 키보드 보행 및 기록**

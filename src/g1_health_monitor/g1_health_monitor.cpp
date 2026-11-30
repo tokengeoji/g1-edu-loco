@@ -19,6 +19,10 @@
 #include <unitree/robot/channel/channel_factory.hpp>
 #include <unitree/robot/channel/channel_subscriber.hpp>
 
+#include "temperature.hpp"
+
+using g1_health::Level;
+using g1_health::Limits;
 using unitree::robot::ChannelFactory;
 using unitree::robot::ChannelSubscriber;
 using unitree_hg::msg::dds_::BmsState_;
@@ -42,14 +46,6 @@ const std::array<const char*, kNumJoints> kJointNames = {
     "LeftWristPitch",    "LeftWristYaw",      "RightShoulderPitch", "RightShoulderRoll",
     "RightShoulderYaw",  "RightElbow",        "RightWristRoll",   "RightWristPitch",
     "RightWristYaw"};
-
-// 온도 기준. 저온 기준(cold_*)의 기본값은 임시값이므로 실제 로봇 기준을 확인해 고칠 것
-struct Limits {
-  int warn = 70;
-  int danger = 80;
-  int cold_warn = 10;
-  int cold_danger = 5;
-};
 
 // 배터리 온도 기준(모터와 따로 둠). 배터리 매뉴얼의 충전 가능 범위 0~50도를 참고한 값.
 // BMS 온도 값의 단위가 섭씨인지 확인 전이므로 확인 후 조정할 것
@@ -82,15 +78,6 @@ void BmsStateHandler(const void* message) {
   g_shared.bms = *static_cast<const BmsState_*>(message);
   g_shared.has_bms = true;
   g_shared.bms_time = Clock::now();
-}
-
-// hot: 과열 판단에 쓸 값(큰 쪽), cold: 저온 판단에 쓸 값(작은 쪽)
-const char* Level(int hot, int cold, const Limits& lim) {
-  if (hot >= lim.danger) return "DANGER";
-  if (cold <= lim.cold_danger) return "COLD-DANGER";
-  if (hot >= lim.warn) return "WARN";
-  if (cold <= lim.cold_warn) return "COLD-WARN";
-  return "ok";
 }
 
 double AgeSec(Clock::time_point t) {

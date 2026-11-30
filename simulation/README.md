@@ -3,7 +3,7 @@
 
 **시작할 때의 상태**는 G1과 지형을 띄워 관찰하는 것이다. 계단·언덕의 치수는 실험자가 정하고, 보행과 측정은 원하는 시점에 시작한다. 아래 명령의 치수와 속도는 변경할 수 있는 예시 입력값이다.
 
-모든 명령은 **별도 Ubuntu 22.04 x86_64 시뮬레이션 PC (RAM 64 GB, RTX 3080)**에서 실행한다. 로봇 전원을 끈 상태에서도 실험할 수 있다. MuJoCo가 물리와 센서를 계산하고, Unitree의 공개 모델과 보행 정책을 사용한다. ROS 2·DDS·Docker·실물 카메라 연결은 설치 과정에 필요하지 않다.
+모든 명령은 **별도 Ubuntu 22.04 x86_64 시뮬레이션 PC (RAM 64 GB, RTX 3080)**에서 실행한다. 로봇 전원을 끈 상태에서도 실험할 수 있다. MuJoCo가 물리와 가상 카메라를 계산한다. 이 PC에서는 아래 Docker 환경을 사용한다. 호스트의 Python 가상환경에 설치하는 방법은 1절에 있다.
 
 | 해볼 실험 | 사용하는 모델·입력 | 화면이나 기록에서 볼 항목 |
 | --- | --- | --- |
@@ -13,7 +13,61 @@
 | [움직이는 로봇에서 논문 정책 평가](policy/README.md) | 머리와 함께 움직이는 가상 카메라의 깊이 이력과 몸 상태 → 공개 Stair ONNX → 29개 관절 목표 | 평지 이동, 경사로 상단 접촉, 계단 등반 또는 낙상. 정책이 본 깊이 8장, 궤적과 종료 원인을 기록 |
 | [논문 저자들의 공식 MuJoCo 포팅](policy/instinctmj-ko.md) | InstinctMJ 전용 체크포인트·환경·GPU | 저자가 구성한 장면에서 GPU로 별도 재생 |
 
-## 1. 처음 한 번 설치
+<a id="docker-sim"></a>
+
+## Docker 시뮬레이터 시작
+
+**처음 설치할 때** Ubuntu 데스크톱 터미널에서 아래 명령을 실행한다. 이미지에 Python 3.10, MuJoCo 3.3.7, CPU PyTorch, ONNX Runtime, 두 보행 정책을 설치한다. 이 PC용 설정은 Docker Compose, NVIDIA CDI 장치 `nvidia.com/gpu=0`, 현재 X11 세션을 사용할 수 있는 UID 1000을 사용한다. Compose는 호스트 네트워크의 로컬 X11 소켓을 통해 화면을 연다.
+
+```bash
+git clone --branch jsj --single-branch https://github.com/tokengeoji/g1-edu-loco.git ~/g1-edu-loco-sim
+cd ~/g1-edu-loco-sim
+docker compose up -d --build sim
+```
+
+**이미 설치된 PC에서 장면 열기.** 아래부터는 어느 디렉터리에서든 실행할 수 있다. 정지한 G1과 계단이 나타나면 MuJoCo 창을 클릭하고 `H`로 머리 시점, `D`로 깊이 영상, `Q`로 종료한다.
+
+```bash
+docker start jsj-g1-mujoco
+docker exec -it jsj-g1-mujoco g1 scene
+```
+
+**평지 보행과 상태 보기.** 서로 다른 터미널에서 다음 두 명령을 실행한다. 두 명령에 같은 기록 경로를 사용하고, 실험을 반복할 때는 `walk-01`을 새 이름으로 바꾼다.
+
+```bash
+# 터미널 1 · 이 터미널에 i 전진, 쉼표 후진, j/l 회전, k 정지, Ctrl+C 종료
+docker exec -it jsj-g1-mujoco g1 teleop --run-dir simulation/runs/walk-01
+```
+
+```bash
+# 터미널 2 · 같은 보행의 관절 상태 확인
+docker exec -it jsj-g1-mujoco g1 health --run-dir simulation/runs/walk-01
+```
+
+평지에서는 실기체 텔레옵의 키 처리·속도 제한·입력 만료 로직을 사용하고, 목표 속도를 Unitree 12관절 평지 정책에 전달한다. `g1 health`는 모델이 계산한 관절 속도와 토크를 표시한다. 이 모델에는 모터·IMU 온도 센서와 배터리 모델이 없어 해당 값은 **미제공**으로 표시된다. 같은 기록을 웹으로 보려면 `docker exec -it jsj-g1-mujoco g1 monitor --run-dir simulation/runs/walk-01`을 실행하고 이 PC에서 <http://127.0.0.1:8765/>를 연다.
+
+**온도 경보 시험과 실측 기록 재생.** 다음 명령은 두 센서값 72°C와 81°C를 직접 입력해 실기체 모니터와 같은 C++ 판정 코드에서 `DANGER`가 나오는지 시험한다. 기본 고온 경고는 70°C, 위험은 80°C다. [실기체 모니터와 저온 기준](../src/g1_health_monitor/README.md)
+
+```bash
+docker exec jsj-g1-mujoco g1 health --check-temperature 72 81
+```
+
+PC2에서 수집한 `walk-01/state/manifest.json`과 `samples.jsonl`이 있다면 아래처럼 전체 실험 디렉터리를 복사해 저장 당시의 온도·경보를 확인한다. 첫 줄의 경로는 이 PC에 저장한 기록 경로로 바꾼다.
+
+```bash
+docker cp ~/g1-recordings/walk-01 jsj-g1-mujoco:/tmp/pc2-walk-01
+docker exec jsj-g1-mujoco g1 health --replay /tmp/pc2-walk-01
+```
+
+**계단 정책 실행.** 창에서 `Space`로 시작·일시정지하고 `N`으로 한 주기씩 진행한다. `--output`을 주면 29관절 상태도 기록하므로 두 번째 터미널에서 같은 경로로 `g1 health --run-dir` 또는 `g1 monitor --run-dir`을 사용할 수 있다.
+
+```bash
+docker exec -it jsj-g1-mujoco g1 policy --terrain stairs --viewer --show-depth --output simulation/runs/stairs-01
+```
+
+실험 기록은 컨테이너의 `/opt/g1/simulation/runs`에 쌓인다. `docker stop jsj-g1-mujoco`와 `docker start jsj-g1-mujoco` 사이에는 기록이 유지된다. 업데이트로 컨테이너를 교체하기 전에는 `docker cp jsj-g1-mujoco:/opt/g1/simulation/runs ./`로 보관한다. 셸은 `docker exec -it jsj-g1-mujoco bash`, 전체 명령 목록은 `docker exec jsj-g1-mujoco g1 --help`로 연다.
+
+## 1. Ubuntu 호스트에 직접 설치하는 경우
 
 **Ubuntu 시뮬레이션 PC · 터미널**
 

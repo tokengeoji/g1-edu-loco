@@ -1,6 +1,8 @@
 <!-- Author: Codex (IIC) -->
 # 평지 G1 키보드 보행
 
+Docker 컨테이너가 실행 중이면 Ubuntu 터미널에서 `docker exec -it jsj-g1-mujoco g1 teleop`을 입력한다. 실기체 텔레옵의 `Controller`가 키 반복·속도 변경·정지를 처리하고 MuJoCo 평지 정책이 목표 속도를 받는다. `f`는 현재 정책을 표시한다. 숫자 키로 실기체의 자세나 보행 FSM을 바꾸는 기능은 시뮬레이터에서 지원하지 않는다. [설치와 상태 모니터 함께 열기](../README.md#docker-sim)
+
 [시뮬레이터 PC 설정](../README.md)을 마치고 Ubuntu 22.04 시뮬레이터 PC의 저장소 루트에서 실행한다. 아래 명령으로 MuJoCo 창과 새 보행 기록을 열고 직접 조종한다.
 
 **Ubuntu 시뮬레이터 PC 터미널**

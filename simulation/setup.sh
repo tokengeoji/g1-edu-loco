@@ -3,8 +3,13 @@
 set -euo pipefail
 
 if [[ ${1:-} == --help ]]; then
-    echo "Usage: bash simulation/setup.sh   (Ubuntu 22.04 x86_64 simulation PC, Python 3.10)"
+    echo "Usage: bash simulation/setup.sh [--container]   (Ubuntu 22.04 x86_64, Python 3.10)"
     exit 0
+fi
+container_install=false
+if [[ ${1:-} == --container ]]; then
+    container_install=true
+    shift
 fi
 if [[ $# -ne 0 || $(uname -s) != Linux || $(uname -m) != x86_64 ]]; then
     echo "Run this script on the separate x86_64 Linux simulator PC." >&2
@@ -16,13 +21,15 @@ if ! "$python_bin" -c 'import sys; sys.exit(sys.version_info[:2] != (3, 10))'; t
     echo "Install Python 3.10 and python3.10-venv as described in simulation/README.md." >&2
     exit 1
 fi
-if [[ ! -x $sim_dir/.venv/bin/python ]]; then
-    "$python_bin" -m venv "$sim_dir/.venv"
+if [[ $container_install == false ]]; then
+    if [[ ! -x $sim_dir/.venv/bin/python ]]; then
+        "$python_bin" -m venv "$sim_dir/.venv"
+    fi
+    python_bin="$sim_dir/.venv/bin/python"
 fi
-venv_python="$sim_dir/.venv/bin/python"
-"$venv_python" -c 'import sys; assert sys.version_info[:2] == (3, 10), "simulation/.venv must use Python 3.10"'
-"$venv_python" -m pip install -r "$sim_dir/requirements.txt"
-"$venv_python" -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.5.1+cpu'
+"$python_bin" -c 'import sys; assert sys.version_info[:2] == (3, 10), "Python 3.10 is required"'
+"$python_bin" -m pip install -r "$sim_dir/requirements.txt"
+"$python_bin" -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.5.1+cpu'
 
 mkdir -p "$sim_dir/vendor"
 fetch_unitree() (
@@ -55,6 +62,8 @@ fetch_unitree() (
 fetch_unitree unitree_rl_gym 276801e46c5d433564f24658bac64f254b7d2d4b \
     deploy/deploy_mujoco deploy/pre_train/g1 legged_gym resources/robots/g1_description
 fetch_unitree unitree_mujoco 1eb6642e3f3fdfb7fb13a9794fd6a2dd93ea0e7d unitree_robots/g1
-"$venv_python" -m pip check
-"$venv_python" -c 'import mujoco, numpy, torch, onnxruntime, pyrealsense2; print("MuJoCo", mujoco.__version__, "| Torch", torch.__version__, "| ONNX Runtime", onnxruntime.__version__)'
-echo "Ready. From the repository root: source simulation/.venv/bin/activate"
+"$python_bin" -m pip check
+"$python_bin" -c 'import mujoco, numpy, torch, onnxruntime, pyrealsense2; print("MuJoCo", mujoco.__version__, "| Torch", torch.__version__, "| ONNX Runtime", onnxruntime.__version__)'
+if [[ $container_install == false ]]; then
+    echo "Ready. From the repository root: source simulation/.venv/bin/activate"
+fi

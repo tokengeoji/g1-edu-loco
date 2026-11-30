@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Author: Codex
+set -euo pipefail
+cd /opt/g1
+command=${1:-help}
+if (($#)); then shift; fi
+case "$command" in
+  scene)   exec python simulation/mujoco/terrain_depth.py --preview --terrain stairs "$@" ;;
+  teleop)  exec python -m simulation.teleop.walk "$@" ;;
+  health)  exec python -m simulation.monitoring.health "$@" ;;
+  monitor) exec python -m simulation.monitoring "$@" ;;
+  policy)  exec python simulation/policy/rollout.py "$@" ;;
+  -h|--help|help)
+    cat <<'HELP'
+G1 MuJoCo 시뮬레이터
+  g1 scene                         정지한 G1과 계단 보기 (H 시점, D 깊이, Q 종료)
+  g1 teleop --run-dir DIR          터미널 키로 평지 보행, 상태 기록
+  g1 health --run-dir DIR          모의 보행 중 관절 상태와 센서 제공 여부 확인
+  g1 health --check-temperature T0 T1   입력한 온도로 실기체 경보 코드 시험 (°C)
+  g1 health --replay DIR           저장한 PC2 모터·IMU 온도 읽기
+  g1 monitor --run-dir DIR         로컬 웹 대시보드 (기본 127.0.0.1:8765)
+  g1 policy --viewer --show-depth  29관절 정책과 머리 깊이 보기 (Space 재생/정지)
+각 명령의 옵션은 --help로 확인하세요. DIR은 해당 실험의 디렉터리입니다.
+HELP
+    ;;
+  *) echo "알 수 없는 명령 '$command'. g1 --help로 확인하세요." >&2; exit 2 ;;
+esac
