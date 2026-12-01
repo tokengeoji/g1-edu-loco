@@ -1,21 +1,27 @@
 <!-- Author: Codex (IIC) -->
-# PC2 운영 컨테이너 기능별 실행 방법
+# G1 컨테이너에서 실행하는 명령
 
-USB로 연결된 D435i를 사용하는 연구실 G1의 `jsj-g1-tools` 기준이다. PC2에는 하나의 운영 컨테이너가 있고, 깊이 발행기는 그 안에서 상시 실행된다. 상태 확인, 키보드 조종, 계단 측정은 필요할 때 같은 컨테이너에 셸을 하나씩 열어 실행한다.
+연구실 G1 PC2의 기존 운영 컨테이너 `jsj-g1-tools`는 시작할 때 Unitree 전방 RGB와 RealSense D435i 깊이를 함께 발행한다. 이미 컨테이너 안이라면 [카메라 수신 확인](#depth)으로 바로 간다. Windows에서 영상을 볼 때는 [Windows용 ROS 2·RViz2 안내](camera-ros2-ko.md)를 사용한다.
 
-**G1 호스트 · PC2에 SSH로 로그인한 뒤, 새 터미널마다 실행**
+**G1 호스트 · PC2에 SSH로 로그인한 뒤, 컨테이너가 정지해 있을 때만 실행**
+
+```bash
+docker start jsj-g1-tools
+```
+
+**G1 호스트 · 컨테이너 셸 열기**
 
 ```bash
 docker exec -it jsj-g1-tools bash
 ```
 
-기존 컨테이너가 정지 상태라면 PC2 호스트에서 `docker start jsj-g1-tools`를 실행한 뒤 접속한다. 이미 컨테이너 안에 있으면 아래에서 원하는 기능으로 바로 이동한다. 앞에서 실행한 명령이 계속 출력되는 동안 다른 기능을 사용하려면 새 터미널을 연다.
+이제부터 명령은 열린 컨테이너 셸에 입력한다. 모니터링과 다른 작업을 동시에 할 때는 새 터미널에서 같은 컨테이너 셸을 하나 더 연다.
 
 | 하고 싶은 일 | 시작할 곳 | 정상 동작 확인 |
 | --- | --- | --- |
 | 배터리·모터 온도 보기 | [상태 모니터링](#health) | 배터리와 모터별 온도가 갱신된다. |
 | 키보드로 G1 조종 | [키보드 원격 조종](#teleop) | 모의 조작에서 이동 키와 정지 키의 응답을 확인한다. |
-| D435i 컬러·깊이 확인 | [D435i 카메라](#depth) | 공식 ROS 2 CLI에서 프레임 수신을 확인하고 RViz2에서 영상을 본다. |
+| RGB·깊이 발행 확인 | [카메라 수신 확인](#depth) | 두 토픽 모두 검사 시간 동안 프레임이 들어온다. |
 | 계단 단높이 측정 | [계단 측정](#stairs) | 단높이 표와 관측한 디딤면 지도가 출력된다. |
 
 <a id="health"></a>
@@ -70,18 +76,47 @@ g1 teleop --live --interface eth0 --domain 0
 | `Ctrl+C` | 정지 요청 후 종료. 기체가 멈췄는지 확인한다. |
 
 <a id="depth"></a>
-## 3. D435i 컬러·깊이 카메라
+## 3. RGB와 깊이 수신 확인
 
-D435i가 USB로 깊이 프레임을 보내면, PC2의 `jsj-g1-tools`에서 실행 중인 `/g1_head_camera` 노드가 공식 RealSense SDK로 프레임을 읽고 ROS 2 이미지 메시지를 발행한다. **깊이 이미지 발행자는 하나다.** 전송에 Cyclone DDS를 사용하므로 ROS 2 구독기와 DDS 구독기가 같은 프레임을 각자의 토픽 이름으로 받을 수 있다.
+기존 연구실 컨테이너가 꺼져 있으면 [문서 맨 위의 G1 호스트 명령](#g1-컨테이너에서-실행하는-명령)으로 시작한다. 컨테이너가 실행 중이면 셸을 닫아도 발행을 계속한다. 아래 명령으로 ROS 2 도메인 `0`, 인터페이스 `eth0`에서 두 영상을 5초간 구독한다.
 
-| 구독 방식 | 깊이 영상 토픽 | 메시지 타입 |
+**G1 컨테이너 내부 · 실행 중인 카메라 확인**
+
+```bash
+G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera discover --seconds 5
+```
+
+출력의 `ros_images`에서 아래 두 토픽의 `samples_received`가 **각각 1 이상**이면 두 영상이 들어온 것이다. 이 구성은 전방 RGB와 D435i 깊이를 서로 다른 소스에서 읽는다.
+
+| 영상 | G1에서 구독할 ROS 2 토픽 | 발행 형식 |
 | --- | --- | --- |
-| ROS 2 | `/g1/head/depth/image_rect_raw` | `sensor_msgs/msg/Image` |
-| Cyclone DDS 직접 구독 | `rt/g1/head/depth/image_rect_raw` | `sensor_msgs::msg::dds_::Image_` |
+| Unitree 전방 RGB | `/g1/unitree_front/color/image_raw` | 640×360, `bgr8` |
+| D435i 깊이 | `/g1/head/depth/image_rect_raw` | 640×480, `16UC1` (mm) |
 
-`/g1/head/depth/image_rect_raw`라는 이름은 프로젝트 발행 코드가 정한다. 메시지 구조는 ROS 2 표준이고, 발행기는 SDK가 보고하는 깊이 단위를 적용해 픽셀을 밀리미터 단위 `16UC1`로 보낸다. 같은 노드가 `/g1/head/depth/camera_info`에 카메라 보정 정보도 발행한다. [토픽 이름과 깊이 변환 코드](../src/g1stairs/camera/publish.py)
+깊이 보정 정보는 `/g1/head/depth/camera_info`에 발행한다. Windows PC에서 같은 두 토픽을 보려면 [Windows에서 ROS 2·RViz2로 카메라 보기](camera-ros2-ko.md)를 따른다.
 
-D435i 컬러는 `/g1/head/color/image_raw`에서 확인한다. Unitree의 `rt/frontvideostream`은 별도 전방 컬러 스트림이다. PC2와 Windows에서 발행자와 실제 프레임을 확인한 뒤 기본 RViz2의 `Image` 디스플레이 두 개에 컬러와 깊이 토픽을 지정한다. [공식 ROS 2 CLI와 RViz2의 컬러·깊이 확인 절차](camera-ros2-ko.md)
+<details>
+<summary>자동 발행기가 없는 컨테이너에서 USB D435i를 직접 켤 때</summary>
+
+USB 장치가 컨테이너에 연결돼 있고 선택할 센서가 비어 있을 때 사용한다. 실행할 스트림을 **하나만** 선택한다.
+
+| 보고 싶은 영상 | 시작 옵션 |
+| --- | --- |
+| D435i 컬러와 깊이 | `--stream both` (기본값) |
+| D435i 깊이만 | `--stream depth` |
+| D435i 컬러만 | `--stream color` |
+
+**G1 컨테이너 내부 · D435i 컬러와 깊이 동시 시작**
+
+```bash
+G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera start --stream both
+```
+
+한 종류만 켜려면 위 명령의 `both`를 `depth` 또는 `color`로 바꾼다. 기본 영상 설정은 640×480, 30 fps다. 첫 프레임이 발행되면 해상도와 토픽이 출력된다. 발행하는 동안 이 셸을 열어 두고, 종료할 때 `Ctrl+C`를 누른다.
+
+이 모드의 컬러 토픽은 `/g1/head/color/image_raw`, 깊이 토픽은 `/g1/head/depth/image_rect_raw`다. `DEVICE_BUSY`가 나오면 위 수신 확인 명령으로 기존 발행기를 확인한다. [USB 및 카메라 진단](camera-check.md)
+
+</details>
 
 <a id="stairs"></a>
 ## 4. 계단 단높이와 디딤면 측정

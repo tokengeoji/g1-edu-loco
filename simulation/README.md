@@ -1,5 +1,7 @@
 <!-- Author: Codex (IIC) -->
-# Ubuntu 22.04 시뮬레이션 PC에서 G1 보행과 머리 깊이 카메라 시험하기
+# MuJoCo에서 G1 보행과 머리 깊이 카메라 시험하기
+
+이 PC의 기본 엔진은 Isaac Gym Preview 4다. Unitree RL Gym 환경을 실행하려면 [Isaac Gym 설치·실행 가이드](isaacgym/README.md)를 따른다. 아래는 별도로 보존한 MuJoCo 실험 환경이다.
 
 **시작할 때의 상태**는 G1과 지형을 띄워 관찰하는 것이다. 계단·언덕의 치수는 실험자가 정하고, 보행과 측정은 원하는 시점에 시작한다. 아래 명령의 치수와 속도는 변경할 수 있는 예시 입력값이다.
 
@@ -24,16 +26,16 @@
 ```bash
 git clone --branch jsj --single-branch https://github.com/tokengeoji/g1-edu-loco.git ~/g1-edu-loco-sim
 cd ~/g1-edu-loco-sim
-docker compose up -d --build sim
+docker compose -f compose.mujoco.yaml up -d --build sim
 ```
 
-**기존 체크아웃을 업데이트할 때** 실험 기록을 마친 뒤 Ubuntu 터미널에서 다음을 실행한다. `workspace/`는 PC 폴더에 저장되므로 이미지를 다시 빌드한 뒤에도 코드와 측정값을 열 수 있다. 시작 상태는 `g1 status`로, 창이 열리지 않았을 때 시작 오류는 `docker compose logs sim`으로 확인한다.
+**기존 체크아웃을 업데이트할 때** 실험 기록을 마친 뒤 Ubuntu 터미널에서 다음을 실행한다. `workspace/`는 PC 폴더에 저장되므로 이미지를 다시 빌드한 뒤에도 코드와 측정값을 열 수 있다. 시작 상태는 `g1 status`로, 창이 열리지 않았을 때 시작 오류는 `docker compose -f compose.mujoco.yaml logs sim`으로 확인한다.
 
 ```bash
 cd ~/g1-edu-loco-sim
 git pull --ff-only origin jsj
-docker compose up -d --build sim
-docker compose exec sim g1 status
+docker compose -f compose.mujoco.yaml up -d --build sim
+docker compose -f compose.mujoco.yaml exec sim g1 status
 ```
 
 **이미 설치된 PC에서 시뮬레이터 터미널 열기.** 아래는 Ubuntu 터미널에 입력한다. 컨테이너가 실행 중이면 둘째 줄만 입력한다. 새 세션은 평지에서 G1이 선 채로 입력을 기다린다. 창에는 사용자가 지정한 초기 모드 `FSM 502`가 표시된다. 이후에 연 터미널도 같은 창과 로봇 상태에 연결된다.

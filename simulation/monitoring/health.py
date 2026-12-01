@@ -59,7 +59,7 @@ def format_health(sample, source):
     if sample.get("source", source) != source:
         raise ValueError("Sample source differs from the recording manifest")
     joints = sample["joints"]
-    if source == "mujoco":
+    if source in ("mujoco", "isaacgym"):
         fields = [f"모의 t={sample['sim_time_s']:.3f} s", f"관절 {len(joints)}개"]
         for key, label, unit in (("dq_rad_s", "최대 |관절 각속도|", "rad/s"),
                                  ("sim_actuator_torque_nm", "최대 |구동 토크|", "N·m")):

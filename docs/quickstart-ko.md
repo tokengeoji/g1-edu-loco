@@ -110,70 +110,17 @@ g1 teleop --live --interface eth0 --domain 0
 
 `Move(7105) 수락`은 보행 서비스가 반환한 코드 0이다. 11월 23일의 두 시험에서는 FSM 802에서 ±0.15 m/s를 요청하고도 기체가 제자리에 머물렀다. 이후 운영자는 +0.30 m/s 전진을 관찰했다. 순수 후진 −0.30 m/s에서의 결과는 별도 확인이 필요하다. 2차 시험의 타이머 반복 방식은 `--timed-velocity`로 선택한다. [실험 기록과 이후 전진 관찰](../src/g1_teleop/README.md#no-motion)
 
-## 4. PC2에서 머리 카메라 켜기
+## 4. G1 컨테이너에서 카메라 켜기
 
-**G1 컨테이너 내부 · 터미널 4 · ROS·DDS·USB 샘플 검사**
+현재 연구실의 `jsj-g1-tools`를 시작하면 전방 RGB와 D435i 깊이가 자동 발행된다. 컨테이너 접속, 발행 확인, 비어 있는 USB 카메라의 수동 시작 옵션은 [G1 카메라 명령](operator-features-ko.md#depth)을 따른다.
 
-```bash
-export G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0
-g1 camera check --seconds 5
-```
+## 5. Windows에서 두 영상 보기
 
-`DDS_NO_SAMPLES`는 관측 시간 동안 유효 샘플이 0개였다는 뜻이다. **이미 머리 카메라의 ROS 영상이 수신되면** 그 발행자를 계속 사용한다. **USB D435i가 컨테이너에 보이고 장치가 비어 있으면** 다음 명령을 실행해 컬러와 깊이 첫 발행 메시지를 확인하고 터미널을 열어 둔다. [출력별 진단](camera-check.md)
-
-**G1 컨테이너 내부 · 터미널 4 · USB 직접 촬영 시**
-
-```bash
-g1 camera start
-```
-
-**G1 컨테이너 내부 · 터미널 5 · 외부 PC로 영상·로봇 상태 전달**
-
-```bash
-G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera remote serve
-```
-
-기본 송신원은 방금 켠 발행기의 `/g1/head/` 영상과 보정 정보, 로봇의 `/lowstate`다. 기존 ROS 발행자의 토픽 이름이 다르면 송신기에 실제 토픽 이름을 지정한다. 송신 터미널은 외부 시청 중 열어 둔다. [송신 토픽 지정](remote-camera.md)
-
-## 5. Windows x64에서 TTY 또는 RViz2로 확인
-
-Docker Desktop을 Linux 컨테이너 모드로 실행한다. 유선 어댑터를 PC2와 같은 서브넷의 미사용 주소로 설정한다. 아래 예시는 PC2가 `192.168.123.164`인 경우다. `TcpTestSucceeded`가 `True`인지 확인한다. 인터넷을 사용해 최신 개발 이미지를 빌드하고 최초 한 번만 `docker run`을 실행한다. 같은 버전의 개발 컨테이너를 재시작할 때는 `docker start jsj-g1-dev`를 쓴다. [Windows 설정·기존 이미지 교체](windows-development-pc.md)
-
-`dockerDesktopLinuxEngine` 파이프 오류가 나오면 [Windows Linux 엔진 시작·확인](windows-development-pc.md#linux-engine)을 먼저 따른다. Windows에서 빌드할 이미지는 `g1-jsj:windows-foxy`다.
-
-**Windows PowerShell · 최초 설치**
-
-```powershell
-Test-NetConnection 192.168.123.164 -Port 22 -InformationLevel Detailed
-docker build --pull=false --platform linux/amd64 -f docker/windows/Dockerfile -t g1-jsj:windows-foxy 'https://github.com/tokengeoji/g1-edu-loco.git#jsj'
-docker run -d --pull never --name jsj-g1-dev -e G1_RVIZ_BIND=0.0.0.0 -p 127.0.0.1:6080:6080 g1-jsj:windows-foxy
-```
-
-**Windows PowerShell · 터미널 1 · PC2에 SSH 인증 후 계속 실행**
-
-```powershell
-docker exec -it jsj-g1-dev g1 camera connect unitree@192.168.123.164
-```
-
-**Windows PowerShell · 터미널 2 · 컬러와 깊이 한 장씩 확인한 뒤 RViz2 열기**
-
-```powershell
-docker exec -it jsj-g1-dev g1 camera remote tty --topic /g1_remote/color/image_raw --once
-docker exec -it jsj-g1-dev g1 camera remote tty --topic /g1_remote/depth/image_rect_raw --once
-docker exec -it jsj-g1-dev g1 camera rviz
-```
-
-TTY에 촬영 시각·해상도·그림이 나오면 해당 영상이 Windows까지 도착한 것이다. 연속해서 보려면 `--once`를 뺀다. RViz2를 띄운 후 터미널의 일회성 VNC 암호로 Windows 브라우저에서 접속한다. [로컬 RViz2 열기](http://127.0.0.1:6080/vnc.html?autoconnect=true&resize=scale)
-
-**Windows PowerShell · 터미널 3 · 로봇 상태 도착 주기 확인**
-
-```powershell
-docker exec -it jsj-g1-dev ros2 topic hz /g1_remote/lowstate
-```
+유선으로 연결한 Windows PC에서 [Windows 명령 프롬프트와 RViz2 실행 순서](camera-ros2-ko.md)를 따른다. Docker Desktop으로 수신하는 PC에는 [PowerShell·SSH 중계 절차](windows-development-pc.md)가 있다.
 
 ## 6. 계단 치수 분석
 
-기체를 실측 보정 때와 같은 자세로 세우고 머리 카메라가 인접한 디딤면을 볼 수 있는지 확인한다. 4번 발행기를 계속 켜 둔 상태에서 ROS 깊이와 같은 영상의 보정 정보를 기록한다. `0.001`은 이 프로젝트 발행기의 밀리미터 영상에 해당한다.
+기체를 실측 보정 때와 같은 자세로 세우고 머리 카메라가 인접한 디딤면을 볼 수 있는지 확인한다. 깊이 발행기가 실행 중인 상태에서 ROS 깊이와 같은 영상의 보정 정보를 기록한다. `0.001`은 이 프로젝트 발행기의 밀리미터 영상에 해당한다.
 
 **G1 컨테이너 내부 · 터미널 6 · 깊이 5초 기록**
 

@@ -61,19 +61,15 @@ RViz 웹 포트는 Windows의 루프백에만 공개한다. 컨테이너 안에�
 docker exec -it jsj-g1-tools bash
 ```
 
-**G1 컨테이너 내부 · 터미널 1 · USB가 전달된 내장 카메라 시작**
+연구실 운영 컨테이너에서는 전방 RGB와 D435i 깊이가 자동 발행된다. 먼저 [G1에서 두 토픽의 프레임 수신](operator-features-ko.md#depth)을 확인한다.
+
+**G1 컨테이너 내부 · Windows 시청 중 이 터미널을 열어 둔다**
 
 ```bash
-G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera start
+G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera remote serve --color-topic /g1/unitree_front/color/image_raw
 ```
 
-**G1 컨테이너 내부 · 터미널 2 · 읽기 전용 송신 시작**
-
-```bash
-G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera remote serve
-```
-
-기본 송신원은 `/g1/head/color/image_raw`, `/g1/head/depth/image_rect_raw`, 두 `camera_info`, `/lowstate`다. 이미 다른 운영 프로그램이 USB를 점유하며 ROS 2 영상을 내보내면 두 번째 명령의 `--color-topic`, `--depth-topic` 등으로 실제 토픽을 선택한다. 카메라 수신이 실패해도 송신기는 수신되는 로봇 상태를 전달할 수 있다. DDS 영상 발행자만 발견되고 프레임이 0개인 경우에는 USB 장치 전달이나 실제 ROS 영상 원본을 확인한다. [카메라 진단](camera-check.md) · [송신 토픽과 카메라 확인](remote-camera.md)
+중계기는 지정한 RGB 토픽과 기본 깊이 토픽 `/g1/head/depth/image_rect_raw`를 읽는다. Unitree 전방 RGB에는 컬러 보정 정보가 없다. USB D435i 하나에서 `--stream both`로 두 영상을 직접 발행하는 구성에서는 위 명령의 `--color-topic /g1/unitree_front/color/image_raw`를 생략한다.
 
 ## 3. Windows에서 실시간으로 보기
 

@@ -12,7 +12,6 @@ from queue import Empty, SimpleQueue
 
 import mujoco
 import numpy as np
-from PIL import Image
 
 if __package__:
     from .terrain_scene import add_terrain, add_terrain_arguments, terrain_options
@@ -23,14 +22,13 @@ SIM_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SIM_DIR.parent / "src"))
 from g1stairs.geometry import __main__ as stairs_cli
 from g1stairs.geometry.projection import Calibration, camera_rays, deproject
-from g1stairs.session import create_part, dump_line, read_jsonl, run_path, write_json
+from g1stairs.camera.simulated import MAX_M, MIN_M, SCALE_M, depth_preview, encode_depth, write_head_frame
+from g1stairs.session import create_part, read_jsonl, run_path, write_json
 
 
 WIDTH, HEIGHT = 424, 240
 CAMERA = "iic_head_depth"
 FRAME = "sim_head_depth_optical"
-SCALE_M = 0.001
-MIN_M, MAX_M = 0.2, 5.0
 
 
 def add_head_camera(spec, body="torso_link", pos=(0.095, 0, 0.39)):
@@ -140,16 +138,7 @@ def render_head_camera(model, data):
         rgb = renderer.render()
         renderer.enable_depth_rendering()
         depth_m = renderer.render()
-    valid = np.isfinite(depth_m) & (depth_m >= MIN_M) & (depth_m <= MAX_M)
-    z16 = np.zeros((HEIGHT, WIDTH), dtype=np.uint16)
-    z16[valid] = np.rint(depth_m[valid] / SCALE_M).astype(np.uint16)
-    return rgb, z16
-
-
-def depth_preview(z16):
-    # Brighter pixels are nearer. Black is reserved for missing depth.
-    intensity = np.clip((MAX_M - z16 * SCALE_M) / (MAX_M - MIN_M), 0, 1)
-    return np.where(z16 > 0, 1 + np.rint(intensity * 254), 0).astype(np.uint8)
+    return rgb, encode_depth(depth_m)
 
 
 def head_manifest(terrain, model_name, intrinsics):
@@ -159,19 +148,6 @@ def head_manifest(terrain, model_name, intrinsics):
             "invalid_depth_code": 0, "frame_count": 1, "frame_number_source": "recorder_sequence",
             "intrinsics": intrinsics, "valid_axial_range_m": [MIN_M, MAX_M],
             "mujoco_version": mujoco.__version__, "terrain": terrain}
-
-
-def write_head_frame(out, rgb, z16, calibration, truth, simulation_time_s):
-    (out / "frames").mkdir()
-    frame_path = "frames/000000.npy"
-    np.save(out / frame_path, z16, allow_pickle=False)
-    with (out / "frames.jsonl").open("w", encoding="utf-8") as handle:
-        dump_line(handle, {"frame_number": 0, "host_rx_monotonic_ns": time.monotonic_ns(),
-                           "simulation_time_s": simulation_time_s, "file": frame_path})
-    write_json(out / "calibration.json", calibration)
-    write_json(out / "scene_truth.json", truth)
-    Image.fromarray(rgb).save(out / "rgb.png")
-    Image.fromarray(depth_preview(z16)).save(out / "depth_preview.png")
 
 
 def record(args, rgb, z16, intrinsics, calibration, truth):
