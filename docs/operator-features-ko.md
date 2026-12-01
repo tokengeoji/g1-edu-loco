@@ -98,27 +98,80 @@ G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera discover --seconds 5
 
 <a id="record-depth"></a>
 
-### 계단 앞에서 깊이 데이터 5초 저장
+### 계단 답사 기록 저장
 
-**G1 컨테이너 내부 · 촬영 위치마다 아래 블록을 한 번 실행**
+기본 기록은 **촬영 위치 한 곳당 5초의 원본 깊이 + 실측 메모 한 건**이다. G1을 평지에 세우고 자세를 고정한다. RGB와 관절·IMU도 같은 시간에 담으려면 아래 1번에서 이름을 만든 뒤 접힌 추가 기록 절차를 먼저 시작한다.
+
+**1. G1 컨테이너 내부 · 촬영 위치마다 새 기록 이름 만들기**
 
 ```bash
 RUN_ID="stairs-$(date +%Y%m%d-%H%M%S)"
+DIR="/workspace/runs/$RUN_ID"
+mkdir -p "$DIR"
+echo "$RUN_ID"
+```
+
+<details>
+<summary>같은 구간의 전방 RGB·깊이 ROS bag 또는 관절·IMU도 저장할 때</summary>
+
+**G1 컨테이너 내부 · 별도 터미널에서 ROS bag 녹화**
+
+```bash
+read -rp '1번에 출력된 RUN_ID: ' RUN_ID
+export ROS_DOMAIN_ID=0 ROS_LOCALHOST_ONLY=0 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+export CYCLONEDDS_URI='<CycloneDDS><Domain><General><Interfaces><NetworkInterface name="eth0"/></Interfaces></General></Domain></CycloneDDS>'
+ros2 bag record -o "/workspace/runs/$RUN_ID/camera-bag" \
+  /g1/unitree_front/color/image_raw /g1/head/depth/image_rect_raw /g1/head/depth/camera_info
+```
+
+세 토픽의 구독 메시지가 뜨면 원래 터미널에서 2번 깊이 기록을 실행한다. 2번이 끝나면 bag 터미널에서 Ctrl+C를 한 번 누르고 셸로 돌아올 때까지 기다린다. 이 bag은 세 ROS 토픽을 다시 읽을 때 쓰고, 계단 계산기는 2번의 `depth/`를 읽는다. Unitree 전방 RGB와 D435i 깊이는 서로 다른 영상 소스다. 같은 시간대의 bag에도 두 영상 간 픽셀 정합이나 촬영 시각 동기화는 보장되지 않는다.
+
+**G1 컨테이너 내부 · 같은 bag 터미널에서 확인**
+
+```bash
+ros2 bag info "/workspace/runs/$RUN_ID/camera-bag"
+```
+
+세 토픽의 `Count`가 각각 1 이상인지 확인한다. 녹화 시간에 따라 용량이 빠르게 증가한다. 이 기체의 짧은 검증 기록은 약 5.5초에 111 MiB였다.
+
+**G1 컨테이너 내부 · 관절·IMU가 필요할 때 별도 터미널에서 시작**
+
+```bash
+read -rp '1번에 출력된 RUN_ID: ' RUN_ID
+g1 monitor record --nic eth0 --domain 0 --run "$RUN_ID" --seconds 20
+g1 monitor inspect --run "$RUN_ID"
+```
+
+이 기록기가 실행 중일 때 원래 터미널에서 2번을 진행한다. 상태 샘플은 `state/samples.jsonl`에 저장된다. 깊이와 상태를 비교할 때는 각 파일의 `host_rx_monotonic_ns`로 두 기록이 겹치는 시간대를 찾는다.
+
+</details>
+
+**2. G1 컨테이너 내부 · 1번과 같은 셸에서 깊이 저장 및 확인**
+
+```bash
 G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera record-ros \
   --run "$RUN_ID" --seconds 5 \
   --depth-topic /g1/head/depth/image_rect_raw \
   --info-topic /g1/head/depth/camera_info --depth-scale-m 0.001
 ```
 
-이미 발행 중인 D435i 토픽을 구독해 원본 깊이 프레임, 촬영 시각, 카메라 내부 보정값을 `/workspace/runs/$RUN_ID/depth/`에 저장한다. 현재 발행기의 깊이 한 단위는 1 mm다. 더 길게 촬영할 때는 `--seconds 5`의 숫자를 바꾼다.
+기록이 끝나면 자동으로 파일을 다시 읽어 요약을 출력한다. `frame_count`가 1 이상이고 `invalid_depth_fraction`이 1보다 작은지 확인한다. 현재 발행기에서 1은 1 mm, 0은 결측이다. 파일은 `$DIR/depth/frames/*.npy`(원본 깊이), `frames.jsonl`(파일명·시각), `manifest.json`(내부 보정값·단위·프레임 수)에 있다. 다시 확인할 때는 같은 셸에서 아래 명령을 쓴다.
 
-**G1 컨테이너 내부 · 기록을 마친 같은 셸에서 확인**
+**G1 컨테이너 내부 · 저장된 깊이 기록 다시 검사**
 
 ```bash
 g1 camera replay --run "$RUN_ID"
 ```
 
-`frame_count`가 1 이상이면 저장한 프레임이 있고, `invalid_depth_fraction`이 1보다 작으면 유효한 깊이 픽셀이 있다.
+**3. G1 컨테이너 내부 · 줄자 실측값과 촬영 위치 메모 저장**
+
+```bash
+cat >> "$DIR/field-notes.txt"
+```
+
+기록 이름, 발끝부터 첫 단까지의 거리, 카메라 높이·방향, 단별 수직 높이와 앞 모서리 간 수평거리, 총 단수·폭·계단참 길이를 단위와 함께 입력한다. 깊이로 치수를 계산하려면 사진이나 스케치에 기준점 번호를 표시하고, 영상에서 찾을 수 있는 점의 현장 좌표도 미터 단위로 남긴다(보정용 비공선 3점 이상 + 별도 검증점 1개 이상). Enter를 누른 다음 빈 줄에서 Ctrl+D로 저장한다. 현장 사진에도 같은 기록 이름을 붙인다.
+
+**촬영을 마치면** [Windows PowerShell에서 기록 폴더 전체 백업](stair-record-backup-ko.md)을 진행한다. [G1에서 깊이 보정 → 계단 치수 계산 → 줄자 실측과 비교](stair-record-processing-ko.md)까지 마친 뒤 결과가 추가된 폴더도 백업한다.
 
 <details>
 <summary>자동 발행기가 없는 컨테이너에서 USB D435i를 직접 켤 때</summary>

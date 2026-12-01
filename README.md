@@ -10,6 +10,8 @@ G1-EDU PC2에서 CPU 이미지 **`g1-jsj:base`**를 한 번 빌드하면 Ubuntu�
 | 1 | [G1 운영 컨테이너](docs/operator-features-ko.md) | 기존 컨테이너를 켜면 전방 RGB와 D435i 깊이가 자동 발행된다. 5초간 두 토픽의 수신을 확인한다. |
 | 2 | [Windows 명령 프롬프트(cmd)](docs/camera-ros2-ko.md) | 유선 ROS 2 환경을 열고 RViz2에서 두 영상을 본다. |
 
+**계단 답사 기록**은 [G1에서 저장](docs/operator-features-ko.md#record-depth) → [Windows에 백업](docs/stair-record-backup-ko.md) → [보정·치수 계산과 실측 비교](docs/stair-record-processing-ko.md) 순서로 진행한다.
+
 카메라를 USB로 직접 여는 경우의 시작 옵션은 1번에 있다. 배터리·온도, 키보드 조종, 계단 측정은 [G1 컨테이너 기능별 명령](docs/operator-features-ko.md)에서 찾을 수 있다.
 
 **시뮬레이션 PC (RTX 3080)**에서는 Docker Compose가 Isaac Gym Preview 4를 실행한다. 모의 기립 대기(502)에서 텔레옵의 `8` → `Enter`로 501을 선택하고 `i`를 길게 눌러 전진한다. 연구실 G1에서 정면 출발을 확인한 번호도 501이다. 시뮬레이터는 허리가 고정된 Unitree 12관절 모델을 사용하며, 머리 카메라와 관절 상태를 기록할 수 있다. [Isaac Gym 설치·실행·텔레옵](simulation/isaacgym/README.md) · [실기체 501 실험](docs/teleop-802-501-comparison.md) · [MuJoCo 실험 가이드](simulation/README.md#docker-sim)
