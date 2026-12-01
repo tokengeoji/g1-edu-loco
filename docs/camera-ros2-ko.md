@@ -67,7 +67,6 @@ ros2 topic info /g1/head/depth/image_rect_raw --verbose
 ```
 
 - 두 토픽이 모두 보이지 않으면 Windows의 유선 IPv4 주소와 ROS 도메인 `0`을 확인한다. 한쪽에 발행자가 없으면 G1 컨테이너에서 해당 스트림의 수신을 확인한다. [G1 카메라 확인](operator-features-ko.md#depth)
-- D435i의 USB 컬러를 직접 켠 구성에서는 RGB 토픽이 `/g1/head/color/image_raw`다. 이 경우 2단계 첫 명령과 RViz2의 RGB 디스플레이에 이 이름을 넣는다. Unitree 전방 RGB는 자체 DDS 영상 `rt/frontvideostream`을 PC2에서 디코딩한 것으로, 깊이와의 시간 동기화나 픽셀 정합은 별도 보정이 필요하다. [Unitree 전방 영상 변환](experiments/2026-11-23-front-rgb/README.md)
 - 깊이 영상의 명암을 조정하려면 **Normalize Range**를 켠다. 3D 영역에 `No tf data`가 표시돼도 2D 영상은 각 **Image** 패널에서 확인할 수 있다. [RViz2 Image 디스플레이](https://github.com/ros2/rviz/blob/lyrical/rviz_default_plugins/src/rviz_default_plugins/displays/image/image_display.cpp)
 
 **Windows 명령 프롬프트 · RViz2 창이 깜박이는 경우 창을 닫고 같은 Pixi 셸에서 실행**

@@ -76,57 +76,28 @@ g1 teleop --live --interface eth0 --domain 0
 
 <a id="camera"></a>
 
-## 카메라 토픽 확인과 깊이 기록
+## 현재 G1 카메라 확인과 녹화
 
-연구실 운영 컨테이너의 전방 RGB와 D435i 깊이 토픽, 자동 시작 및 수동 실행 옵션은 [G1 카메라 실행 절차](docs/operator-features-ko.md#depth)에 있다. 다른 영상 소스를 사용하거나 두 토픽 중 하나에서 실제 프레임이 들어오지 않을 때는 [카메라 진단](docs/camera-check.md)을 따른다.
+연구실의 `jsj-g1-tools`를 시작하면 Unitree 전방 RGB와 RealSense D435i 깊이 발행기가 함께 실행된다. 이미 컨테이너 안에 있다면 아래 한 줄로 두 영상이 들어오는지 확인한다.
 
-| 탐색 결과 | 선택할 도구 |
-| --- | --- |
-| ROS 2 `sensor_msgs/msg/Image` 실제 수신 | RViz2에서 해당 영상 토픽을 선택한다. |
-| 지원되는 `sensor_msgs/msg/CompressedImage` 실제 수신 | 압축 영상을 푸는 명령을 한 터미널에 켜 두고, RViz2에서 `/g1_jsj/view_image`를 선택한다. |
-| 네이티브 DDS 카메라 발행자 발견 | TTY에서 해당 토픽과 타입의 샘플을 읽는다. XTypes 정보가 없으면 발행자의 공식 IDL 클래스를 지정한다. |
-| D435i가 PC2 USB에 직접 연결됨 | USB 장치를 포함한 컨테이너에서 프로필과 실제 샘플을 확인한다. 이미 장치를 점유한 프로그램이 있으면 해당 프로그램의 영상 토픽을 사용한다. |
-
-**컨테이너 내부 · ROS 영상 보기 · 별도 터미널**
+**G1 컨테이너 내부 · RGB와 깊이 수신 확인**
 
 ```bash
-export G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0
-g1 camera rviz
+G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera discover --seconds 5
 ```
 
-G1의 브라우저에서 터미널에 출력된 로컬 주소를 열고 **Camera image → Topic**에서 수신 토픽을 선택한다. 센서 QoS는 Best Effort다.
+| 영상 | 현재 발행 중인 ROS 2 토픽 | 형식 |
+| --- | --- | --- |
+| 전방 RGB | `/g1/unitree_front/color/image_raw` | 640×360, `bgr8` |
+| D435i 깊이 | `/g1/head/depth/image_rect_raw` | 640×480, `16UC1` (mm) |
 
-**컨테이너 내부 · 압축 영상인 경우에만 · 터미널 3**
-
-```bash
-read -rp '탐색한 압축 영상 토픽 이름: ' IMAGE_TOPIC
-g1 camera compressed-view "$IMAGE_TOPIC"
-```
-
-**컨테이너 내부 · 네이티브 DDS인 경우 · 터미널 3**
-
-```bash
-read -rp 'DDS 카메라 발행 행의 topic: ' DDS_TOPIC
-read -rp '같은 행의 type: ' DDS_TYPE
-g1 camera tty-dds --topic "$DDS_TOPIC" --type "$DDS_TYPE" --seconds 5
-```
-
-**컨테이너 내부 · USB 직접 연결인 경우 · 터미널 3**
-
-```bash
-g1 camera probe-usb
-g1 camera tty-usb --seconds 5
-```
-
-### 계단 답사 기록
-
-기본 촬영은 ROS bag에 **RGB 이미지·깊이 이미지·깊이 CameraInfo**를 저장하고 계단 계산용 원본 깊이도 같은 실험 이름으로 남긴다. 촬영 후 두 영상의 메시지 수를 확인한다. [컨테이너 내부 녹화 명령과 저장 경로](docs/operator-features-ko.md#record-depth)
+출력의 `ros_images`에서 위 두 토픽의 `samples_received`가 각각 1 이상이면 된다. [두 영상 함께 녹화](docs/operator-features-ko.md#record-depth) 명령에는 위 토픽과 깊이 보정 토픽 `/g1/head/depth/camera_info`가 입력돼 있다. 녹화 후에는 세 토픽의 메시지 수를 확인한다. [Windows에서 두 영상 보기](docs/camera-ros2-ko.md)
 
 <a id="geometry"></a>
 
 ## 터미널에서 계단 높이·디딤면 깊이·폭 보기
 
-정지 자세의 실측 보정 파일이 있으면 USB 헤드 카메라에서 바로 단높이(cm)와 관측 평면도를 볼 수 있다. 이미 ROS 2로 깊이를 발행 중이면 같은 토픽에 연결한다. [USB·ROS 2 실시간 표시 명령](docs/stair-analysis.md#live)
+정지 자세의 실측 보정 파일이 있으면 현재 발행 중인 D435i 깊이 토픽으로 단높이(cm)와 관측 평면도를 볼 수 있다. [컨테이너 내부 계단 측정 명령](docs/operator-features-ko.md#stairs)
 
 실험 디렉터리 `/workspace/runs/stairs-01/`의 `depth/`에 깊이, `state/`에 상태, `geometry/`에 계산 결과가 저장된다. 깊이 기록을 마친 터미널에서 같은 `RUN_ID`로 진행한다. 새 내부 셸을 열었다면 그 셸에서 `RUN_ID=stairs-01`을 실제 기록 이름으로 다시 설정한다.
 

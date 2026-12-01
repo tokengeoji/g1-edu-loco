@@ -82,7 +82,7 @@ g1 teleop --live --interface eth0 --domain 0
 
 ## 4. G1 컨테이너에서 카메라 켜기
 
-현재 연구실의 `jsj-g1-tools`를 시작하면 전방 RGB와 D435i 깊이가 자동 발행된다. 발행 확인과 비어 있는 USB 카메라의 수동 시작 옵션은 [G1 카메라 명령](operator-features-ko.md#depth)을 따른다.
+현재 연구실의 `jsj-g1-tools`를 시작하면 전방 RGB와 D435i 깊이가 자동 발행된다. 컨테이너 안에서 [RGB·깊이 수신 확인](operator-features-ko.md#depth) 후 [같은 기록에 두 영상 저장](operator-features-ko.md#record-depth)을 실행한다.
 
 ## 5. Windows에서 두 영상 보기
 

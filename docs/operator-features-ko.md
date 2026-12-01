@@ -63,24 +63,9 @@ g1 teleop --live --interface eth0 --domain 0
 | `Ctrl+C` | 정지 요청 후 종료. 기체가 멈췄는지 확인한다. |
 
 <a id="depth"></a>
-## 3. RGB와 깊이 함께 켜고 확인하기
+## 3. 현재 연결된 RGB와 깊이 확인
 
-연구실의 기존 운영 컨테이너는 시작할 때 **Unitree 전방 RGB와 D435i 깊이**를 자동 발행한다. 이 컨테이너에서는 아래 수신 확인부터 실행한다.
-
-<details>
-<summary>새로 만든 USB 컨테이너에서 D435i의 RGB와 깊이를 직접 발행할 때</summary>
-
-생성할 때 USB 장치가 전달되었고 D435i를 열 수 있으면 두 스트림을 함께 시작한다.
-
-**G1 컨테이너 내부 · 카메라 발행용 셸**
-
-```bash
-G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera start --stream both
-```
-
-컬러와 깊이가 각각 한 줄씩 출력되면 발행용 셸을 열어 두고, 아래 확인과 녹화는 별도 컨테이너 셸에서 실행한다. 이 구성의 RGB 토픽은 `/g1/head/color/image_raw`다. `DEVICE_BUSY`가 나오면 아래 수신 확인으로 기존 발행기에서 실제로 들어오는 두 토픽을 확인한다. [USB 장치 점검](camera-check.md)
-
-</details>
+연구실의 `jsj-g1-tools`가 시작되면 Unitree 전방 RGB와 RealSense D435i 깊이 발행기가 함께 실행된다. 컨테이너 셸에서는 두 영상이 실제로 들어오는지 확인한다.
 
 **G1 컨테이너 내부 · 카메라 수신 확인**
 
@@ -88,14 +73,14 @@ G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera start --stream both
 G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera discover --seconds 5
 ```
 
-출력의 `ros_images`에서 **해당 구성의 RGB 토픽과 깊이 토픽 양쪽 모두** `samples_received`가 1 이상인지 확인한다.
+출력의 `ros_images`에서 아래 두 토픽의 `samples_received`가 각각 1 이상이면 두 영상이 수신 중이다.
 
-| 카메라 구성 | RGB 토픽 (`bgr8`) | 깊이 토픽 (`16UC1`, mm) |
+| 영상 | ROS 2 토픽 | 발행 형식 |
 | --- | --- | --- |
-| 연구실 운영 컨테이너 | `/g1/unitree_front/color/image_raw` | `/g1/head/depth/image_rect_raw` |
-| USB D435i 직접 발행 (`--stream both`) | `/g1/head/color/image_raw` | `/g1/head/depth/image_rect_raw` |
+| Unitree 전방 RGB | `/g1/unitree_front/color/image_raw` | 640×360, `bgr8` |
+| D435i 깊이 | `/g1/head/depth/image_rect_raw` | 640×480, `16UC1` (mm) |
 
-두 구성 모두 깊이 영상의 보정 정보는 `/g1/head/depth/camera_info`에 발행된다. Windows RViz2에서도 위 표의 해당 구성에 맞게 RGB와 깊이 토픽을 각각 연다. [Windows에서 두 영상 보기](camera-ros2-ko.md)
+D435i는 깊이 영상의 보정 정보를 `/g1/head/depth/camera_info`에 발행한다. [Windows에서 두 영상 보기](camera-ros2-ko.md)
 
 <a id="windows-relay"></a>
 
@@ -108,7 +93,7 @@ G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera discover --seconds 5
 G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera remote serve --color-topic /g1/unitree_front/color/image_raw
 ```
 
-이 명령은 연구실 전방 RGB와 기본 깊이 토픽을 구독한다. USB D435i를 직접 켰다면 마지막 토픽 이름을 `/g1/head/color/image_raw`로 바꾼다. 이 셸을 열어 두고 [Windows PowerShell에서 연결·표시](windows-development-pc.md)를 진행한다.
+이 명령은 Unitree 전방 RGB와 D435i 깊이를 Windows로 중계한다. 이 셸을 열어 두고 [Windows PowerShell에서 연결·표시](windows-development-pc.md)를 진행한다.
 
 </details>
 
@@ -118,17 +103,14 @@ G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera remote serve --color-topic /g1
 
 G1을 평지에 세우고 촬영 자세를 고정한다. 아래 단계는 같은 기록 폴더에 **영상 확인용 ROS bag**(RGB·깊이·깊이 보정 정보)과 **계단 계산용 원본 깊이**(`depth/`)를 함께 저장한다. 연구실 구성의 전방 RGB와 D435i 깊이는 각각 다른 소스에서 오므로 같은 시간대에 녹화해도 두 영상의 픽셀과 촬영 시각은 서로 다를 수 있다.
 
-**1. G1 컨테이너 내부 · 새 기록 폴더와 RGB 토픽 지정**
+**1. G1 컨테이너 내부 · 새 기록 폴더 만들기**
 
 ```bash
 RUN_ID="stairs-$(date +%Y%m%d-%H%M%S)"
 DIR="/workspace/runs/$RUN_ID"
 mkdir -p "$DIR"
 echo "$RUN_ID"
-RGB_TOPIC=/g1/unitree_front/color/image_raw
 ```
-
-USB D435i를 `--stream both`로 직접 켠 경우에는 위 블록의 마지막 줄을 `RGB_TOPIC=/g1/head/color/image_raw`로 바꾼다.
 
 <details>
 <summary>관절과 IMU도 함께 기록할 때</summary>
@@ -157,7 +139,7 @@ G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera record-ros \
 depth_pid=$!
 
 timeout --signal=INT 12s ros2 bag record -o "$DIR/camera-bag" \
-  "$RGB_TOPIC" /g1/head/depth/image_rect_raw /g1/head/depth/camera_info
+  /g1/unitree_front/color/image_raw /g1/head/depth/image_rect_raw /g1/head/depth/camera_info
 wait "$depth_pid"
 ros2 bag info "$DIR/camera-bag"
 ```
@@ -166,7 +148,7 @@ bag은 약 12초 뒤 자동으로 닫힌다. 기동과 토픽 발견 시간에 �
 
 | 위치 | 저장한 내용 | 현장에서 볼 값 |
 | --- | --- | --- |
-| `$DIR/camera-bag/` | 선택한 RGB 영상, 깊이 영상, 깊이 보정 정보 | `ros2 bag info`에서 **세 토픽 각각** `Count`가 1 이상 |
+| `$DIR/camera-bag/` | Unitree 전방 RGB, D435i 깊이 영상, 깊이 보정 정보 | `ros2 bag info`에서 **세 토픽 각각** `Count`가 1 이상 |
 | `$DIR/depth/` | 원본 깊이 `frames/*.npy`, 프레임별 시각 `frames.jsonl`, 단위와 내부 보정값 `manifest.json` | 기록기 출력에서 `frame_count`가 1 이상, `invalid_depth_fraction`이 1 미만 |
 
 세 토픽 중 하나라도 0이거나 빠졌으면 수신 확인으로 돌아가 토픽을 확인하고 새 기록 이름으로 다시 촬영한다. 저장한 `depth/`를 나중에 다시 검사할 때는 같은 기록 이름으로 다음 명령을 실행한다.

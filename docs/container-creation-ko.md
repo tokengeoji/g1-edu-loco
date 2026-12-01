@@ -29,7 +29,7 @@ docker run --pull never --rm --runtime=runc --network none --cap-drop ALL --secu
 
 출력에서 `--device`와 D435i 장치 경로를 확인한다. **출력된 `docker create … && docker start jsj-g1-tools` 한 줄 전체를 같은 G1 호스트 셸에 복사해 실행한다.** 장치 번호는 PC2에서 감지한 값을 사용한다. ‘네트워크 전용 명령’이 출력되면 USB 연결을 확인하고 생성 명령을 다시 출력한다. [장치 탐색·생성 명령 구현](../docker/tools/pc2.sh)
 
-새 기본 이미지는 컨테이너 시작 후 셸 접속을 기다린다. [G1 호스트에서 접속](g1-host-ko.md)한 뒤, USB D435i의 컬러·깊이 센서를 사용할 수 있으면 [컨테이너 내부 카메라 절차](operator-features-ko.md#depth)의 `--stream both`로 두 영상을 켠다. 기존 연구실 컨테이너의 Unitree 전방 RGB·D435i 깊이 자동 발행기는 그 컨테이너에 별도로 구성돼 있다.
+이 절차는 기본 운영 컨테이너를 만든다. 현재 연구실의 Unitree 전방 RGB와 D435i 깊이 자동 발행 설정은 기존 `jsj-g1-tools`에 들어 있다. **지금 연결된 G1을 계속 사용할 때는 기존 컨테이너를 시작한다.** [G1 호스트 시작·접속 명령](g1-host-ko.md)
 
 ## Windows PowerShell · 개발 컨테이너 만들기 (Docker 수신 시)
 

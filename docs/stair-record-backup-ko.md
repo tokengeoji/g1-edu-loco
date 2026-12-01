@@ -1,7 +1,7 @@
 <!-- Author: Codex (IIC) -->
 # Windows에 계단 기록 백업하기
 
-G1 컨테이너에서 녹화가 끝난 뒤 `ros2 bag info` 출력에서 **RGB 이미지, 깊이 이미지, 깊이 보정 정보** 세 토픽의 `Count`가 각각 1 이상인지 확인한다. 연구실의 기본 RGB는 `/g1/unitree_front/color/image_raw`, USB D435i에서 직접 발행한 RGB는 `/g1/head/color/image_raw`다. 깊이 이미지는 두 구성 모두 `/g1/head/depth/image_rect_raw`다. [G1 컨테이너에서 RGB·깊이 기록 및 확인](operator-features-ko.md#record-depth)
+G1 컨테이너에서 녹화가 끝난 뒤 `ros2 bag info` 출력에서 **RGB 이미지, 깊이 이미지, 깊이 보정 정보** 세 토픽의 `Count`가 각각 1 이상인지 확인한다. 해당 토픽은 `/g1/unitree_front/color/image_raw`, `/g1/head/depth/image_rect_raw`, `/g1/head/depth/camera_info`다. [G1 컨테이너에서 RGB·깊이 기록 및 확인](operator-features-ko.md#record-depth)
 
 아래 **Windows PowerShell** 절차는 컨테이너의 `/workspace/runs/<RUN_ID>/` 전체를 복사한다. 기본 RGB·깊이 ROS bag(`camera-bag/`)과 같은 기록에 저장한 분석용 원본 깊이(`depth/`), 실측 메모, 보정·처리 결과가 함께 옮겨진다. 이전에 `g1 camera record-ros`로 깊이만 저장한 기록도 백업할 수 있다. [깊이 기록 보정 및 치수 계산](stair-record-processing-ko.md)
 
