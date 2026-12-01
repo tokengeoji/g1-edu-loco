@@ -36,7 +36,7 @@ def teleop_help(run_fsm_id=802):
     modes = {**MODES, "2": run_mode(run_fsm_id)}
     return (mode_menu(modes) + "\n"
             "  b     모의 기본 기립 (FSM 502) · b → Enter\n"
-            f"MuJoCo 보행은 v(500), 8(501), 2({run_fsm_id})에서 같은 공개 보행 정책을 사용합니다.\n"
+            f"시뮬레이터 보행은 v(500), 8(501), 2({run_fsm_id})에서 같은 공개 보행 정책을 사용합니다.\n"
             "1은 고정 기립입니다. 댐핑(0), 쪼그림(3/6), 의자 앉기(7/9), 연속 제자리걸음(5), "
             "Run 속도 단계(!/@/#/$)는 모델에서 지원하지 않습니다.\n"
             "이동 i/, 전후 · j/l 회전 · Shift+J/L 옆걸음 · 방향키 지원 · k/Space 정지\n"
@@ -69,9 +69,14 @@ def status_text(status):
     elif terrain == "flat":
         terrain = "평지"
     state = "일시정지" if status["paused"] else "실행 중"
-    lines = [f"{status['mode']} · {state} · {terrain} · t={status['sim_time_s']:.3f} s"]
+    mode = f"{status['engine']} · {status['mode']}" if status.get("engine") else status["mode"]
+    lines = [f"{mode} · {state} · {terrain} · t={status['sim_time_s']:.3f} s"]
     if "fsm_id" in status:
         lines.append(fsm_text(status))
+    if "viewer_open" in status:
+        lines.append("화면 열림" if status["viewer_open"] else "백그라운드 실행 · g1 viewer로 창 열기")
+    if status.get("viewer_reopened_with_pose_reset"):
+        lines.append("창 닫기 후 다시 열어 현재 지형의 502 시작 자세로 돌아갔습니다.")
     if status.get("controller_backend"):
         lines.append(f"실행 제어기 {status['controller_backend']} · 무입력 설정 {status.get('idle_controller')}")
     if "base_position_m" in status:
@@ -134,7 +139,11 @@ def number(value):
 def execute(client, words):
     """Execute the same command words in one-shot and interactive modes."""
     command, *args = words
-    if command == "camera":
+    if command == "viewer":
+        if args not in ([], ["show"], ["hide"]):
+            raise ValueError("사용법  g1 viewer | g1 viewer hide")
+        result = client.request("viewer", visible=args != ["hide"])
+    elif command == "camera":
         if len(args) != 2 or args[0] != "capture":
             raise ValueError("사용법  camera capture 이름")
         return json.dumps(client.capture_camera(args[1]), ensure_ascii=False, indent=2)
@@ -177,7 +186,8 @@ def execute(client, words):
         result = client.mode(command)
     elif command == "health":
         from simulation.monitoring.health import format_health
-        return format_health(client.health(), "mujoco")
+        sample = client.health()
+        return format_health(sample, sample["source"])
     elif command == "fsm":
         return fsm_text(client.status())
     elif command in ("status", "pause", "resume", "stop"):

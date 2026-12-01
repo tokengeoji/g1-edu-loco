@@ -3,7 +3,7 @@
 
 G1-EDU PC2에서 CPU 이미지 **`g1-jsj:base`**를 한 번 빌드하면 Ubuntu·ROS 2·공식 SDK와 운영 도구가 함께 설치된다. **`jsj-g1-tools`**는 이 이미지로 생성하는 컨테이너 이름이다. 각 G1 터미널에서 같은 컨테이너에 접속해 배터리·모터 온도, 키보드 텔레옵, RealSense D435i와 계단 치수를 확인한다. 텔레옵은 기체의 Unitree 고수준 보행기에 명령을 보낸다. [IIC 작업 규칙](AGENTS.md)
 
-**Ubuntu 22.04 시뮬레이션 PC (RTX 3080)**에서는 `docker compose up -d --build sim`으로 MuJoCo 창을 연다. 같은 컨테이너의 실험 셸과 텔레옵 터미널에서 502 기립으로 시작해 보행·정지와 지형 변경을 시험할 수 있다. 머리 RGB·깊이와 계단 정책이 실제 사용한 깊이 입력도 파일로 분석할 수 있다. 아래 PC2용 Docker 명령은 실제 G1에서 사용한다. [Docker 설치·실행](simulation/README.md#docker-sim) · [카메라 입력 캡처·분석](simulation/README.md#camera-inputs)
+**시뮬레이션 PC (RTX 3080)**에서는 기본 Docker Compose가 NVIDIA Isaac Gym Preview 4를 실행한다. Unitree RL Gym의 G1 모델과 공개 보행 정책을 사용한다. 502 기립 상태에서 별도 터미널로 전진·정지를 조작하고, 머리 카메라와 관절 상태를 기록할 수 있다. 아래 PC2용 명령은 실제 G1에서 사용한다. [Isaac Gym 설치·실행·텔레옵](simulation/isaacgym/README.md) · [MuJoCo 실험 가이드](simulation/README.md#docker-sim)
 
 **[현장 시작 가이드](docs/quickstart-ko.md)**에서 본인 상황에 맞춰 시작한다. 이미 `g1 health eth0`가 동작하는 PC2는 기존 컨테이너에서 최신 코드를 적용하고, 처음 설치하는 PC2는 이미지를 빌드한다. 각 명령에는 G1 호스트·G1 컨테이너·Windows PowerShell 중 입력할 위치가 표시돼 있다.
 

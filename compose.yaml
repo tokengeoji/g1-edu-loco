@@ -1,12 +1,12 @@
-# Author: Codex
-name: jsj-g1-mujoco
+# Author: Codex (IIC)
+name: jsj-g1-isaacgym
 services:
-  sim:
-    image: g1-jsj:mujoco-3.3.7
+  isaacgym:
+    image: g1-jsj:isaacgym-preview4
     build:
       context: .
-      dockerfile: simulation/docker/Dockerfile
-    container_name: jsj-g1-mujoco
+      dockerfile: simulation/isaacgym/docker/Dockerfile
+    container_name: jsj-g1-isaacgym
     init: true
     volumes:
       - ./workspace:/workspace
@@ -15,6 +15,7 @@ services:
       - "nvidia.com/gpu=0"
     environment:
       DISPLAY: ${DISPLAY:-:0}
+      G1_HEADLESS: ${G1_HEADLESS:-0}
       __NV_PRIME_RENDER_OFFLOAD: "1"
       __GLX_VENDOR_LIBRARY_NAME: nvidia
     cap_drop:

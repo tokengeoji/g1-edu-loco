@@ -23,11 +23,12 @@ def dispatch(world, recorder, request):
     command = args.pop("command", None)
     if command == "shutdown" and not args:
         return {"closed": True}
+    if command == "viewer" and hasattr(world, "set_viewer"):
+        return world.set_viewer(**args)
     if command == "camera":
-        from .camera import capture_camera
         if args.pop("action", None) != "capture" or set(args) != {"name"}:
             raise ValueError("Expected camera capture NAME")
-        return capture_camera(world, recorder.runs_dir, args["name"])
+        return world.capture_camera(recorder.runs_dir, args["name"])
     if command == "record":
         action = args.pop("action", None)
         if action == "start" and set(args) == {"name"}:
