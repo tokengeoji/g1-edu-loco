@@ -32,7 +32,7 @@ def phase(sim, name, duration, target):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--idle", choices=("stand", "policy"), default="stand")
-    parser.add_argument("--fsm", choices=(500, 501, 802), default=500, type=int)
+    parser.add_argument("--fsm", choices=(501, 500, 802), default=501, type=int)
     args = parser.parse_args()
     name = datetime.now(timezone.utc).strftime(f"stand-walk-{args.fsm}-{args.idle}-%Y%m%dT%H%M%S%fZ")
     sim = SimClient()

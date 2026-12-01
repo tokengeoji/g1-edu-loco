@@ -13,7 +13,7 @@ from legged_gym.utils.helpers import class_to_dict, parse_sim_params, set_seed
 from g1_teleop.control import GAIT_IDS, LAB_RUN_FSM, VELOCITY
 from simulation.session.fsm import STANDBY, SessionController
 from simulation.session.recording import clean_json, digest, revision
-from simulation.session.shell import teleop_help
+from simulation.session.shell import ISAAC_501_LABEL, ISAAC_WALK_HINT, fsm_text, teleop_help
 from .camera import HeadCamera
 from .terrain import TerrainCourses
 from .viewer import destroy_viewer, set_viewer
@@ -115,6 +115,7 @@ class World:
         self.env.initialize(self.truth["spawn_xy_m"])
         self.actor.reset_memory()
         self.controller = SessionController()
+        self.controller.modes["8"] = ("fsm", 501, f"{ISAAC_501_LABEL} · 다리 12축, 허리 고정(가동 0축)")
         self.pose_epoch += 1
         self.paused = False
         self.outcome = None
@@ -141,21 +142,26 @@ class World:
         if not isinstance(key, str) or len(key) != 1:
             raise ValueError("Expected one teleop key")
         ctl = self.controller
+        pending = ctl.pending_key
         if key == "?":
             ctl.handle("\x1b")
             ctl.client.StopMove()
-            message = teleop_help()
+            message = teleop_help(engine="Isaac Gym")
         elif key == "f":
             ctl.handle(key)
-            message = f"Isaac Gym · FSM {self.fsm_id} · {ctl.speed_summary()}"
+            message = f"{fsm_text(self.status())} · {ctl.speed_summary()}"
         elif key in VELOCITY and self.paused:
             message = "일시정지 상태입니다. g1 resume 후 이동 키를 입력하세요."
         else:
             if key in ctl.modes or key in (" ", "k", "K", "\x1b"):
                 ctl.client.StopMove()
             message = ctl.handle(key)
+            if pending == "8" and ctl.confirmation == "confirmed":
+                message = fsm_text(self.status())
             if self.fsm_id == STANDBY:
                 self.idle_method = "stand"
+                if key in VELOCITY and pending is None:
+                    message = f"현재 모의 FSM {STANDBY}은 기립 대기입니다. {ISAAC_WALK_HINT}"
             if key in VELOCITY and ctl.moving_key == key and message:
                 message = "Isaac Gym · 목표 vx={:.3f} vy={:.3f} yaw={:.3f}".format(*ctl.client.velocity)
         return {"message": message, "fsm_id": self.fsm_id, "moving_key": ctl.moving_key,
@@ -163,8 +169,10 @@ class World:
                 "confirmation": ctl.confirmation, "command": list(ctl.client.velocity)}
 
     def move(self, vx, vy=0., yaw=0.):
-        if self.paused or self.fsm_id not in GAIT_IDS:
-            raise ValueError("먼저 v → Enter로 보행 모드를 선택하고 시뮬레이션을 재개하세요.")
+        if self.paused:
+            raise ValueError("일시정지 상태입니다. g1 resume 후 이동 명령을 입력하세요.")
+        if self.fsm_id not in GAIT_IDS:
+            raise ValueError(f"현재 모의 FSM {self.fsm_id}에서 이동할 수 없습니다. {ISAAC_WALK_HINT}")
         if any(type(v) not in (int, float) or not -1 <= v <= 1 for v in (vx, vy, yaw)):
             raise ValueError("Expected three finite velocity components in [-1,1]")
         self.controller.close(force_stop=True)
@@ -247,7 +255,8 @@ class World:
                 "viewer_open": bool(env.viewer),
                 "terrain": self.truth["terrain"], "course": self.truth,
                 "fsm_id": self.fsm_id, "default_fsm_id": STANDBY, "run_fsm_id": LAB_RUN_FSM,
-                "fsm_label": self.controller.client.label, "fsm_emulated": True,
+                "fsm_label": ISAAC_501_LABEL if self.fsm_id == 501 else self.controller.client.label,
+                "fsm_emulated": True, "waist_dof_count": 0,
                 "controller_backend": "isaacgym_pd_stand" if env.standing else "isaacgym_unitree_g1_lstm",
                 "idle_controller": self.idle_method, "standing_hold": env.standing,
                 "braking_to_stand": self.brake_since is not None, "pose_constrained": False,
