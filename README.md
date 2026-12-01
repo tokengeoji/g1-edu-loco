@@ -3,16 +3,21 @@
 
 G1-EDU PC2에서 CPU 이미지 **`g1-jsj:base`**를 한 번 빌드하면 Ubuntu·ROS 2·공식 SDK와 운영 도구가 함께 설치된다. **`jsj-g1-tools`**는 이 이미지로 생성하는 컨테이너 이름이다. 각 G1 터미널에서 같은 컨테이너에 접속해 배터리·모터 온도, 키보드 텔레옵, RealSense D435i와 계단 치수를 확인한다. 텔레옵은 기체의 Unitree 고수준 보행기에 명령을 보낸다. [IIC 작업 규칙](AGENTS.md)
 
-## 연구실 G1에서 RGB와 depth 보기
+<a id="pc2"></a>
+<a id="create"></a>
+<a id="shell"></a>
 
-| 순서 | 명령을 입력할 곳 | 할 일 |
+## 어느 터미널에 입력하나요?
+
+**이미 연구실 G1을 쓰고 있다면 ② → ③만 따라가면 된다.** 카메라는 전방 RGB와 D435i 깊이를 함께 확인하고 같은 기록에 저장한다.
+
+| 언제 | 입력 위치 | 바로 가기 |
 | --- | --- | --- |
-| 1 | [G1 운영 컨테이너](docs/operator-features-ko.md) | 기존 컨테이너를 켜면 전방 RGB와 D435i 깊이가 자동 발행된다. 5초간 두 토픽의 수신을 확인한다. |
-| 2 | [Windows 명령 프롬프트(cmd)](docs/camera-ros2-ko.md) | 유선 ROS 2 환경을 열고 RViz2에서 두 영상을 본다. |
-
-**계단 답사 기록**은 [G1에서 저장](docs/operator-features-ko.md#record-depth) → [Windows에 백업](docs/stair-record-backup-ko.md) → [보정·치수 계산과 실측 비교](docs/stair-record-processing-ko.md) 순서로 진행한다.
-
-카메라를 USB로 직접 여는 경우의 시작 옵션은 1번에 있다. 배터리·온도, 키보드 조종, 계단 측정은 [G1 컨테이너 기능별 명령](docs/operator-features-ko.md)에서 찾을 수 있다.
+| ① 처음 설치할 때 한 번 | G1 PC2 호스트. Windows용 Docker가 필요하면 별도 PowerShell | [이미지 빌드 및 컨테이너 생성 명령](docs/container-creation-ko.md) |
+| ② 기존 컨테이너를 열 때 | G1에 SSH로 로그인한 PC2 호스트 셸 | [상태 확인 → 시작 → 셸 접속](docs/g1-host-ko.md) |
+| ③ 카메라와 센서를 쓸 때 | `jsj-g1-tools` 컨테이너 내부 Bash | [RGB·깊이 발행 확인](docs/operator-features-ko.md#depth) · [두 영상 함께 저장·검사](docs/operator-features-ko.md#record-depth) · [온도·상태 등 운영 명령](docs/operator-features-ko.md) |
+| ④ Windows에서 볼 때 | Windows 명령 프롬프트(cmd) | [RViz2에서 RGB와 깊이 열기](docs/camera-ros2-ko.md) |
+| ⑤ 촬영 데이터를 처리할 때 | Windows PowerShell로 백업, G1 컨테이너에서 치수 계산 | [기록 전체 백업](docs/stair-record-backup-ko.md) · [보정과 계단 치수 계산](docs/stair-record-processing-ko.md) |
 
 **시뮬레이션 PC (RTX 3080)**에서는 Docker Compose가 Isaac Gym Preview 4를 실행한다. 모의 기립 대기(502)에서 텔레옵의 `8` → `Enter`로 501을 선택하고 `i`를 길게 눌러 전진한다. 연구실 G1에서 정면 출발을 확인한 번호도 501이다. 시뮬레이터는 허리가 고정된 Unitree 12관절 모델을 사용하며, 머리 카메라와 관절 상태를 기록할 수 있다. [Isaac Gym 설치·실행·텔레옵](simulation/isaacgym/README.md) · [실기체 501 실험](docs/teleop-802-501-comparison.md) · [MuJoCo 실험 가이드](simulation/README.md#docker-sim)
 
@@ -24,73 +29,7 @@ G1-EDU PC2에서 CPU 이미지 **`g1-jsj:base`**를 한 번 빌드하면 Ubuntu�
 | 모터 명령 전 키 배치·정지 확인, FSM 802에서 전진·후진이 안 됐던 이유와 비교 시험 | [보행 전 점검](docs/teleop-preflight.md) · [전후진 명령과 실제 변위 기록](src/g1_teleop/README.md#no-motion) |
 | 계단 촬영·보정·치수 계산, 발바닥을 놓을 수 있는 위치와 도달 범위 | [측정 명령과 발 디딤 후보 판정](docs/stair-analysis.md) |
 
-[Windows Docker에서 G1 영상·상태 보기](docs/windows-development-pc.md) · [Linux 개발 PC와 PC2의 ROS 2·Cyclone DDS 설정](docs/development-pc.md) · [이미지 빌드](#pc2) · [컨테이너 생성](#create) · [온도·텔레옵](#monitoring) · [카메라](#camera) · [계단 계산](#geometry) · [재개·기록 보관](#resume)
-
-| 실행 위치 | 입력할 명령 |
-| --- | --- |
-| **G1 호스트** | G1-EDU PC2 터미널에서 Docker로 이미지를 빌드하고 컨테이너를 생성·시작하거나 내부 셸을 연다. |
-| **컨테이너 내부** | 호스트에서 `docker exec -it jsj-g1-tools bash`를 실행한 다음 `g1` 도구와 데이터 처리 명령을 입력한다. 내부 셸에서 `exit`를 입력하면 G1 호스트로 돌아온다. |
-
-<a id="pc2"></a>
-
-## PC2에서 이미지 빌드
-
-최초 설치와 업데이트에 같은 명령을 사용한다. G1-EDU PC2의 Docker가 공개 Git 브랜치를 빌드 컨텍스트로 가져오고, 최초 빌드에서 Canonical의 Ubuntu 20.04 ARM64 루트 파일시스템을 준비한다. 맥북 작업, PC2 호스트 체크아웃, Docker 로그인이나 이미지 pull은 필요 없다. [이미지 구성과 버전 확인](docker/base/README.md)
-
-**G1 호스트 · 운영 도구까지 포함한 이미지 빌드**
-
-```bash
-docker build --pull=false --platform linux/arm64 -f docker/base/Dockerfile -t g1-jsj:base 'https://github.com/tokengeoji/g1-edu-loco.git#jsj'
-```
-
-**G1 호스트 · 기존 컨테이너 확인**
-
-```bash
-docker ps -a --filter 'name=^/jsj-g1-tools$'
-```
-
-<a id="create"></a>
-
-## 컨테이너 생성과 시작
-
-위 목록에 `jsj-g1-tools`가 있으면 [이미지 ID 확인과 기존 컨테이너 재개·교체](#resume)를 따른다. 이름이 비어 있으면 카메라 연결 방식에 따라 다음 중 하나를 고른다.
-
-**로봇 네트워크의 ROS 2·DDS 카메라**를 쓸 때는 아래와 같이 생성한다. 이 구성에서 온도, 텔레옵, 카메라 토픽 탐색, 계단 계산을 모두 실행할 수 있다.
-
-**G1 호스트 · 네트워크 카메라 구성으로 처음 생성**
-
-```bash
-docker create --name jsj-g1-tools --pull never --init --runtime=runc --network host --cap-drop ALL --security-opt no-new-privileges:true --log-driver none g1-jsj:base && docker start jsj-g1-tools
-```
-
-**PC2에 USB로 직접 연결한 D435i**에서 촬영하려면 카메라를 연결한 뒤 아래 명령을 먼저 실행한다. 출력에 표시된 D435i 장치 경로를 확인하고, 도구가 출력한 Docker 생성·시작 명령을 G1 호스트에 입력한다. 이렇게 생성한 컨테이너에서도 ROS 2·DDS 탐색과 나머지 기능을 함께 사용한다.
-
-**G1 호스트 · USB 카메라 구성으로 처음 생성**
-
-```bash
-docker run --pull never --rm --runtime=runc --network none --cap-drop ALL --security-opt no-new-privileges:true --entrypoint /usr/local/bin/g1-pc2-create-command g1-jsj:base
-```
-
-<a id="shell"></a>
-
-## 각 터미널에서 컨테이너 내부로 들어가기
-
-온도 모니터는 **터미널 1**, 텔레옵은 **터미널 2**, 카메라 탐색·기록은 **터미널 3**을 사용한다. RViz2나 상태 기록을 함께 켤 때는 터미널을 하나 더 연다. **새 G1 터미널마다 다음 한 줄을 먼저 입력한다.** 같은 컨테이너에 셸이 하나씩 열린다. 새 이미지에서 진입 직후 프롬프트는 `[jsj-g1-tools] /workspace#`로 표시된다.
-
-**G1 호스트 · 각 터미널에서 한 번**
-
-```bash
-docker exec -it jsj-g1-tools bash
-```
-
-**컨테이너 내부 · 사용 명령과 로봇 NIC 확인**
-
-```bash
-g1 --help
-g1 interfaces
-```
-
-이후 예시에서 `eth0`는 원본 온도 모니터가 정상 수신한 로봇용 유선 인터페이스 이름으로 바꾼다.
+Windows에서 Docker로 수신할 때는 [Windows Docker 수신 가이드](docs/windows-development-pc.md)를 사용한다. 직접 DDS 연결에는 [유선 DDS 설정](docs/development-pc.md)을 참고한다.
 
 <a id="monitoring"></a>
 
@@ -179,35 +118,9 @@ g1 camera probe-usb
 g1 camera tty-usb --seconds 5
 ```
 
-### 깊이와 기체 상태 기록
+### 계단 답사 기록
 
-계단 촬영 전 기체를 보정 때와 같은 자세로 정지시킨다. 한 실험에는 ROS 2와 USB 중 한 경로로 깊이를 기록한다. 아래 예시의 `stairs-01`을 새 실험마다 고유한 이름으로 바꾸고, 해당 실험의 다른 셸에서도 같은 이름을 사용한다.
-
-**컨테이너 내부 · 터미널 3 · ROS 2 깊이 기록을 선택한 경우**
-
-```bash
-RUN_ID=stairs-01
-read -rp '16UC1 원시 깊이 영상 토픽: ' DEPTH_TOPIC
-read -rp '같은 촬영 시각·광학 프레임의 CameraInfo 토픽: ' INFO_TOPIC
-read -rp '발행자에서 확인한 깊이 1단위당 미터: ' DEPTH_SCALE
-g1 camera record-ros --run "$RUN_ID" --seconds 10 --depth-topic "$DEPTH_TOPIC" --info-topic "$INFO_TOPIC" --depth-scale-m "$DEPTH_SCALE"
-```
-
-**컨테이너 내부 · 터미널 3 · USB 깊이 기록을 선택한 경우**
-
-```bash
-RUN_ID=stairs-01
-g1 camera record --run "$RUN_ID" --seconds 10
-```
-
-USB 기본 프로필은 640×480, 60 Hz, Z16이다. `probe-usb`에서 지원을 확인한 프로필을 사용한다. 깊이 단위는 RealSense SDK가 장치에서 읽는다.
-
-**컨테이너 내부 · 별도 터미널 · 같은 10초 동안 기체 상태도 기록할 경우**
-
-```bash
-RUN_ID=stairs-01
-g1 monitor record --nic eth0 --domain 0 --run "$RUN_ID" --seconds 10
-```
+기본 촬영은 ROS bag에 **RGB 이미지·깊이 이미지·깊이 CameraInfo**를 저장하고 계단 계산용 원본 깊이도 같은 실험 이름으로 남긴다. 촬영 후 두 영상의 메시지 수를 확인한다. [컨테이너 내부 녹화 명령과 저장 경로](docs/operator-features-ko.md#record-depth)
 
 <a id="geometry"></a>
 
@@ -273,44 +186,4 @@ python3 -m unittest discover -s /opt/g1-tools -t /opt/g1-tools
 
 ## 기존 컨테이너 재개와 기록 보관
 
-다음 실험을 재개하거나 이미지를 새로 빌드했다면 먼저 확인한다. 컨테이너는 생성 당시의 이미지 ID를 계속 사용한다.
-
-**G1 호스트 · 현재 이미지 ID와 기존 컨테이너의 실제 이미지 ID 비교**
-
-```bash
-docker image inspect --format '{{.Id}}' g1-jsj:base
-docker container inspect --format '{{.Image}} {{.Name}} {{.Config.Image}} {{index .Config.Labels "org.iic.g1.role"}} {{.State.Status}}' jsj-g1-tools
-```
-
-두 줄의 첫 번째 값(`sha256:…`)이 같고, 두 번째 줄이 본인의 `/jsj-g1-tools`, `g1-jsj:base`, `operator-tools`이면 이어서 사용한다. ID가 다르거나 예전 `jsj-g1-tools:foxy`로 만든 컨테이너면 먼저 기존 기록을 보관한 뒤 새 이미지로 다시 생성한다. [기존 실험 보관·가져오기](docs/previous-runs.md)
-
-**G1 호스트 · 확인한 컨테이너 재개** (상태가 `running`이면 둘째 줄만 입력)
-
-```bash
-docker start jsj-g1-tools
-docker exec -it jsj-g1-tools bash
-```
-
-**컨테이너 내부 · 보관된 실험 이름 확인**
-
-```bash
-ls /workspace/runs
-```
-
-같은 컨테이너를 다시 시작하면 쓰기 레이어의 기록이 유지된다. **새 이미지나 변경된 USB 장치 경로로 다시 생성할 때**는 기존 컨테이너를 보관하고 새 컨테이너로 필요한 기록을 가져온다. 이전 기능별 컨테이너에 남은 기록도 이 절차로 가져올 수 있다. [기존 실험 보관·가져오기](docs/previous-runs.md)
-
-### 실험 종료
-
-텔레옵에서 `Ctrl+C`를 누르고 최종 속도 0 요청의 결과와 기체의 정지를 확인한다. 카메라와 상태 녹화가 끝났는지 확인하고 열어 둔 뷰어나 모니터는 각 터미널에서 Ctrl+C로 끝낸다.
-
-**컨테이너 내부 · 해당 셸에서 나가기**
-
-```bash
-exit
-```
-
-**G1 호스트 · 실험을 모두 마친 뒤 정지**
-
-```bash
-docker stop jsj-g1-tools
-```
+기존 운영 컨테이너를 다시 열거나 종료할 때는 [G1 호스트 명령](docs/g1-host-ko.md)을 사용한다. 교체 전에는 [이미지 ID 확인 및 기존 기록 보관](docs/previous-runs.md) 절차를 따른다.
