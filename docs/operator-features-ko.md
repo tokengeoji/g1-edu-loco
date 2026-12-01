@@ -22,6 +22,7 @@ docker exec -it jsj-g1-tools bash
 | 배터리·모터 온도 보기 | [상태 모니터링](#health) | 배터리와 모터별 온도가 갱신된다. |
 | 키보드로 G1 조종 | [키보드 원격 조종](#teleop) | 모의 조작에서 이동 키와 정지 키의 응답을 확인한다. |
 | RGB·깊이 발행 확인 | [카메라 수신 확인](#depth) | 두 토픽 모두 검사 시간 동안 프레임이 들어온다. |
+| 계단 앞에서 깊이 데이터 저장 | [깊이 5초 저장](#record-depth) | 저장 후 프레임 수와 깊이 결측 비율을 확인한다. |
 | 계단 단높이 측정 | [계단 측정](#stairs) | 단높이 표와 관측한 디딤면 지도가 출력된다. |
 
 <a id="health"></a>
@@ -94,6 +95,30 @@ G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera discover --seconds 5
 | D435i 깊이 | `/g1/head/depth/image_rect_raw` | 640×480, `16UC1` (mm) |
 
 깊이 보정 정보는 `/g1/head/depth/camera_info`에 발행한다. Windows PC에서 같은 두 토픽을 보려면 [Windows에서 ROS 2·RViz2로 카메라 보기](camera-ros2-ko.md)를 따른다.
+
+<a id="record-depth"></a>
+
+### 계단 앞에서 깊이 데이터 5초 저장
+
+**G1 컨테이너 내부 · 촬영 위치마다 아래 블록을 한 번 실행**
+
+```bash
+RUN_ID="stairs-$(date +%Y%m%d-%H%M%S)"
+G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera record-ros \
+  --run "$RUN_ID" --seconds 5 \
+  --depth-topic /g1/head/depth/image_rect_raw \
+  --info-topic /g1/head/depth/camera_info --depth-scale-m 0.001
+```
+
+이미 발행 중인 D435i 토픽을 구독해 원본 깊이 프레임, 촬영 시각, 카메라 내부 보정값을 `/workspace/runs/$RUN_ID/depth/`에 저장한다. 현재 발행기의 깊이 한 단위는 1 mm다. 더 길게 촬영할 때는 `--seconds 5`의 숫자를 바꾼다.
+
+**G1 컨테이너 내부 · 기록을 마친 같은 셸에서 확인**
+
+```bash
+g1 camera replay --run "$RUN_ID"
+```
+
+`frame_count`가 1 이상이면 저장한 프레임이 있고, `invalid_depth_fraction`이 1보다 작으면 유효한 깊이 픽셀이 있다.
 
 <details>
 <summary>자동 발행기가 없는 컨테이너에서 USB D435i를 직접 켤 때</summary>
