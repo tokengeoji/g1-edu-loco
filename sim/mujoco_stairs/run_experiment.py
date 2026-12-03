@@ -8,6 +8,7 @@ import numpy as np
 import mujoco
 import imageio.v2 as imageio
 import torch
+from plot_summary import make_summary
 
 ROOT = Path(__file__).resolve().parent
 PROJECT_ROOT = ROOT.parents[1]
@@ -72,7 +73,7 @@ def main():
     d.qpos[7:7+12]=default; mujoco.mj_forward(m,d)
     renderer=mujoco.Renderer(m,height=e["video_height"],width=e["video_width"]); cam=mujoco.MjvCamera(); cam.type=mujoco.mjtCamera.mjCAMERA_FREE; cam.lookat[:]=[1.0,0,0.75]; cam.distance=3.2; cam.azimuth=180; cam.elevation=-12
     video=imageio.get_writer(out/"side_view.mp4",fps=e["video_fps"],codec="libx264",quality=7)
-    fields=["sim_time_s","cmd_vx_mps","cmd_vy_mps","cmd_yaw_rps","pelvis_x_m","pelvis_y_m","pelvis_z_m","pelvis_roll_rad","pelvis_pitch_rad","pelvis_yaw_rad","pelvis_omega_x_rps","pelvis_omega_y_rps","pelvis_omega_z_rps"]
+    fields=["sim_time_s","video_time_s","key_event_time_s","teleop_key","cmd_vx_mps","cmd_vy_mps","cmd_yaw_rps","actual_forward_speed_mps","actual_lateral_speed_mps","actual_world_vx_mps","actual_world_vy_mps","pelvis_x_m","pelvis_y_m","pelvis_z_m","pelvis_roll_rad","pelvis_pitch_rad","pelvis_yaw_rad","pelvis_omega_x_rps","pelvis_omega_y_rps","pelvis_omega_z_rps"]
     for n in JOINTS: fields += [f"{n}_target_rad",f"{n}_actual_rad",f"{n}_velocity_rad_s"]
     fields += ["contact_foot","contact_surface","contact_type","contact_x_m","contact_y_m","contact_z_m"]
     csvf=open(out/"signals.csv","w",newline=""); wr=csv.DictWriter(csvf,fieldnames=fields); wr.writeheader()
@@ -90,8 +91,8 @@ def main():
                     cfoot,csurf,ctype=hit; cpos=list(map(lambda x:f"{x:.6f}",d.contact[ci].pos)); contacts.append({"time_s":d.time,"foot":cfoot,"surface":csurf,"type":ctype,"point_m":cpos})
                     if first_contact is None: first_contact=contacts[-1].copy()
                     break
-            quat_e=mju_quat_to_euler(quat)
-            row={"sim_time_s":f"{d.time:.6f}","cmd_vx_mps":e["command_vx_mps"],"cmd_vy_mps":e["command_vy_mps"],"cmd_yaw_rps":e["command_yaw_rps"],"pelvis_x_m":d.qpos[0],"pelvis_y_m":d.qpos[1],"pelvis_z_m":d.qpos[2],"pelvis_roll_rad":quat_e[0],"pelvis_pitch_rad":quat_e[1],"pelvis_yaw_rad":quat_e[2],"pelvis_omega_x_rps":omega[0],"pelvis_omega_y_rps":omega[1],"pelvis_omega_z_rps":omega[2],"contact_foot":cfoot,"contact_surface":csurf,"contact_type":ctype,"contact_x_m":cpos[0],"contact_y_m":cpos[1],"contact_z_m":cpos[2]}
+            quat_e=mju_quat_to_euler(quat); R=d.xmat[mujoco.mj_name2id(m,mujoco.mjtObj.mjOBJ_BODY,"pelvis")].reshape(3,3); world_v=d.qvel[0:3].copy(); local_v=R.T@world_v
+            row={"sim_time_s":f"{d.time:.6f}","video_time_s":f"{d.time:.6f}","key_event_time_s":"","teleop_key":"","cmd_vx_mps":e["command_vx_mps"],"cmd_vy_mps":e["command_vy_mps"],"cmd_yaw_rps":e["command_yaw_rps"],"actual_forward_speed_mps":local_v[0],"actual_lateral_speed_mps":local_v[1],"actual_world_vx_mps":world_v[0],"actual_world_vy_mps":world_v[1],"pelvis_x_m":d.qpos[0],"pelvis_y_m":d.qpos[1],"pelvis_z_m":d.qpos[2],"pelvis_roll_rad":quat_e[0],"pelvis_pitch_rad":quat_e[1],"pelvis_yaw_rad":quat_e[2],"pelvis_omega_x_rps":omega[0],"pelvis_omega_y_rps":omega[1],"pelvis_omega_z_rps":omega[2],"contact_foot":cfoot,"contact_surface":csurf,"contact_type":ctype,"contact_x_m":cpos[0],"contact_y_m":cpos[1],"contact_z_m":cpos[2]}
             for i,n in enumerate(JOINTS): row.update({f"{n}_target_rad":target[i],f"{n}_actual_rad":q[i],f"{n}_velocity_rad_s":dq[i]})
             wr.writerow(row)
         if step % frame_every == 0:
@@ -99,11 +100,15 @@ def main():
     video.close(); csvf.close(); renderer.close()
     x=float(d.qpos[0]); z=float(d.qpos[2]); landed=any(c["type"]=="stair_top" for c in contacts); reached=(args.mode=="stairs" and x >= e["first_riser_x_m"]); front=any(c["type"]=="stair_front_face" for c in contacts); unclear=any(c["type"]=="stair_edge_or_unclear" for c in contacts)
     outcome="stair reached; front-face strike; no top landing" if front and not landed else ("stair top contact observed; climbing success not established" if landed else "stair not reached")
-    summary={"run_id":run_id,"mode":args.mode,"repository_commits":{"unitree_rl_gym":subprocess.check_output(["git","-C",str(RL),"rev-parse","HEAD"],text=True).strip(),"unitree_mujoco":subprocess.check_output(["git","-C",str(MUJOCO_REPO),"rev-parse","HEAD"],text=True).strip()},"model":"official g1_12dof.xml via scene.xml","policy":"official deploy/pre_train/g1/motion.pt","sim_time_s":float(d.time),"final_pelvis":{"x_m":x,"z_m":z},"stair_geometry_validation":{"rise_config_m":e["stair_rise_m"],"top_height_above_floor_m":e["stair_rise_m"] if args.mode=="stairs" else None,"verified":args.mode=="stairs" and abs(e["stair_rise_m"]-0.19)<1e-9},"first_stair_contact":first_contact,"contact_count":len(contacts),"classification":{"reached_stair":bool(reached),"front_face_contact_observed":front,"top_surface_contact_observed":bool(landed),"edge_or_unclear_contact_observed":unclear,"post_landing_balance_loss":bool((front or landed) and (z<0.55 or abs(quat_e[0])>0.8 or abs(quat_e[1])>0.8)),"outcome":outcome,"note":"A single top contact is not treated as climbing success; sustained forward progress and post-contact stability require separate analysis."},"data_provenance":{"simulator_exact":"qpos/qvel, MuJoCo contacts, commanded target angles","real_robot_candidates":"IMU orientation/angular velocity, joint encoder angles/velocities, commanded velocity, foot force/contact if available, side video","real_target_angle_availability":"needs confirmation in the physical control mode"},"units":"SI; angles rad; angular rates rad/s; world x forward/y left/z up"}
-    (out/"summary.json").write_text(json.dumps(summary,indent=2,ensure_ascii=False),encoding="utf-8")
+    event_contacts=[]; seen=set()
+    for contact in contacts:
+        signature=(contact["foot"],contact["surface"],contact["type"])
+        if signature not in seen:
+            event_contacts.append({**contact,"video_time_s":contact["time_s"]}); seen.add(signature)
+    summary={"run_id":run_id,"mode":args.mode,"repository_commits":{"unitree_rl_gym":subprocess.check_output(["git","-C",str(RL),"rev-parse","HEAD"],text=True).strip(),"unitree_mujoco":subprocess.check_output(["git","-C",str(MUJOCO_REPO),"rev-parse","HEAD"],text=True).strip()},"model":"official g1_12dof.xml via scene.xml","policy":"official deploy/pre_train/g1/motion.pt","sim_time_s":float(d.time),"final_pelvis":{"x_m":x,"z_m":z},"stair_geometry_validation":{"rise_config_m":e["stair_rise_m"],"top_height_above_floor_m":e["stair_rise_m"] if args.mode=="stairs" else None,"verified":args.mode=="stairs" and abs(e["stair_rise_m"]-0.19)<1e-9},"first_stair_contact":first_contact,"contact_count":len(contacts),"contact_events":event_contacts,"classification":{"reached_stair":bool(reached),"front_face_contact_observed":front,"top_surface_contact_observed":bool(landed),"edge_or_unclear_contact_observed":unclear,"post_landing_balance_loss":bool((front or landed) and (z<0.55 or abs(quat_e[0])>0.8 or abs(quat_e[1])>0.8)),"outcome":outcome,"note":"A single top contact is not treated as climbing success; sustained forward progress and post-contact stability require separate analysis."},"data_provenance":{"simulator_exact":"qpos/qvel, MuJoCo contacts, commanded target angles","real_robot_candidates":"IMU orientation/angular velocity, joint encoder angles/velocities, commanded velocity, foot force/contact if available, side video","real_target_angle_availability":"needs confirmation in the physical control mode"},"units":"SI; angles rad; angular rates rad/s; world x forward/y left/z up"}
+    (out/"summary.json").write_text(json.dumps(summary,indent=2,ensure_ascii=False),encoding="utf-8"); make_summary(out)
     print(json.dumps({"run":str(out),"csv":str(out/"signals.csv"),"video":str(out/"side_view.mp4"),"summary":str(out/"summary.json"),"final_x":x,"contacts":len(contacts)},ensure_ascii=False))
 
 def mju_quat_to_euler(q):
     w,x,y,z=q; return np.array([math.atan2(2*(w*x+y*z),1-2*(x*x+y*y)),math.asin(np.clip(2*(w*y-z*x),-1,1)),math.atan2(2*(w*z+x*y),1-2*(y*y+z*z))])
 if __name__=="__main__": main()
-
