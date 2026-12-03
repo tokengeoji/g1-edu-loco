@@ -38,6 +38,8 @@ g1 teleop
 
 `Ctrl+C`로 텔레옵을 종료한다. 별도 셸에서 `g1 teleop --status`는 SDK가 보고한 모드를, `g1-sim status`는 허리 요·롤·피치의 현재각(`waist_q_rad`)과 목표각(`waist_target_rad`)을 표시한다. 단위는 라디안이다.
 
+**전진·후진하며 선회하려면** 기본 배율에서 소문자 `w`를 8번 따로 눌러 `선속도 2배 · 회전 1배`를 확인하고, `u/o`(전진 선회) 또는 `m/.`(후진 선회)를 누르고 있는다. 제자리 회전(`j/l`)과 옆걸음(`J/L`)은 이 공개 정책에서 실제 움직임이 작다. 다른 컨테이너 셸에서 `g1 teleop --feedback`을 켜면 골반의 전방·좌측 변위와 방위 변화를 볼 수 있다. [방향 키별 3초 실측](reference.md#direction-test)
+
 심에서 501 보행을 담당하는 것은 Unitree RL Lab의 공개 정책이다. 다리 12축, 허리 3축, 양팔 14축에 목표각을 출력하고 손은 고정 고무 모형을 쓴다. 잠금 기립과 댐핑은 연구실의 MuJoCo 구현이다. [500·501·502의 출처와 심의 지원 범위](reference.md#walk-ids) · [29축 모델](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/resources/robots/g1_description/g1_29dof.xml) · [공개 정책](https://github.com/unitreerobotics/unitree_rl_lab/tree/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0)
 
 <a id="sensors"></a>

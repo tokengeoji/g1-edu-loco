@@ -115,6 +115,8 @@ class Controller:
         self._pending = None
         self._confirm_deadline = 0.0
         self._awaiting_fsm = None
+        self._blocked_motion = None
+        self._blocked_motion_deadline = 0.0
 
     @property
     def moving_key(self):
@@ -156,6 +158,7 @@ class Controller:
 
     def _fault(self, error):
         self._pending = None
+        self._blocked_motion = None
         try:
             self._stop()
         except Exception as stop_error:
@@ -260,7 +263,17 @@ class Controller:
         blocked = self._check_mode(current, (501,) if self.mujoco else GAIT_IDS, walk_hint)
         if blocked:
             self._stop()
+            if self.mujoco and self._awaiting_fsm is None:
+                # A terminal sends repeats without a key-up event. Always read the
+                # current FSM; suppress only the hint for the same input burst.
+                motion = (key, current)
+                repeat = self._blocked_motion == motion and self.clock() < self._blocked_motion_deadline
+                self._blocked_motion = motion
+                self._blocked_motion_deadline = deadline
+                if repeat:
+                    return None
             return blocked
+        self._blocked_motion = None
         if self._moving_key is not None and current != self._motion_fsm:
             self._stop()
             return f"보행 모드가 FSM {current}로 바뀌어 속도 0을 요청했습니다."
@@ -321,6 +334,8 @@ class Controller:
     def handle(self, key, *, received_at=None, cancel_requested=None):
         """Dispatch a single operator event. Never renew a command from an expired input."""
         try:
+            if key not in VELOCITY:
+                self._blocked_motion = None
             if key in ("\r", "\n"):
                 selected, self._pending = self._pending, None
                 if selected is None:

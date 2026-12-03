@@ -94,6 +94,30 @@ class ControllerTest(unittest.TestCase):
         self.assertIn("RPC code=3104", self.request("8"))
         self.assertIn("FSM 501 진입 미확인", self.control.handle("f"))
 
+    def test_mujoco_held_key_reports_blocked_mode_once_and_still_checks_each_input(self):
+        self.control = Controller(self.client, mujoco=True, clock=lambda: self.now)
+        self.client.state = 4
+        hint = self.control.handle("i")
+        self.assertIn("FSM=4", hint)
+        for _ in range(20):
+            self.advance(REPEAT_INTERVAL)
+            self.assertIsNone(self.control.handle("i"))
+        self.assertEqual(self.client.calls, [("read",)] * 21)
+
+        self.advance(PULSE_SECONDS)
+        self.assertEqual(self.control.handle("i"), hint)
+        self.assertEqual(self.control.handle("u"), hint)
+        self.assertIn("FSM=4", self.control.handle("f"))
+        self.assertEqual(self.control.handle("u"), hint)
+        self.client.state = 2
+        self.assertIn("FSM=2", self.control.handle("u"))
+        self.client.read_code = 3104
+        self.assertIn("RPC code=3104", self.control.handle("u"))
+        self.client.read_code = 0
+        self.assertIn("FSM=2", self.control.handle("u"))
+        self.client.state = 501
+        self.assertIn("Move(7105) 수락", self.control.handle("u"))
+
     def test_unknown_negative_fsm_never_sends(self):
         self.client.state = -1
         self.assertIn("-1", self.control.handle("i"))
