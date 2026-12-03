@@ -22,7 +22,7 @@ docker container inspect jsj-g1-tools --format '{{.Config.Image}} {{.Image}} {{w
 docker image inspect g1-jsj:base --format '{{.Id}} {{with .Config.Labels}}{{index . "org.iic.g1.role"}}{{end}}'
 ```
 
-**최초 설치만** 아래 블록을 사용한다. 이미 운영 이미지가 있으면 빌드를 건너뛴다. 두 번째 명령은 머리 D435i의 USB 장치를 조사해 호스트에서 실행할 `docker create ... && docker start jsj-g1-tools` 한 줄을 출력한다. 직접 USB로 촬영하려면 해당 줄에 `--device`가 있는지 확인하고 **출력된 한 줄을 G1 호스트에서 실행**한다. 장치를 찾지 못하면 네트워크 전용 구성이 출력된다. [장치 연결과 생성 절차](../README.md#create)
+**최초 설치만** 아래 블록을 사용한다. 이미 운영 이미지가 있으면 빌드를 건너뛴다. 두 번째 명령은 머리 D435i의 USB 장치를 조사해 호스트에서 실행할 `docker create ... && docker start jsj-g1-tools` 한 줄을 출력한다. 직접 USB로 촬영하려면 해당 줄에 `--device`가 있는지 확인하고 **출력된 한 줄을 G1 호스트에서 실행**한다. 장치를 찾지 못하면 네트워크 전용 구성이 출력된다. [장치 연결과 생성 절차](real/README.md#create)
 
 **G1 호스트 · 최초 설치**
 
@@ -111,30 +111,31 @@ g1 teleop
 
 `Move(7105) 수락`은 보행 서비스가 반환한 코드 0이다. 11월 23일의 두 시험에서는 FSM 802에서 ±0.15 m/s를 요청하고도 기체가 제자리에 머물렀다. 이후 운영자는 +0.30 m/s 전진을 관찰했다. 순수 후진 −0.30 m/s에서의 결과는 별도 확인이 필요하다. 2차 시험의 타이머 반복 방식은 `--timed-velocity`로 선택한다. [실험 기록과 이후 전진 관찰](../src/g1_teleop/README.md#no-motion)
 
-## 4. PC2에서 머리 카메라 켜기
+## 4. PC2에서 카메라 발행과 Windows 중계 시작
 
-**G1 컨테이너 내부 · 터미널 4 · ROS·DDS·USB 샘플 검사**
+**G1 컨테이너 내부 · 터미널 4 · 발행 중인 ROS 토픽 점검**
 
 ```bash
 export G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0
-g1 camera check --seconds 5
+g1 camera discover --seconds 5
 ```
 
-`DDS_NO_SAMPLES`는 관측 시간 동안 유효 샘플이 0개였다는 뜻이다. **이미 머리 카메라의 ROS 영상이 수신되면** 그 발행자를 계속 사용한다. **USB D435i가 컨테이너에 보이고 장치가 비어 있으면** 다음 명령을 실행해 컬러와 깊이 첫 발행 메시지를 확인하고 터미널을 열어 둔다. [출력별 진단](camera-check.md)
+연구실에서 사용하는 토픽은 Unitree 전방 RGB `/g1/unitree_front/color/image_raw`와 D435i 깊이 `/g1/head/depth/image_rect_raw`다. 두 토픽 모두 `samples_received`가 1 이상이면 바로 터미널 5로 간다. 깊이 발행자가 없고 PC2 컨테이너에 전달된 D435i를 쓸 수 있을 때만 다음 명령으로 발행한다. 첫 프레임 발행 메시지가 나오면 터미널을 열어 둔다. [카메라 발행 상태와 진단](camera-check.md)
 
-**G1 컨테이너 내부 · 터미널 4 · USB 직접 촬영 시**
+**G1 컨테이너 내부 · 터미널 4 · D435i 깊이 발행이 필요한 경우**
 
 ```bash
-g1 camera start
+g1 camera start --stream depth
 ```
 
-**G1 컨테이너 내부 · 터미널 5 · 외부 PC로 영상·로봇 상태 전달**
+**G1 컨테이너 내부 · 터미널 5 · 전방 RGB와 머리 깊이를 Windows 개발 PC로 중계**
 
 ```bash
-G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera remote serve
+G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera remote serve \
+  --color-topic /g1/unitree_front/color/image_raw --color-info-topic /g1/unitree_front/color/camera_info
 ```
 
-기본 송신원은 방금 켠 발행기의 `/g1/head/` 영상과 보정 정보, 로봇의 `/lowstate`다. 기존 ROS 발행자의 토픽 이름이 다르면 송신기에 실제 토픽 이름을 지정한다. 송신 터미널은 외부 시청 중 열어 둔다. [송신 토픽 지정](remote-camera.md)
+송신 터미널을 열어 두고 5단계를 진행한다. 다른 발행기를 쓰는 경우에는 그 발행기의 실제 토픽을 지정한다. [중계 토픽 지정](remote-camera.md)
 
 ## 5. Windows x64에서 TTY 또는 RViz2로 확인
 

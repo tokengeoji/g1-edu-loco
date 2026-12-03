@@ -5,7 +5,7 @@
 
 Unitree의 모드 표에는 Walk Motion이 FSM 500, 허리 3자유도 보행이 501, Run이 801로 기재되어 있다. 같은 표는 29자유도 기체에서 `ai_sport` 8.6.x.x 이후 Run ID가 802로 바뀌었다고 설명한다. 연구실 기체에서 실제로 관측한 Run ID는 802다. 이 기체에서 500 전환으로 보행 문제가 해결된 기록은 없다. [Unitree 고수준 보행 서비스](https://support.unitree.com/home/en/G1_developer/sport_services_interface) · [연구실 Drive의 SDK 가이드](https://docs.google.com/document/d/19zWQ_dzpEi2x5Sw1CTLCrENBISpxnno_TCgQpMfb2ug/edit)
 
-[컨테이너 생성·시작](../../README.md#pc2) · [IIC 실기체 운영 규칙](../../AGENTS.md)
+[컨테이너 생성·시작](../../docs/real/README.md#create) · [IIC 실기체 운영 규칙](../../AGENTS.md)
 
 기존 PC2에서 인자 없는 `g1 teleop`이 `[모의]`로 시작하면 이전 버전이다. [컨테이너 내부 업데이트 절차](../../docs/quickstart-ko.md#update-tools)를 적용하면 새 기본 명령을 사용할 수 있다. 첫 운용 전 상태를 확인하는 순서는 [보행 전 점검 가이드](../../docs/teleop-preflight.md)에 있다.
 

@@ -1,11 +1,11 @@
 <!-- Author: Codex (IIC) -->
 # G1 보행 정책은 어디서 어떤 데이터로 학습했나
 
-현재 PC의 Unitree RL Gym은 **Isaac Gym에서 로봇을 움직이며 매번 새 학습 데이터를 생성**한다. 저장소에서 받을 수 있는 Unitree의 `motion.pt`는 학습이 끝난 정책이다. 제조사는 이 파일을 만든 실행의 원시 궤적을 해당 버전에 함께 배포하지 않았다. 실제로 열어 볼 수 있는 자료는 아래와 같다.
+이 PC에서 기본으로 띄우는 **MuJoCo는 Unitree가 배포한 정책을 재생**한다. 아래 학습 기록은 별도 Isaac Gym 환경에서 로봇을 움직이며 새 데이터를 수집한 결과다. 저장소에서 받을 수 있는 Unitree의 `motion.pt`는 학습이 끝난 정책이다. 제조사는 이 파일을 만든 실행의 원시 궤적을 해당 버전에 함께 배포하지 않았다. 실제로 열어 볼 수 있는 자료는 아래와 같다. [Sim · 공식 MuJoCo 시작 가이드](sim/README.md)
 
 | 대상 | 수집 환경과 데이터 | 확인하거나 내려받을 자료 |
 | --- | --- | --- |
-| **현재 공식 G1 평지 보행 · 다리 12축** | Isaac Gym Preview 4의 PhysX 평면에서 현재 정책이 행동하고, 물리 상태·속도 추종 보상·종료 여부를 수집한다. 학습 시 카메라나 사람의 보행 시범을 입력하지 않는다. | [공식 환경·학습 코드](https://github.com/unitreerobotics/unitree_rl_gym/tree/276801e46c5d433564f24658bac64f254b7d2d4b/legged_gym) · [Unitree 배포용 TorchScript](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/deploy/pre_train/g1/motion.pt) |
+| **공식 G1 평지 보행 학습 · 다리 12축** | Isaac Gym Preview 4의 PhysX 평면에서 현재 정책이 행동하고, 물리 상태·속도 추종 보상·종료 여부를 수집한다. 학습 시 카메라나 사람의 보행 시범을 입력하지 않는다. | [공식 환경·학습 코드](https://github.com/unitreerobotics/unitree_rl_gym/tree/276801e46c5d433564f24658bac64f254b7d2d4b/legged_gym) · [Unitree 배포용 TorchScript](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/deploy/pre_train/g1/motion.pt) |
 | **이 PC에서 실행한 1회 학습** | RTX 3080, 위 공식 환경 64개에서 24스텝씩 수집했다. 1,536개 전이로 PPO 업데이트를 한 번 했다. 남은 데이터는 체크포인트와 집계 로그다. | [TensorBoard 지표 27개 CSV](experiments/2026-12-03-g1-rlgym-smoke/scalars.csv) · [TensorBoard 원본 이벤트](experiments/2026-12-03-g1-rlgym-smoke/events.out.tfevents.smoke) |
 | **이전에 사용한 Unitree RL Lab 전신 속도 정책 · 29축** | Unitree가 공개한 별도 Isaac Lab 과제는 평지 속도 명령과 29축 관절 상태를 사용해 PPO로 학습한다. 예전 사용자 정의 Isaac Gym에서는 공개 ONNX를 불러와 보행을 평가했다. | [Unitree 29축 학습 환경](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/source/unitree_rl_lab/unitree_rl_lab/tasks/locomotion/robots/g1/29dof/velocity_env_cfg.py) · [공개 ONNX와 배포 설정](https://github.com/unitreerobotics/unitree_rl_lab/tree/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0) |
 | **별도 계단 연구 · Hiking in the Wild** | 논문은 MPC로 합성한 걸음과 사람이 계단·단차를 오르는 모션캡처를 로봇 관절에 대응시킨 동작을 보행 참조로 사용했다. 정책은 지형에서 직접 행동하며 깊이와 몸 상태도 관측했다. | [논문 §III-E](https://arxiv.org/html/2601.07718v1#S3.SS5) · [저자 배포처의 참조 모션 NPZ·설정·체크포인트](https://drive.google.com/drive/folders/1B2AP5MEC5hDF7w5ws9oIiRKStL_gRxhE) |
@@ -36,7 +36,7 @@
 
 ## 이 PC에서 남긴 실제 학습 기록
 
-2026-12-03에 RTX 3080과 Isaac Gym Preview 4로 `Dec03_05-26-16_smoke`를 실행했다. 학습 명령은 `python legged_gym/scripts/train.py --task=g1 --headless --num_envs=64 --max_iterations=1 --run_name=smoke`였다. 64개 환경 각각에서 0.48초 분량을 수집했다. **1,536은 스텝 표본 수**다. 1회 학습의 목적은 생성한 체크포인트를 원본 재생기가 읽는지 확인하는 것이었다. [이 PC의 설치·재생 절차](../simulation/isaacgym/README.md)
+2026-12-03에 RTX 3080과 Isaac Gym Preview 4로 `Dec03_05-26-16_smoke`를 실행했다. 학습 명령은 `python legged_gym/scripts/train.py --task=g1 --headless --num_envs=64 --max_iterations=1 --run_name=smoke`였다. 64개 환경 각각에서 0.48초 분량을 수집했다. **1,536은 스텝 표본 수**다. 1회 학습의 목적은 생성한 체크포인트를 원본 재생기가 읽는지 확인하는 것이었다. [당시 Isaac Gym 학습·재생 절차](../simulation/isaacgym/README.md)
 
 | 자료 | 위치와 해석 |
 | --- | --- |

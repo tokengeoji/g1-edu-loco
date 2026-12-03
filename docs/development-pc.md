@@ -40,7 +40,7 @@ ros2 interface show unitree_hg/msg/LowState
 g1 interfaces
 ```
 
-이 이미지의 기대값은 `Ubuntu 20.04, arm64, ROS foxy`와 `rmw_cyclonedds_cpp 0.10.2`다. 두 번째 줄의 버전 숫자는 Python Cyclone DDS 패키지의 버전이다. 이미지에서 C 라이브러리도 0.10.2로 빌드한다. Bash 셸은 Foxy 다음에 Unitree 메시지 작업공간을 불러온다. 새 PC2의 최초 이미지 빌드 및 컨테이너 생성 순서는 [운영 이미지 가이드](../README.md#pc2), 고정한 버전은 [Dockerfile](../docker/base/Dockerfile)에서 확인한다.
+이 이미지의 기대값은 `Ubuntu 20.04, arm64, ROS foxy`와 `rmw_cyclonedds_cpp 0.10.2`다. 두 번째 줄의 버전 숫자는 Python Cyclone DDS 패키지의 버전이다. 이미지에서 C 라이브러리도 0.10.2로 빌드한다. Bash 셸은 Foxy 다음에 Unitree 메시지 작업공간을 불러온다. 새 PC2의 최초 이미지 빌드 및 컨테이너 생성 순서는 [운영 이미지 가이드](real/README.md#pc2), 고정한 버전은 [Dockerfile](../docker/base/Dockerfile)에서 확인한다.
 
 ### 2. 외부 Linux 개발 PC에서 직접 구독할 경우
 
@@ -132,7 +132,7 @@ timeout --signal=INT 8s ros2 topic hz /lowstate
 
 `/lowstate [unitree_hg/msg/LowState]`가 목록에 있고 다음 명령에서 `average rate`가 출력되면 그 셸까지 실제 G1 상태 샘플이 연속 도착한 것이다. `timeout`은 8초에 관찰을 끝낸다. 토픽 이름만 표시되면 아직 샘플 수신은 미확인이다. PC2와 외부 개발 PC에서 결과가 다르면 각 컨테이너의 유선 주소·NIC·도메인과 개발 PC의 DDS 멀티캐스트 경로를 비교한다.
 
-프로젝트 CLI를 사용할 때 카메라는 `G1_CAMERA_IFACE`와 `G1_CAMERA_DOMAIN`, 텔레옵은 `--interface`와 `--domain`으로 구독할 망을 선택한다. 아래 두 명령은 기체 상태와 카메라 발행자를 조회한다. 깊이 프레임 수신은 [카메라 가이드](../README.md#camera)에서 별도로 확인한다.
+프로젝트 CLI를 사용할 때 카메라는 `G1_CAMERA_IFACE`와 `G1_CAMERA_DOMAIN`, 텔레옵은 `--interface`와 `--domain`으로 구독할 망을 선택한다. 아래 두 명령은 기체 상태와 카메라 발행자를 조회한다. 깊이 프레임 수신은 [카메라 가이드](real/README.md#camera)에서 별도로 확인한다.
 
 **컨테이너 내부 · G1 PC2의 jsj-g1-tools**
 

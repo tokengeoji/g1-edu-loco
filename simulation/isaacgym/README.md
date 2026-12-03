@@ -1,5 +1,7 @@
 <!-- Author: Codex (IIC) -->
-# 시뮬레이션 PC에서 Unitree RL Gym G1 실행하기
+# 별도 학습 환경 · Isaac Gym에서 G1 학습·재생하기
+
+일상적인 시뮬레이션 실행은 [Sim · 공식 MuJoCo 시작 가이드](../../docs/sim/README.md)를 따른다. 이 문서의 `compose.isaacgym.yaml`은 이전 학습 로그를 열거나 새 정책을 학습할 때 선택한다.
 
 이 컨테이너는 NVIDIA Isaac Gym Preview 4에서 Unitree의 `--task=g1`을 실행한다. 제조사가 등록한 G1 과제는 **평지에서 다리 12개 관절로 속도 명령을 추종**한다. 좌우 다리는 각각 엉덩이 피치·롤·요, 무릎, 발목 피치·롤로 구성된다. 이 과제의 URDF에서는 허리 요가 고정 조인트이며 허리 롤·피치는 독립 자유도로 존재하지 않는다. 같은 저장소에 있는 29자유도 URDF는 이 과제가 선택하는 모델과 별개의 자산이다. [Unitree 소개](https://support.unitree.com/home/en/rl_gym/intro) · [공식 과제 설정](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/legged_gym/envs/g1/g1_config.py) · [12축 모델의 허리](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/resources/robots/g1_description/g1_12dof.urdf#L429-L450)
 
@@ -16,7 +18,7 @@ git clone --branch jsj https://github.com/tokengeoji/g1-edu-loco.git ~/g1-edu-lo
 cd ~/g1-edu-loco-sim
 mkdir -p simulation/vendor/isaacgym-sdk
 cp ~/Downloads/IsaacGym_Preview_4_Package.tar.gz simulation/vendor/isaacgym-sdk/
-docker compose up -d --build
+docker compose -f compose.isaacgym.yaml up -d --build
 ```
 
 **Ubuntu 시뮬레이션 PC · 이전 버전에서 공식 구성으로 업데이트할 때**
@@ -27,18 +29,18 @@ docker compose up -d --build
 cd ~/g1-edu-loco-sim
 git switch jsj
 git pull --ff-only origin jsj
-docker compose up -d --build isaacgym
+docker compose -f compose.isaacgym.yaml up -d --build isaacgym
 ```
 
 **Ubuntu 시뮬레이션 PC · 공식 구성이 이미 설치되어 있을 때 셸 열기**
 
 ```bash
 cd ~/g1-edu-loco-sim
-docker compose up -d
-docker compose exec isaacgym bash
+docker compose -f compose.isaacgym.yaml up -d
+docker compose -f compose.isaacgym.yaml exec isaacgym bash
 ```
 
-이 셸의 시작 경로는 `/opt/unitree_rl_gym`이다. 컨테이너 시작만으로 GPU 학습이나 뷰어가 자동 실행되지는 않는다. 시뮬레이션 컨테이너는 `network_mode: none`으로 동작한다. 학습 결과는 Docker 볼륨 `jsj-g1-isaacgym_logs`에 저장되어 컨테이너를 다시 만들어도 사용할 수 있다. [Compose 설정](../../compose.yaml) · [이미지 구성](docker/Dockerfile)
+이 셸의 시작 경로는 `/opt/unitree_rl_gym`이다. 컨테이너 시작만으로 GPU 학습이나 뷰어가 자동 실행되지는 않는다. 시뮬레이션 컨테이너는 `network_mode: none`으로 동작한다. 학습 결과는 Docker 볼륨 `jsj-g1-isaacgym_logs`에 저장되어 컨테이너를 다시 만들어도 사용할 수 있다. [Compose 설정](../../compose.isaacgym.yaml) · [이미지 구성](docker/Dockerfile)
 
 ## 학습과 재생
 
@@ -63,11 +65,11 @@ python legged_gym/scripts/play.py --task=g1
 
 ```bash
 cd ~/g1-edu-loco-sim
-docker compose exec -d isaacgym python legged_gym/scripts/play.py --task=g1 --headless
-docker compose top isaacgym
+docker compose -f compose.isaacgym.yaml exec -d isaacgym python legged_gym/scripts/play.py --task=g1 --headless
+docker compose -f compose.isaacgym.yaml top isaacgym
 ```
 
-공식 `play.py`는 정해진 스텝 수만 재생하고 종료한다. 셸에서 실행한 학습·재생은 `Ctrl+C`로 끝낸다. 컨테이너와 그 안에서 실행 중인 프로세스를 모두 중지하려면 **시뮬레이션 PC**에서 `docker compose stop isaacgym`을 실행한다.
+공식 `play.py`는 정해진 스텝 수만 재생하고 종료한다. 셸에서 실행한 학습·재생은 `Ctrl+C`로 끝낸다. 컨테이너와 그 안에서 실행 중인 프로세스를 모두 중지하려면 **시뮬레이션 PC**에서 `docker compose -f compose.isaacgym.yaml stop isaacgym`을 실행한다.
 
 ### 설치 직후 빠르게 실행 확인하기
 
@@ -80,7 +82,7 @@ python legged_gym/scripts/play.py --task=g1 --experiment_name=g1_check --num_env
 
 이 PC에서는 64개 환경에서 1회(1,536개 상태 전이) 학습한 뒤 `logs/g1/Dec03_05-26-16_smoke/model_1.pt`를 공식 Play가 읽고 LSTM 정책을 내보낸 것을 확인했다. **1회 학습 결과는 설치와 파일 호환성 확인용**이다. 보행 성능을 평가할 때는 충분히 학습된 G1 체크포인트를 선택한다.
 
-**이 PC의 시뮬레이션 컨테이너 내부 · 방금 검증한 로컬 체크포인트로 한 대 재생**. 창에서 보려면 다음 명령을, 창 없이 재생하려면 같은 명령 끝에 `--headless`를 붙인다. 새 PC의 빈 로그 볼륨에서는 위 학습 단계부터 실행한다.
+**이 PC의 시뮬레이션 컨테이너 내부 · 2026년 12월 3일에 검증한 로컬 체크포인트로 한 대 재생**. 창에서 보려면 다음 명령을, 창 없이 재생하려면 같은 명령 끝에 `--headless`를 붙인다. 새 PC의 빈 로그 볼륨에서는 위 학습 단계부터 실행한다.
 
 ```bash
 python legged_gym/scripts/play.py --task=g1 --num_envs=1 --load_run Dec03_05-26-16_smoke --checkpoint 1

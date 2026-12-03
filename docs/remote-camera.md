@@ -19,7 +19,7 @@ docker exec -it jsj-g1-tools bash
 G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera remote serve
 ```
 
-프로젝트 발행기의 기본 토픽은 표에 있는 이름을 사용한다. 기존 ROS 2 카메라 드라이버를 쓰는 경우 `ros2 topic list -t`로 이름을 확인하고 `serve --color-topic ... --depth-topic ... --color-info-topic ... --depth-info-topic ...`로 해당 이름을 지정한다. 이미지 채널은 `sensor_msgs/msg/Image`를 받는다. 압축 토픽만 있으면 PC2의 기존 `g1 camera compressed-view TOPIC`을 먼저 실행한 뒤 출력인 `/g1_jsj/view_image`를 해당 이미지 채널에 지정한다. 상태 채널은 PC2 ROS 도메인의 `/lowstate`를 읽는다. 카메라와 상태 토픽이 다른 도메인이라면 현재 `serve`가 구독한 도메인의 토픽만 전달된다.
+프로젝트 발행기의 기본 토픽은 표에 있는 이름을 사용한다. 기존 ROS 2 카메라 드라이버를 쓰는 경우 `ros2 topic list -t`로 이름을 확인하고 `serve --color-topic ... --depth-topic ... --color-info-topic ... --depth-info-topic ...`로 해당 이름을 지정한다. 중계에 사용할 컬러·깊이 토픽의 메시지 형식은 `sensor_msgs/msg/Image`다. 상태 채널은 PC2 ROS 도메인의 `/lowstate`를 읽는다. 카메라와 상태 토픽이 다른 도메인이라면 현재 `serve`가 구독한 도메인의 토픽만 전달된다.
 
 **Windows 개발 컨테이너 내부 · 첫 번째 셸에서 유선 SSH 포워딩 유지**
 

@@ -13,7 +13,7 @@ docker build --pull=false --platform linux/arm64 -f docker/base/Dockerfile -t g1
 
 Docker가 공개 Git 저장소의 `jsj` 브랜치를 가져와 `g1-jsj:base`를 빌드한다. 처음 빌드할 때 Dockerfile이 Canonical의 Ubuntu 20.04 ARM64 루트 파일시스템을 받아 빌드 안에서 준비한다. PC2에 Ubuntu 부모 이미지나 Git 체크아웃을 미리 준비할 필요가 없고 Docker 로그인과 이미지 pull도 필요 없다. PC2에서 Canonical, GitHub 및 Ubuntu·ROS·Python 패키지 서버에 접근할 수 있어야 한다. [Canonical 배포 파일 목록](https://partner-images.canonical.com/oci/focal/20250530.1/)
 
-빌드가 성공하면 다음 명령으로 `linux/arm64`, 이미지 ID와 역할 `operator-tools`를 확인한다. 실패하면 마지막 오류 앞에서 실패한 단계와 다운로드 주소를 확인한다. 이 이미지를 사용해 이름이 `jsj-g1-tools`인 컨테이너를 생성·시작한다. [컨테이너 생성과 시작](../../README.md#pc2)
+빌드가 성공하면 다음 명령으로 `linux/arm64`, 이미지 ID와 역할 `operator-tools`를 확인한다. 실패하면 마지막 오류 앞에서 실패한 단계와 다운로드 주소를 확인한다. 이 이미지를 사용해 이름이 `jsj-g1-tools`인 컨테이너를 생성·시작한다. [컨테이너 생성과 시작](../../docs/real/README.md#create)
 
 **G1 호스트**
 
@@ -56,4 +56,4 @@ g1 --help
 g1 interfaces
 ```
 
-출력에서 Ubuntu 20.04, arm64, foxy, 0.10.2, rmw_cyclonedds_cpp 및 Unitree 메시지 경로를 확인한다. `_g1_loco` 경로가 출력되면 기체 연결 없이 텔레옵용 C++ 모듈을 불러온 것이다. NIC 목록에서는 로봇과 같은 네트워크에 연결된 유선 인터페이스를 확인한다. [공식 SDK 버전과 적용 범위](../../README.md#sdk)
+출력에서 Ubuntu 20.04, arm64, foxy, 0.10.2, rmw_cyclonedds_cpp 및 Unitree 메시지 경로를 확인한다. `_g1_loco` 경로가 출력되면 기체 연결 없이 텔레옵용 C++ 모듈을 불러온 것이다. NIC 목록에서는 로봇과 같은 네트워크에 연결된 유선 인터페이스를 확인한다. [공식 SDK 버전과 적용 범위](../../docs/real/README.md#sdk)

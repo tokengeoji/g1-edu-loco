@@ -1,13 +1,13 @@
 <!-- Author: Codex (IIC) -->
-# Windows에서 G1 헤드 카메라와 로봇 상태 보기
+# Windows에서 G1 전방 RGB·머리 깊이와 로봇 상태 보기
 
 연구실 유선 스위치에 연결한 Windows x64 PC에서 Docker Desktop을 **Linux containers** 모드로 사용한다. PC2 운영 도구는 기존 ARM64 이미지 `g1-jsj:base`, 외부 PC의 개발 도구는 전용 amd64 이미지 `g1-jsj:windows-foxy`다. Windows 호스트에는 ROS 2, X 서버, RealSense 드라이버를 설치할 필요가 없다.
 
 | 기기 | 데이터 경로 |
 | --- | --- |
-| G1 PC2 | 유선 도메인 0에서 G1 `/lowstate`를 구독한다. 내장 D435i가 PC2 컨테이너에 전달된 경우 librealsense로 열고, ROS 2 이미지·보정 정보를 발행한다. 이미 표준 영상을 발행 중이면 그 발행자를 사용한다. |
+| G1 PC2 | 유선 도메인 0에서 전방 RGB와 D435i 깊이·보정 정보, `/lowstate`를 구독해 중계한다. D435i 깊이 발행자가 없으면 PC2에 전달된 USB 장치로 깊이 발행기를 시작한다. |
 | Windows 개발 컨테이너 | SSH로 받은 원본 ROS 2 직렬화 메시지를 자기 컨테이너의 Cyclone DDS에 다시 발행한다. `/g1_remote` 아래에서 카메라 영상·보정과 `unitree_hg/msg/LowState`를 구독할 수 있다. |
-| Windows 화면 | PowerShell에서 실제 영상의 밝기를 문자로 그려 보거나, 브라우저에서 개발 컨테이너의 RViz2 창을 연다. |
+| Windows 화면 | Windows 브라우저에서 로컬 개발 컨테이너의 RViz2 창을 열어 전방 RGB와 D435i 깊이를 함께 확인한다. |
 
 기본 경로에는 PC2의 SSH 포트만 필요하다. Docker Desktop의 host 네트워크 기능은 TCP/UDP 계층에서 동작하며 컨테이너가 Windows의 물리 NIC에 직접 바인딩할 수 없다. WSL의 기본 NAT나 Docker Desktop의 `--network host`만으로 로봇 DDS 멀티캐스트가 도달한다고 가정하지 않는다. [Docker Desktop host 네트워크 제한](https://docs.docker.com/engine/network/drivers/host/#limitations) · [Microsoft WSL 네트워킹](https://learn.microsoft.com/en-us/windows/wsl/networking)
 
@@ -53,27 +53,28 @@ RViz 웹 포트는 Windows의 루프백에만 공개한다. 컨테이너 안에�
 
 ## 2. G1에서 실측 데이터 송신 시작
 
-최신 `jsj` 코드를 사용하는 PC2의 `jsj-g1-tools`에서 실행한다. 예전 이미지의 소스를 컨테이너 안에서 갱신했다면 **각 셸**에서 체크아웃의 `src`를 `PYTHONPATH` 앞에 둔다. [PC2 소스 갱신](teleop-preflight.md)
-
-**G1 호스트 · SSH 터미널마다**
+아래 두 작업은 G1 PC2에서 한다. **Windows PowerShell**에서 `ssh unitree@192.168.123.164`로 PC2에 로그인하고, PC2 호스트에서 다음과 같이 운영 컨테이너에 접속한다. 최신 `jsj`의 이미지나 소스를 사용한다. [PC2 운영 컨테이너 설정](real/README.md#create)
 
 ```bash
 docker exec -it jsj-g1-tools bash
 ```
 
-**G1 컨테이너 내부 · 터미널 1 · USB가 전달된 내장 카메라 시작**
+**PC2 컨테이너 내부 · 실제 카메라 발행 여부 확인**
 
 ```bash
-G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera start
+G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera discover --seconds 5
 ```
 
-**G1 컨테이너 내부 · 터미널 2 · 읽기 전용 송신 시작**
+`ros_images`에서 `/g1/unitree_front/color/image_raw`와 `/g1/head/depth/image_rect_raw` 각각의 `samples_received`가 1 이상인지 확인한다. 이미 발행 중이면 바로 중계한다. D435i의 깊이 발행자가 없으면 별도 PC2 컨테이너 셸에서 깊이 발행기를 시작한 뒤 다시 확인한다. [깊이 발행과 카메라 진단](camera-check.md#pc2에서-영상-발행-확인)
+
+**PC2 컨테이너 내부 · Windows로 보낼 토픽 중계**
 
 ```bash
-G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera remote serve
+G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera remote serve \
+  --color-topic /g1/unitree_front/color/image_raw --color-info-topic /g1/unitree_front/color/camera_info
 ```
 
-연구실의 Unitree 전방 RGB와 D435i 깊이를 한 화면에서 볼 때는 [두 영상의 실제 토픽을 지정하는 중계 명령](operator-features-ko.md#windows-relay)을 사용한다. 위 예시의 기본 송신원은 `/g1/head/color/image_raw`, `/g1/head/depth/image_rect_raw`, 두 `camera_info`, `/lowstate`다. 이미 다른 운영 프로그램이 USB를 점유하며 ROS 2 영상을 내보내면 두 번째 명령의 `--color-topic`, `--depth-topic` 등으로 실제 토픽을 선택한다. 카메라 수신이 실패해도 송신기는 수신되는 로봇 상태를 전달할 수 있다. DDS 영상 발행자만 발견되고 프레임이 0개인 경우에는 USB 장치 전달이나 실제 ROS 영상 원본을 확인한다. [카메라 진단](camera-check.md) · [송신 토픽과 카메라 확인](remote-camera.md)
+이 셸을 열어 둔다. 지정한 Unitree 전방 RGB와 해당 보정 정보(발행되는 경우), 기본값인 D435i 깊이·보정 정보와 `/lowstate`를 중계한다. 수신 후에도 두 영상은 각각의 좌표계를 유지한다. [현장 토픽 대응표](camera-ros2-ko.md)
 
 ## 3. Windows에서 실시간으로 보기
 
@@ -85,16 +86,18 @@ docker exec -it jsj-g1-dev g1 camera connect unitree@192.168.123.164
 
 처음 연결하면 PC2 SSH 호스트 키 지문을 확인하고 기존 계정으로 인증한다. 이 터미널을 열어 둔다. 컨테이너 안에서 SSH 포트 전달을 열므로 Windows에 별도 터널이나 키 마운트가 필요 없다. Ctrl+C로 수신을 종료하면 터널도 닫힌다.
 
-**Windows PowerShell · 터미널 2 · 실제 영상 한 장을 문자로 확인**
+**Windows PowerShell · 터미널 2 · RViz2 창 열기**
 
 ```powershell
-docker exec -it jsj-g1-dev g1 camera remote tty --topic /g1_remote/color/image_raw --once
-docker exec -it jsj-g1-dev g1 camera remote tty --topic /g1_remote/depth/image_rect_raw --once
+docker exec -it jsj-g1-dev g1 camera rviz
 ```
 
-`--once`를 빼면 계속 표시한다. 헤더의 촬영 시각과 프레임 크기를 확인한다. 깊이 영상에서는 유효 깊이의 상대적인 거리가 밝기로 표시된다.
+Windows 브라우저에서 아래 링크를 열고 터미널 2에 표시된 일회성 VNC 암호를 입력한다. `Head color`에 Unitree 전방 RGB가, `Head depth`에 D435i 깊이가 표시되고 두 영상이 계속 갱신되는지 확인한다. 각 디스플레이는 Windows 컨테이너의 `/g1_remote/color/image_raw`, `/g1_remote/depth/image_rect_raw`를 Best Effort QoS로 구독한다. 종료할 때는 RViz 터미널에서 Ctrl+C를 누른다. [Windows 로컬 RViz2 열기](http://127.0.0.1:6080/vnc.html?autoconnect=true&resize=scale)
 
-**Windows PowerShell · 터미널 2 · 깊이 거리와 수신 상태 확인**
+<details>
+<summary>Windows에서 깊이 거리와 수신율 확인하기</summary>
+
+**Windows PowerShell · 별도 터미널에서 깊이 거리 확인**
 
 ```powershell
 docker exec -it jsj-g1-dev g1 camera remote tty --topic /g1_remote/depth/image_rect_raw --depth-metrics --u16-scale 0.001
@@ -102,13 +105,7 @@ docker exec -it jsj-g1-dev g1 camera remote tty --topic /g1_remote/depth/image_r
 
 프로젝트의 D435i 발행기가 보내는 `16UC1`은 1단위가 0.001 m다. 다른 정수 깊이 발행기를 연결했다면 그 발행기의 단위를 지정한다. 미터 단위 `32FC1`에는 `--u16-scale`을 생략한다. 각 화면은 원본 전체의 유효 픽셀 비율, 중앙 5×5 픽셀의 유효 깊이 중앙값, 전체 유효 픽셀의 10·50·90 백분위 광축 거리(m)를 표시한다. `n/a`는 해당 범위에 유효 깊이가 없음을 뜻한다. `Received`는 이 컨테이너에서 최근 최대 60프레임을 받은 속도이며 첫 프레임에서는 계산을 기다린다. 한 장만 확인하려면 `--once`를 붙인다.
 
-**Windows PowerShell · 터미널 2 · RViz2 창 열기**
-
-```powershell
-docker exec -it jsj-g1-dev g1 camera rviz
-```
-
-Windows 브라우저에서 [로컬 RViz2](http://127.0.0.1:6080/vnc.html?autoconnect=true&resize=scale)를 열고 방금 터미널에 표시된 일회성 VNC 암호를 입력한다. `Head color`와 `Head depth` 두 Image 디스플레이가 해당 토픽을 Best Effort QoS로 구독한다. RViz 터미널에서 Ctrl+C로 창을 종료한다.
+</details>
 
 **Windows PowerShell · 터미널 3 · 로봇 데이터 실제 도착 확인**
 
@@ -123,5 +120,5 @@ docker exec -it jsj-g1-dev ros2 topic hz /g1_remote/lowstate
 | --- | --- |
 | SSH 연결 거절/시간 초과 | PowerShell에서 유선 출발 주소와 `Test-NetConnection … -Port 22`를 확인한다. |
 | 연결 직후 수신기 종료 | PC2에서 `g1 camera remote serve`가 실행 중인지, PC2 운영 컨테이너가 `--network host`로 생성됐는지 확인한다. |
-| 토픽은 보이지만 이미지가 없음 | PC2에서 실제 ROS 이미지가 오는지 확인한다. Windows에서 `tty --once`가 프레임과 시각을 출력하는지 확인한다. |
+| 토픽은 보이지만 이미지가 없음 | PC2의 `discover` 결과에서 각 원본 토픽의 `samples_received`와 중계 명령의 토픽 이름을 대조한다. Windows 수신 터미널에 해당 `/g1_remote` 채널의 첫 메시지가 찍혔는지 확인한다. |
 | Windows의 RViz 브라우저가 연결되지 않음 | 터미널에서 VNC 암호가 출력될 때까지 기다리고 `docker port jsj-g1-dev 6080/tcp` 결과가 `127.0.0.1:6080`인지 확인한다. |

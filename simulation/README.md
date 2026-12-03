@@ -1,7 +1,7 @@
 <!-- Author: Codex (IIC) -->
-# MuJoCo에서 G1 보행과 머리 깊이 카메라 시험하기
+# 연구실 확장 MuJoCo 환경 · 보행과 머리 깊이 카메라
 
-이 PC의 기본 엔진은 Isaac Gym Preview 4다. Unitree RL Gym 환경을 실행하려면 [Isaac Gym 설치·실행 가이드](isaacgym/README.md)를 따른다. 아래는 별도로 보존한 MuJoCo 실험 환경이다.
+공식 보행 예제를 그대로 띄우려면 [Sim · Unitree 공식 MuJoCo 시작 가이드](../docs/sim/README.md)를 따른다. 아래는 별도 파일 `compose.mujoco.yaml`로 실행하는 연구실 확장 환경이다. 여기에 나오는 키보드 텔레옵, 모의 FSM, 계단·머리 카메라 명령은 이 확장 환경의 기능이다.
 
 **시작할 때의 상태**는 G1과 지형을 띄워 관찰하는 것이다. 계단·언덕의 치수는 실험자가 정하고, 보행과 측정은 원하는 시점에 시작한다. 아래 명령의 치수와 속도는 변경할 수 있는 예시 입력값이다.
 

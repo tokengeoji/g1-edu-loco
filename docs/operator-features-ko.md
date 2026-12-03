@@ -92,8 +92,7 @@ G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera start --stream depth
 
 <a id="windows-relay"></a>
 
-<details>
-<summary>Windows의 Docker 개발 컨테이너로 두 영상을 보내는 경우</summary>
+### Windows 개발 PC로 두 영상 보내기
 
 **G1 컨테이너 내부 · 중계 전용 셸**
 
@@ -103,8 +102,6 @@ G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera remote serve \
 ```
 
 이 명령은 Unitree 전방 RGB와 D435i 깊이를 Windows로 중계한다. 전방 RGB의 CameraInfo는 현장 RGB 발행기가 제공하는 경우에만 해당 토픽으로 전달된다. 다른 카메라의 보정값을 RGB에 적용하지 않는다. 이 셸을 열어 두고 [Windows PowerShell에서 연결·표시](windows-development-pc.md)를 진행한다.
-
-</details>
 
 <a id="record-depth"></a>
 

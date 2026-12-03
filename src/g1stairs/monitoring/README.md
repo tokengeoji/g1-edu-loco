@@ -1,6 +1,6 @@
 # G1 EDU 전신 상태 대시보드
 
-PC2의 `jsj-g1-tools` 컨테이너에서 Unitree Python SDK2로 `rt/lowstate`를 읽는다. 대시보드는 모터 29개 슬롯과 IMU 상태를 표시하며, 동일한 컨테이너에서 원본 C++ 배터리·모터 온도 모니터도 실행할 수 있다. [컨테이너 설치와 기능 목록](../../../README.md)
+PC2의 `jsj-g1-tools` 컨테이너에서 Unitree Python SDK2로 `rt/lowstate`를 읽는다. 대시보드는 모터 29개 슬롯과 IMU 상태를 표시하며, 동일한 컨테이너에서 원본 C++ 배터리·모터 온도 모니터도 실행할 수 있다. [컨테이너 설치와 기능 목록](../../../docs/real/README.md)
 
 ## 원본 C++ 온도·배터리 모니터
 
