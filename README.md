@@ -6,7 +6,7 @@
 | 환경 | 실행 위치 | 시작 가이드 |
 | --- | --- | --- |
 | 실기체 | G1 EDU의 PC2에서 보행·온도·카메라 송신, Windows 개발 PC에서 컬러·깊이 영상 확인 | [Real · 실기체 사용 가이드](https://github.com/tokengeoji/g1-edu-loco/blob/jsj/docs/real/README.md) |
-| 시뮬레이션 | Ubuntu 데스크톱에서 Docker로 Unitree 공식 G1 MuJoCo 예제 실행 | [Sim · 공식 MuJoCo 사용 가이드](https://github.com/tokengeoji/g1-edu-loco/blob/jsj/docs/sim/README.md) |
+| 시뮬레이션 | Ubuntu 데스크톱에서 작업 컨테이너 한 개에 접속해 코드 편집과 `g1-play` 보행 재생 | [Sim · 공식 MuJoCo 사용 가이드](https://github.com/tokengeoji/g1-edu-loco/blob/jsj/docs/sim/README.md) |
 
 **실기체 바로 가기**
 
