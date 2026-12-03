@@ -73,7 +73,7 @@ G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera start
 G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera remote serve
 ```
 
-기본 송신원은 `/g1/head/color/image_raw`, `/g1/head/depth/image_rect_raw`, 두 `camera_info`, `/lowstate`다. 이미 다른 운영 프로그램이 USB를 점유하며 ROS 2 영상을 내보내면 두 번째 명령의 `--color-topic`, `--depth-topic` 등으로 실제 토픽을 선택한다. 카메라 수신이 실패해도 송신기는 수신되는 로봇 상태를 전달할 수 있다. DDS 영상 발행자만 발견되고 프레임이 0개인 경우에는 USB 장치 전달이나 실제 ROS 영상 원본을 확인한다. [카메라 진단](camera-check.md) · [송신 토픽과 카메라 확인](remote-camera.md)
+연구실의 Unitree 전방 RGB와 D435i 깊이를 한 화면에서 볼 때는 [두 영상의 실제 토픽을 지정하는 중계 명령](operator-features-ko.md#windows-relay)을 사용한다. 위 예시의 기본 송신원은 `/g1/head/color/image_raw`, `/g1/head/depth/image_rect_raw`, 두 `camera_info`, `/lowstate`다. 이미 다른 운영 프로그램이 USB를 점유하며 ROS 2 영상을 내보내면 두 번째 명령의 `--color-topic`, `--depth-topic` 등으로 실제 토픽을 선택한다. 카메라 수신이 실패해도 송신기는 수신되는 로봇 상태를 전달할 수 있다. DDS 영상 발행자만 발견되고 프레임이 0개인 경우에는 USB 장치 전달이나 실제 ROS 영상 원본을 확인한다. [카메라 진단](camera-check.md) · [송신 토픽과 카메라 확인](remote-camera.md)
 
 ## 3. Windows에서 실시간으로 보기
 

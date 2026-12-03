@@ -3,6 +3,8 @@
 
 이미 PC2에서 `g1 health eth0`가 동작한다면 **1번에서 기존 컨테이너로 접속**한다. PC2에는 ARM64 운영 이미지 `g1-jsj:base` 한 개면 된다. Windows의 별도 amd64 이미지는 외부 화면에서 영상과 상태를 볼 때 쓴다. 두 환경 모두 Ubuntu 20.04, ROS 2 Foxy와 Cyclone DDS를 사용한다. 이 가이드의 `eth0`, 도메인 `0`, PC2 주소 `192.168.123.164`는 이 기체에서 관측된 값이다.
 
+촬영 현장에서 기존 컨테이너를 열고 Unitree 전방 RGB와 D435i 깊이를 함께 기록하려면 [호스트 시작·접속](g1-host-ko.md)과 [기능별 실행·촬영 절차](operator-features-ko.md#record-depth)를 사용한다.
+
 ## 1. PC2 컨테이너 열기
 
 **G1 호스트 · PC2 SSH 터미널 1**

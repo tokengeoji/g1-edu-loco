@@ -7,6 +7,8 @@ G1-EDU PC2에서 CPU 이미지 **`g1-jsj:base`**를 한 번 빌드하면 Ubuntu�
 
 **[현장 시작 가이드](docs/quickstart-ko.md)**에서 본인 상황에 맞춰 시작한다. 이미 `g1 health eth0`가 동작하는 PC2는 기존 컨테이너에서 최신 코드를 적용하고, 처음 설치하는 PC2는 이미지를 빌드한다. 각 명령에는 G1 호스트·G1 컨테이너·Windows PowerShell 중 입력할 위치가 표시돼 있다.
 
+PC2 운영 명령을 기능별로 찾으려면 [컨테이너 최초 생성](docs/container-creation-ko.md), [G1 호스트 시작·접속](docs/g1-host-ko.md), [운영 컨테이너 내부 명령](docs/operator-features-ko.md)을 사용한다. 촬영 결과는 [기록 백업](docs/stair-record-backup-ko.md)과 [저장한 영상으로 치수 계산](docs/stair-record-processing-ko.md)에서 이어진다.
+
 | 현장에서 확인할 것 | 바로 가기 |
 | --- | --- |
 | 키보드 정면 출발에 성공한 모드와 다음 실험 | [11월 26일 501·802 비교와 재시험 항목](docs/teleop-802-501-comparison.md) · [11월 23일 802 관절·오도메트리 기록](docs/teleop-802-evidence.md) |
