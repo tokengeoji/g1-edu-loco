@@ -54,13 +54,12 @@ MODES = {
 
 # Use the PC2 key-to-SDK mapping for the controllers provided by this MuJoCo world.
 MUJOCO_MODE_LABELS = {
-    "0": "댐핑 · 관절에 감쇠만 적용하므로 넘어질 수 있습니다.",
-    "1": "잠금 기립 · 균형 제어 없이 선 자세를 유지합니다.",
-    "3": "위치 제어 쪼그림 · 무릎을 굽힌 자세로 전환합니다.",
-    "4": "보행 정지 설정 · 501에서 속도 0으로 안정되면 제자리걸음을 멈춥니다.",
-    "8": "허리 3자유도 보행 · 허리 요·롤·피치를 포함해 29축을 제어합니다.",
+    "0": "공개 제어기 Passive · 관절에 감쇠만 적용합니다.",
+    "1": "공개 제어기 FixStand · 설정 파일의 기립 자세로 전환합니다.",
+    "v": "공개 제어기 Velocity · PC2 요청 500, RL Lab 내부 상태 3",
+    "8": "공개 제어기 Velocity · PC2 요청 501, RL Lab 내부 상태 3",
 }
-MUJOCO_WALK_HINT = "걸으려면 8 → Enter로 FSM 501을 선택하세요."
+MUJOCO_WALK_HINT = "공개 Velocity로 걸으려면 v → Enter를 누르세요."
 
 
 # Unitree SetSpeedMode selects a running-mode upper limit, independent of the
@@ -204,13 +203,11 @@ class Controller:
         if current == 1000:
             return "FSM 1000(사용자 제어)입니다. 내장 보행기 명령을 전송하지 않았습니다."
         if kind == "balance":
-            blocked = self._check_mode(current, (501,) if self.mujoco else (500, 501),
-                                       MUJOCO_WALK_HINT if self.mujoco else "제자리걸음 설정은 Walk Motion(500/501)에서 사용하세요.")
+            blocked = self._check_mode(current, (500, 501),
+                                       "제자리걸음 설정은 Walk Motion(500/501)에서 사용하세요.")
             if blocked:
                 return blocked
             self._check("SetBalanceMode", self.client.SetBalanceMode(value))
-            if self.mujoco:
-                return f"균형 설정 {value} 수락 · {label}"
             return f"보행 설정 요청 수락: {label} (SetBalanceMode={value}). 실제 발 디딤을 확인하세요."
 
         if value in GAIT_IDS and current == value and self._awaiting_fsm is None:
@@ -221,8 +218,8 @@ class Controller:
         if self.mujoco and code == 3204:  # Explicit parameter rejection from the simulation service.
             self._awaiting_fsm = None
             message = f"FSM {value} 전환 거절 (RPC 3204). f로 현재 모드를 확인하세요."
-            if value in (2, 4, 501):
-                message += " 로봇이 넘어졌으면 다른 컨테이너 셸에서 g1-sim reset으로 501 기립 자세를 복원하세요."
+            if value in (4, 500, 501):
+                message += " 로봇이 넘어졌으면 다른 컨테이너 셸에서 g1-sim reset으로 시작 자세를 복원하세요."
             return message
         self._check("SetFsmId", code)
         if value == 706:
@@ -260,7 +257,7 @@ class Controller:
         walk_hint = (MUJOCO_WALK_HINT if self.mujoco else
                      "보행 모드를 선택하세요. 일반 보행(500)은 v, 허리 3자유도 보행(501)은 8, "
                      "Run은 메뉴의 ID를 확인하고 2를 누른 뒤 Enter로 확인하세요.")
-        blocked = self._check_mode(current, (501,) if self.mujoco else GAIT_IDS, walk_hint)
+        blocked = self._check_mode(current, (500, 501) if self.mujoco else GAIT_IDS, walk_hint)
         if blocked:
             self._stop()
             if self.mujoco and self._awaiting_fsm is None:

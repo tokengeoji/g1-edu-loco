@@ -9,7 +9,7 @@
 
 저장소의 PC2 코드에서 이 조합은 일반 보행 `SetFsmId(500)`을 요청한다. 초기 버전에서 `--waist-3dof`는 `8 → Enter`로 501을 선택하고 501 상태에서 속도 명령을 보낼 수 있게 했다. 옵션이 호환용으로 바뀐 11월 26일 버전에서도 `v`의 대상은 500이다. 그날 기체가 회신한 FSM 값은 기록에 남아 있지 않다. [초기 버전의 키 정의](https://github.com/tokengeoji/g1-edu-loco/blob/c9958d153be327388ab1faf41631d07473bead2e/src/g1_teleop/control.py#L45-L47) · [501에서의 명령 검사](https://github.com/tokengeoji/g1-edu-loco/blob/c9958d153be327388ab1faf41631d07473bead2e/src/g1_teleop/control.py#L142-L146) · [11월 26일 버전의 키 정의](https://github.com/tokengeoji/g1-edu-loco/blob/47b8718c9e071271b04e4e85afc4f8cb4be2661d/src/g1_teleop/control.py#L49-L51)
 
-현재 MuJoCo에는 500을 실행하는 제어기가 없다. 심의 방향별 변위와 발 디딤 실험은 501에 연결한 Unitree RL Lab 공개 정책으로 진행했다. [심의 실험 조건과 측정값](sim/reference.md#direction-test)
+당시 심의 방향별 변위와 발 디딤 실험은 501에 연결한 공개 정책과 연구실 Python 제어기로 진행했다. 이후 심의 `v`와 `8`은 모두 Unitree가 배포한 C++ 제어기 `g1_ctrl`의 `Velocity`로 연결했다. [현재 심의 모드 대응](sim/reference.md#walk-ids) [심의 실험 조건과 측정값](sim/reference.md#direction-test)
 
 ## 802에서 정면과 선회의 차이
 

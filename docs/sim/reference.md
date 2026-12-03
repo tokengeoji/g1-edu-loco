@@ -11,45 +11,56 @@
 
 | 기능 | 실기체 | MuJoCo 개발 PC |
 | --- | --- | --- |
-| 보행 명령 | PC2 → `eth0`의 DDS 도메인 0 → 로봇 내부 `sport` 서비스 | 컨테이너의 PC2 텔레옵 → `lo`의 DDS 도메인 0 → 프로젝트 `sport` 서비스 → MuJoCo. 서비스가 받은 요청은 내부 Unix 소켓으로 물리 프로세스에 전달한다. [시뮬레이터 서비스](../../simulation/mujoco/official/sdk/loco_service.cpp) |
-| 관절·기체 상태 | 로봇의 HG `rt/lowstate`와 추정기 `rt/odommodestate`를 PC2에서 구독 | 같은 DDS 토픽·메시지 형식으로 29축 각도·속도·구동 토크, IMU, 월드 좌표의 골반 위치·속도를 목표 50 Hz로 발행한다. 온도 필드의 0은 모형의 기본값이며 발열 측정에는 사용할 수 없다. |
+| 보행 명령 | PC2 → `eth0`의 DDS 도메인 0 → 로봇 내부 `sport` 서비스 | 컨테이너의 PC2 텔레옵 → `lo`의 DDS 도메인 0 → 프로젝트 `sport` 서비스 → MuJoCo. 프로젝트가 속도와 모드 요청을 공식 C++ 제어기의 가상 조종기 입력으로 변환한다. `g1_ctrl`은 `rt/lowstate`를 읽고 `rt/lowcmd`에 관절 목표·게인을 발행한다. [시뮬레이터 서비스](../../simulation/mujoco/official/sdk/loco_service.cpp) |
+| 관절·기체 상태 | 로봇의 HG `rt/lowstate`와 추정기 `rt/odommodestate`를 PC2에서 구독 | 같은 DDS 토픽·메시지 형식으로 29축 각도·속도·구동 토크, IMU, 월드 좌표의 골반 위치·속도를 발행한다. 온도 필드의 0은 모형의 기본값이며 발열 측정에는 사용할 수 없다. |
 | 전방 영상·깊이 | PC2에 USB로 연결한 D435i를 사용한다. 연구실 기체의 별도 전방 RGB 발행기도 있다. Windows 개발 PC는 SSH 중계를 통해 영상을 받는다. [실기체 영상 경로](../real/README.md) | `g1 camera start`로 장면에서 계산한 320×240 컬러·깊이를 Foxy에서 발행한다. `/g1/head/color/image_raw`는 BGR8, `/g1/head/depth/image_rect_raw`는 16UC1(mm)이다. 각각의 `camera_info`와 `/tf`를 함께 제공한다. |
 | LiDAR | 기체에 설치한 센서와 드라이버가 측정·발행한다. | `g1 lidar start`로 `mid360_link`에서 16×360개 광선을 쏴 `/g1/lidar/points`로 XYZ(m)를 발행한다. 카메라·LiDAR는 목표 10 Hz이며, ROS 센서 구독 QoS는 Best Effort다. [센서 모델](../../simulation/mujoco/official/g1_sensors.py) · [ROS 발행기](../../simulation/mujoco/official/ros_sensors.py) |
 | 개발 PC 연결 | PC1·PC2는 물리 기체 안에 있고, 개발 PC가 PC2에 SSH로 접속한다. [Real 가이드](../real/README.md) | 한 컨테이너 안에서 시뮬레이션 서비스와 PC2 프로그램을 별도 프로세스로 실행한다. 셸은 `docker exec`로 연다. Docker 네트워크는 `none`이고 DDS는 컨테이너 내부에서만 교환된다. |
 
-### 어떤 모드와 하드웨어 동작을 재현하나
-
-| 텔레옵 입력 | MuJoCo 동작 |
-| --- | --- |
-| 시작 또는 `8` → Enter | **FSM 501**에서 균형 기립한다. 이동 중에는 Unitree RL Lab의 29축 `velocity/v0` 정책이 허리 요·롤·피치를 포함한 29개 목표를 출력한다. 실기체 501의 출고 가중치는 확인되지 않았다. [공개 가중치·배포 설정](https://github.com/unitreerobotics/unitree_rl_lab/tree/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0) |
-| `0` → Enter | **FSM 1 댐핑**으로 전환해 관절에 속도 감쇠만 적용한다. 체중을 스스로 지탱하지 못해 넘어질 수 있다. SDK의 `SetFsmId(0)`은 별도의 제로 토크 모드다. |
-| `1` 또는 `3` → Enter | **FSM 4 잠금 기립** 또는 **FSM 2 위치 제어 쪼그림**. 목표 자세까지 관절을 움직이며 보행 속도 요청은 거부한다. |
-| `4` → Enter | 501의 균형 모드 0. 속도 목표가 0이고 양발이 안정되면 기립 제어로 돌아간다. |
-
-`f`로 SDK가 응답한 FSM을 확인한다. 모터 12·13·14번이 허리 요·롤·피치다. 격리한 MuJoCo에서 전진 0.30 m/s와 회전 0.05 rad/s를 약 2초간 입력하고 정지했을 때, 4초간 수신한 LowState 199개에서 세 축의 변화폭은 각각 **0.93°, 2.63°, 1.03°**였다. 같은 구간의 골반 월드 x 변위는 +0.635 m였다. 기립과 댐핑은 이 저장소에서 구현한 물리 제어이며, 넘어진 장면은 `g1-sim reset`으로 초기화한다. [모드·관절 구현](../../simulation/mujoco/official/g1_walk.py) · [Unitree 고수준 보행 API](https://support.unitree.com/home/en/G1_developer/sport_services_interface)
-
-카메라는 단일 핀홀 모델과 깊이 렌더링을 사용하고 LiDAR는 장면 기하와 광선의 교점을 구한다. 두 센서의 장착 위치는 Unitree의 29축 URDF를 따른다. 실물 센서의 노이즈, 반사 강도, 스캔 패턴, 공장 보정값은 재현하지 않는다. 손은 고정 모형이다. [센서 장착 위치](../../simulation/mujoco/official/prepare_g1_edu.py)
-
 <a id="walk-ids"></a>
 
-### 500·501·502는 어디에서 나온 번호인가
+### 실기체 보행 번호와 공개 제어기의 상태
 
-PC2 텔레옵에서 `v → Enter`는 일반 보행 **500**, `8 → Enter`는 허리 3축 보행 **501**을 요청한다. 현재 심은 501에 공개 보행 정책 하나를 연결한다.
+실기체의 PC2 프로그램은 Unitree SDK의 `LocoClient`를 호출한다. `Start()`는 기체의 서비스에 `SetFsmId(500)`을 보낸다. 제조사의 RL Lab은 다른 배포 경로로 29축 제어기 `g1_ctrl`의 소스와 정책을 제공한다. 공식 Sim2Real 안내도 이 프로그램을 실행할 때 기체 내장 제어 서비스를 종료하도록 명시한다. 확인한 공개 자료에는 출고 `ai_sport`의 500·501과 동일하다고 명시된 실행 파일·가중치가 없다. [SDK의 Start](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/include/unitree/robot/g1/loco/g1_loco_client.hpp#L213-L218) · [RL Lab 배포 안내](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/README.md#sim2real)
 
-| FSM | 번호의 출처 | 현재 MuJoCo에서의 동작 |
+| PC2 키 | SDK 보행 서비스에 요청하는 값 | 이 심에서 실행하는 공식 `g1_ctrl` 상태 |
 | --- | --- | --- |
-| 500 | Unitree SDK의 일반 보행 `Start()`가 `SetFsmId(500)`을 호출한다. [Unitree C++ SDK](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/include/unitree/robot/g1/loco/g1_loco_client.hpp) | 500 제어기는 미구현이다. |
-| 501 | Unitree 모드표의 `Walk Motion-3Dof-waist`. 연구실 G1 EDU에서 501로 전환해 정면 출발을 확인했다. [Unitree 모드표](https://support.unitree.com/home/en/G1_developer/sport_services_interface) · [실기체 시험 기록](../teleop-802-501-comparison.md) | 기본 보행 상태. 속도 0으로 시작하며 전진 키를 누르면 29축 공개 정책을 실행한다. |
-| 502 | 이 프로젝트의 **과거** 심 코드에 `STANDBY = 502`로 지정한 기립 대기 번호다. [당시 코드](https://github.com/tokengeoji/g1-edu-loco/blob/fe625356a15df37c78bdb6b31c52821f2f4f71c3/simulation/session/fsm.py#L9-L22) | 현재 심은 501에서 기립 대기와 보행을 처리한다. |
-| 801·802 | Unitree 모드표의 Run은 801이며 29축 기체는 `ai_sport` 8.6.x.x 이후 802를 사용한다고 기재돼 있다. 연구실 기체에서 읽은 값은 802였다. [Unitree 모드표](https://support.unitree.com/home/en/G1_developer/sport_services_interface) · [연구실 기체 기록](../teleop-802-501-comparison.md) | 이 심에는 달리기 제어기가 없다. |
+| `v → Enter` | 500 일반 보행 | `Velocity`(3). 공개 정책이 다리 12축, 허리 3축, 양팔 14축을 제어한다. |
+| `8 → Enter` | 501 허리 3축 보행 | 같은 `Velocity`(3). SDK 번호는 PC2 실험 호환을 위한 대응이다. |
+| `0 → Enter` | 1 댐핑 | `Passive`(1). 공식 수동 감쇠 설정을 쓴다. |
+| `1 → Enter` | 4 잠금 기립 | `FixStand`(2). 배포 설정의 관절 목표와 게인을 쓴다. |
 
-**이전 텔레옵의 `SetFsmId RPC code=3204`.** 심 서비스는 500처럼 해당 제어기가 없는 경우와 이미 넘어진 자세에서 기립·보행을 요청한 경우에 같은 거절 코드를 돌려준다. `4` 키는 501에서 자동 정지를 설정한다. 잠금 기립은 `1` 키로 선택한다. 로봇이 이미 넘어졌으면 별도 컨테이너 셸에서 `g1-sim reset`으로 장면을 복원하고 텔레옵에서 `f`로 501을 확인한다. [모드 전환 조건](../../simulation/mujoco/official/g1_walk.py) · [SDK 응답 처리](../../simulation/mujoco/official/sdk/loco_service.cpp)
+모드 전환 결과는 `g1_ctrl`이 출력한 실제 상태에서 읽는다. `g1-sim status`의 `command`는 PC2에서 전달한 속도이며, `limited_command_target`은 배포 설정의 범위를 적용한 목표값이다. 정책에는 SDK 조종기 필터를 거친 입력이 들어간다. [공식 속도 관측 코드](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/include/isaaclab/envs/mdp/observations/observations.h#L111-L122)
+
+다른 실기체 모드는 심에서 선택할 수 없다. 502는 과거 연구실 심의 기립 대기 번호였다. 연구실 기체에서 관찰한 802는 출고 Run 모드다. [공개 상태·전환·게인 정의](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/config.yaml) · [과거 502 정의](https://github.com/tokengeoji/g1-edu-loco/blob/fe625356a15df37c78bdb6b31c52821f2f4f71c3/simulation/session/fsm.py#L9-L22) · [실기체 시험 기록](../teleop-802-501-comparison.md)
+
+### 로봇 모델과 센서
+
+개발 장면은 `unitree_mujoco`의 `scene_29dof.xml`과 `g1_29dof.xml`에서 만든다. 제조사 원본과 개발 장면을 MuJoCo 3.2.3에서 각각 읽어 질량·관성, 관절 범위·감쇠·마찰손실·아마추어 관성, 액추에이터 한계, 충돌 형상 위치·마찰·접촉 마스크가 일치하는지 확인했다. 첫 기립과 대기 중에는 연구실 실행기가 시뮬레이션의 시작 자세를 유지하면서 모터·IMU 상태를 보낸다. 제조사의 순정 뷰어 예제에서는 조작자가 탄성 지지대를 다룬다. 공개 `Velocity`를 선택하면 지지를 해제하고 정책이 속도 0에서도 작동한다. 이 상태에서는 고정된 위치에 머문다는 보장이 없다. 기본 물리 스텝은 2 ms, 중력은 −9.81 m/s²다. 설치된 로봇 XML·장면 XML·FSM 설정·보행 배포 설정·ONNX 파일 5개의 SHA-256은 고정한 Git 리비전의 원본과 각각 일치했다. [Unitree 모델과 장면](https://github.com/unitreerobotics/unitree_mujoco/tree/1eb6642e3f3fdfb7fb13a9794fd6a2dd93ea0e7d/unitree_robots/g1)
+
+연구실이 추가한 카메라는 핀홀 모델로 RGB와 깊이를 얻고, LiDAR는 장면과 광선의 교점을 구한다. 두 센서의 위치는 29축 URDF에서 가져온다. 렌더링 그룹은 LiDAR에서 로봇 자신을 제외하는 데 쓴다. 실물 센서의 노이즈·반사 강도·시간별 스캔 패턴·개별 보정값은 모델링하지 않았다. [장면과 센서 장착점](../../simulation/mujoco/official/prepare_g1_edu.py)
+
+<a id="native-motion"></a>
+
+### 공개 제어기에서 PC2 키로 측정한 거리
+
+2026년 12월 3일 평지에서 `g1 teleop --waist-3dof`를 가상 터미널로 실행했다. `8 → Enter`, `v → Enter` 순서로 501과 500 요청을 확인했다. 각 키를 시험하기 전에 장면과 제어기를 초기화했다. 기립 상태에서 `v → Enter`를 누르고 `native_state=Velocity`, `startup_support=false`를 확인했다. 별도 실험에서는 `FixStand` 대기를 41초 유지한 동안 골반과 관절의 위치가 초기값과 같았다. 0.7초 기다린 뒤 PC2 기본 배율로 같은 키를 약 0.09초마다 반복해 약 3초의 물리 시간 동안 골반 위치와 방위를 측정했다. 아래 값은 방향당 1회, 시작 방위 기준이다. [정지·전진·후진·옆걸음·대각선·회전 9회 측정 CSV](../experiments/2026-12-03-mujoco-teleop/g1-ctrl-pc2.csv)
+
+| 입력 | SDK 속도 요청 | 골반에서 관찰한 이동 |
+| --- | --- | --- |
+| `k` 정지 | 속도 0 | 전방 −1.07 cm, 좌측 −0.02 cm |
+| `i` / `,` | 전후 ±0.30 m/s | 전진 64.69 cm / 후진 58.78 cm |
+| `J` / `L` | 좌우 ±0.10 m/s | 좌측 0.60 cm / 우측 0.49 cm |
+| `U` / `O` | 전진 0.15 m/s와 좌우 ±0.10 m/s | 전방 4.08 cm·좌측 2.28 cm / 전방 4.07 cm·우측 2.55 cm |
+| `j` / `l` | 회전 ±0.30 rad/s | 좌회전 4.45° / 우회전 1.25° |
+
+모든 시험에서 공식 제어기가 보내는 허리 세 축의 목표각을 받았다. 이 설정에서 옆걸음 요청은 제어기에 전달됐고 횡변위는 1 cm 미만이었다. 실기체에서 운영자가 관찰한 큰 옆걸음과 빠른 발 디딤은 [실기체 기록](../teleop-802-501-comparison.md)에 있다.
 
 <a id="direction-test"></a>
 
-### FSM 501에서 방향 키를 3초 누르면 얼마나 움직이나
+### 이전 Python 제어기의 방향별 측정 (교체 전)
 
-2026년 12월 3일, 평지의 MuJoCo 3.2.3에서 PC2 텔레옵을 가상 터미널로 실행해 실제 SDK2 경로를 시험했다. 키마다 초기 자세로 복원하고 정지한 뒤, 같은 키를 0.15초 간격으로 반복했다. 표는 정지 키를 누르기 직전인 시뮬레이션 3.02초 시점의 **골반 위치와 방향**이다. 전방·좌측은 각 시험의 시작 방위를 기준으로 하며 왼쪽 회전이 양수다. 각 조건당 1회 측정했다.
+아래 표와 두 CSV는 공개 C++ 제어기를 연결하기 전, 연구실 Python 제어기와 RL Gym 모델로 측정한 기록이다. 2026년 12월 3일, 평지의 MuJoCo 3.2.3에서 PC2 텔레옵을 가상 터미널로 실행해 실제 SDK2 경로를 시험했다. 키마다 초기 자세로 복원하고 정지한 뒤, 같은 키를 0.15초 간격으로 반복했다. 표는 정지 키를 누르기 직전인 시뮬레이션 3.02초 시점의 **골반 위치와 방향**이다. 전방·좌측은 각 시험의 시작 방위를 기준으로 하며 왼쪽 회전이 양수다. 각 조건당 1회 측정했다.
 
 | 입력 | 기본 배율에서 전방 / 좌측 변위 (cm) | 기본 배율에서 회전 | 선속도 2배에서 전방 / 좌측 변위 (cm) | 선속도 2배에서 회전 |
 | --- | ---: | ---: | ---: | ---: |
@@ -68,7 +79,7 @@ PC2 텔레옵에서 `v → Enter`는 일반 보행 **500**, `8 → Enter`는 허
 | `J` 왼쪽 옆걸음 | −1.3 / +0.7 | +0.4° | −1.2 / +1.9 | −1.7° |
 | `L` 오른쪽 옆걸음 | −1.1 / −0.6 | +2.3° | −0.7 / −3.8 | +1.3° |
 
-**전후진하며 선회하려면** 텔레옵의 기본 배율에서 소문자 `w`를 8번 따로 눌러 `선속도 2배 · 회전 1배`를 확인한다. 이제 `u/o/m/.`가 요청하는 전후 속도의 크기는 0.15에서 0.30 m/s로 올라간다. 표의 — 항목은 선속도 배율만 바꿔도 요청 벡터가 같아서 재측정하지 않았다. `i/,`는 직진 상한이 ±0.30 m/s이고, `j/l`는 회전만 요청한다. [PC2 키 매핑과 배율](../../src/g1_teleop/control.py)
+**이전 시험의 선속도 2배 조건.** 텔레옵의 기본 배율에서 소문자 `w`를 8번 따로 눌러 `선속도 2배 · 회전 1배`를 확인한다. 이때 `u/o/m/.`가 요청하는 전후 속도의 크기는 0.15에서 0.30 m/s로 올라간다. 표의 — 항목은 선속도 배율만 바꿔도 요청 벡터가 같아서 재측정하지 않았다. `i/,`는 직진 상한이 ±0.30 m/s이고, `j/l`는 회전만 요청한다. [PC2 키 매핑과 배율](../../src/g1_teleop/control.py)
 
 대각선 키는 기본 배율에서 전후 ±0.15 m/s와 좌우 ±0.10 m/s를 함께 보낸다. 네 방향 모두 요청 회전속도는 0이며, 표의 회전 값은 시험 중 실제로 바뀐 골반 방위다. 소문자 선회 키는 좌우 속도 0과 회전 ±0.30 rad/s를 요청한다. 심은 공개 배포 설정에 따라 정책의 회전 입력을 ±0.20 rad/s로 제한한다. [PC2 키 정의](../../src/g1_teleop/control.py) · [Unitree 정책 입력 범위](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0/params/deploy.yaml#L11-L17)
 
@@ -82,7 +93,7 @@ PC2 텔레옵에서 `v → Enter`는 일반 보행 **500**, `8 → Enter`는 허
 
 | 항목 | MuJoCo 개발 이미지에서 확인한 값 | PC2와의 관계 |
 | --- | --- | --- |
-| 운영체제·런타임 | Ubuntu 20.04.6 x86-64, Python 3.8.10, MuJoCo 3.2.3, ONNX Runtime 1.10.0 | PC2 컨테이너는 Ubuntu 20.04 ARM64다. |
+| 운영체제·런타임 | Ubuntu 20.04.6 x86-64, Python 3.8.10, MuJoCo 3.2.3, C++ ONNX Runtime 1.22.0, Python ONNX Runtime 1.10.0 | PC2 컨테이너는 Ubuntu 20.04 ARM64다. |
 | ROS 2·DDS | Foxy, `rmw_cyclonedds_cpp` 0.7.11, Cyclone DDS C·Python 0.10.2, 도메인 0 | PC2도 Foxy·Cyclone DDS 0.10.2와 같은 `unitree_ros2` 메시지 소스 `668d1ec`을 사용하도록 구성했다. |
 | Unitree SDK2 | C++ 2.0.0 (`aaf69cb`), Python 패키지 1.0.1 (`814556d`) | PC2 이미지가 사용하는 SDK 커밋과 같다. C++ 텔레옵은 SDK에 포함된 DDS 라이브러리를, ROS 2 센서는 위 Foxy 미들웨어를 사용한다. |
 | 고수준 서비스 | `sport` API 1.0.0.0. 상태 조회의 패키지 버전 표시는 `MuJoCo simulation` | 실제 기체의 PC1 펌웨어와 `ai_sport` 버전은 실기체에서 확인한다. |
@@ -103,13 +114,15 @@ import mujoco, numpy, onnxruntime, torch, yaml
 print("MuJoCo engine", mujoco.mj_versionString(), " / Python package", mujoco.__version__)
 print("Python", platform.python_version(), " / PyTorch", torch.__version__, " / CUDA build", torch.version.cuda)
 print("NumPy", numpy.__version__, " / PyYAML", yaml.__version__)
-print("ONNX Runtime", onnxruntime.__version__)
+print("Python ONNX Runtime", onnxruntime.__version__)
 PYVERS
 docker exec jsj-g1-mujoco-official python /opt/g1/verify-foxy.py
 docker exec jsj-g1-mujoco-official dpkg-query -W ros-foxy-rmw-cyclonedds-cpp
 docker exec jsj-g1-mujoco-official git --git-dir=/opt/unitree_ros2/.git rev-parse HEAD
 docker exec jsj-g1-mujoco-official git -C /opt/unitree_rl_gym rev-parse HEAD
-docker exec jsj-g1-mujoco-official sha256sum /opt/unitree_g1_velocity/{policy.onnx,deploy.yaml}
+docker exec jsj-g1-mujoco-official ldd /opt/unitree_rl_lab/deploy/robots/g1_29dof/bin/g1_ctrl
+docker exec jsj-g1-mujoco-official sha256sum /opt/unitree_rl_lab/deploy/robots/g1_29dof/config/policy/velocity/v0/{exported/policy.onnx,params/deploy.yaml}
+docker exec jsj-g1-mujoco-official g1-sim status
 ```
 
 **Ubuntu 데스크톱 터미널 · 호스트와 컨테이너 OS, Docker, NVIDIA 드라이버 확인**
@@ -165,7 +178,13 @@ xhost "+SI:localuser:$(id -un)"
 
 <a id="어떤-모델과-가중치가-동작하나"></a>
 
-## 컨테이너에 포함된 예제 확인
+## 컨테이너에 포함된 Unitree 원본
+
+공식 29축 모델은 `/opt/unitree_mujoco/unitree_robots/g1/`, 제어기 설정과 정책은 `/opt/unitree_rl_lab/deploy/robots/g1_29dof/config/`에 있다. `g1-sim`은 PC2 키보드와 센서를 이 제어기에 연결하는 연구실 실행기다.
+
+Unitree의 **순정 C++ 뷰어와 저수준 DDS 연결**만 시험하려면 먼저 `g1-sim` 창을 닫는다. 같은 컨테이너의 첫 번째 셸에서 `unitree_mujoco -r g1 -s scene_29dof.xml -i 0 -n lo`, 두 번째 셸에서 `g1_ctrl --network lo`를 실행한다. 제어기가 `Passive`로 시작하며 29개 모터에 댐핑 명령을 보낸다. 제조사의 전체 게임패드 실습에는 Linux 조이스틱 장치와 공식 안내의 조이스틱·가상 지지대 설정이 추가로 필요하다. 이 PC에서 키보드로 걷는 기본 절차는 [Sim 시작 가이드](README.md)에 있다. [Unitree Sim2Sim 원문](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/README.md#sim2sim)
+
+### 12축 RL Gym 예제
 
 `g1-play`는 `/opt/unitree_rl_gym`에 설치한 Unitree 예제 `deploy/deploy_mujoco/deploy_mujoco.py`에 `g1.yaml`을 전달한다. 중복 창을 막고 종료 시 렌더링 스레드를 기다리는 처리는 연구실 컨테이너 실행기에 있다. Python 의존성은 이미지에 직접 설치한다. [Dockerfile](../../simulation/mujoco/official/Dockerfile) · [g1-play](../../simulation/mujoco/official/g1-play) · [뷰어 종료 처리](../../simulation/mujoco/official/run_viewer.py)
 

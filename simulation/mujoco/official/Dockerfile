@@ -85,11 +85,49 @@ RUN --mount=type=bind,source=src/g1_teleop/native,target=/build/native \
     && cmake --build /tmp/native --parallel 4 && cmake --install /tmp/native && rm -rf /tmp/native \
     && python -c 'import _g1_loco' && python /opt/g1/verify-foxy.py
 
-FROM sim-stack
+FROM sim-stack AS public-controller
+ARG UNITREE_RL_LAB_REF=4960b84732b0c2ec593dccbfe963fda1bcd7b1e3
+ARG UNITREE_MUJOCO_REF=1eb6642e3f3fdfb7fb13a9794fd6a2dd93ea0e7d
+RUN set -eu; apt-get update; DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        libboost-program-options-dev libfmt-dev libglfw3-dev; rm -rf /var/lib/apt/lists/*
+# Keep Unitree's relative paths from each binary to its config and policy files.
+WORKDIR /opt/unitree_rl_lab
+RUN set -eu; git clone -q --filter=blob:none --no-checkout --depth 1 https://github.com/unitreerobotics/unitree_rl_lab.git .; \
+    git fetch --depth 1 origin "$UNITREE_RL_LAB_REF"; \
+    git checkout FETCH_HEAD -- LICENCE deploy/include deploy/thirdparty deploy/robots/g1_29dof; rm -rf .git; \
+    cd deploy/robots/g1_29dof; cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_CXX_FLAGS="-I/opt/unitree_robotics/include -I/opt/unitree_robotics/include/ddscxx" \
+      -DCMAKE_EXE_LINKER_FLAGS="-L/opt/unitree_robotics/lib -Wl,--disable-new-dtags,-rpath,/opt/unitree_robotics/lib"; \
+    cmake --build build --target g1_ctrl --parallel 2; install -D build/g1_ctrl bin/g1_ctrl; rm -rf build
+WORKDIR /opt/unitree_mujoco
+RUN set -eu; git clone -q --filter=blob:none --no-checkout --depth 1 https://github.com/unitreerobotics/unitree_mujoco.git .; \
+    git fetch --depth 1 origin "$UNITREE_MUJOCO_REF"; \
+    git checkout FETCH_HEAD -- LICENSE simulate unitree_robots/g1; rm -rf .git
+ADD --checksum=sha256:7d2ff8f21a683f45b6ca1a537d96921fe1bfb0051912cc51b488aa1b16992888 https://github.com/google-deepmind/mujoco/releases/download/3.2.3/mujoco-3.2.3-linux-x86_64.tar.gz /tmp/mujoco.tar.gz
+RUN set -eu; mkdir simulate/mujoco; \
+    tar -xzf /tmp/mujoco.tar.gz -C simulate/mujoco --strip-components=1 \
+        mujoco-3.2.3/include mujoco-3.2.3/lib mujoco-3.2.3/simulate mujoco-3.2.3/THIRD_PARTY_NOTICES; \
+    cd simulate; cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXE_LINKER_FLAGS=-Wl,--disable-new-dtags; \
+    cmake --build build --target unitree_mujoco --parallel 2; install -D build/unitree_mujoco bin/unitree_mujoco; \
+    rm -rf build; bin/unitree_mujoco --help
+
+FROM sim-stack AS workspace-tools
 RUN --mount=type=bind,source=simulation/mujoco/official/sdk,target=/build/server \
     cmake -S /build/server -B /tmp/server -DCMAKE_PREFIX_PATH=/opt/unitree_robotics -DCMAKE_INSTALL_PREFIX=/usr/local \
     && cmake --build /tmp/server --parallel 4 && cmake --install /tmp/server && rm -rf /tmp/server \
     && install -d -m 1777 /run/g1-tools
+
+FROM workspace-tools
+RUN set -eu; apt-get update; DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        libboost-program-options1.71.0; rm -rf /var/lib/apt/lists/*
+COPY --from=public-controller /opt/unitree_rl_lab /opt/unitree_rl_lab
+COPY --from=public-controller /opt/unitree_mujoco /opt/unitree_mujoco
+RUN ln -s /opt/unitree_rl_lab/deploy/robots/g1_29dof/bin/g1_ctrl /usr/local/bin/g1_ctrl \
+    && ln -s /opt/unitree_mujoco/simulate/bin/unitree_mujoco /usr/local/bin/unitree_mujoco \
+    && for executable in g1_ctrl unitree_mujoco; do \
+        ldd "/usr/local/bin/$executable" | grep -F 'libddsc.so.0 => /opt/unitree_robotics/lib/' || exit 1; done \
+    && unitree_mujoco --help \
+    && python -c 'import mujoco; assert mujoco.MjModel.from_xml_path("/opt/unitree_mujoco/unitree_robots/g1/scene_29dof.xml").nu == 29'
 USER sim
 WORKDIR /workspace
 CMD ["sleep", "infinity"]

@@ -7,7 +7,7 @@
 
 ## G1 EDU 29축 장면에 장애물을 추가해 센서로 확인하기
 
-1. `g1-sim`을 한 번 실행하면 `runs/g1-edu-29/scene.xml`이 생긴다. 호스트에서 이 파일을 열어 바닥(`name="floor"`) 바로 아래, 같은 `<worldbody>` 안에 다음 상자를 추가한다. 정면 1 m 지점에 폭 0.8 m, 높이 1.6 m인 파란 장애물이 생긴다. 환경 물체는 기본 geom 그룹 0을 쓰면 LiDAR에 잡힌다.
+1. `g1-sim`을 한 번 실행하면 `runs/g1-unitree-29/scene.xml`이 생긴다. 호스트에서 이 파일을 열어 바닥(`name="floor"`) 바로 아래, 같은 `<worldbody>` 안에 다음 상자를 추가한다. 정면 1 m 지점에 폭 0.8 m, 높이 1.6 m인 파란 장애물이 생긴다. 환경 물체는 기본 geom 그룹 0을 쓰면 LiDAR에 잡힌다.
 
    ```xml
    <geom name="blue_box" type="box" pos="1 0 0.8" size="0.1 0.4 0.8" rgba="0.1 0.3 1 1"/>
@@ -32,7 +32,7 @@ print("RGB 영상", frame / "rgb.png")
 PY
 ```
 
-캡처 폴더는 호스트의 `~/g1-edu-loco-sim/runs/g1-edu-29/captures/` 아래에 생긴다.
+캡처 폴더는 호스트의 `~/g1-edu-loco-sim/runs/g1-unitree-29/captures/` 아래에 생긴다.
 
 | 파일 | 분석할 값 |
 | --- | --- |
@@ -47,7 +47,7 @@ PY
 | 바꿀 대상 | 작업 파일 | 적용 방법 |
 | --- | --- | --- |
 | PC2와 심에서 사용하는 키·모드 요청 | [텔레옵 제어](../../src/g1_teleop/control.py) | 시뮬레이터의 텔레옵 셸에서 `Ctrl+C` 후 `g1 teleop`을 다시 실행한다. PC2 배포는 별도다. |
-| 29축 정책 관측·관절 목표·모드별 물리 제어 | [MuJoCo 제어기](../../simulation/mujoco/official/g1_walk.py) | 보행 창을 닫고 `g1-sim`으로 다시 연다. |
+| PC2와 공개 제어기 사이의 입력 변환·MuJoCo 관절 명령 적용 | [공개 제어기 연결 코드](../../simulation/mujoco/official/public_world.py) | 보행 창을 닫고 `g1-sim`으로 다시 연다. |
 | 카메라·LiDAR 측정과 ROS 메시지 | [센서 모델](../../simulation/mujoco/official/g1_sensors.py) · [Foxy 발행기](../../simulation/mujoco/official/ros_sensors.py) | 해당 센서 셸에서 `Ctrl+C` 후 `g1 camera start` 또는 `g1 lidar start`로 다시 켠다. |
 | SDK2 서비스의 요청·응답과 DDS 상태 발행 | [MuJoCo SDK2 서비스](../../simulation/mujoco/official/sdk/loco_service.cpp) | 호스트 체크아웃에서 `./simulation/mujoco/official/setup-container.sh`로 C++ 변경을 빌드한다. 새 컨테이너 셸에서 `g1-sim`을 실행한다. |
 

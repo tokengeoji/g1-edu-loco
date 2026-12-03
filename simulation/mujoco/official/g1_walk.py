@@ -1,8 +1,8 @@
 # Author: Codex (IIC)
-"""Run Unitree RL Lab's 29-joint G1 velocity policy in the editable MuJoCo scene."""
+"""Serve the G1 EDU scene, its sensors and the PC2 SDK endpoints."""
 import argparse
 from collections import deque
-from contextlib import nullcontext
+from contextlib import closing, nullcontext
 import fcntl
 import hashlib
 import json
@@ -19,7 +19,6 @@ import uuid
 import mujoco
 import mujoco.viewer
 import numpy as np
-import onnxruntime as ort
 import yaml
 
 # The SDK motor order is also used by the real G1 telemetry reader.
@@ -29,16 +28,20 @@ from g1_teleop.__main__ import LIVE_LOCK
 from g1_teleop.control import PULSE_SECONDS
 from g1stairs.monitoring.telemetry import JOINT_NAMES
 
-SCENE = WORKSPACE / "runs/g1-edu-29/scene.xml"
+SCENE = WORKSPACE / "runs/g1-unitree-29/scene.xml"
 POLICY_DIR = Path("/opt/unitree_g1_velocity")
-CAPTURE_DIR = WORKSPACE / "runs/g1-edu-29/captures"
+CAPTURE_DIR = WORKSPACE / "runs/g1-unitree-29/captures"
 SOCKET = "\0" + os.environ.get("G1_EDU_SIM_SOCKET", "g1-edu-29-" + str(os.getuid()))
 OBS_NAMES = ("base_ang_vel", "projected_gravity", "velocity_commands",
              "joint_pos_rel", "joint_vel_rel", "last_action")
 
 
 class Walker:
+    """Previous Python controller retained for replaying the archived direction trials."""
+
     def __init__(self, scene):
+        import onnxruntime as ort
+
         self.model = model = mujoco.MjModel.from_xml_path(str(scene))
         self.data = data = mujoco.MjData(model)
         if model.nu != 29:
@@ -375,6 +378,7 @@ def handle_request(server, walker, model_path):
 
 
 def serve(scene, headless):
+    from public_world import PublicWorld
     from sport_process import sport_process
 
     with control_socket() as server, tempfile.TemporaryDirectory(prefix="g1-mujoco-model-") as tmp:
@@ -383,40 +387,42 @@ def serve(scene, headless):
         except OSError as exc:
             raise RuntimeError("이 컨테이너에서 g1-sim이 이미 실행 중입니다.") from exc
         server.setblocking(False)
-        walker = Walker(scene)
-        # Each publisher reads the exact mesh and scene loaded by this running
-        # simulator, even when the editable XML changes before its next restart.
-        model_path = Path(tmp) / "scene.mjb"
-        mujoco.mj_saveModel(walker.model, str(model_path))
-        try:
-            with sport_process() as sport, (nullcontext() if headless else
-                                            mujoco.viewer.launch_passive(walker.model, walker.data)) as viewer:
-                if viewer is not None:
-                    viewer.cam.lookat[:] = [0, 0, .75]
-                    viewer.cam.distance = 2.6
-                print("G1 EDU 29 DoF · FSM 501 · g1 teleop\n"
-                      "센서 대기 · 별도 터미널에서 g1 camera start 또는 g1 lidar start", flush=True)
-                next_tick = time.monotonic()
-                while viewer is None or viewer.is_running():
-                    if sport.poll() is not None:
-                        raise RuntimeError(f"sport DDS service exited with status {sport.returncode}")
-                    # Drain simultaneous sensor and operator requests at the same
-                    # simulation time while keeping a bounded amount of I/O per step.
-                    for _ in range(16):
-                        if not handle_request(server, walker, model_path):
-                            break
-                    if walker.command.any() and time.monotonic() >= walker.command_deadline:
-                        walker.move([0, 0, 0])
-                    walker.step()
+        with sport_process(native=True) as sport, closing(PublicWorld(scene)) as walker:
+            # Each publisher reads the exact mesh and scene loaded by this running
+            # simulator, even when the editable XML changes before its next restart.
+            model_path = Path(tmp) / "scene.mjb"
+            mujoco.mj_saveModel(walker.model, str(model_path))
+            try:
+                display = nullcontext() if headless else mujoco.viewer.launch_passive(walker.model, walker.data)
+                with display as viewer:
                     if viewer is not None:
-                        viewer.sync()
-                    next_tick = max(next_tick + walker.period, time.monotonic())
-                    time.sleep(max(0, next_tick - time.monotonic()))
-        finally:
-            # Wait for the MuJoCo 3.2.3 GLFW render thread before Python exits.
-            for thread in threading.enumerate():
-                if getattr(thread, "_target", None) is mujoco.viewer._launch_internal:
-                    thread.join()
+                        viewer.cam.lookat[:] = [0, 0, .75]
+                        viewer.cam.distance = 2.6
+                    print("G1 EDU 29 DoF · Unitree g1_ctrl · FixStand에서 대기\n"
+                          "보행 시작 · 별도 터미널에서 g1 teleop 후 v → Enter\n"
+                          "센서 대기 · 별도 터미널에서 g1 camera start 또는 g1 lidar start", flush=True)
+                    next_tick = next_frame = time.monotonic()
+                    while viewer is None or viewer.is_running():
+                        if sport.poll() is not None:
+                            raise RuntimeError(f"sport DDS service exited with status {sport.returncode}")
+                        # Drain simultaneous sensor and operator requests at the same
+                        # simulation time while keeping a bounded amount of I/O per step.
+                        for _ in range(16):
+                            if not handle_request(server, walker, model_path):
+                                break
+                        if walker.command.any() and time.monotonic() >= walker.command_deadline:
+                            walker.move([0, 0, 0])
+                        walker.step()
+                        if viewer is not None and time.monotonic() >= next_frame:
+                            viewer.sync()
+                            next_frame = time.monotonic() + .02
+                        next_tick = max(next_tick + walker.period, time.monotonic())
+                        time.sleep(max(0, next_tick - time.monotonic()))
+            finally:
+                # Wait for the MuJoCo 3.2.3 GLFW render thread before Python exits.
+                for thread in threading.enumerate():
+                    if getattr(thread, "_target", None) is mujoco.viewer._launch_internal:
+                        thread.join()
 
 
 def main():

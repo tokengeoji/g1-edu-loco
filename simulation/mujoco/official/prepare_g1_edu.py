@@ -9,13 +9,23 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 
-ASSETS = Path("/opt/unitree_rl_gym/resources/robots/g1_description")
-DEFAULT_SCENE = Path("/workspace/runs/g1-edu-29/scene.xml")
+ASSETS = Path("/opt/unitree_mujoco/unitree_robots/g1")
+URDF = Path("/opt/unitree_rl_gym/resources/robots/g1_description/g1_29dof.urdf")
+DEFAULT_SCENE = Path("/workspace/runs/g1-unitree-29/scene.xml")
 
 
 def build_scene():
-    model = ET.parse(ASSETS / "g1_29dof.xml")
-    model.getroot().set("model", "G1 EDU 29 DoF")
+    # Expand the single upstream include so the editable scene is self-contained.
+    model = ET.parse(ASSETS / "scene_29dof.xml")
+    root = model.getroot()
+    include = root.find("include")
+    robot = ET.parse(ASSETS / include.attrib["file"]).getroot()
+    root.remove(include)
+    for section in robot:
+        if section.tag in ("asset", "worldbody"):
+            root.find(section.tag).extend(section)
+        else:
+            root.append(section)
     model.find("compiler").set("meshdir", str(ASSETS / "meshes"))
     # Each depth sample represents its pixel center for metric deprojection.
     ET.SubElement(model.find("visual"), "quality", offsamples="0")
@@ -28,7 +38,7 @@ def build_scene():
         if geom.get("group", "0") == "0":
             geom.set("group", "2")
 
-    urdf = ET.parse(ASSETS / "g1_29dof.urdf")
+    urdf = ET.parse(URDF)
 
     def mount(joint_name):
         origin = urdf.find(f"joint[@name='{joint_name}']/origin")

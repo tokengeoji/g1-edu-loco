@@ -15,33 +15,27 @@ docker exec -it jsj-g1-mujoco-official bash
 g1-sim
 ```
 
-G1은 두 발로 선 자세에서 기다린다. 텔레옵, 카메라, LiDAR는 처음에 꺼져 있다. 필요한 기능을 아래 명령으로 하나씩 켠다. 다른 셸에서 `g1-sim status`를 실행하면 세 모듈이 켜져 있는지 확인할 수 있다. 센서와 조종기는 컨테이너 내부에서 통신한다. 실기체 PC2의 USB·ROS 2 환경은 [Real 가이드](../real/README.md)에서 다룬다.
+시작하면 공식 제어기 `g1_ctrl`이 `Passive → FixStand`로 전환하고 실행기가 기체를 시작 자세에서 지지한다. `g1-sim status`에 `native_state=FixStand`, `waiting_for_walk=true`가 표시되면 조종 대기 상태다. 텔레옵, 카메라, LiDAR는 처음에 꺼져 있다. 필요한 기능을 아래 명령으로 하나씩 켠다. 다른 셸에서 `g1-sim status`를 실행하면 세 모듈이 켜져 있는지 확인할 수 있다. 센서와 조종기는 컨테이너 내부에서 통신한다. 실기체 PC2의 USB·ROS 2 환경은 [Real 가이드](../real/README.md)에서 다룬다.
 
 ## 걸으려면 텔레옵 켜기
 
 **새 컨테이너 셸**에서 실행하고, 이 셸에 조종 키를 입력한다.
 
 ```bash
-g1 teleop
+g1 teleop --waist-3dof
 ```
 
-**PC2에서 쓰는 연구실 텔레옵**이 컨테이너 안의 MuJoCo에 연결된다. `[MuJoCo]`가 표시된 메뉴에는 이 심에서 사용할 수 있는 모드만 나온다. 처음 표시가 `현재 FSM=501`이면 곧바로 `i`로 전진할 수 있다. 갱신 전에 열어 둔 메뉴가 계속 `[실기체]`로 보이면 그 셸에서 `Ctrl+C` 후 `g1 teleop`을 다시 실행한다. [텔레옵 소스와 실기체 키](../../src/g1_teleop/README.md)
+실기체에서 사용한 순서대로 **`v` → `Enter`**를 누른다. `f`에서 500이 확인되면 이동 키를 누른다. `i`를 누르고 있으면 전진하고 `k` 또는 Space로 정지한다. `g1 teleop`만 입력해도 같은 메뉴가 열린다. [PC2 텔레옵 소스](../../src/g1_teleop/README.md)
 
 | 하고 싶은 일 | 텔레옵 터미널에 입력 |
 | --- | --- |
-| 현재 모드 읽기 | `f`. 시작 상태는 **FSM 501**, 속도 0이다. |
-| 허리 3축으로 걷기 | 다른 모드에 있으면 `8`을 누르고 4초 안에 `Enter`. `f`로 501을 확인한 뒤 `i`를 누르고 있으면 전진한다. `,` 후진, `j/l` 회전, `J/L` 옆걸음. |
-| 몸의 방향을 유지하며 대각선 이동 요청 | `Shift+u` 왼쪽 앞, `Shift+o` 오른쪽 앞, `Shift+m` 왼쪽 뒤, `Shift+.`(`>`) 오른쪽 뒤. 전후·좌우 속도를 동시에 보내며 요청 회전속도는 0이다. |
-| 정지 | `k` 또는 `Space`. 마지막 이동 키 입력 후 1초가 지나도 정지를 요청한다. |
-| 잠금 기립 | 멈춰서 자세가 안정된 후 `1` → `Enter`. `f`로 **FSM 4**를 확인한다. |
-| 댐핑 | `0` → `Enter`. **FSM 1**에서 관절에 감쇠만 걸리므로 G1이 바닥에 주저앉을 수 있다. |
-| 댐핑 후 넘어진 로봇으로 다시 걷기 | 다른 컨테이너 셸에서 `g1-sim reset`으로 로봇을 초기 위치에 세운다. 텔레옵에서 `f`로 501을 확인한 뒤 `i`로 전진한다. |
+| 보행 선택 | `v` 후 4초 안에 `Enter`. PC2는 SDK 모드 500을 요청하고 심은 이를 공개 제어기의 `Velocity`(3)에 연결한다. 공개 `Velocity`에 진입하면 가상 지지가 풀린다(`startup_support=false`). `8 → Enter`의 501 요청도 같은 29축 정책을 사용한다. |
+| 전후진·제자리 회전·옆걸음 | `i` / `,` 전후진, `j` / `l` 좌우 회전, `Shift+j` / `Shift+l` 왼쪽·오른쪽 옆걸음. 키를 누르고 있는 동안 속도 요청을 갱신한다. |
+| 선회·대각선 요청 | 소문자 `u/o/m/.`는 전후 속도와 회전, 대문자 `U/O/M/>`는 전후·좌우 속도를 동시에 요청한다. |
+| 기립·댐핑 | `1 → Enter`는 공개 제어기의 `FixStand`. `0 → Enter`는 `Passive`로 관절에 감쇠를 건다. 넘어진 경우 다른 셸에서 `g1-sim reset`으로 시작 자세를 복원한다. |
+| 정지·상태 확인 | `k` 또는 Space로 속도 0을 요청한다. 마지막 이동 입력 후 1초가 지나도 정지를 요청한다. `f`는 PC2의 SDK 모드, 다른 셸의 `g1-sim status`는 공식 제어기의 상태와 허리 세 축의 현재각 및 목표각(rad)을 표시한다. |
 
-`Ctrl+C`로 텔레옵을 종료한다. 별도 셸에서 `g1 teleop --status`는 SDK가 보고한 모드를, `g1-sim status`는 허리 요·롤·피치의 현재각(`waist_q_rad`)과 목표각(`waist_target_rad`)을 표시한다. 단위는 라디안이다.
-
-**전진·후진하며 선회하려면** 기본 배율에서 소문자 `w`를 8번 따로 눌러 `선속도 2배 · 회전 1배`를 확인하고, `u/o`(전진 선회) 또는 `m/.`(후진 선회)를 누르고 있는다. 제자리 회전(`j/l`)과 옆걸음(`J/L`)은 이 공개 정책에서 실제 움직임이 작다. 다른 컨테이너 셸에서 `g1 teleop --feedback`을 켜면 골반의 전방·좌측 변위와 방위 변화를 볼 수 있다. [방향 키별 3초 실측](reference.md#direction-test)
-
-심에서 501 보행을 담당하는 것은 Unitree RL Lab의 공개 정책이다. 다리 12축, 허리 3축, 양팔 14축에 목표각을 출력하고 손은 고정 고무 모형을 쓴다. 잠금 기립과 댐핑은 연구실의 MuJoCo 구현이다. [500·501·502의 출처와 심의 지원 범위](reference.md#walk-ids) · [29축 모델](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/resources/robots/g1_description/g1_29dof.xml) · [공개 정책](https://github.com/unitreerobotics/unitree_rl_lab/tree/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0)
+시뮬레이터에서 관절 목표를 생성하는 프로그램은 Unitree RL Lab의 **공개 C++ 제어기 `g1_ctrl`**이다. PC2에서 쓰는 키와 속도값은 그대로 전달하며 연구실 어댑터가 이를 공개 제어기의 조종기 입력으로 바꾼다. 실기체에서 같은 키를 누르면 기체의 내장 `sport` 서비스가 받는다. [Unitree 공식 Sim2Sim 안내](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/README.md#sim2sim) · [공개 제어기와 기체 모드의 대응](reference.md#walk-ids) · [PC2 방향별 실측](reference.md#native-motion)
 
 <a id="sensors"></a>
 
@@ -91,7 +85,7 @@ ROS 2 토픽은 `/g1/lidar/points`(`PointCloud2`, XYZ 단위 m)다. 다른 셸�
 
 ## 개발한 내용 적용하기
 
-Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-edu-29/scene.xml`**을 연다. 첫 실행 때 생성된 이 파일을 보행 시뮬레이션과 독립 뷰어가 함께 사용한다.
+Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-unitree-29/scene.xml`**을 연다. 첫 실행 때 생성된 이 파일을 보행 시뮬레이션과 독립 뷰어가 함께 사용한다.
 
 - **장면·로봇 XML**을 수정하면 저장 후 독립 뷰어에서 `Ctrl+L`을 누른다.
 - **29축 보행 중** 장면·제어 코드 변경을 적용하려면 현재 보행 창을 닫고 `g1-sim`을 다시 실행한다. 새 Python 파일도 같은 컨테이너에서 실행할 수 있다. [장애물 추가와 센서값 읽기](development.md#edu29)
@@ -107,11 +101,12 @@ Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-edu-29/scene.xml`**을 연�
 | 항목 | 확인한 버전·구성 |
 | --- | --- |
 | 시뮬레이터 엔진 | **MuJoCo 3.2.3**. 로드된 물리 엔진과 Python 패키지 모두 `3.2.3` |
-| 기본 모델·보행 | Unitree RL Gym [`276801e46c5d`](https://github.com/unitreerobotics/unitree_rl_gym/tree/276801e46c5d433564f24658bac64f254b7d2d4b)의 29축 모델, Unitree RL Lab [`4960b84732b0`](https://github.com/unitreerobotics/unitree_rl_lab/tree/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3)의 `velocity/v0` ONNX, 프로젝트 MuJoCo 제어기·센서 |
+| 기본 모델 | [unitree_mujoco `1eb6642`의 G1 29축 평지 장면·로봇 XML](https://github.com/unitreerobotics/unitree_mujoco/tree/1eb6642e3f3fdfb7fb13a9794fd6a2dd93ea0e7d/unitree_robots/g1). 실험용 복사본에 카메라와 LiDAR 장착점을 추가한다. 손은 고정 고무 모형이다. |
+| 기본 제어기·정책 | [Unitree RL Lab `4960b84`의 C++ `g1_ctrl`, `config.yaml`, `velocity/v0`](https://github.com/unitreerobotics/unitree_rl_lab/tree/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof). C++ ONNX Runtime 1.22.0, CPU 추론 50 Hz. |
 | 통신·센서 | Unitree SDK2 텔레옵·상태 피드백과 ROS 2 Foxy 카메라·LiDAR가 컨테이너 내부 `lo`, DDS 도메인 0에서 동작한다. 센서는 각각 10 Hz를 목표로 발행한다. [PC1·PC2와의 차이, 버전과 토픽](reference.md#communications) |
 | 별도 공식 예제 | Unitree RL Gym 12축 `g1.yaml`, TorchScript `motion.pt` |
 | 컨테이너 | 이미지 `g1-jsj:unitree-rl-mujoco`, Ubuntu 20.04.6 LTS x86-64, Python 3.8.10 |
-| 추론·수치 계산 | 29축 ONNX Runtime 1.10.0 (CPU), 12축 PyTorch `2.3.1+cu121`, NumPy 1.20.0, PyYAML 6.0.2 |
+| 추론·수치 계산 | Python ONNX Runtime 1.10.0 (이전 실험), 12축 PyTorch `2.3.1+cu121`, NumPy 1.20.0, PyYAML 6.0.2 |
 | 호스트 | Ubuntu 22.04.5 LTS x86-64, Docker Engine 29.1.3 |
 | 그래픽과 연산 | X11·OpenGL, GeForce RTX 3080, NVIDIA 드라이버 595.99.02. 공식 예제는 CPU에서 물리·정책을 계산하고 GPU로 화면을 그린다. |
 

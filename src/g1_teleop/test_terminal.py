@@ -230,16 +230,18 @@ class TerminalLoopTests(unittest.TestCase):
         self.assertEqual(self.proc.wait(timeout=3), status)
         self.assertEqual(termios.tcgetattr(self.slave), self.original)
 
-    def test_mujoco_offline_menu_supports_501_and_uses_practice_label(self):
+    def test_mujoco_offline_menu_maps_both_walk_keys_to_public_velocity(self):
         with patch.dict(os.environ, G1_TELEOP_TARGET="mujoco"):
             startup = self.start().decode()
         self.assertIn("[모의] 모드 선택", startup)
-        self.assertIn("초기 FSM=501", startup)
+        self.assertIn("초기 FSM=4", startup)
         self.assertNotIn("802", startup)
-        self.assertNotIn("500", startup)
+        self.assertIn("Velocity(3)", startup)
         self.assertNotIn("Explore", startup)
-        os.write(self.master, b"v")
-        self.await_output("지원하지 않습니다")
+        os.write(self.master, b"8")
+        self.await_output("Enter로 요청")
+        os.write(self.master, b"\r")
+        self.await_output("FSM 501 요청 수락")
         os.write(self.master, b"f")
         self.await_output("[모의] 현재 FSM=501")
         os.write(self.master, b"\x04")

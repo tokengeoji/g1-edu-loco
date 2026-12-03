@@ -21,13 +21,14 @@ def mode_menu(modes, mujoco=False):
     for key in sorted(modes):
         keys_by_mode.setdefault(modes[key], []).append(key)
 
-    selection = "숫자" if mujoco else "숫자 또는 v"
-    lines = [f"모드 선택   {selection} → {CONFIRM_SECONDS:g}초 안에 Enter · Esc 취소"]
+    lines = [f"모드 선택   숫자 또는 v → {CONFIRM_SECONDS:g}초 안에 Enter · Esc 취소"]
     for (kind, value, label), keys in keys_by_mode.items():
         target = f"FSM {value}" if kind == "fsm" else f"균형 설정 {value}"
         name = label.partition(" · ")[0]
         lines.append(f"  {'/'.join(keys):<4}  {name} ({target})")
-    if not mujoco:
+    if mujoco:
+        lines.append("  PC2 요청 500(v)·501(8)은 모두 공개 g1_ctrl의 Velocity(3)에 연결됩니다.")
+    else:
         lines.extend(["  4·5는 FSM 500/501에서 사용", f"  8번 사용 조건 · {WAIST_CONFIGURATION}"])
     return "\n".join(lines)
 
@@ -352,7 +353,7 @@ def interact(controller, *, live=False):
     with keyboard_terminal(fd, request_exit):
         try:
             show(help_text + "\n" + controller.speed_summary(), prefix)
-            show("준비 · i 전진, k 정지", prefix)
+            show("준비 · v → Enter로 보행 선택, i 전진, k 정지" if controller.mujoco else "준비 · i 전진, k 정지", prefix)
             if live and not controller.mujoco:
                 show("키 입력이 기체로 전송됩니다. 802 내장 보행기는 팔을 흔들 수 있습니다.", prefix)
             while not controller.exit_requested:
@@ -426,7 +427,7 @@ def main(argv=None):
     if mujoco and (args.interface != "lo" or args.domain != 0):
         parser.error("MuJoCo 연결은 컨테이너 내부 lo, DDS 도메인 0을 사용합니다.")
     if mujoco and args.run_fsm is not None:
-        parser.error("MuJoCo 보행은 FSM 501을 사용합니다. --run-fsm은 실기체 Run 모드용입니다.")
+        parser.error("--run-fsm은 실기체 Run 모드용입니다.")
     operation = args.operation or "control"
     target_prefix = "[MuJoCo] " if mujoco else ""
     live = operation == "control"
@@ -470,13 +471,15 @@ def main(argv=None):
                     show("FSM과 모터 상태는 시작 시점에만 읽었습니다. 지금부터 키 입력과 f 조회는 모두 모의 실행입니다.")
                     client = DryClient(fsm)
                 if operation == "status":
+                    if mujoco:
+                        show("위 FSM은 PC2 호환 번호입니다. g1-sim status의 native_state에서 공개 제어기 상태를 확인하세요.", target_prefix)
                     from .services import motion_service_details
                     from .status import status_details
                     show(status_details(client), target_prefix)
                     show(motion_service_details(client), target_prefix)
                     return 0
             else:
-                client = DryClient(501) if mujoco else DryClient()
+                client = DryClient(4) if mujoco else DryClient()
                 fsm = client.fsm
                 show(f"오프라인 모의 제어 · 초기 FSM={display_fsm(fsm)}")
             default_run = fsm if fsm in RUN_IDS else LAB_RUN_FSM

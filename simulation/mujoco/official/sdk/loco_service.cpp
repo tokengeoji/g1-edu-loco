@@ -80,6 +80,11 @@ class World {
     socklen_t length_{};
 };
 
+bool uses_public_controller() {
+    const auto* flag = std::getenv("G1_SIM_PUBLIC_DDS");
+    return flag && std::string(flag) == "1";
+}
+
 class SimSport final : public rpc::Server {
  public:
     explicit SimSport(const World& world) : Server(loco::LOCO_SERVICE_NAME), world_(world) {}
@@ -88,6 +93,8 @@ class SimSport final : public rpc::Server {
         for (auto id : {loco::ROBOT_API_ID_LOCO_GET_FSM_ID, loco::ROBOT_API_ID_LOCO_GET_FSM_MODE,
                         loco::ROBOT_API_ID_LOCO_GET_BALANCE_MODE, loco::ROBOT_API_ID_LOCO_SET_FSM_ID,
                         loco::ROBOT_API_ID_LOCO_SET_BALANCE_MODE, loco::ROBOT_API_ID_LOCO_SET_VELOCITY}) {
+            if (uses_public_controller() && (id == loco::ROBOT_API_ID_LOCO_GET_BALANCE_MODE ||
+                                             id == loco::ROBOT_API_ID_LOCO_SET_BALANCE_MODE)) continue;
             RegistHandler(id, [this, id](const std::string& input, std::string& output) {
                 return handle(id, input, output);
             });
@@ -183,7 +190,8 @@ uint32_t lowstate_crc(const LowState& low) {
 class Telemetry {
  public:
     Telemetry() {
-        low_pub_.InitChannel();
+        public_controller_ = uses_public_controller();
+        if (!public_controller_) low_pub_.InitChannel();
         odom_pub_.InitChannel();
     }
     void publish(const json::JsonMap& sample) {
@@ -209,7 +217,7 @@ class Telemetry {
         const auto [w, x, y, z] = imu.quaternion();
         imu.rpy({std::atan2(2*(w*x+y*z), 1-2*(x*x+y*y)), std::asin(std::clamp(2*(w*y-z*x), -1.f, 1.f)),
                  std::atan2(2*(w*z+x*y), 1-2*(y*y+z*z))});
-        low.crc(lowstate_crc(low));
+        if (!public_controller_) low.crc(lowstate_crc(low));
         odom.stamp().sec(stamp / 1000000000);
         odom.stamp().nanosec(stamp % 1000000000);
         odom.imu_state().quaternion(imu.quaternion());
@@ -219,11 +227,12 @@ class Telemetry {
         odom.position(floats<3>(sample, "pelvis_xyz_m"));
         odom.velocity(floats<3>(sample, "velocity_world_m_s"));
         odom.yaw_speed(number<float>(sample, "yaw_speed_rad_s"));
-        low_pub_.Write(low);
+        if (!public_controller_) low_pub_.Write(low);
         odom_pub_.Write(odom);
         last_stamp_ = stamp;
     }
  private:
+    bool public_controller_ = false;
     rpc::ChannelPublisher<LowState> low_pub_{"rt/lowstate"};
     rpc::ChannelPublisher<Odom> odom_pub_{"rt/odommodestate"};
     int64_t last_stamp_ = -1;
