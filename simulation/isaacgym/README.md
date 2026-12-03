@@ -19,7 +19,18 @@ cp ~/Downloads/IsaacGym_Preview_4_Package.tar.gz simulation/vendor/isaacgym-sdk/
 docker compose up -d --build
 ```
 
-**Ubuntu 시뮬레이션 PC · 기존 설치에서 셸 열기**
+**Ubuntu 시뮬레이션 PC · 이전 버전에서 공식 구성으로 업데이트할 때**
+
+이전 컨테이너에서 진행 중인 실험을 끝낸 뒤 아래 명령을 실행한다. 빌드에는 처음 설치할 때와 같은 NVIDIA 패키지가 필요하다.
+
+```bash
+cd ~/g1-edu-loco-sim
+git switch jsj
+git pull --ff-only origin jsj
+docker compose up -d --build isaacgym
+```
+
+**Ubuntu 시뮬레이션 PC · 공식 구성이 이미 설치되어 있을 때 셸 열기**
 
 ```bash
 cd ~/g1-edu-loco-sim
