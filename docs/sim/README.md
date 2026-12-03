@@ -94,7 +94,7 @@ Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-edu-29/scene.xml`**을 연�
 | --- | --- |
 | 시뮬레이터 엔진 | **MuJoCo 3.2.3**. 로드된 물리 엔진과 Python 패키지 모두 `3.2.3` |
 | 기본 모델·보행 | Unitree RL Gym [`276801e46c5d`](https://github.com/unitreerobotics/unitree_rl_gym/tree/276801e46c5d433564f24658bac64f254b7d2d4b)의 29축 모델, Unitree RL Lab [`4960b84732b0`](https://github.com/unitreerobotics/unitree_rl_lab/tree/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3)의 `velocity/v0` ONNX, 프로젝트 MuJoCo 제어기·센서 |
-| 센서 모듈 | 카메라와 LiDAR는 각각 10 Hz를 목표로 최신 프레임을 갱신한다. 각 모듈은 같은 컨테이너에서 실행 중인 로봇의 장면과 자세를 읽는다. |
+| 통신·센서 | 같은 컨테이너의 Unix 소켓으로 조종 명령과 센서 데이터를 전달한다. 카메라와 LiDAR의 목표 주기는 각각 10 Hz다. [실기체 PC1·PC2·개발 PC와의 통신 차이](reference.md#communications) |
 | 별도 공식 예제 | Unitree RL Gym 12축 `g1.yaml`, TorchScript `motion.pt` |
 | 컨테이너 | 이미지 `g1-jsj:unitree-rl-mujoco`, Ubuntu 20.04.6 LTS x86-64, Python 3.8.10 |
 | 추론·수치 계산 | 29축 ONNX Runtime 1.10.0 (CPU), 12축 PyTorch `2.3.1+cu121`, NumPy 1.20.0, PyYAML 6.0.2 |

@@ -3,6 +3,20 @@
 
 [공식 G1 예제 실행 및 현재 버전](README.md) · [실기체 사용 가이드](../real/README.md)
 
+<a id="communications"></a>
+
+## PC1·PC2·개발 PC와 시뮬레이터의 통신
+
+| 구간 | 명령 또는 데이터가 이동하는 경로 |
+| --- | --- |
+| MuJoCo 개발 PC | 한 컨테이너 안에서 텔레옵·센서 모듈이 Unix 데이터그램 소켓으로 로봇에 명령을 보내거나 자세를 읽는다. 영상·점군을 읽는 클라이언트는 각 센서 모듈의 Unix 스트림 소켓에 연결한다. Docker 네트워크는 `none`이다. [로봇 프로세스](../../simulation/mujoco/official/g1_walk.py) · [센서 프로세스](../../simulation/mujoco/official/sensor_module.py) |
+| 실기체 PC2 → 로봇 내부 제어망 | PC2의 `g1 teleop`이 Unitree SDK2의 `LocoClient`로 내장 `sport` 서비스에 이동·정지를 요청한다. SDK2는 기본 유선 인터페이스 `eth0`, DDS 도메인 0을 사용한다. [실기체 텔레옵](../../src/g1_teleop/README.md) |
+| 실기체 PC2 → Windows 개발 PC | D435i를 USB로 연결한 PC2에서 ROS 2 영상·깊이를 발행한다. 중계기가 TCP 8766을 열고 Windows 개발 컨테이너가 SSH로 포워딩해 받는다. 수신기는 로컬 ROS 2 토픽으로 다시 발행하고 RViz2가 구독한다. [SSH 수신기](../../docker/windows/g1) · [영상 중계](../remote-camera.md) |
+
+**버전 확인 범위.** PC2(ARM64)와 Windows 개발 컨테이너(AMD64)의 빌드 설정은 Ubuntu 20.04, Python 3.8, ROS 2 Foxy, Cyclone DDS C 0.10.2, `rmw_cyclonedds_cpp`, 도메인 0, 같은 `unitree_ros2` 커밋 `668d1ec`을 사용한다. Windows 빌드는 RMW 패키지 0.7.11을 검사하고, PC2 빌드는 Foxy 배포 패키지를 설치한다. 두 빌드 모두 로드된 DDS 라이브러리와 메시지 직렬화를 검사한다. [PC2 이미지](../../docker/base/Dockerfile) · [Windows 개발 이미지](../../docker/windows/Dockerfile) · [빌드 검사](../../docker/tools/verify-foxy.py)
+
+현재 MuJoCo 컨테이너에서 확인한 값은 Ubuntu 20.04.6, Python 3.8.10, MuJoCo 3.2.3이다. 시뮬레이터의 `g1` 명령이 사용하는 Unix 소켓에는 DDS 도메인이 없으며 ROS 2 Foxy도 설치돼 있지 않다. PC1의 출고 소프트웨어 버전과 PC2·Windows에서 실행 중인 컨테이너의 실제 패키지 버전은 이 개발 PC에서 확인하지 않았다.
+
 <a id="version-check"></a>
 
 ## 설치 버전 다시 확인하기
