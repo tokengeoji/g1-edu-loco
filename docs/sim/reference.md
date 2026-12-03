@@ -36,7 +36,9 @@ nvidia-smi --query-gpu=name,driver_version --format=csv,noheader
 
 ## 기존 설치 갱신
 
-기존 `jsj` 체크아웃의 호스트 터미널에서 `git pull --ff-only origin jsj`를 실행하면 최신 프로젝트 파일이 `/workspace`에 반영된다. 12축 설치에서 29축으로 처음 갱신할 때는 이어서 `./simulation/mujoco/official/setup-container.sh`를 실행한다. 준비 스크립트가 기존 컨테이너에 ONNX Runtime, 공개 29축 가중치와 실행 명령을 설치한다.
+기존 `jsj` 체크아웃의 호스트 터미널에서 `git pull --ff-only origin jsj` 후 `./simulation/mujoco/official/setup-container.sh`를 실행한다. 준비 스크립트가 현재 컨테이너에 `g1` 명령을 설치한다. 12축 환경을 갱신할 때는 29축 공개 가중치와 ONNX Runtime도 설치한다. 보행 창이 열려 있었다면 닫고 `g1-sim`을 다시 시작한다.
+
+기존 `g1-sim teleop` 명령은 WASD 키 배치를 사용한다. 실기체와 같은 `i` 전진·`k` 정지 배치를 쓰려면 `g1 teleop`을 실행한다.
 
 옛날 컨테이너와 이름이 충돌하거나 이미지의 설치 패키지를 새 버전으로 바꿀 때는 진행 중인 작업을 먼저 마친다. 호스트에서 `docker inspect --format '{{json .Mounts}}' jsj-g1-mujoco-official`과 `docker diff jsj-g1-mujoco-official`로 마운트와 변경 파일을 확인하고 컨테이너 내부에만 저장한 작업을 백업한다. 기존 컨테이너를 보관할 때는 아래처럼 멈추고 사용하지 않는 이름으로 변경한 뒤, 새 작업 컨테이너를 준비한다.
 

@@ -38,7 +38,8 @@ COPY --from=edu-download /bundle/ /
 FROM mujoco
 RUN --mount=type=bind,from=edu-bundle,source=/,target=/tmp/edu \
     sh /tmp/edu/install-edu.sh
-RUN ln -s /workspace/simulation/mujoco/official/g1-sim /usr/local/bin/g1-sim
+RUN ln -s /workspace/simulation/mujoco/official/g1-sim /usr/local/bin/g1-sim \
+    && ln -s /workspace/simulation/mujoco/official/g1 /usr/local/bin/g1
 USER sim
 WORKDIR /workspace
 CMD ["sleep", "infinity"]

@@ -7,12 +7,12 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import signal
 import socket
 import sys
-import termios
+import tempfile
 import threading
 import time
-import tty
 import uuid
 
 import mujoco
@@ -24,6 +24,8 @@ import yaml
 # The SDK motor order is also used by the real G1 telemetry reader.
 WORKSPACE = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(WORKSPACE / "src"))
+from g1_teleop.__main__ import TerminalKeys, keyboard_terminal
+from g1_teleop.control import MAX_STRAIGHT_SPEED, PULSE_SECONDS, SPEED_FACTORS, VELOCITY
 from g1stairs.monitoring.telemetry import JOINT_NAMES
 
 SCENE = WORKSPACE / "runs/g1-edu-29/scene.xml"
@@ -183,6 +185,15 @@ def control_socket():
     return socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
 
 
+def teleop_connected():
+    with control_socket() as probe:
+        try:
+            probe.connect(SOCKET + "-teleop")
+        except ConnectionRefusedError:
+            return False
+        return True
+
+
 def client(action, **fields):
     with control_socket() as peer:
         peer.bind("\0g1-edu-client-" + uuid.uuid4().hex)
@@ -191,28 +202,40 @@ def client(action, **fields):
             peer.sendto(json.dumps({"action": action, **fields}).encode(), SOCKET)
         except ConnectionRefusedError as exc:
             raise RuntimeError("먼저 첫 번째 터미널에서 g1-sim을 실행하세요.") from exc
-        reply = json.loads(peer.recv(8192))
+        reply = json.loads(peer.recv(256 * 1024))
         if "error" in reply:
             raise RuntimeError(reply["error"])
         return reply["result"]
 
 
-def handle_request(server, walker):
+def handle_request(server, walker, model_path):
     try:
         packet, address = server.recvfrom(8192)
     except BlockingIOError:
-        return
+        return False
     try:
         request = json.loads(packet)
         action = request["action"]
         if action == "move":
             walker.move(request["velocity"])
             walker.last_command_time = time.monotonic()
-        if action == "capture":
-            from g1_sensors import capture
-            result = str(capture(walker.model, walker.data, CAPTURE_DIR))
-        elif action in ("move", "status"):
             result = walker.status()
+        elif action == "pose":
+            d = walker.data
+            result = {"model": str(model_path), "time_s": d.time, "qpos": d.qpos.tolist(),
+                      "mocap_pos": d.mocap_pos.tolist(), "mocap_quat": d.mocap_quat.tolist()}
+        elif action == "capture":
+            from sensor_module import is_running
+            from g1_sensors import capture
+            for sensor in ("camera", "lidar"):
+                if not is_running(sensor, str(model_path)):
+                    raise RuntimeError(f"동기 캡처에는 두 센서가 필요합니다. 별도 터미널에서 g1 {sensor} start를 실행하세요.")
+            result = str(capture(walker.model, walker.data, CAPTURE_DIR))
+        elif action == "status":
+            from sensor_module import is_running
+            result = walker.status()
+            result.update(teleop_active=teleop_connected(), camera_active=is_running("camera", str(model_path)),
+                          lidar_active=is_running("lidar", str(model_path)))
         else:
             raise ValueError(f"Unsupported simulator command {action}")
         response = {"result": result}
@@ -222,16 +245,21 @@ def handle_request(server, walker):
         server.sendto(json.dumps(response, allow_nan=False).encode(), address)
     except OSError:
         pass  # The requesting client may already have closed.
+    return True
 
 
 def serve(scene, headless):
-    with control_socket() as server:
+    with control_socket() as server, tempfile.TemporaryDirectory(prefix="g1-mujoco-model-") as tmp:
         try:
             server.bind(SOCKET)
         except OSError as exc:
             raise RuntimeError("이 컨테이너에서 g1-sim이 이미 실행 중입니다.") from exc
         server.setblocking(False)
         walker = Walker(scene)
+        # Each publisher reads the exact mesh and scene loaded by this running
+        # simulator, even when the editable XML changes before its next restart.
+        model_path = Path(tmp) / "scene.mjb"
+        mujoco.mj_saveModel(walker.model, str(model_path))
         walker.last_command_time = time.monotonic()
         window = nullcontext() if headless else mujoco.viewer.launch_passive(walker.model, walker.data)
         try:
@@ -239,11 +267,16 @@ def serve(scene, headless):
                 if viewer is not None:
                     viewer.cam.lookat[:] = [0, 0, .75]
                     viewer.cam.distance = 2.6
-                print("G1 EDU 29 DoF · Unitree RL Lab velocity/v0 · g1-sim teleop", flush=True)
+                print("G1 EDU 29 DoF · stand · g1 teleop\n"
+                      "센서 대기 · 별도 터미널에서 g1 camera start 또는 g1 lidar start", flush=True)
                 next_tick = time.monotonic()
                 while viewer is None or viewer.is_running():
-                    handle_request(server, walker)
-                    if walker.command.any() and time.monotonic() - walker.last_command_time > 1.0:
+                    # Drain simultaneous sensor and operator requests at the same
+                    # simulation time while keeping a bounded amount of I/O per step.
+                    for _ in range(16):
+                        if not handle_request(server, walker, model_path):
+                            break
+                    if walker.command.any() and time.monotonic() - walker.last_command_time > PULSE_SECONDS:
                         walker.move([0, 0, 0])
                     walker.step()
                     if viewer is not None:
@@ -257,45 +290,79 @@ def serve(scene, headless):
                     thread.join()
 
 
-def teleop():
-    keys = {"w": (.4, 0, 0), "s": (-.3, 0, 0), "a": (0, .3, 0),
-            "d": (0, -.3, 0), "z": (0, 0, .2), "c": (0, 0, -.2), " ": (0, 0, 0)}
-    client("status")
+def teleop(robot_keys):
     if not sys.stdin.isatty():
         raise ValueError("Use an interactive terminal for teleop (docker exec -it)")
-    print("W/S 전후 · A/D 좌우 · Z/C 좌회전/우회전 · Space 정지 · Q 종료 (누르고 있는 동안 이동)", flush=True)
-    fd = sys.stdin.fileno()
-    original = termios.tcgetattr(fd)
-    try:
-        tty.setcbreak(fd)
-        while True:
-            key = sys.stdin.read(1).lower()
-            if key in ("", "q"):
-                break
-            if key in keys:
-                reply = client("move", velocity=keys[key])
-                print("속도 명령", reply["command"], flush=True)
-    finally:
-        termios.tcsetattr(fd, termios.TCSADRAIN, original)
-        client("move", velocity=[0, 0, 0])
+    keys = VELOCITY if robot_keys else {
+        "w": (.4, 0, 0), "s": (-.3, 0, 0), "a": (0, .3, 0),
+        "d": (0, -.3, 0), "z": (0, 0, .2), "c": (0, 0, -.2)}
+    help_text = ("i/, 전후 · j/l 회전 · J/L 옆걸음 · 방향키 · k/Space 정지 · "
+                 "q/z 전체, w/x 선속도, e/c 회전 배율 · f 상태 · Ctrl+C 종료"
+                 if robot_keys else
+                 "W/S 전후 · A/D 좌우 · Z/C 회전 · Space 정지 · Q 종료")
+
+    def end_session(signum, frame):
+        raise KeyboardInterrupt
+
+    client("status")
+    with control_socket() as session:
+        try:
+            session.bind(SOCKET + "-teleop")
+        except OSError as exc:
+            raise RuntimeError("이 시뮬레이터에 이미 텔레옵이 연결돼 있습니다.") from exc
+        fd = sys.stdin.fileno()
+        terminal = TerminalKeys()
+        previous_key = None
+        linear_scale = turn_scale = 1.0
+        print(help_text, flush=True)
+        try:
+            with keyboard_terminal(fd, end_session):
+                while True:
+                    key = terminal.read_from(fd, previous_key) if robot_keys else sys.stdin.read(1).lower()
+                    if key in ("", TerminalKeys.exit_key) or (not robot_keys and key == "q"):
+                        break
+                    if key in keys:
+                        vx, vy, yaw = keys[key]
+                        vx, vy, yaw = vx * linear_scale, vy * linear_scale, yaw * turn_scale
+                        if robot_keys and not vy and not yaw:
+                            vx = max(-MAX_STRAIGHT_SPEED, min(MAX_STRAIGHT_SPEED, vx))
+                        reply = client("move", velocity=[vx, vy, yaw])
+                        print("속도 명령", reply["command"], flush=True)
+                    elif key in (" ", "k", "K", "\x1b"):
+                        client("move", velocity=[0, 0, 0])
+                    elif robot_keys and key in SPEED_FACTORS:
+                        linear, turn = SPEED_FACTORS[key]
+                        linear_scale = max(.5, min(2., linear_scale * linear))
+                        turn_scale = max(.5, min(2., turn_scale * turn))
+                        print(f"선속도 {linear_scale:g}배 · 회전 {turn_scale:g}배", flush=True)
+                    elif robot_keys and key == "f":
+                        print(client("status"), flush=True)
+                    elif robot_keys and key == "?":
+                        print(help_text, flush=True)
+                    elif robot_keys and key in "0123456789v":
+                        print("이 시뮬레이터는 stand와 velocity/v0 제어기를 사용합니다.", flush=True)
+                    previous_key = key if key in keys else None
+        finally:
+            client("move", velocity=[0, 0, 0])
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", nargs="?", default="serve", choices=("serve", "teleop", "capture", "status"))
+    parser.add_argument("action", nargs="?", default="serve", choices=("serve", "teleop", "teleop-real", "capture", "status"))
     parser.add_argument("--scene", type=Path, default=SCENE)
     parser.add_argument("--headless", action="store_true")
     args = parser.parse_args()
     if args.action == "serve":
         serve(args.scene, args.headless)
-    elif args.action == "teleop":
-        teleop()
+    elif args.action in ("teleop", "teleop-real"):
+        teleop(robot_keys=args.action == "teleop-real")
     else:
         result = client(args.action)
         print(result if isinstance(result, str) else json.dumps(result))
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:
         main()
     except KeyboardInterrupt:

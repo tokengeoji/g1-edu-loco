@@ -1,39 +1,61 @@
 <!-- Author: Codex (IIC) -->
 # Sim · MuJoCo에서 G1 EDU 29축 개발하기
 
-## G1 EDU를 켜고 걷기
+## 시뮬레이션 로봇 켜기
 
-**Ubuntu 데스크톱 터미널 1**에서 실행한다. 이 PC에서는 `jsj-g1-mujoco-official` 하나를 사용한다. 컨테이너가 멈춰 있으면 먼저 `docker start jsj-g1-mujoco-official`을 실행한다. 새 PC는 아래 [설치](#install)를 먼저 진행한다.
-
-```bash
-docker exec -it jsj-g1-mujoco-official g1-sim
-```
-
-처음에는 연구실 기립 제어기가 두 발로 서 있는 자세를 유지한다. 이동 명령을 주면 Unitree RL Lab의 공개 29축 속도 정책이 다리 12축, 허리 3축(요·롤·피치), 양팔 14축을 제어한다. 양손은 Unitree 모델의 고정 고무 손 모형이다. 열려 있는 시뮬레이션을 조종하려면 **Ubuntu 터미널 2**에서 실행한다. [로봇 모델](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/resources/robots/g1_description/g1_29dof.xml) · [공개 정책 및 배포 설정](https://github.com/unitreerobotics/unitree_rl_lab/tree/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0)
+**Ubuntu 데스크톱**에서 새 터미널을 열 때마다 다음 명령으로 **같은 컨테이너**에 접속한다. 멈춘 컨테이너는 호스트에서 `docker start jsj-g1-mujoco-official`로 켠다. 새 PC는 먼저 [설치](#install)를 진행한다.
 
 ```bash
-docker exec -it jsj-g1-mujoco-official g1-sim teleop
+docker exec -it jsj-g1-mujoco-official bash
 ```
 
-**텔레옵을 실행한 터미널**에서 이동 키를 누르고 있는 동안 걸을 수 있다. 마지막 이동 입력 후 1초가 지나면 속도 목표가 0이 된다. `W/S` 전진·후진, `A/D` 좌·우 옆걸음, `Z/C` 좌·우 회전, `Space` 정지, `Q` 텔레옵 종료다. 이 프로젝트의 키보드가 공개 정책에 속도 목표를 전달한다. 실물 G1의 출고 보행 모드 번호는 이 경로에 적용되지 않는다.
-
-## 카메라와 LiDAR 데이터 확인
-
-**별도 Ubuntu 터미널**에서 실행한다. 창에 보이는 로봇의 현재 자세와 같은 시뮬레이션 시각에 두 센서를 읽는다.
+**첫 번째 컨테이너 셸**에서 로봇을 켜고 MuJoCo 창을 열어 둔다. 이미 29축 보행 창이 열려 있으면 다음 단계부터 진행한다.
 
 ```bash
-docker exec jsj-g1-mujoco-official g1-sim capture
+g1-sim
 ```
 
-출력된 프레임 폴더는 호스트의 `~/g1-edu-loco-sim/runs/g1-edu-29/captures/` 아래에 있다.
+G1은 두 발로 선 자세에서 기다린다. 텔레옵, 카메라, LiDAR는 처음에 꺼져 있다. 필요한 기능을 아래 명령으로 하나씩 켠다. 다른 셸에서 `g1-sim status`를 실행하면 세 모듈이 켜져 있는지 확인할 수 있다. 센서와 조종기는 컨테이너 내부에서 통신한다. 실기체 PC2의 USB·ROS 2 환경은 [Real 가이드](../real/README.md)에서 다룬다.
 
-| 파일 | 내용 |
-| --- | --- |
-| `rgb.png`, `depth_m.npy` | 같은 전방 카메라의 320×240 컬러 영상과 광축 방향 깊이(m). 깊이 범위 0.2~5 m 밖의 픽셀은 `NaN`이다. |
-| `lidar_xyz_m.npy` | 센서 좌표계의 XYZ 점군(m). 수평 360방향 × 수직 16방향으로 한 시점에 레이를 쏜다. 0.1~40 m 범위에서 맞은 물체가 없으면 `NaN`이다. |
-| `frame.json` | 시뮬레이션 시각, 카메라 내부 파라미터, 두 센서의 위치·방향, 스캔 각도. |
+## 걸으려면 텔레옵 켜기
 
-두 센서는 Unitree URDF의 `d435_joint`와 `mid360_joint` 위치에서 몸통을 따라 움직인다. RGB와 깊이는 하나의 가상 카메라에서 얻고, LiDAR는 실험용 격자 패턴을 사용한다. 실물 D435i의 측정 잡음·결측과 MID-360의 시간별 스캔 패턴은 별도 모델링 대상이다. 공개 평지 보행 정책은 카메라나 점군을 입력으로 사용하지 않는다. [Unitree 장착 좌표](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/resources/robots/g1_description/g1_29dof.urdf#L621-L635) · [센서 데이터 생성 코드](../../simulation/mujoco/official/g1_sensors.py)
+**새 컨테이너 셸**에서 실행하고, 이 셸에 조종 키를 입력한다.
+
+```bash
+g1 teleop
+```
+
+실기체와 같은 키로 조종한다. `i`는 전진, `,`는 후진, `j/l`은 좌·우 회전, 대문자 `J/L`은 좌·우 옆걸음이다. 이동 키를 누르고 있으면 계속 걷고, 마지막 이동 입력 후 1초가 지나면 속도 목표가 0이 된다. `k` 또는 `Space`는 정지, `Ctrl+C`는 텔레옵 종료다.
+
+이동 명령을 주면 Unitree RL Lab의 공개 정책이 다리 12축, 허리 3축(요·롤·피치), 양팔 14축을 제어한다. 손은 고정 고무 모형이다. 기립·보행 제어는 MuJoCo 안에서 동작하며 실기체의 출고 모드 전환은 실기체용 프로그램에서 수행한다. [29축 모델](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/resources/robots/g1_description/g1_29dof.xml) · [공개 정책](https://github.com/unitreerobotics/unitree_rl_lab/tree/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0)
+
+<a id="sensors"></a>
+
+## 전방 카메라 켜고 영상 보기
+
+**새 컨테이너 셸**에서 카메라를 켜고 이 셸을 열어 둔다. 로봇 몸통의 전방 카메라에서 RGB 영상과 깊이를 연속으로 읽는다.
+
+```bash
+g1 camera start
+```
+
+**다른 컨테이너 셸**에서 실시간 RGB와 깊이 영상을 한 창에 연다. 텔레옵으로 걸으며 같은 로봇의 시점이 움직이는 모습을 볼 수 있다.
+
+```bash
+g1 camera view
+```
+
+보기 창을 닫아도 카메라는 계속 측정한다. 현재 프레임을 저장하려면 다른 셸에서 `g1 camera capture`를 실행한다. 카메라만 끄려면 `g1 camera start`를 입력한 셸에서 `Ctrl+C`를 누른다.
+
+## LiDAR 켜기
+
+**새 컨테이너 셸**에서 실행한다. LiDAR는 로봇 몸통을 기준으로 주변 물체까지의 거리를 점군으로 측정한다. 텔레옵과 카메라가 꺼져 있어도 사용할 수 있다.
+
+```bash
+g1 lidar start
+```
+
+다른 셸에서 `g1 lidar status`로 점군이 갱신되는지 확인하거나 `g1 lidar capture`로 한 프레임을 저장한다. LiDAR만 끄려면 시작한 셸에서 `Ctrl+C`를 누른다. 두 센서는 MuJoCo 장면을 측정하며 센서값은 캡처 명령을 줄 때 파일로 남는다. [센서값을 Python에서 읽는 예제](development.md#edu29)
 
 <a id="viewer-controls"></a>
 
@@ -72,6 +94,7 @@ Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-edu-29/scene.xml`**을 연�
 | --- | --- |
 | 시뮬레이터 엔진 | **MuJoCo 3.2.3**. 로드된 물리 엔진과 Python 패키지 모두 `3.2.3` |
 | 기본 모델·보행 | Unitree RL Gym [`276801e46c5d`](https://github.com/unitreerobotics/unitree_rl_gym/tree/276801e46c5d433564f24658bac64f254b7d2d4b)의 29축 모델, Unitree RL Lab [`4960b84732b0`](https://github.com/unitreerobotics/unitree_rl_lab/tree/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3)의 `velocity/v0` ONNX, 프로젝트 MuJoCo 제어기·센서 |
+| 센서 모듈 | 카메라와 LiDAR는 각각 10 Hz를 목표로 최신 프레임을 갱신한다. 각 모듈은 같은 컨테이너에서 실행 중인 로봇의 장면과 자세를 읽는다. |
 | 별도 공식 예제 | Unitree RL Gym 12축 `g1.yaml`, TorchScript `motion.pt` |
 | 컨테이너 | 이미지 `g1-jsj:unitree-rl-mujoco`, Ubuntu 20.04.6 LTS x86-64, Python 3.8.10 |
 | 추론·수치 계산 | 29축 ONNX Runtime 1.10.0 (CPU), 12축 PyTorch `2.3.1+cu121`, NumPy 1.20.0, PyYAML 6.0.2 |
@@ -92,7 +115,7 @@ cd ~/g1-edu-loco-sim
 ./simulation/mujoco/official/setup-container.sh
 ```
 
-설치 후 터미널 1의 `g1-sim` 실행 단계로 돌아간다. 기존 12축 설치를 갱신할 때는 체크아웃에서 `git pull --ff-only origin jsj` 후 같은 준비 스크립트를 실행한다.
+설치 후 첫 번째 셸의 `g1-sim` 실행 단계로 돌아간다. 기존 설치를 갱신할 때는 체크아웃에서 `git pull --ff-only origin jsj` 후 같은 준비 스크립트를 실행한다. 열려 있던 보행 창을 닫고 `g1-sim`을 다시 실행하면 새 모듈을 사용할 수 있다.
 
 <a id="어떤-모델과-가중치가-동작하나"></a>
 

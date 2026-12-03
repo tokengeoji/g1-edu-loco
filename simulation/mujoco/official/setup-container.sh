@@ -51,9 +51,11 @@ if ! docker exec "$container" sh -ec \
         sh "$bundle/install-edu.sh"
     ' <"$bundle_dir/edu.tar"
 fi
-if ! docker exec "$container" sh -c 'command -v g1-sim' >/dev/null; then
-    docker exec --user 0 "$container" ln -s /workspace/simulation/mujoco/official/g1-sim /usr/local/bin/g1-sim
-fi
+for cmd in g1-sim g1; do
+    if ! docker exec "$container" sh -c 'command -v "$1"' sh "$cmd" >/dev/null; then
+        docker exec --user 0 "$container" ln -s "/workspace/simulation/mujoco/official/$cmd" "/usr/local/bin/$cmd"
+    fi
+done
 echo "Open a shell: docker exec -it $container bash"
 echo "Start the G1 EDU 29-DoF simulation inside the container: g1-sim"
-echo "In a second shell: g1-sim teleop. For the native model viewer: g1-sim viewer."
+echo "In separate shells, start the modules you need: g1 teleop, g1 camera start, g1 lidar start."

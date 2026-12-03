@@ -14,7 +14,8 @@
    ```
 
 2. 파일을 저장한다. `g1-sim viewer`로 편집 중이면 `Ctrl+L`로 확인한다. **보행·센서 실험**은 실행 중인 보행 창을 닫고 같은 셸에서 `g1-sim`으로 다시 시작한다.
-3. 두 번째 컨테이너 셸에서 아래를 실행한다. 화면에 보이는 29축 G1에서 한 프레임을 읽는다. 중앙 픽셀의 깊이와 유효한 LiDAR 점 수가 출력되며, 같은 폴더의 `rgb.png`에서 상자를 확인할 수 있다.
+3. 다른 컨테이너 셸 두 개에서 각각 `g1 camera start`, `g1 lidar start`를 실행하고 열어 둔다. 각 센서는 10 Hz를 목표로 최신 프레임을 갱신한다.
+4. 새 셸에서 아래를 실행한다. `g1-sim capture`는 두 모듈이 모두 켜져 있을 때 동일한 시뮬레이션 시각의 RGB·깊이·점군을 저장한다. 중앙 픽셀의 깊이와 유효한 LiDAR 점 수가 출력되고 같은 폴더의 `rgb.png`에서 상자를 볼 수 있다. 한 센서만 사용하는 실험에서는 `g1 camera capture` 또는 `g1 lidar capture`로 해당 센서의 최근 프레임을 저장한다.
 
 ```bash
 sample=$(g1-sim capture) && python - "$sample" <<'PY'
@@ -31,7 +32,17 @@ print("RGB 영상", frame / "rgb.png")
 PY
 ```
 
-**코드를 바꿀 위치.** 29축 정책의 관측·관절 목표와 키보드 명령은 [g1_walk.py](../../simulation/mujoco/official/g1_walk.py), 센서 투영·스캔·저장은 [g1_sensors.py](../../simulation/mujoco/official/g1_sensors.py)에서 편집한다. 변경을 적용하려면 보행 창을 닫고 `g1-sim`을 다시 실행한다. Ubuntu에서 장면과 코드를 수정해도 Docker 이미지를 다시 빌드할 필요가 없다.
+캡처 폴더는 호스트의 `~/g1-edu-loco-sim/runs/g1-edu-29/captures/` 아래에 생긴다.
+
+| 파일 | 분석할 값 |
+| --- | --- |
+| `rgb.png`, `depth_m.npy` | 같은 전방 시점의 320×240 RGB와 픽셀별 광축 깊이(m). 유효 범위는 0.2~5 m이며 범위 밖은 `NaN`이다. |
+| `lidar_xyz_m.npy` | 센서 좌표계의 XYZ(m). 수직 16 × 수평 360방향으로 쏜 레이에서 0.1~40 m 사이에 맞은 지점이며, 유효 반사가 없으면 `NaN`이다. |
+| `frame.json` | 시뮬레이션 시각, 해당 센서의 위치·방향과 카메라 투영 또는 LiDAR 스캔 설정. |
+
+장착 위치는 Unitree URDF의 `d435_joint`와 `mid360_joint`를 따른다. 카메라는 가상 렌즈 하나로 RGB·깊이를 얻고 LiDAR는 한 시점의 격자 패턴을 측정한다. 실물 D435i의 재질별 결측과 MID-360의 시간별 스캔 패턴은 이 모델의 범위 밖이다. 평지 보행 정책은 몸체·관절 상태와 속도 명령으로 동작하므로 센서를 끄고도 걸을 수 있다. [Unitree 장착 좌표](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/resources/robots/g1_description/g1_29dof.urdf#L621-L635)
+
+**코드 수정하기.** 보행 정책의 관측과 관절 목표는 [g1_walk.py](../../simulation/mujoco/official/g1_walk.py), 실기체와 공유하는 이동 키 정의는 [control.py](../../src/g1_teleop/control.py), 카메라 투영과 LiDAR 스캔은 [g1_sensors.py](../../simulation/mujoco/official/g1_sensors.py)에서 확인한다. 보행 코드나 장면을 바꿨으면 보행 창을 닫고 `g1-sim`을 다시 실행한 뒤 필요한 모듈을 켠다. 센서 코드를 편집했다면 해당 센서 모듈을 재시작한다.
 
 ## Unitree RL Gym 12축 원본 예제를 수정할 때
 

@@ -33,13 +33,16 @@ def write_rgb_png(path, rgb):
                      + chunk(b"IDAT", zlib.compress(pixels)) + chunk(b"IEND", b""))
 
 
-def read_camera(model, data):
+def read_camera(model, data, renderer=None):
+    if renderer is None:
+        with mujoco.Renderer(model, height=HEIGHT, width=WIDTH) as renderer:
+            return read_camera(model, data, renderer)
     camera = model.camera("front_rgbd")
-    with mujoco.Renderer(model, height=HEIGHT, width=WIDTH) as renderer:
-        renderer.update_scene(data, camera=camera.id)
-        rgb = renderer.render()
-        renderer.enable_depth_rendering()
-        depth = renderer.render()
+    renderer.disable_depth_rendering()
+    renderer.update_scene(data, camera=camera.id)
+    rgb = renderer.render()
+    renderer.enable_depth_rendering()
+    depth = renderer.render()
     far_clip = model.stat.extent * model.vis.map.zfar
     valid = (depth >= CAMERA_RANGE_M[0]) & (depth <= CAMERA_RANGE_M[1]) & (depth < far_clip * 0.99999)
     depth[~valid] = np.nan
@@ -91,15 +94,23 @@ def capture(model, data, output_dir):
     mujoco.mj_forward(model, sample)
     rgb, depth, camera = read_camera(model, sample)
     points, lidar = read_lidar(model, sample)
+    frame = {"sim_time_s": float(sample.time), "camera": camera, "lidar": lidar}
+    return save_frame(output_dir, frame, rgb=rgb, depth_m=depth, lidar_xyz_m=points)
+
+
+def save_frame(output_dir, frame, *, rgb=None, depth_m=None, lidar_xyz_m=None):
+    """Atomically save the signals provided by one or more enabled sensors."""
     root = Path(output_dir)
     root.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".frame-", dir=root) as tmp:
         stage = Path(tmp) / "sample"
         stage.mkdir()
-        write_rgb_png(stage / "rgb.png", rgb)
-        np.save(stage / "depth_m.npy", depth, allow_pickle=False)
-        np.save(stage / "lidar_xyz_m.npy", points, allow_pickle=False)
-        frame = {"sim_time_s": float(sample.time), "camera": camera, "lidar": lidar}
+        if rgb is not None:
+            write_rgb_png(stage / "rgb.png", rgb)
+        if depth_m is not None:
+            np.save(stage / "depth_m.npy", depth_m, allow_pickle=False)
+        if lidar_xyz_m is not None:
+            np.save(stage / "lidar_xyz_m.npy", lidar_xyz_m, allow_pickle=False)
         (stage / "frame.json").write_text(json.dumps(frame, indent=2, allow_nan=False) + "\n")
         final = root / Path(tmp).name.lstrip(".")
         stage.rename(final)

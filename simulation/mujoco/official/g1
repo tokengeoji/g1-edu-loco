@@ -1,0 +1,28 @@
+#!/bin/sh
+# Author: Codex (IIC)
+set -eu
+scripts=/workspace/simulation/mujoco/official
+
+usage() {
+    cat <<'EOF'
+G1 EDU 29축 MuJoCo · 시뮬레이터 컨테이너용 명령
+  g1 teleop [--status]                 실기체 키 배치로 조종 · 상태 확인
+  g1 camera start|view|capture|status  RGB·깊이 발행 · 보기 · 저장 · 상태 확인
+  g1 lidar start|capture|status        점군 발행 · 저장 · 상태 확인
+EOF
+}
+
+case ${1:-help} in
+    teleop)
+        shift
+        case "$#:${1:-}" in
+            0:) exec python "$scripts/g1_walk.py" teleop-real ;;
+            1:--status) exec python "$scripts/g1_walk.py" status ;;
+            1:--help|1:-h) usage ;;
+            *) usage >&2; exit 2 ;;
+        esac
+        ;;
+    camera|lidar) exec python "$scripts/sensor_module.py" "$@" ;;
+    help|--help|-h) usage ;;
+    *) usage >&2; exit 2 ;;
+esac
