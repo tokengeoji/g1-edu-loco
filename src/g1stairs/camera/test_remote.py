@@ -35,6 +35,28 @@ class RemoteTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "stride"):
             remote.render_image(image(2, 1, "rgb8", b"abc", 3), 2, 1)
 
+    def test_full_frame_metrics_use_declared_units_and_ignore_padding(self):
+        for endian, big in ((">", True), ("<", False)):
+            row = struct.pack(endian + "8H", 11000, 0, 1000, 2000, 3000, 4000, 9000, 65535)
+            msg = image(7, 1, "16UC1", row, len(row), big)
+            result = remote.depth_metrics(msg, .001)
+            self.assertIn("6/7 (85.7%)", result)
+            self.assertIn("Center 5x5 Z 2.500 m", result)
+            self.assertIn("1.500 / 3.500 / 10.000 m", result)
+            with self.assertRaisesRegex(ValueError, "u16-scale"):
+                remote.depth_metrics(msg, None)
+
+    def test_float_metres_empty_center_and_empty_frame(self):
+        row = struct.pack("<7f", 2.5, 0., -1., float("nan"), float("inf"), 0., 4.)
+        result = remote.depth_metrics(image(7, 1, "32FC1", row, len(row)), None)
+        self.assertIn("2/7 (28.6%)", result)
+        self.assertIn("Center 5x5 Z n/a m", result)
+        self.assertIn("2.650 / 3.250 / 3.850 m", result)
+        empty = remote.depth_metrics(image(1, 1, "16UC1", bytes(2), 2), .001)
+        self.assertIn("0/1 (0.0%)", empty)
+        with self.assertRaisesRegex(ValueError, "require"):
+            remote.depth_metrics(image(1, 1, "mono8", bytes(1), 1), .001)
+
     def test_packet_rejects_unknown_channel_oversize_empty_and_truncation(self):
         for channel, size in [(77, 0), (5, 65537), (2, remote.IMAGE_LIMIT + 1), (1, 0)]:
             with self.assertRaises(ValueError):

@@ -50,5 +50,6 @@ if [[ ${1:-} == camera && ${2:-} == rviz ]]; then
     bash /opt/g1-tools/g1stairs/camera/resources/rviz-web.sh "$@"
 fi
 printf '%s\n' 'Windows 개발 컨테이너' '  g1 camera connect 사용자@PC2_주소' '  g1 camera remote receive' \
-  '  g1 camera remote tty --topic /g1_remote/color/image_raw' '  g1 camera rviz'
+  '  g1 camera remote tty --topic /g1_remote/color/image_raw' \
+  '  g1 camera remote tty --topic /g1_remote/depth/image_rect_raw --depth-metrics --u16-scale 0.001' '  g1 camera rviz'
 [[ ${1:-} == --help || ${1:-} == -h || $# == 0 ]]
