@@ -6,6 +6,9 @@ services:
     build: ./simulation/mujoco/official
     container_name: jsj-g1-mujoco-official
     init: true
+    # Keep the original one-shot Compose playback for existing checkouts.
+    # The persistent Docker workspace is created by simulation/mujoco/official/setup-container.sh.
+    command: ["g1-play"]
     network_mode: none
     user: "${G1_SIM_UID:-1000}"
     volumes:
