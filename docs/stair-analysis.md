@@ -3,6 +3,49 @@
 
 `g1 stairs measure`는 정지한 G1-EDU에서 기록한 깊이 영상으로 각 수평면의 높이, 단차, 디딤면 깊이와 폭을 미터 단위로 추정한다. `g1 stairs assess`는 같은 깊이 프레임에서 발을 놓을 수 있는 후보와 입력한 도달 조건을 검사한다. 두 명령 모두 저장된 파일만 읽어 계산한다.
 
+<a id="data"></a>
+
+## 계단을 바라볼 때 수집할 데이터
+
+첫 실험은 기체를 정지시키고 **깊이 프레임을 받았는지**, **그 깊이에서 줄자로 잰 단높이를 복원할 수 있는지** 확인한다. 두 질문을 구분해 기록한다. 11월 23일 관측에서는 전방 DDS 컬러를 디코딩했고 PC2의 USB 장치 목록에 D435i가 보였다. 같은 관측에서 머리 D435i의 ROS 깊이 프레임은 0장이었다. [해당 관측 기록](teleop-802-evidence.md#같은-날의-카메라계단-상태)
+
+| 수집할 것 | 현재 실기체 기록기에서 얻는 곳 | 확인할 내용 |
+| --- | --- | --- |
+| 원본 깊이 | `depth/frames/000000.npy`부터 프레임별 2차원 `uint16` 배열 | 픽셀값은 카메라 광축 방향의 깊이를 나타낸다. `깊이(m) = 픽셀값 × depth_scale_m`. 0은 결측이다. |
+| 내부 파라미터와 단위 | `depth/manifest.json`의 `intrinsics`, `depth_scale_m`, `frame_id` | 해상도, 초점거리, 주점과 왜곡 정보로 각 픽셀을 광학 좌표의 3차원 점으로 복원한다. USB 경로는 연결한 장치에서 단위를 읽는다. ROS 경로는 발행기의 단위와 정류된 깊이의 CameraInfo를 확인한다. |
+| 촬영 시각·순서 | `depth/frames.jsonl` | USB는 장치 프레임 번호·시각과 시계 종류, PC2 수신 시각을 남긴다. ROS는 헤더 시각, 수신 시각, 기록기가 붙인 순번을 남긴다. 서로 다른 시계의 시각을 그대로 빼지 않는다. |
+| 촬영 자세와 기준 바닥 | 해당 자세에서 만든 보정 JSON | 광학 좌표의 점을 바닥 기준 좌표로 바꿔야 수직 높이를 구할 수 있다. 실기체에서 이 변환은 별도 실측한다. 보정 파일을 지정한 경우에만 깊이 기록에 함께 복사된다. |
+| 독립 실측값 | 실험자가 별도 기록 | 같은 단에 번호를 붙여 **단높이, 디딤판 앞뒤 깊이, 좌우 폭**을 줄자로 잰다. 촬영 방향·자세, 실제로 보인 모서리, 가림 여부와 프레임 번호를 연결한다. RGB 참고 사진을 찍는다면 같은 단이 식별되게 남긴다. |
+
+`g1 camera record`와 `record-ros`는 깊이를 저장한다. RGB, 카메라 IMU, 로봇 관절 상태와 발 접촉을 함께 저장하는 명령은 아니다. 첫 단을 찍을 때는 앞 바닥과 첫째·둘째 디딤면이 한 화면에 들어오게 한다. 재생 출력의 `observed_fps`는 수신 기준 관측값이고, 지정한 `--fps`는 요청값이다. 프레임 전체에 유효값이 있어도 계단 모서리 부분이 가려지거나 결측일 수 있다. **측정 가능한 단수와 모서리**, **줄자와의 차이**를 함께 남긴다.
+
+**컨테이너 내부 · 아래 1절에서 USB 또는 ROS로 기록한 직후, 이번 첫 프레임 직접 확인**
+
+```bash
+python3 - "$RUN_ID" <<'PYDATA'
+import json
+import sys
+from pathlib import Path
+import numpy as np
+
+folder = Path("/workspace/runs") / sys.argv[1] / "depth"
+manifest = json.loads((folder / "manifest.json").read_text())
+with (folder / "frames.jsonl").open() as rows:
+    first = json.loads(next(rows))
+depth = np.load(folder / first["file"], allow_pickle=False)
+valid = depth != manifest["invalid_depth_code"]
+print("첫 프레임 번호, 배열 크기(행, 열), 자료형:", first["frame_number"], depth.shape, depth.dtype)
+print("유효 픽셀 수 / 전체:", int(valid.sum()), "/", depth.size)
+if valid.any():
+    z_m = depth[valid] * manifest["depth_scale_m"]
+    print("전체 유효 픽셀의 광축 깊이 중앙값(m):", float(np.median(z_m)))
+PYDATA
+```
+
+위 중앙값은 장면의 거리 분포를 확인하는 값이다. 단높이는 인접한 두 디딤면의 3차원 점을 바닥 기준으로 변환한 뒤 두 면의 수직 높이 차이에서 구한다. 디딤판 깊이와 폭은 각 축의 경계를 관측했을 때 해석한다. 보행 중 같은 계산을 하려면 프레임마다 대응하는 기체 자세와 카메라 장착 변환, 시각 동기화가 추가로 필요하다. 한 번 정지해서 구한 보정은 그 자세에서 사용한다. [RealSense SDK의 깊이 단위와 역투영](https://dev.realsenseai.com/docs/projection-in-realsense-sdk-2-0/)
+
+**시뮬레이션과 대조할 때** MuJoCo 통합 실험 셸에서 `g1 camera capture`는 관측용 머리 RGB와 원본 깊이 한 쌍을 저장한다. 계단 정책이 한 번 이상 추론한 경우 같은 스냅숏에서 정책 카메라의 전처리 전 깊이(m)와 실제 인코더 입력도 볼 수 있다. 실물 계단의 줄자 실측값에 대응하는 시뮬레이션 자료는 장면 설계값 `depth/scene_truth.json`이다. [MuJoCo 데이터와 파일 확인](../simulation/README.md#camera-inputs) · [Isaac Gym 카메라 캡처](../simulation/isaacgym/README.md)
+
 <a id="live"></a>
 
 ## 터미널에서 지금 보이는 단높이와 평면도 확인
