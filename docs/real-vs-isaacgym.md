@@ -1,7 +1,7 @@
 <!-- Author: Codex (IIC) -->
 # G1 EDU 실기체와 공식 Isaac Gym 비교
 
-연구실의 **실제 G1 EDU는 허리 3축을 포함한 29축 기체**다. 아래에서 비교하는 학습 과제는 **Unitree RL Gym의 원본 `--task=g1`**이다. 현재 PC의 기본 재생 환경인 MuJoCo는 배포된 `motion.pt`와 `g1.yaml`을 사용한다. Isaac Gym 학습 과제는 허리가 고정된 모델에서 다리 12축으로 목표 속도를 추종한다. 현재 구성으로는 다리 보행 정책을 학습·재생할 수 있다. 출고 보행기의 모드 전환, 움직이는 허리에 따른 카메라 시선, 실물 계단 측정 정확도는 각각 별도의 검증이 필요하다. [Sim · 공식 MuJoCo 실행 방법](sim/README.md) · [공식 G1 과제 설정](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/legged_gym/envs/g1/g1_config.py) · [실기체 모델과 현장 기록](teleop-802-501-comparison.md)
+연구실의 실물 G1 EDU와 현재 MuJoCo 개발 장면은 허리 3축을 포함한 29축이다. MuJoCo 장면은 Unitree RL Lab의 29축 공개 정책을 연구실 실행기로 구동한다. 아래 표는 **실기체와 Unitree RL Gym의 별도 Isaac Gym 학습 과제 `--task=g1`**를 비교한다. 이 과제는 다리 12축을 학습하고, 대응하는 MuJoCo 공식 배포 예제는 `motion.pt`와 `g1.yaml`을 쓴다. [MuJoCo 실행 방법](sim/README.md) · [29축·12축 정책 출처와 학습 데이터](locomotion-training-data.md) · [공식 Isaac Gym 과제](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/legged_gym/envs/g1/g1_config.py)
 
 ## 보행·모드·API
 
@@ -13,7 +13,7 @@
 | 보행 모드(FSM) | `GetFsmId()`로 현재 모드를 읽는다. 연구실 실기체는 501에서 정면 출발을 관찰했다. 802에서는 발 배치에 따라 첫발이 달라졌다. | 원본 과제는 속도 목표를 자체 생성한다. 출고 FSM이나 501·502 전환은 제공하지 않는다. 과거 사용자 정의 심에서 **502를 기립 대기로 지정**한 기록은 실기체의 기본 모드를 뜻하지 않는다. | 실기체는 기체 소프트웨어 버전과 요청·응답 FSM을 기록한다. 심은 목표 속도와 보행 결과를 기록한다. 심의 속도 추종 실험으로 출고 모드 전환을 판정할 수 없다. |
 | 조작 명령과 API | SDK2 `LocoClient`의 `GetFsmId`, `SetFsmId`, `Move`, `StopMove`는 Unitree 공식 함수다. PC2 컨테이너의 `g1 teleop`, `8 → Enter`, `i`, `k`와 기본 연결 `eth0`·DDS 도메인 0은 연구실 도구의 설정이다. | 공식 진입점은 `train.py`와 `play.py`다. PhysX 환경에서 정책을 실행하며 로봇의 DDS `sport` 서비스는 실행하지 않는다. | 향후 별도 실험에서 키보드를 연결한다면 전진·측방·회전 목표와 시각을 공통 형식으로 기록한다. 실기체의 RPC 수락 여부와 심에서 실제 적용한 속도를 각각 남긴다. |
 
-Unitree가 공개한 `deploy/pre_train/g1/motion.pt`는 MuJoCo·실기체 **저수준 배포 예제**용 TorchScript다. 이 경로에서는 정책이 다리 12축을 제어하고, 허리·팔 17축에는 별도의 PD 자세 목표가 주어진다. PC2에서 내장 보행기에 접속하는 `g1 teleop`에는 이 파일을 로드하는 단계가 없다. [공개 가중치](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/deploy/pre_train/g1/motion.pt) · [공식 저수준 배포 설정](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/deploy/deploy_real/configs/g1.yaml)
+Unitree가 공개한 `deploy/pre_train/g1/motion.pt`는 MuJoCo·실기체 **저수준 배포 예제**용 TorchScript다. MuJoCo 공식 예제의 구동 관절은 다리 12축이다. 실기체 저수준 배포 예제에서는 그 밖의 허리·팔 17축에 별도의 PD 자세 목표를 준다. PC2에서 내장 보행기에 접속하는 `g1 teleop`에는 이 파일을 로드하는 단계가 없다. [공개 가중치](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/deploy/pre_train/g1/motion.pt) · [공식 저수준 배포 설정](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/deploy/deploy_real/configs/g1.yaml)
 
 모드 번호는 기체와 보행기 버전에 맞춰 해석한다. 공식 SDK의 `Start()`는 500을 요청하고 `StandUp()`은 4를 요청한다. 연구실 기체의 501·802 관찰 결과와 예전 심의 502 정의는 각각의 기록에서 확인할 수 있다. [Unitree 고수준 보행 문서](https://support.unitree.com/home/en/G1_developer/sport_services_interface) · [공식 C++ SDK](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/include/unitree/robot/g1/loco/g1_loco_client.hpp) · [연구실 키 매핑](../src/g1_teleop/control.py) · [현장 모드 비교](teleop-802-501-comparison.md) · [과거 심의 502 정의](https://github.com/tokengeoji/g1-edu-loco/blob/fe625356a15df37c78bdb6b31c52821f2f4f71c3/simulation/session/fsm.py#L9-L22)
 
@@ -39,4 +39,4 @@ Unitree가 공개한 `deploy/pre_train/g1/motion.pt`는 MuJoCo·실기체 **저�
 3. **같은 분석 코드로 오차를 잰다.** 실물 깊이와 가상 깊이를 동일한 계단 분석기에 넣어 줄자 대비 단높이·디딤면 깊이의 오차(cm), 거리별 무효 픽셀률을 비교한다. 카메라가 움직일 때는 프레임과 관절·IMU 사이의 시각 차이도 잰다. 실측한 오차와 지연을 기준으로 누락·잡음을 추가한다. [연구실 계단 분석](stair-analysis.md) · [지형·로봇 자체 가림과 센서 지연을 다룬 RPL 연구](https://rpl-humanoid.github.io/)
 4. **보행 중 측정으로 확장한다.** 정지 상태의 오차를 확인한 뒤 실측한 골반·허리 궤적을 29축 모델에 재생한다. 같은 계단에서 머리 흔들림이 깊이와 치수 추정에 주는 영향을 정지 시험과 비교한다. 계단을 **측정**하는 단계까지는 기존 보행 정책에 영상을 넣을 필요가 없다. 깊이를 보고 **발 디딜 곳을 바꾸는 보행**은 깊이를 입력으로 학습한 정책을 따로 평가한다. [깊이 기반 보행 정책 연구](https://rpl-humanoid.github.io/static/rpl.pdf)
 
-실행 절차는 환경별 가이드를 따른다. [Real · 실기체 PC2](real/README.md) · [Sim · 공식 MuJoCo](sim/README.md) · [별도 Isaac Gym 학습·재생](../simulation/isaacgym/README.md)
+실행 절차는 환경별 가이드를 따른다. [Real · 실기체 PC2](real/README.md) · [Sim · MuJoCo](sim/README.md) · [별도 Isaac Gym 학습·재생](../simulation/isaacgym/README.md)

@@ -1,7 +1,41 @@
 <!-- Author: Codex (IIC) -->
 # MuJoCo에서 G1 장면과 내 제어 코드 개발하기
 
-**호스트 편집기**에서 `~/g1-edu-loco-sim/runs/g1-dev`를 열고, **컨테이너 셸**에서 같은 폴더 `/workspace/runs/g1-dev`의 프로그램을 실행한다. 호스트에서 셸에 들어가는 명령은 `docker exec -it jsj-g1-mujoco-official bash`다. 아래 셸 명령은 모두 이 컨테이너 안에서 입력한다.
+**Ubuntu 터미널**에서 `docker exec -it jsj-g1-mujoco-official bash`로 작업 셸에 들어간다. 아래 셸 명령은 모두 컨테이너 안에서 실행한다. 호스트 편집기에서 연 `~/g1-edu-loco-sim`은 컨테이너의 `/workspace`에 연결돼 있다.
+
+<a id="edu29"></a>
+
+## G1 EDU 29축 장면에 장애물을 추가해 센서로 확인하기
+
+1. `g1-sim`을 한 번 실행하면 `runs/g1-edu-29/scene.xml`이 생긴다. 호스트에서 이 파일을 열어 바닥(`name="floor"`) 바로 아래, 같은 `<worldbody>` 안에 다음 상자를 추가한다. 정면 1 m 지점에 폭 0.8 m, 높이 1.6 m인 파란 장애물이 생긴다. 환경 물체는 기본 geom 그룹 0을 쓰면 LiDAR에 잡힌다.
+
+   ```xml
+   <geom name="blue_box" type="box" pos="1 0 0.8" size="0.1 0.4 0.8" rgba="0.1 0.3 1 1"/>
+   ```
+
+2. 파일을 저장한다. `g1-sim viewer`로 편집 중이면 `Ctrl+L`로 확인한다. **보행·센서 실험**은 실행 중인 보행 창을 닫고 같은 셸에서 `g1-sim`으로 다시 시작한다.
+3. 두 번째 컨테이너 셸에서 아래를 실행한다. 화면에 보이는 29축 G1에서 한 프레임을 읽는다. 중앙 픽셀의 깊이와 유효한 LiDAR 점 수가 출력되며, 같은 폴더의 `rgb.png`에서 상자를 확인할 수 있다.
+
+```bash
+sample=$(g1-sim capture) && python - "$sample" <<'PY'
+from pathlib import Path
+import sys
+import numpy as np
+
+frame = Path(sys.argv[1])
+depth = np.load(frame / "depth_m.npy")
+points = np.load(frame / "lidar_xyz_m.npy")
+print("중앙 깊이(m)", depth[depth.shape[0] // 2, depth.shape[1] // 2])
+print("유효 LiDAR 점", np.isfinite(points).all(axis=-1).sum())
+print("RGB 영상", frame / "rgb.png")
+PY
+```
+
+**코드를 바꿀 위치.** 29축 정책의 관측·관절 목표와 키보드 명령은 [g1_walk.py](../../simulation/mujoco/official/g1_walk.py), 센서 투영·스캔·저장은 [g1_sensors.py](../../simulation/mujoco/official/g1_sensors.py)에서 편집한다. 변경을 적용하려면 보행 창을 닫고 `g1-sim`을 다시 실행한다. Ubuntu에서 장면과 코드를 수정해도 Docker 이미지를 다시 빌드할 필요가 없다.
+
+## Unitree RL Gym 12축 원본 예제를 수정할 때
+
+아래 실습은 `g1-play`의 12축 배포 예제를 별도 작업 폴더 `runs/g1-dev`에서 편집한다.
 
 <a id="prepare"></a>
 

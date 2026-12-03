@@ -12,13 +12,15 @@
 ```bash
 docker exec -i jsj-g1-mujoco-official python - <<'PYVERS'
 import platform
-import mujoco, numpy, torch, yaml
+import mujoco, numpy, onnxruntime, torch, yaml
 
 print("MuJoCo engine", mujoco.mj_versionString(), " / Python package", mujoco.__version__)
 print("Python", platform.python_version(), " / PyTorch", torch.__version__, " / CUDA build", torch.version.cuda)
 print("NumPy", numpy.__version__, " / PyYAML", yaml.__version__)
+print("ONNX Runtime", onnxruntime.__version__)
 PYVERS
 docker exec jsj-g1-mujoco-official git -C /opt/unitree_rl_gym rev-parse HEAD
+docker exec jsj-g1-mujoco-official sha256sum /opt/unitree_g1_velocity/{policy.onnx,deploy.yaml}
 ```
 
 **Ubuntu 데스크톱 터미널 · 호스트와 컨테이너 OS, Docker, NVIDIA 드라이버 확인**
@@ -34,7 +36,7 @@ nvidia-smi --query-gpu=name,driver_version --format=csv,noheader
 
 ## 기존 설치 갱신
 
-기존 `jsj` 체크아웃의 호스트 터미널에서 `git pull --ff-only origin jsj`를 실행하면 최신 프로젝트 파일이 `/workspace`에 반영된다. 소스 파일만 갱신할 때는 컨테이너를 계속 사용할 수 있다.
+기존 `jsj` 체크아웃의 호스트 터미널에서 `git pull --ff-only origin jsj`를 실행하면 최신 프로젝트 파일이 `/workspace`에 반영된다. 12축 설치에서 29축으로 처음 갱신할 때는 이어서 `./simulation/mujoco/official/setup-container.sh`를 실행한다. 준비 스크립트가 기존 컨테이너에 ONNX Runtime, 공개 29축 가중치와 실행 명령을 설치한다.
 
 옛날 컨테이너와 이름이 충돌하거나 이미지의 설치 패키지를 새 버전으로 바꿀 때는 진행 중인 작업을 먼저 마친다. 호스트에서 `docker inspect --format '{{json .Mounts}}' jsj-g1-mujoco-official`과 `docker diff jsj-g1-mujoco-official`로 마운트와 변경 파일을 확인하고 컨테이너 내부에만 저장한 작업을 백업한다. 기존 컨테이너를 보관할 때는 아래처럼 멈추고 사용하지 않는 이름으로 변경한 뒤, 새 작업 컨테이너를 준비한다.
 
@@ -65,7 +67,7 @@ python -c 'import torch; print("PyTorch", torch.__version__, "CUDA", torch.versi
 
 ## 창이 뜨지 않을 때
 
-로그인한 Ubuntu 그래픽 데스크톱의 터미널에서 `echo "$DISPLAY"`로 X11 디스플레이가 지정됐는지 확인한다. `g1-play`는 오류 메시지를 실행한 셸에 표시한다. X11이 `Authorization required` 또는 `Failed to open display`를 출력하면 호스트의 그래픽 터미널에서 현재 로컬 계정에만 표시 권한을 준 뒤 컨테이너 안에서 `g1-play`를 다시 실행한다.
+로그인한 Ubuntu 그래픽 데스크톱의 터미널에서 `echo "$DISPLAY"`로 X11 디스플레이가 지정됐는지 확인한다. `g1-sim`은 오류 메시지를 실행한 셸에 표시한다. X11이 `Authorization required` 또는 `Failed to open display`를 출력하면 호스트의 그래픽 터미널에서 현재 로컬 계정에만 표시 권한을 준 뒤 컨테이너 안에서 `g1-sim`을 다시 실행한다.
 
 ```bash
 xhost "+SI:localuser:$(id -un)"

@@ -1,7 +1,7 @@
 <!-- Author: Codex (IIC) -->
 # 보행 실험 기록과 별도 연구 자료
 
-이 페이지에는 연구실의 설치 확인용 학습 기록, 실기체 보행 평가, 다른 프로젝트가 공개한 전신 보행·계단 자료를 보관한다. Unitree RL Gym의 G1 평지 보행 모델과 공식 학습 설정은 [공식 보행 정책과 학습 데이터](../locomotion-training-data.md)에서 확인한다.
+이 페이지에는 연구실의 설치 확인용 학습 기록, 실기체 보행 평가, 이전 29축 보행 실험과 계단 연구 자료를 보관한다. 현재 MuJoCo 개발 장면의 Unitree RL Lab 29축 정책과 Unitree RL Gym 12축 예제의 공식 학습 설정은 [공식 보행 정책과 학습 데이터](../locomotion-training-data.md)에서 확인한다.
 
 ## 이 PC에서 남긴 실제 학습 기록
 
@@ -13,9 +13,9 @@
 | 수집과 결과 | `Perf/collection time` 0.671초, `Perf/learning_time` 0.280초, `Train/mean_reward` 0.00966148. 이 값만으로 보행 거리·안정성·실기체 성능을 평가할 수 없다. |
 | 로컬 체크포인트 | 시뮬레이션 컨테이너의 `logs/g1/Dec03_05-26-16_smoke/model_1.pt`. SHA-256 `82e42153f7e4c3e8fa13d07ae13c187a61db0b504c7f697a789476c1fc92350e`. 이 실행에는 1,536개 개별 전이를 저장한 파일이 없다. |
 
-## 별도 29축 정책과 내려받을 수 있는 참조 동작
+## 이전 29축 실험과 계단 연구의 참조 동작
 
-**Unitree RL Lab 29축 속도 정책** 공개 학습 설정은 Isaac Lab에서 속도 명령을 추종하며, 한 시점의 몸체 각속도·중력·명령과 29축의 관절각·각속도·직전 행동을 묶은 96개 값을 5시점 쌓는다(총 480개). 정책은 29개 관절 목표를 만든다. `velocity/v0`에 공개된 것은 `exported/policy.onnx`와 `params/deploy.yaml`이다. 해당 배포 폴더로는 이 ONNX를 학습시킨 정확한 궤적이나 반복 횟수를 확인할 수 없다. 예전 29축 심의 허리·골반 측정값은 배포된 정책으로 걸어 본 결과다. [학습 과제](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/source/unitree_rl_lab/unitree_rl_lab/tasks/locomotion/robots/g1/29dof/velocity_env_cfg.py) · [배포 파일](https://github.com/unitreerobotics/unitree_rl_lab/tree/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0) · [당시 실험 기록](https://github.com/tokengeoji/g1-edu-loco/blob/fe625356a15df37c78bdb6b31c52821f2f4f71c3/simulation/isaacgym/README.md)
+**Unitree RL Lab 29축 정책을 사용한 이전 실험**에서는 공개 ONNX로 Isaac Gym에서 보행시킨 뒤 허리·골반의 움직임을 측정했다. 같은 정책을 사용하는 현재 MuJoCo 개발 장면의 가중치 출처와 입력·출력은 정책 문서에서 확인할 수 있다. [당시 실험 기록](https://github.com/tokengeoji/g1-edu-loco/blob/fe625356a15df37c78bdb6b31c52821f2f4f71c3/simulation/isaacgym/README.md) · [29축 공식 정책과 학습 데이터](../locomotion-training-data.md)
 
 **Hiking in the Wild의 계단·보행 참조 동작** 저자들은 모델 예측 제어(MPC)로 만든 걸음과 NOKOV로 측정한 사람의 계단·단차 움직임을 로봇에 맞춰 변환해 보행 참조 자료를 구성했다. 논문에 보고된 보행 자료는 50 Hz, 총 379.62초다. 별도로 학습한 달리기에는 LAFAN에서 선택한 1.54초를 썼다. 학습에서는 시뮬레이터에서 정책이 생성한 몸 움직임을 참조 동작과 비교하는 판별기(AMP)를 사용한다. 로봇 시점의 깊이는 가상 지형과 로봇 형상에서 생성한다. [논문 수집 방법 §III-E](https://arxiv.org/html/2601.07718v1#S3.SS5) · [깊이 생성 §III-B](https://arxiv.org/html/2601.07718v1#S3.SS2)
 

@@ -38,6 +38,22 @@ else
 fi
 
 docker start "$container"
+# Upgrade the original 12-axis workspace in place, including offline containers.
+if ! docker exec "$container" sh -ec \
+    'test -r /opt/unitree_g1_velocity/policy.onnx && test -r /opt/unitree_g1_velocity/deploy.yaml && python -c "import onnxruntime"'; then
+    bundle_dir=$(mktemp -d)
+    trap 'rm -rf -- "$bundle_dir"' EXIT
+    docker build --target edu-bundle --output "type=tar,dest=$bundle_dir/edu.tar" "$image_dir"
+    docker exec -i --user 0 "$container" sh -ec '
+        bundle=$(mktemp -d)
+        trap '\''rm -rf -- "$bundle"'\'' EXIT
+        tar -xf - -C "$bundle"
+        sh "$bundle/install-edu.sh"
+    ' <"$bundle_dir/edu.tar"
+fi
+if ! docker exec "$container" sh -c 'command -v g1-sim' >/dev/null; then
+    docker exec --user 0 "$container" ln -s /workspace/simulation/mujoco/official/g1-sim /usr/local/bin/g1-sim
+fi
 echo "Open a shell: docker exec -it $container bash"
-echo "Open the standalone MuJoCo viewer inside the container: python -m mujoco.viewer"
-echo "For the editable G1 scene and controls, see /workspace/docs/sim/README.md."
+echo "Start the G1 EDU 29-DoF simulation inside the container: g1-sim"
+echo "In a second shell: g1-sim teleop. For the native model viewer: g1-sim viewer."
