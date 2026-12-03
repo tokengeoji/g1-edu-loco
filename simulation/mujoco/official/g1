@@ -15,9 +15,8 @@ EOF
 case ${1:-help} in
     teleop)
         shift
-        echo '[MuJoCo] PC2 텔레옵의 연결 대상은 이 컨테이너의 G1입니다 (lo, domain 0).' >&2
-        echo '[MuJoCo] 지원 키: 0 댐핑 · 1 잠금 기립 · 3 쪼그림 · 4 자동 정지 설정 · 8 허리 3축 보행. 모드는 Enter로 확인합니다.' >&2
-        exec python -m g1_teleop "$@" --interface lo --domain 0
+        export G1_TELEOP_TARGET=mujoco
+        exec python -m g1_teleop "$@"
         ;;
     camera|lidar) exec python "$scripts/sensor_module.py" "$@" ;;
     help|--help|-h) usage ;;

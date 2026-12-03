@@ -52,6 +52,16 @@ MODES = {
     "0": ("fsm", 1, "댐핑 · 균형 제어가 해제되므로 기체 지지 확인"),
 }
 
+# Use the PC2 key-to-SDK mapping for the controllers provided by this MuJoCo world.
+MUJOCO_MODE_LABELS = {
+    "0": "댐핑 · 관절에 감쇠만 적용하므로 넘어질 수 있습니다.",
+    "1": "잠금 기립 · 균형 제어 없이 선 자세를 유지합니다.",
+    "3": "위치 제어 쪼그림 · 무릎을 굽힌 자세로 전환합니다.",
+    "4": "보행 정지 설정 · 501에서 속도 0으로 안정되면 제자리걸음을 멈춥니다.",
+    "8": "허리 3자유도 보행 · 허리 요·롤·피치를 포함해 29축을 제어합니다.",
+}
+MUJOCO_WALK_HINT = "걸으려면 8 → Enter로 FSM 501을 선택하세요."
+
 
 # Unitree SetSpeedMode selects a running-mode upper limit, independent of the
 # velocities in individual SetVelocity requests. No speed setting is sent at startup.
@@ -78,7 +88,7 @@ class Controller:
 
     # Keep the waist_3dof keyword for older callers.
     def __init__(self, client, *, waist_3dof=False, run_fsm=LAB_RUN_FSM, straight_speed=None,
-                 timed_velocity=False, clock=time.monotonic):
+                 timed_velocity=False, clock=time.monotonic, mujoco=False):
         if type(run_fsm) is not int or run_fsm not in RUN_IDS:
             raise ValueError(f"지원하지 않는 Run FSM: {run_fsm}")
         if straight_speed is not None and not 0 < straight_speed <= MAX_STRAIGHT_SPEED:
@@ -86,6 +96,9 @@ class Controller:
         self.straight_speed = straight_speed
         self.timed_velocity = timed_velocity
         self.modes = {**MODES, "2": run_mode(run_fsm)}
+        self.mujoco = mujoco
+        if mujoco:
+            self.modes = {key: (*self.modes[key][:2], label) for key, label in MUJOCO_MODE_LABELS.items()}
         self.client = client
         self.clock = clock
         self.linear_scale = self.turn_scale = 1.0
@@ -188,17 +201,27 @@ class Controller:
         if current == 1000:
             return "FSM 1000(사용자 제어)입니다. 내장 보행기 명령을 전송하지 않았습니다."
         if kind == "balance":
-            blocked = self._check_mode(current, (500, 501), "제자리걸음 설정은 Walk Motion(500/501)에서 사용하세요.")
+            blocked = self._check_mode(current, (501,) if self.mujoco else (500, 501),
+                                       MUJOCO_WALK_HINT if self.mujoco else "제자리걸음 설정은 Walk Motion(500/501)에서 사용하세요.")
             if blocked:
                 return blocked
             self._check("SetBalanceMode", self.client.SetBalanceMode(value))
+            if self.mujoco:
+                return f"균형 설정 {value} 수락 · {label}"
             return f"보행 설정 요청 수락: {label} (SetBalanceMode={value}). 실제 발 디딤을 확인하세요."
 
         if value in GAIT_IDS and current == value and self._awaiting_fsm is None:
             return self._status(current)
         # Remember the request even when its acknowledgment is lost.
         self._awaiting_fsm = value
-        self._check("SetFsmId", self.client.SetFsmId(value))
+        code = self.client.SetFsmId(value)
+        if self.mujoco and code == 3204:  # Explicit parameter rejection from the simulation service.
+            self._awaiting_fsm = None
+            message = f"FSM {value} 전환 거절 (RPC 3204). f로 현재 모드를 확인하세요."
+            if value in (2, 4, 501):
+                message += " 로봇이 넘어졌으면 다른 컨테이너 셸에서 g1-sim reset으로 501 기립 자세를 복원하세요."
+            return message
+        self._check("SetFsmId", code)
         if value == 706:
             # This is a toggle, so never retry it automatically. Re-select a
             # gait after the robot settles if the transient ID was not observed.
@@ -231,9 +254,10 @@ class Controller:
 
     def _update_motion(self, key, deadline, *, velocity=None, cancel_requested=None):
         current = self._fsm()
-        blocked = self._check_mode(current, GAIT_IDS,
-                                   "보행 모드를 선택하세요. 일반 보행(500)은 v, 허리 3자유도 보행(501)은 8, "
-                                   "Run은 메뉴의 ID를 확인하고 2를 누른 뒤 Enter로 확인하세요.")
+        walk_hint = (MUJOCO_WALK_HINT if self.mujoco else
+                     "보행 모드를 선택하세요. 일반 보행(500)은 v, 허리 3자유도 보행(501)은 8, "
+                     "Run은 메뉴의 ID를 확인하고 2를 누른 뒤 Enter로 확인하세요.")
+        blocked = self._check_mode(current, (501,) if self.mujoco else GAIT_IDS, walk_hint)
         if blocked:
             self._stop()
             return blocked
@@ -312,6 +336,14 @@ class Controller:
                 return "속도 0 요청 수락." + self._stop(force=True)
             if key == "f":
                 return self._status(self._fsm())
+            if self.mujoco and ((key in MODES and key not in self.modes) or key in SPEED_LIMITS):
+                self._stop()
+                if key in MODES:
+                    kind, value, label = MODES[key]
+                    mode = f"{label.partition(' · ')[0]} ({'FSM' if kind == 'fsm' else '균형 설정'} {value})"
+                else:
+                    mode = "달리기 속도 상한"
+                return f"이 시뮬레이터는 {key} 키의 {mode} 기능을 지원하지 않습니다. {MUJOCO_WALK_HINT}"
             if previous is not None and key not in self.modes:
                 return "모드 선택을 취소했습니다."
             if key in SPEED_FACTORS or key in ("+", "-", "="):
@@ -369,7 +401,7 @@ class Controller:
                 return "종료 정지 · 속도 0 요청 수락. 텔레옵을 종료했습니다." + summary
             except Exception as error:
                 if attempt == 1:
+                    check = "MuJoCo 창에서 정지를 확인하세요." if self.mujoco else "물리 조종기로 정지를 확인하세요."
                     raise RuntimeError(
-                        f"종료 정지 미확인 · 속도 0 수락을 2회 모두 확인하지 못했습니다 ({error}). "
-                        "물리 조종기로 정지를 확인하세요."
+                        f"종료 정지 미확인 · 속도 0 수락을 2회 모두 확인하지 못했습니다 ({error}). {check}"
                     ) from error

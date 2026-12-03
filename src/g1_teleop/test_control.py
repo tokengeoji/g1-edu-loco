@@ -71,6 +71,29 @@ class ControllerTest(unittest.TestCase):
         self.assertIn("802", self.control.handle("f"))
         self.assertEqual([("read",)], self.client.calls)
 
+    def test_mujoco_rejects_unsupported_keys_locally_and_cancels_previous_selection(self):
+        self.control = Controller(self.client, mujoco=True)
+        self.client.state = 501
+        self.assertEqual(set(self.control.modes), set("01348"))
+        for key in "25679v!@#$":
+            self.control.handle("0")
+            self.assertIn("지원하지 않습니다", self.control.handle(key))
+            self.assertIsNone(self.control.handle("\r"))
+        self.assertEqual(self.client.calls, [])
+        self.assertIn("Move(7105) 수락", self.control.handle("i"))
+
+    def test_mujoco_explicit_rejection_and_unknown_result_have_different_readback(self):
+        self.control = Controller(self.client, mujoco=True)
+        self.client.state = 1
+        self.client.write_code = 3204
+        self.assertIn("g1-sim reset", self.request("8"))
+        state = self.control.handle("f")
+        self.assertIn("FSM=1", state)
+        self.assertNotIn("진입 미확인", state)
+        self.client.write_code = 3104
+        self.assertIn("RPC code=3104", self.request("8"))
+        self.assertIn("FSM 501 진입 미확인", self.control.handle("f"))
+
     def test_unknown_negative_fsm_never_sends(self):
         self.client.state = -1
         self.assertIn("-1", self.control.handle("i"))

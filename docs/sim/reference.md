@@ -25,11 +25,25 @@
 | `0` → Enter | **FSM 1 댐핑**으로 전환해 관절에 속도 감쇠만 적용한다. 체중을 스스로 지탱하지 못해 넘어질 수 있다. SDK의 `SetFsmId(0)`은 별도의 제로 토크 모드다. |
 | `1` 또는 `3` → Enter | **FSM 4 잠금 기립** 또는 **FSM 2 위치 제어 쪼그림**. 목표 자세까지 관절을 움직이며 보행 속도 요청은 거부한다. |
 | `4` → Enter | 501의 균형 모드 0. 속도 목표가 0이고 양발이 안정되면 기립 제어로 돌아간다. |
-| `5`, `2`, `6`, `7/9`, `v` | 연속 제자리걸음(균형 1), Run(801/802), 균형 쪼그림(706), 의자 앉기(3), 일반 보행(500)에 해당하는 실기체 메뉴다. 현재 MuJoCo는 이 요청에 오류를 돌려준다. 502도 지원 대상에서 제외된다. |
 
 `f`로 SDK가 응답한 FSM을 확인한다. 모터 12·13·14번이 허리 요·롤·피치다. 격리한 MuJoCo에서 전진 0.30 m/s와 회전 0.05 rad/s를 약 2초간 입력하고 정지했을 때, 4초간 수신한 LowState 199개에서 세 축의 변화폭은 각각 **0.93°, 2.63°, 1.03°**였다. 같은 구간의 골반 월드 x 변위는 +0.635 m였다. 기립과 댐핑은 이 저장소에서 구현한 물리 제어이며, 넘어진 장면은 `g1-sim reset`으로 초기화한다. [모드·관절 구현](../../simulation/mujoco/official/g1_walk.py) · [Unitree 고수준 보행 API](https://support.unitree.com/home/en/G1_developer/sport_services_interface)
 
 카메라는 단일 핀홀 모델과 깊이 렌더링을 사용하고 LiDAR는 장면 기하와 광선의 교점을 구한다. 두 센서의 장착 위치는 Unitree의 29축 URDF를 따른다. 실물 센서의 노이즈, 반사 강도, 스캔 패턴, 공장 보정값은 재현하지 않는다. 손은 고정 모형이다. [센서 장착 위치](../../simulation/mujoco/official/prepare_g1_edu.py)
+
+<a id="walk-ids"></a>
+
+### 500·501·502는 어디에서 나온 번호인가
+
+텔레옵의 `8`은 키보드 단축키이고, **501**은 그 키로 선택하는 제어 상태(FSM)의 번호다. 이 심에서 동작하는 보행 정책은 하나다.
+
+| FSM | 번호의 출처 | 현재 MuJoCo에서의 동작 |
+| --- | --- | --- |
+| 500 | Unitree SDK의 일반 보행 `Start()`가 `SetFsmId(500)`을 호출한다. [Unitree C++ SDK](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/include/unitree/robot/g1/loco/g1_loco_client.hpp) | 500 제어기는 미구현이다. |
+| 501 | Unitree 모드표의 `Walk Motion-3Dof-waist`. 연구실 G1 EDU에서 501로 전환해 정면 출발을 확인했다. [Unitree 모드표](https://support.unitree.com/home/en/G1_developer/sport_services_interface) · [실기체 시험 기록](../teleop-802-501-comparison.md) | 기본 보행 상태. 속도 0으로 시작하며 전진 키를 누르면 29축 공개 정책을 실행한다. |
+| 502 | 이 프로젝트의 **과거** 심 코드에 `STANDBY = 502`로 지정한 기립 대기 번호다. [당시 코드](https://github.com/tokengeoji/g1-edu-loco/blob/fe625356a15df37c78bdb6b31c52821f2f4f71c3/simulation/session/fsm.py#L9-L22) | 현재 심은 501에서 기립 대기와 보행을 처리한다. |
+| 801·802 | Unitree 모드표의 Run은 801이며 29축 기체는 `ai_sport` 8.6.x.x 이후 802를 사용한다고 기재돼 있다. 연구실 기체에서 읽은 값은 802였다. [Unitree 모드표](https://support.unitree.com/home/en/G1_developer/sport_services_interface) · [연구실 기체 기록](../teleop-802-501-comparison.md) | 이 심에는 달리기 제어기가 없다. |
+
+**이전 텔레옵의 `SetFsmId RPC code=3204`.** 심 서비스는 500처럼 해당 제어기가 없는 경우와 이미 넘어진 자세에서 기립·보행을 요청한 경우에 같은 거절 코드를 돌려준다. `4` 키는 501에서 자동 정지를 설정한다. 잠금 기립은 `1` 키로 선택한다. 로봇이 이미 넘어졌으면 별도 컨테이너 셸에서 `g1-sim reset`으로 장면을 복원하고 텔레옵에서 `f`로 501을 확인한다. [모드 전환 조건](../../simulation/mujoco/official/g1_walk.py) · [SDK 응답 처리](../../simulation/mujoco/official/sdk/loco_service.cpp)
 
 ### 버전과 호환 범위
 

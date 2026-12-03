@@ -16,20 +16,19 @@ from .control import (CONFIRM_SECONDS, LAB_RUN_FSM, MAX_STRAIGHT_SPEED, MODES, R
                       VELOCITY, WAIST_CONFIGURATION, Controller, EndSession, display_fsm)
 
 
-def mode_menu(modes):
+def mode_menu(modes, mujoco=False):
     keys_by_mode = {}
     for key in sorted(modes):
         keys_by_mode.setdefault(modes[key], []).append(key)
 
-    lines = [f"모드 선택   숫자 또는 v → {CONFIRM_SECONDS:g}초 안에 Enter · Esc 취소"]
+    selection = "숫자" if mujoco else "숫자 또는 v"
+    lines = [f"모드 선택   {selection} → {CONFIRM_SECONDS:g}초 안에 Enter · Esc 취소"]
     for (kind, value, label), keys in keys_by_mode.items():
         target = f"FSM {value}" if kind == "fsm" else f"균형 설정 {value}"
         name = label.partition(" · ")[0]
         lines.append(f"  {'/'.join(keys):<4}  {name} ({target})")
-    lines.extend([
-        "  4·5는 FSM 500/501에서 사용",
-        f"  8번 사용 조건 · {WAIST_CONFIGURATION}",
-    ])
+    if not mujoco:
+        lines.extend(["  4·5는 FSM 500/501에서 사용", f"  8번 사용 조건 · {WAIST_CONFIGURATION}"])
     return "\n".join(lines)
 
 
@@ -42,12 +41,10 @@ KEY_HELP = """
 대문자 J / L (Shift+j / Shift+l)  ·  왼쪽 / 오른쪽 옆걸음 요청 (vx=yaw=0)
 ↑ / ↓ = i / ,  ·  전진 / 후진 요청 (vy=yaw=0)
 q/z 속도 올림/내림
-k 또는 Space 정지   Ctrl+C 정지 요청 후 종료   f 현재 모드   ? 전체 키
-속도 요청 수락은 보행 서비스의 응답입니다. 실제 발걸음과 회전은 현장에서 확인하세요."""
+k 또는 Space 정지   Ctrl+C 정지 요청 후 종료   f 현재 모드   ? 전체 키"""
 
 EXTRA_HELP = """I / < 순수 전진 / 후진 요청   U/O/M 및 > 회전 없는 대각선 이동 요청
-w/x 직선·옆걸음 속도 올림/내림    e/c 회전 속도 올림/내림
-!/@/#/$ Run(801/802) 속도 상한 0/1/2/3"""
+w/x 직선·옆걸음 속도 올림/내림    e/c 회전 속도 올림/내림"""
 
 
 class DryClient:
@@ -123,14 +120,15 @@ LIVE_LOCK = "/run/g1-tools/teleop.lock"
 
 
 @contextmanager
-def live_session_lock():
+def live_session_lock(mujoco=False):
     # Every docker exec in this container sees the same inode. Leave it in
     # place across sessions; closing the descriptor releases the kernel lock.
     with open(LIVE_LOCK, "a", encoding="ascii") as stream:
         try:
             fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as error:
-            raise RuntimeError("이 컨테이너에서 다른 실기체 텔레옵이 실행 중입니다.") from error
+            target = "MuJoCo" if mujoco else "실기체"
+            raise RuntimeError(f"이 컨테이너에서 다른 {target} 텔레옵이 실행 중입니다.") from error
         yield
 
 
@@ -322,7 +320,9 @@ def show(message, prefix=""):
 def interact(controller, *, live=False):
     fd = sys.stdin.fileno()
     keys = TerminalKeys()
-    prefix = "[실기체] " if live else "[모의] "
+    prefix = "[모의] "
+    if live:
+        prefix = "[MuJoCo] " if controller.mujoco else "[실기체] "
     pending = None
 
     def input_waiting():
@@ -339,7 +339,11 @@ def interact(controller, *, live=False):
         # and let any ongoing send/receive finish before sending the final zero.
         controller.exit_requested = True
 
-    help_text = mode_menu(controller.modes) + KEY_HELP
+    help_text = mode_menu(controller.modes, controller.mujoco) + KEY_HELP
+    extra_help = EXTRA_HELP
+    if not controller.mujoco:
+        help_text += "\n속도 요청 수락은 보행 서비스의 응답입니다. 실제 발걸음과 회전은 현장에서 확인하세요."
+        extra_help += "\n!/@/#/$ Run(801/802) 속도 상한 0/1/2/3"
     if controller.timed_velocity:
         help_text += "\nSetVelocity · 입력 기한 안에서 최대 10 Hz로 남은 유효시간을 갱신합니다."
     else:
@@ -349,7 +353,7 @@ def interact(controller, *, live=False):
         try:
             show(help_text + "\n" + controller.speed_summary(), prefix)
             show("준비 · i 전진, k 정지", prefix)
-            if live:
+            if live and not controller.mujoco:
                 show("키 입력이 기체로 전송됩니다. 802 내장 보행기는 팔을 흔들 수 있습니다.", prefix)
             while not controller.exit_requested:
                 if pending is None:
@@ -383,30 +387,33 @@ def interact(controller, *, live=False):
                 show(message, prefix)
                 if key == "?":
                     show(help_text + "\n" + controller.speed_summary(), prefix)
-                    show(EXTRA_HELP, prefix)
+                    show(extra_help, prefix)
         finally:
             show(controller.close(force_stop=live), prefix)
 
 
 def main(argv=None):
+    mujoco = os.environ.get("G1_TELEOP_TARGET") == "mujoco"
+    interface = "lo" if mujoco else "eth0"
     parser = argparse.ArgumentParser(prog="g1 teleop",
-                                     description="실기체 G1 키보드 조종 (연구실 PC2 기본 eth0, DDS 도메인 0)")
+                                     description=("MuJoCo G1 키보드 조종 (컨테이너 내부 lo, DDS 도메인 0)" if mujoco else
+                                                  "실기체 G1 키보드 조종 (연구실 PC2 기본 eth0, DDS 도메인 0)"))
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--live", dest="operation", action="store_const", const="control", help=argparse.SUPPRESS)
     mode.add_argument("--status", dest="operation", action="store_const", const="status",
-                      help="실제 G1의 FSM·보행 상태·서비스 API 버전을 읽고 종료")
+                      help="연결된 G1의 FSM·보행 상태·서비스 API 버전을 읽고 종료")
     mode.add_argument("--feedback", dest="operation", action="store_const", const="feedback",
                       help="이동 중 G1 오도메트리 위치·속도 수신 (읽기 전용)")
     mode.add_argument("--preview", dest="operation", action="store_const", const="preview",
-                      help="시작 시 실제 FSM·모터 상태를 읽고 키 입력은 메모리에서 연습")
+                      help="시작 시 FSM·모터 상태를 읽고 키 입력은 메모리에서 연습")
     mode.add_argument("--dry-run", dest="operation", action="store_const", const="dry-run",
                       help="기체 연결 없이 키 입력만 연습")
-    parser.add_argument("--interface", default="eth0", metavar="NIC", help="G1 연결 인터페이스 (기본 eth0)")
+    parser.add_argument("--interface", default=interface, metavar="NIC", help=f"G1 연결 인터페이스 (기본 {interface})")
     parser.add_argument("--domain", type=int, default=0, help="보행 SDK DDS 도메인 ID (기본 0)")
     parser.add_argument("--service", choices=("auto", "sport"), default="auto",
                         help="공식 G1 LocoClient 서비스 sport (기본 auto와 동일). 구형 loco는 지원하지 않습니다.")
     parser.add_argument("--run-fsm", type=int, choices=RUN_IDS,
-                        help="2번 키로 요청할 Run ID (기본: 시작 시 확인된 801/802, 그 외에는 연구실 802)")
+                        help=argparse.SUPPRESS if mujoco else "2번 키로 요청할 Run ID (기본: 시작 시 확인된 801/802, 그 외에는 연구실 802)")
     # Compatibility with commands printed by earlier releases.
     parser.add_argument("--waist-3dof", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--timed-velocity", action="store_true",
@@ -416,7 +423,12 @@ def main(argv=None):
                              f"생략하면 기본 {MAX_STRAIGHT_SPEED:.2f} m/s에 선속도 배율 적용 "
                              f"(상한 {MAX_STRAIGHT_SPEED:.2f} m/s)")
     args = parser.parse_args(argv)
+    if mujoco and (args.interface != "lo" or args.domain != 0):
+        parser.error("MuJoCo 연결은 컨테이너 내부 lo, DDS 도메인 0을 사용합니다.")
+    if mujoco and args.run_fsm is not None:
+        parser.error("MuJoCo 보행은 FSM 501을 사용합니다. --run-fsm은 실기체 Run 모드용입니다.")
     operation = args.operation or "control"
+    target_prefix = "[MuJoCo] " if mujoco else ""
     live = operation == "control"
     read_only = operation in ("status", "feedback")
     if operation != "dry-run" and not args.interface:
@@ -435,9 +447,11 @@ def main(argv=None):
     try:
         if operation == "feedback":
             from .feedback import watch_odometry
+            if mujoco:
+                show("컨테이너 내부 보행 피드백", target_prefix)
             watch_odometry(args.interface, args.domain)
             return 0
-        with live_session_lock() if live else nullcontext():
+        with live_session_lock(mujoco) if live else nullcontext():
             if operation != "dry-run":
                 network = f"NIC={args.interface} · DDS domain={args.domain}"
                 try:
@@ -450,24 +464,24 @@ def main(argv=None):
                 except Exception as error:
                     raise RuntimeError(f"{network} · service={args.service} · {error}") from error
                 show(f"현재 FSM={display_fsm(fsm)} · {network} · service={service}",
-                     "[시작 시점 실측] " if operation == "preview" else "")
+                     target_prefix + ("[시작 시점 실측] " if operation == "preview" else ""))
                 if operation == "preview":
-                    show(f"모터 상태 · {motors}", "[시작 시점 실측] ")
+                    show(f"모터 상태 · {motors}", target_prefix + "[시작 시점 실측] ")
                     show("FSM과 모터 상태는 시작 시점에만 읽었습니다. 지금부터 키 입력과 f 조회는 모두 모의 실행입니다.")
                     client = DryClient(fsm)
                 if operation == "status":
                     from .services import motion_service_details
                     from .status import status_details
-                    show(status_details(client))
-                    show(motion_service_details(client))
+                    show(status_details(client), target_prefix)
+                    show(motion_service_details(client), target_prefix)
                     return 0
             else:
-                client = DryClient()
+                client = DryClient(501) if mujoco else DryClient()
                 fsm = client.fsm
                 show(f"오프라인 모의 제어 · 초기 FSM={display_fsm(fsm)}")
             default_run = fsm if fsm in RUN_IDS else LAB_RUN_FSM
             controller = Controller(client, run_fsm=args.run_fsm or default_run,
-                                    straight_speed=args.straight_speed, timed_velocity=args.timed_velocity)
+                                    straight_speed=args.straight_speed, timed_velocity=args.timed_velocity, mujoco=mujoco)
             interact(controller, live=live)
     except EndSession:
         return 0

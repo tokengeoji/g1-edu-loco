@@ -25,7 +25,7 @@ G1은 두 발로 선 자세에서 기다린다. 텔레옵, 카메라, LiDAR는 �
 g1 teleop
 ```
 
-**PC2에서 쓰는 연구실 텔레옵 원본**이 실행된다. 첫 줄의 `[MuJoCo]`와 `NIC=lo`가 연결 대상을 표시한다. 이후 메뉴의 `[실기체]`는 원본 프로그램이 SDK 명령을 전송할 때 쓰는 표시다. 이 컨테이너에서는 명령을 MuJoCo의 `sport` 서비스가 받는다. [텔레옵 소스와 전체 키](../../src/g1_teleop/README.md)
+**PC2에서 쓰는 연구실 텔레옵**이 컨테이너 안의 MuJoCo에 연결된다. `[MuJoCo]`가 표시된 메뉴에는 이 심에서 사용할 수 있는 모드만 나온다. 처음 표시가 `현재 FSM=501`이면 곧바로 `i`로 전진할 수 있다. 갱신 전에 열어 둔 메뉴가 계속 `[실기체]`로 보이면 그 셸에서 `Ctrl+C` 후 `g1 teleop`을 다시 실행한다. [텔레옵 소스와 실기체 키](../../src/g1_teleop/README.md)
 
 | 하고 싶은 일 | 텔레옵 터미널에 입력 |
 | --- | --- |
@@ -34,11 +34,11 @@ g1 teleop
 | 정지 | `k` 또는 `Space`. 마지막 이동 키 입력 후 1초가 지나도 정지를 요청한다. |
 | 잠금 기립 | 멈춰서 자세가 안정된 후 `1` → `Enter`. `f`로 **FSM 4**를 확인한다. |
 | 댐핑 | `0` → `Enter`. **FSM 1**에서 관절에 감쇠만 걸리므로 G1이 바닥에 주저앉을 수 있다. |
-| 넘어진 로봇을 처음 자세로 되돌리기 | 다른 컨테이너 셸에서 `g1-sim reset`. 현재 장면에서 로봇이 초기 위치의 501 기립 자세로 돌아간다. |
+| 댐핑 후 넘어진 로봇으로 다시 걷기 | 다른 컨테이너 셸에서 `g1-sim reset`으로 로봇을 초기 위치에 세운다. 텔레옵에서 `f`로 501을 확인한 뒤 `i`로 전진한다. |
 
 `Ctrl+C`로 텔레옵을 종료한다. 별도 셸에서 `g1 teleop --status`는 SDK가 보고한 모드를, `g1-sim status`는 허리 요·롤·피치의 현재각(`waist_q_rad`)과 목표각(`waist_target_rad`)을 표시한다. 단위는 라디안이다.
 
-심에서 501 보행을 담당하는 것은 Unitree RL Lab의 공개 정책이다. 다리 12축, 허리 3축, 양팔 14축에 목표각을 출력하고 손은 고정 고무 모형을 쓴다. 잠금 기립과 댐핑은 연구실의 MuJoCo 구현이다. 실기체 메뉴에는 500 일반 보행과 801/802 달리기도 표시되며, 심 서비스는 해당 요청에 오류를 반환한다. [지원 모드와 실기체 차이](reference.md#communications) · [29축 모델](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/resources/robots/g1_description/g1_29dof.xml) · [공개 정책](https://github.com/unitreerobotics/unitree_rl_lab/tree/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0)
+심에서 501 보행을 담당하는 것은 Unitree RL Lab의 공개 정책이다. 다리 12축, 허리 3축, 양팔 14축에 목표각을 출력하고 손은 고정 고무 모형을 쓴다. 잠금 기립과 댐핑은 연구실의 MuJoCo 구현이다. [500·501·502의 출처와 심의 지원 범위](reference.md#walk-ids) · [29축 모델](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/resources/robots/g1_description/g1_29dof.xml) · [공개 정책](https://github.com/unitreerobotics/unitree_rl_lab/tree/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0)
 
 <a id="sensors"></a>
 
