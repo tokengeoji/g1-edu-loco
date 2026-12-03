@@ -1,17 +1,26 @@
 <!-- Author: Codex (IIC) -->
-# Sim · 이 PC에서 Unitree G1 보행 예제 실행
+# Sim · MuJoCo에서 G1 개발하기
 
 ## 이 PC에서 바로 실행
 
-**Ubuntu 데스크톱 터미널**에서 실행한다. 컨테이너가 멈춰 있으면 먼저 `docker start jsj-g1-mujoco-official`을 입력한다.
+**Ubuntu 데스크톱 터미널**에서 작업 컨테이너에 접속한다. 컨테이너가 멈춰 있으면 먼저 `docker start jsj-g1-mujoco-official`을 실행한다.
 
 ```bash
-docker exec -it jsj-g1-mujoco-official g1-play
+docker exec -it jsj-g1-mujoco-official bash
 ```
 
-MuJoCo 창에서 G1 한 대가 평지를 걷는다. 공개 보행 정책의 전진 목표는 **0.5 m/s**이고 창은 **60초** 후에 닫힌다. 다시 보려면 같은 명령을 실행한다. [Unitree 공식 예제와 영상](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/README.md#3-sim2sim-mujoco) · [공식 G1 설정](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/deploy/deploy_mujoco/configs/g1.yaml)
+**G1 장면을 열고 개발하려면** 컨테이너 안에서 아래 두 줄을 실행한다. 이 PC에는 편집용 복사본이 준비돼 있다. 새 PC에서는 먼저 [개발 폴더 준비](development.md#prepare)를 한 번 진행한다.
 
-**같은 컨테이너에서 개발할 때**는 호스트에서 `docker exec -it jsj-g1-mujoco-official bash`로 접속한다. 셸 안에서는 `g1-play`로 예제를 실행한다. 작업 파일은 `/workspace`에 저장하면 호스트의 `~/g1-edu-loco-sim`에도 남는다.
+```bash
+cd /workspace/runs/g1-dev
+python -m mujoco.viewer --mjcf=resources/robots/g1_description/scene.xml
+```
+
+MuJoCo 뷰어가 G1과 바닥을 연다. 이 창에서는 보행 정책이 실행되지 않아 물리가 진행되면 로봇이 넘어질 수 있다. `Space`로 일시정지·재개하고, 장면 XML을 저장한 뒤 **Simulation → Reload**로 다시 읽는다. [MuJoCo 공식 뷰어](https://mujoco.readthedocs.io/en/3.2.3/python.html#standalone-app)
+
+**내 코드를 적용하려면** 호스트의 `~/g1-edu-loco-sim/runs/g1-dev`를 편집기에서 연다. 컨테이너의 `/workspace/runs/g1-dev`와 같은 폴더다. [장면에 표식 추가 → 보행 목표를 회전으로 변경 → Python 제어 코드 실행](development.md)
+
+**Unitree 공식 보행 예제만 보려면** 컨테이너 안에서 `g1-play`를 실행한다. 원본 설정에 따라 평지에서 전진 목표 0.5 m/s로 60초간 걷는다. [공식 예제와 영상](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/README.md#3-sim2sim-mujoco)
 
 <a id="sim-versions"></a>
 
@@ -40,7 +49,7 @@ cd ~/g1-edu-loco-sim
 ./simulation/mujoco/official/setup-container.sh
 ```
 
-설치가 끝나면 [이 PC에서 바로 실행](#이-pc에서-바로-실행)의 명령으로 창을 연다.
+설치가 끝나면 컨테이너 셸에 접속해 [개발 폴더 준비](development.md#prepare)를 진행한다.
 
 <a id="어떤-모델과-가중치가-동작하나"></a>
 
