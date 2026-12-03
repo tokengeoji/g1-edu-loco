@@ -123,14 +123,14 @@ LIVE_LOCK = "/run/g1-tools/teleop.lock"
 
 
 @contextmanager
-def live_session_lock():
+def live_session_lock(target="실기체"):
     # Every docker exec in this container sees the same inode. Leave it in
     # place across sessions; closing the descriptor releases the kernel lock.
     with open(LIVE_LOCK, "a", encoding="ascii") as stream:
         try:
             fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as error:
-            raise RuntimeError("이 컨테이너에서 다른 실기체 텔레옵이 실행 중입니다.") from error
+            raise RuntimeError(f"이 컨테이너에서 다른 {target} 텔레옵이 실행 중입니다.") from error
         yield
 
 
@@ -319,10 +319,11 @@ def show(message, prefix=""):
         print(prefix + message.replace("\n", "\n" + prefix), flush=True)
 
 
-def interact(controller, *, live=False):
+def interact(controller, *, live=False, target=None, key_guide=None):
     fd = sys.stdin.fileno()
     keys = TerminalKeys()
-    prefix = "[실기체] " if live else "[모의] "
+    keys.commands += "".join(controller.modes).encode("ascii")
+    prefix = f"[{target or ('실기체' if live else '모의')}] "
     pending = None
 
     def input_waiting():
@@ -339,7 +340,7 @@ def interact(controller, *, live=False):
         # and let any ongoing send/receive finish before sending the final zero.
         controller.exit_requested = True
 
-    help_text = mode_menu(controller.modes) + KEY_HELP
+    help_text = key_guide or (mode_menu(controller.modes) + KEY_HELP)
     if controller.timed_velocity:
         help_text += "\nSetVelocity · 입력 기한 안에서 최대 10 Hz로 남은 유효시간을 갱신합니다."
     else:
@@ -349,7 +350,7 @@ def interact(controller, *, live=False):
         try:
             show(help_text + "\n" + controller.speed_summary(), prefix)
             show("준비 · i 전진, k 정지", prefix)
-            if live:
+            if live and target is None:
                 show("키 입력이 기체로 전송됩니다. 802 내장 보행기는 팔을 흔들 수 있습니다.", prefix)
             while not controller.exit_requested:
                 if pending is None:
@@ -383,9 +384,23 @@ def interact(controller, *, live=False):
                 show(message, prefix)
                 if key == "?":
                     show(help_text + "\n" + controller.speed_summary(), prefix)
-                    show(EXTRA_HELP, prefix)
+                    if key_guide is None:
+                        show(EXTRA_HELP, prefix)
         finally:
             show(controller.close(force_stop=live), prefix)
+
+
+def add_keyboard_options(parser):
+    parser.add_argument("--run-fsm", type=int, choices=RUN_IDS,
+                        help="2번 키로 요청할 Run ID (기본: 시작 시 확인된 801/802, 그 외에는 연구실 802)")
+    # Compatibility with commands printed by earlier releases.
+    parser.add_argument("--waist-3dof", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--timed-velocity", action="store_true",
+                        help="이전 SetVelocity 방식으로 남은 유효시간을 갱신 (기본: Unitree Move / StopMove)")
+    parser.add_argument("--straight-speed", type=float, metavar="M/S",
+                        help=f"직진·후진의 속도 크기만 고정 (0 초과~{MAX_STRAIGHT_SPEED:.2f} m/s). "
+                             f"생략하면 기본 {MAX_STRAIGHT_SPEED:.2f} m/s에 선속도 배율 적용 "
+                             f"(상한 {MAX_STRAIGHT_SPEED:.2f} m/s)")
 
 
 def main(argv=None):
@@ -401,16 +416,7 @@ def main(argv=None):
                         help="DDS 도메인 ID (기본 ROS_DOMAIN_ID 또는 0)")
     parser.add_argument("--service", choices=("auto", "sport"), default="auto",
                         help="공식 G1 LocoClient 서비스 sport (기본 auto와 동일). 구형 loco는 지원하지 않습니다.")
-    parser.add_argument("--run-fsm", type=int, choices=RUN_IDS,
-                        help="2번 키로 요청할 Run ID (기본: 시작 시 확인된 801/802, 그 외에는 연구실 802)")
-    # Compatibility with commands printed by earlier releases.
-    parser.add_argument("--waist-3dof", action="store_true", help=argparse.SUPPRESS)
-    parser.add_argument("--timed-velocity", action="store_true",
-                        help="이전 SetVelocity 방식으로 남은 유효시간을 갱신 (기본: Unitree Move / StopMove)")
-    parser.add_argument("--straight-speed", type=float, metavar="M/S",
-                        help=f"직진·후진의 속도 크기만 고정 (0 초과~{MAX_STRAIGHT_SPEED:.2f} m/s). "
-                             f"생략하면 기본 {MAX_STRAIGHT_SPEED:.2f} m/s에 선속도 배율 적용 "
-                             f"(상한 {MAX_STRAIGHT_SPEED:.2f} m/s)")
+    add_keyboard_options(parser)
     args = parser.parse_args(argv)
     if (args.live or args.preview or args.status or args.feedback) and not args.interface:
         parser.error("--live / --preview / --status / --feedback 실행에는 --interface NIC가 필요합니다.")

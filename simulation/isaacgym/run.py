@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import signal
 import socket
+import subprocess
 import sys
 
 from simulation.session.client import socket_path
@@ -29,10 +30,12 @@ def worker_entry(channel, visible, terrain, options, epoch):
 class Session:
     """The public command socket and recorder survive GPU scene replacement."""
     methods = {"step", "key", "move", "set_mode", "set_idle_controller", "stop", "pause", "resume",
-               "status", "health", "capture_camera", "set_waist"}
+               "status", "health", "capture_camera", "set_waist", "set_fsm_id", "set_velocity",
+               "set_balance_mode"}
 
     def __init__(self, visible):
         self.process = self.channel = None
+        self.sport = None
         self.start(visible, "flat", {}, 0)
 
     def start(self, visible, terrain, options, epoch):
@@ -81,6 +84,8 @@ class Session:
         return kind, result
 
     def call(self, method, *args, **fields):
+        if self.sport is not None and self.sport.poll() is not None:
+            raise RuntimeError(f"Isaac Gym SDK2 sport service exited with code {self.sport.returncode}")
         self.channel.send((method, args, fields))
         _, result = self.receive()
         return result
@@ -131,6 +136,10 @@ def main():
         get_args()
         return
     path = socket_path()
+    use_sport = os.environ.get("G1_SIM_LOCO_SERVICE") == "1"
+    if use_sport:
+        from .teleop import check_simulator_network
+        check_simulator_network()
     path.parent.mkdir(mode=0o700, exist_ok=True, parents=True)
     with path.with_suffix(".lock").open("a") as lock, socket.socket(socket.AF_UNIX) as listener:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -145,9 +154,20 @@ def main():
                 raise SystemExit(0)
             signal.signal(signal.SIGTERM, terminate)
             try:
+                if use_sport:
+                    world.sport = subprocess.Popen(["g1-isaac-loco-service"],
+                                                   env=dict(os.environ, G1_SIM_SOCKET=str(path)))
                 print("G1 · Isaac Gym ready · FSM 502 · g1 teleop", flush=True)
                 command_loop(world, None, listener, recorder)
             finally:
+                if world.sport is not None:
+                    world.sport.terminate()
+                    try:
+                        world.sport.wait(timeout=2)
+                    except subprocess.TimeoutExpired:
+                        world.sport.kill()
+                        world.sport.wait()
+                    world.sport = None
                 if recorder.active:
                     recorder.stop(world, reason="shutdown")
         finally:

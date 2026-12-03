@@ -1,7 +1,13 @@
 <!-- Author: Codex (IIC) -->
 # Isaac Gym에서 G1 실행하기
 
-기본 Docker Compose는 NVIDIA Isaac Gym Preview 4에서 G1 29관절 로봇 한 대를 실행한다. 보행 시 CPU의 ONNX Runtime이 목표 관절각을 계산하고, RTX 3080의 PhysX가 관절 운동과 지면 접촉을 계산한다. 머리 카메라 영상과 실험 기록을 쓰는 터미널도 같은 로봇에 연결된다.
+기본 Docker Compose는 NVIDIA Isaac Gym Preview 4에서 G1 EDU 29관절 로봇 한 대를 502 기립 상태로 시작한다. 텔레옵은 실기체 PC2와 같은 Unitree SDK2 `LocoClient`로 모드와 속도를 요청한다. 시뮬레이터가 그 요청을 받아 보행 시 공개 ONNX로 목표 관절각을 계산하고, RTX 3080의 PhysX가 관절 운동과 지면 접촉을 계산한다. 다른 터미널에서 같은 로봇의 허리 각도와 머리 카메라 영상을 읽을 수 있다.
+
+## 시뮬레이터 선택
+
+한 대를 키보드로 조종하고 센서를 기록하는 환경을 새로 만든다면 **MuJoCo**를 권한다. Unitree는 G1 29축의 실기체용 C++ 제어기 `g1_ctrl`를 MuJoCo에서 먼저 시험하는 절차를 제공한다. NVIDIA는 병렬 강화학습용 Isaac Gym Preview 4를 지원이 종료된 이전 버전으로 안내한다. [Unitree의 G1 29축 Sim2Sim 절차](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/README.md#L110-L141) · [NVIDIA Isaac Gym 지원 상태](https://developer.nvidia.com/isaac-gym)
+
+**이 PC에서 바로 실험할 때는 Isaac Gym**을 사용한다. 이 환경에서 29축 평지 보행, 허리 세 관절의 움직임, 머리 RGB·깊이 캡처를 확인했다. 이 저장소의 기존 MuJoCo 평지 텔레옵은 다리 12축 정책을 사용하므로 같은 29축 허리 실험을 하려면 정책과 모델을 이식해야 한다. [기존 MuJoCo 실험 구성](../README.md#docker-sim)
 
 ## 공개 가중치의 출처와 검증
 
@@ -33,11 +39,13 @@ curl -fsSL 'https://raw.githubusercontent.com/unitreerobotics/unitree_rl_lab/496
 
 | 목적 | 입력이 지나가는 경로 | 확인한 범위 |
 | --- | --- | --- |
-| 이 PC에서 공개 정책 실험 | `g1 teleop` → 모의 501 → ONNX → 29개 목표각 → PhysX. 관절·IMU에 해당하는 값은 시뮬레이션에서 얻는다. | 12월 3일 평지에서 전진 명령이 적용된 4.68초 동안 모의 골반이 전방 1.208 m 이동했다. |
+| 이 PC에서 공개 정책 실험 | `g1 teleop --live` → SDK2 `LocoClient` → 전용 DDS 망의 시뮬레이터 `sport` 서비스 → 모의 501 → 공개 ONNX → 29개 목표각 → PhysX | 12월 3일 키보드 단말 시험에서 502의 전진 입력은 차단됐고, 501에서 전진한 2.70초(모의 시간) 동안 골반이 전방 0.671 m 이동했다. `k`로 속도 명령이 0이 됐고 `b` → `Enter`로 502에 복귀했다. |
 | 연구실 G1의 출고 보행기 조작 | PC2의 `g1 teleop --live` → SDK `LocoClient`의 모드·속도 요청 → 기체 내장 보행기 → 실제 모터. 이 경로는 로컬 ONNX 파일을 읽지 않는다. | 11월 26일 실제 501에서 운영자가 정면 첫발을 확인했다. 같은 조건의 이동 거리는 미측정이며, 출고 501이 이 ONNX를 사용하는지는 공개 자료로 확인되지 않았다. [현장 기록](../../docs/teleop-802-501-comparison.md) |
 | 같은 공개 ONNX로 실기체 연구 | 별도 `g1_ctrl` → SDK2 저수준 상태(관절·IMU) → ONNX → `LowCmd`의 29개 모터 목표각. 공식 프로그램은 `Passive(1) → FixStand(2) → Velocity(3)`라는 자체 제어 상태를 쓴다. | Unitree가 배포 코드와 절차를 제공한다. 이 연구실 G1에서 해당 ONNX의 실물 보행은 미검증이다. [정책 로딩과 모터 출력](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/src/State_RLBase.cpp#L35-L60) · [제어 상태와 전환](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/config.yaml#L1-L69) |
 
-**시뮬레이션**은 아래 설치 후 Ubuntu 터미널에서 `docker exec -it jsj-g1-isaacgym g1 teleop`로 조종한다. 모의 관절은 PhysX의 접촉·마찰 모델에 반응한다. 실기체에서는 바닥 마찰, 통신 지연과 하중, 모터 온도가 달라진다. 이동량을 비교할 때는 초기 자세·속도 명령·지속 시간을 맞추고, 시뮬레이터의 골반 변위와 실기체의 오도메트리·관절 기록을 대조한다. [실기체 변위와 관절 기록](../../docs/teleop-802-evidence.md)
+**시뮬레이션**에서 말하는 `--live`는 실행 중인 물리 장면을 실시간 조종한다는 뜻이다. 시뮬레이터 컨테이너의 `eth0`는 전용 내부 Docker 브리지에만 연결된다. 텔레옵과 시뮬레이터의 `sport` 서비스는 이 망의 DDS 도메인 0에서 통신한다. 뷰어는 호스트의 X11 유닉스 소켓을 사용한다. 이 PC에서는 Docker Engine 29.1.3으로 실행했다. [Compose 구성](../../compose.yaml)
+
+이전 평지 시험에서는 같은 정책에 직접 전진 명령을 적용한 4.68초 동안 모의 골반이 전방 1.208 m 이동했다. 실기체와 변위를 비교할 때는 초기 자세·명령 속도·지속 시간을 맞추고 모의 골반 변위와 실기체의 오도메트리·관절 기록을 대조한다. [실기체 변위와 관절 기록](../../docs/teleop-802-evidence.md)
 
 **실기체 출고 501**은 G1 호스트에서 `docker exec -it jsj-g1-tools bash`로 들어간다. 컨테이너 내부에서 `g1 teleop --status --interface eth0 --domain 0`로 실제 FSM을 조회한다. `eth0`는 현장 유선 NIC 이름으로 바꾼다. 현장 점검 후 같은 셸에서 `g1 teleop --live --interface eth0 --domain 0`을 실행한다. 허리 고정구 제거와 Explore 앱 잠금 해제를 확인한 뒤 `8` → 4초 안에 `Enter` → `f`로 실제 501을 확인하고 `i`로 전진, `k`로 정지한다. [현장 점검 절차](../../docs/teleop-preflight.md) · [고수준 텔레옵 명령](../../src/g1_teleop/README.md) · [Unitree SDK2 고수준 API](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/include/unitree/robot/g1/loco/g1_loco_client.hpp)
 
@@ -56,31 +64,32 @@ git clone --branch jsj --single-branch https://github.com/tokengeoji/g1-edu-loco
 cd ~/g1-edu-loco-sim
 mkdir -p simulation/vendor/isaacgym-sdk
 cp ~/Downloads/IsaacGym_Preview_4_Package.tar.gz simulation/vendor/isaacgym-sdk/
-docker compose up -d --build
+G1_HEADLESS=1 docker compose up -d --build
 ```
 
-**이미 설치한 이 PC**에서는 아래 명령으로 다시 시작한다. PyTorch와 Isaac Gym의 연동 모듈도 이미지를 빌드할 때 컴파일한다. `docker compose logs -f isaacgym`에서 `Isaac Gym ready`를 확인한 뒤 터미널에서 `Ctrl+C`로 로그 보기를 끝낼 수 있다.
+**이미 설치한 이 PC**에서는 아래 명령으로 창 없이 시작한다. 텔레옵은 로그에 `Isaac Gym ready`와 `SDK2 sport service ready`가 표시되면 연결할 수 있다. 코드를 업데이트했을 때는 `G1_HEADLESS=1 docker compose up -d --build`로 이미지를 다시 빌드한다.
 
 ```bash
 cd ~/g1-edu-loco-sim
-docker compose up -d
+G1_HEADLESS=1 docker compose up -d
 docker compose logs --tail 15 isaacgym
 ```
 
-**창을 띄우지 않고 시작하려면** Ubuntu 터미널에서 `G1_HEADLESS=1 docker compose up -d`를 사용한다. 백그라운드에서도 같은 GPU에서 물리와 카메라가 동작한다. 준비된 로봇을 보고 싶을 때 `docker exec jsj-g1-isaacgym g1 viewer`로 현재 자세를 표시한다. `docker exec jsj-g1-isaacgym g1 viewer hide`로 창을 숨기면 같은 실험을 계속하면서 다시 열 수 있다. 창의 × 버튼으로 완전히 닫은 뒤 다시 열 때는 해당 지형의 502 시작 자세로 돌아간다.
+백그라운드에서도 같은 GPU에서 물리와 카메라가 동작한다. Ubuntu에서 `docker exec jsj-g1-isaacgym g1 viewer`로 현재 자세를 표시한다. `docker exec jsj-g1-isaacgym g1 viewer hide`로 창을 숨기면 같은 실험을 이어간다. 창의 × 버튼으로 완전히 닫은 뒤 다시 열 때는 해당 지형의 502 시작 자세로 돌아간다.
 
 ## 실험 셸과 키보드 조종
 
-**첫 번째 Ubuntu 터미널**에서 실험 셸을 연다. `/workspace`는 이 PC의 `~/g1-edu-loco-sim/workspace`와 연결되어 있다. 이 셸에서 `g1 status`로 엔진, 모드, 골반 위치와 목표 속도를 확인한다.
+**Ubuntu 터미널 두 개**를 열고 각각 아래 명령으로 같은 컨테이너에 들어간다. 첫 번째 셸에서 `g1 status`로 엔진, 모드, 골반 위치와 목표 속도를 확인한다. 두 셸의 `/workspace`는 이 PC의 `~/g1-edu-loco-sim/workspace`와 연결되어 있다.
 
 ```bash
 docker exec -it jsj-g1-isaacgym g1 terminal
 ```
 
-**두 번째 Ubuntu 터미널**에서 키보드를 연결한다. `f`는 현재 모드, `?`는 키 목록이다.
+**두 번째 터미널의 컨테이너 셸**에서 실기체 PC2와 같은 명령을 입력한다. 첫 명령은 SDK에서 현재 FSM을 읽고 종료한다. 두 번째 명령이 키보드를 연결한다.
 
 ```bash
-docker exec -it jsj-g1-isaacgym g1 teleop
+g1 teleop --status --interface eth0 --domain 0
+g1 teleop --live --interface eth0 --domain 0
 ```
 
 **첫 전진은 `8` → `Enter` → `i`로 한다.** 시작 시 표시되는 502는 이 시뮬레이터에서 정한 기립 대기 번호다. `8`을 한 번 누르고 4초 안에 `Enter`를 눌러 모의 FSM 501을 선택한다. `f`로 501을 확인한 뒤 `i`를 길게 누른다. 연구실 G1에서는 11월 26일 운영자가 501에서 양발을 나란히 둔 상태로 키보드 정면 출발을 확인했다. `v`는 공식 SDK의 일반 보행(500)을 선택하는 키다. [실기체 전진 실험 기록](../../docs/teleop-802-501-comparison.md) · [실기체 텔레옵 키 설정](../../src/g1_teleop/control.py)
@@ -91,10 +100,11 @@ docker exec -it jsj-g1-isaacgym g1 teleop
 | `i` 길게 누르기 / `,` | 전진 / 후진 |
 | `j` / `l` | 좌회전 / 우회전 |
 | `k` 또는 스페이스 | 정지. 마지막 이동 입력이 끊겨도 1초 후 속도 명령 만료 |
-| `b`, `Enter` | 502 기립 대기로 복귀 |
+| `b`, `Enter` | 시뮬레이터의 502 기립 대기로 복귀 |
 | `v`, `Enter` / `2`, `Enter` | 모의 500 일반 보행 / 802 Run 선택 |
+| `Ctrl+C` | 정지를 요청하고 텔레옵 셸로 복귀. 시뮬레이터는 계속 실행 |
 
-**허리 요·롤·피치는 모든 모드에서 물리적으로 가동된다.** 502 기립에서는 토크가 자세를 지지한다. 보행 입력을 주면 공개 전신 정책이 다리 12축, 허리 3축, 팔 14축의 목표각을 출력한다. 500·501·802는 시뮬레이터에서 같은 체크포인트를 선택한다. 물리 주기는 5 ms, 정책 주기는 20 ms다.
+**허리 요·롤·피치 세 회전 관절은 기본으로 가동된다.** 502 기립에서는 자세 제어기가 모터 토크로 허리를 지지한다. 보행 입력을 주면 공개 전신 정책이 다리 12축, 허리 3축, 팔 14축의 목표각을 출력한다. 위 SDK 텔레옵 시험의 표본 15개에서 허리 측정각의 최댓값과 최솟값 차이는 요 0.0131 rad, 롤 0.0380 rad, 피치 0.0159 rad였다. 시뮬레이터의 500·501·802는 같은 체크포인트를 사용한다. 물리 주기는 5 ms, 정책 주기는 20 ms다.
 
 실기체 텔레옵의 예전 `--waist-3dof` 옵션은 501 이동 명령을 허용하는 운영자 확인용이었고 현재는 명령줄 호환용이다. [옵션 변경과 실기체 운용 조건](../../docs/teleop-802-501-comparison.md#허리-잠금과-3자유도-옵션)
 

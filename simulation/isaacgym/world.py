@@ -12,7 +12,7 @@ from legged_gym.envs.g1.g1_env import G1Robot
 from legged_gym.utils import get_args, task_registry
 from legged_gym.utils.helpers import class_to_dict, parse_sim_params, set_seed
 from legged_gym.utils.isaacgym_utils import get_euler_xyz
-from g1_teleop.control import GAIT_IDS, LAB_RUN_FSM, VELOCITY
+from g1_teleop.control import GAIT_IDS, LAB_RUN_FSM, PULSE_SECONDS, VELOCITY
 from simulation.session.fsm import STANDBY, SessionController
 from simulation.session.recording import clean_json, digest, revision
 from simulation.session.shell import ISAAC_501_LABEL, ISAAC_WALK_HINT, fsm_text, teleop_help
@@ -227,19 +227,51 @@ class World:
             message = ctl.handle(key)
             if pending == "8" and ctl.confirmation == "confirmed":
                 message = fsm_text(self.status())
-            if previous_fsm == STANDBY and self.fsm_id != STANDBY:
-                self.env.waist_reference.zero_()
-            if self.fsm_id == STANDBY:
-                self.idle_method = "stand"
-                if key in VELOCITY and pending is None:
-                    message = f"현재 모의 FSM {STANDBY}은 기립 대기입니다. {ISAAC_WALK_HINT}"
+            self._apply_stance(previous_fsm)
+            if self.fsm_id == STANDBY and key in VELOCITY and pending is None:
+                message = f"현재 모의 FSM {STANDBY}은 기립 대기입니다. {ISAAC_WALK_HINT}"
             if key in VELOCITY and ctl.moving_key == key and message:
                 message = "Isaac Gym · 목표 vx={:.3f} vy={:.3f} yaw={:.3f}".format(*ctl.client.velocity)
         return {"message": message, "fsm_id": self.fsm_id, "moving_key": ctl.moving_key,
                 "deadline": ctl.active_input_deadline, "pending_key": ctl.pending_key,
                 "confirmation": ctl.confirmation, "command": list(ctl.client.velocity)}
 
+    def _apply_stance(self, previous_fsm):
+        if previous_fsm == STANDBY and self.fsm_id != STANDBY:
+            self.env.waist_reference.zero_()
+        if self.fsm_id == STANDBY:
+            self.idle_method = "stand"
+
+    def set_fsm_id(self, fsm_id):
+        if type(fsm_id) is not int or fsm_id not in (STANDBY, 4, *GAIT_IDS):
+            raise ValueError(f"Unsupported Isaac Gym FSM {fsm_id}")
+        previous = self.fsm_id
+        self.controller.close(force_stop=True)
+        self.controller.client.SetFsmId(fsm_id)
+        self._apply_stance(previous)
+        return self.status()
+
+    def set_balance_mode(self, balance_mode):
+        if type(balance_mode) is not int:
+            raise ValueError("Expected an integer balance mode")
+        self.controller.client.SetBalanceMode(balance_mode)
+        self.controller.close(force_stop=True)
+        self.idle_method = "stand"
+        return self.status()
+
+    def set_velocity(self, vx, vy, yaw, duration):
+        if any(type(v) not in (int, float) or not -1 <= v <= 1 for v in (vx, vy, yaw)):
+            raise ValueError("Expected three finite velocity components in [-1,1]")
+        if type(duration) not in (int, float) or not 0 < duration <= PULSE_SECONDS:
+            raise ValueError(f"SDK velocity duration must be in (0, {PULSE_SECONDS}] seconds")
+        if not any((vx, vy, yaw)):
+            return self.stop()
+        return self._move(vx, vy, yaw, duration)
+
     def move(self, vx, vy=0., yaw=0.):
+        return self._move(vx, vy, yaw, PULSE_SECONDS)
+
+    def _move(self, vx, vy, yaw, duration):
         if self.paused:
             raise ValueError("일시정지 상태입니다. g1 resume 후 이동 명령을 입력하세요.")
         if self.fsm_id not in GAIT_IDS:
@@ -247,7 +279,7 @@ class World:
         if any(type(v) not in (int, float) or not -1 <= v <= 1 for v in (vx, vy, yaw)):
             raise ValueError("Expected three finite velocity components in [-1,1]")
         self.controller.close(force_stop=True)
-        self.controller.client.Move(vx, vy, yaw)
+        self.controller.client.SetVelocity(vx, vy, yaw, duration)
         return self.status()
 
     def set_waist(self, yaw, roll, pitch):

@@ -3,7 +3,7 @@
 
 G1-EDU PC2에서 CPU 이미지 **`g1-jsj:base`**를 한 번 빌드하면 Ubuntu·ROS 2·공식 SDK와 운영 도구가 함께 설치된다. **`jsj-g1-tools`**는 이 이미지로 생성하는 컨테이너 이름이다. 각 G1 터미널에서 같은 컨테이너에 접속해 배터리·모터 온도, 키보드 텔레옵, RealSense D435i와 계단 치수를 확인한다. 텔레옵은 기체의 Unitree 고수준 보행기에 명령을 보낸다. [IIC 작업 규칙](AGENTS.md)
 
-**시뮬레이션 PC (RTX 3080)**에서는 Docker Compose가 Isaac Gym Preview 4를 실행한다. 모의 기립 대기(502)에서 텔레옵의 `8` → `Enter`로 501을 선택하고 `i`를 길게 눌러 전진한다. 연구실 G1에서 정면 출발을 확인한 번호도 501이다. 시뮬레이터는 Unitree의 G1 29관절 모델과 공개 전신 보행 가중치를 사용한다. 기립과 보행 모두 허리 요·롤·피치가 가동되며, 허리 각도와 머리 카메라 영상을 기록할 수 있다. [공개 가중치 출처·해시 확인](simulation/isaacgym/README.md#공개-가중치의-출처와-검증) · [심·실기체 실행 방법 비교](simulation/isaacgym/README.md#시뮬레이션과-실기체에서의-실행) · [Isaac Gym 설치·텔레옵](simulation/isaacgym/README.md#설치-및-시작) · [실기체 501 실험](docs/teleop-802-501-comparison.md) · [MuJoCo 실험 가이드](simulation/README.md#docker-sim)
+**시뮬레이션 PC (RTX 3080)**에서는 Docker의 Isaac Gym이 G1 EDU 29관절 모델을 502 기립 상태로 시작한다. 허리 요·롤·피치 세 관절은 기립·보행 모두 가동된다. Ubuntu에서 `docker exec -it jsj-g1-isaacgym g1 terminal`로 시뮬레이터 셸을 열고, 실기체 PC2에서 쓰는 명령인 `g1 teleop --live --interface eth0 --domain 0`을 입력한다. 이 셸의 `eth0`는 시뮬레이터 전용 Docker 망이다. `8` → `Enter` → `f`로 501을 확인하고, `i`를 길게 눌러 전진하고 `k`로 멈춘다. [설치·시작](simulation/isaacgym/README.md#설치-및-시작) · [텔레옵·허리 측정](simulation/isaacgym/README.md#실험-셸과-키보드-조종) · [공개 가중치 출처](simulation/isaacgym/README.md#공개-가중치의-출처와-검증) · [실기체와의 차이](simulation/isaacgym/README.md#시뮬레이션과-실기체에서의-실행) · [MuJoCo와 Isaac Gym 선택](simulation/isaacgym/README.md#시뮬레이터-선택)
 
 **[현장 시작 가이드](docs/quickstart-ko.md)**에서 본인 상황에 맞춰 시작한다. 이미 `g1 health eth0`가 동작하는 PC2는 기존 컨테이너에서 최신 코드를 적용하고, 처음 설치하는 PC2는 이미지를 빌드한다. 각 명령에는 G1 호스트·G1 컨테이너·Windows PowerShell 중 입력할 위치가 표시돼 있다.
 

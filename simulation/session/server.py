@@ -27,6 +27,11 @@ def dispatch(world, recorder, request):
         return world.set_viewer(**args)
     if command == "waist" and hasattr(world, "set_waist"):
         return world.set_waist(**args)
+    if command in ("set_fsm_id", "set_velocity", "set_balance_mode") and hasattr(world, command):
+        deadline = args.pop("expires_monotonic_ns", None)
+        if deadline is not None and (type(deadline) is not int or time.monotonic_ns() >= deadline):
+            raise ValueError("SDK command expired before reaching the physics session")
+        return getattr(world, command)(**args)
     if command == "camera":
         if args.pop("action", None) != "capture" or set(args) != {"name"}:
             raise ValueError("Expected camera capture NAME")

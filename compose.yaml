@@ -10,7 +10,8 @@ services:
     init: true
     volumes:
       - ./workspace:/workspace
-    network_mode: host
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro
+    networks: [robot]
     devices:
       - "nvidia.com/gpu=0"
     environment:
@@ -22,3 +23,10 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+
+networks:
+  robot:
+    driver: bridge
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated

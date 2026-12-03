@@ -5,6 +5,7 @@ cmd=${1:-help}
 if (($#)); then shift; fi
 case "$cmd" in
     service)
+        export G1_SIM_LOCO_SERVICE=1
         mkdir -p /workspace/runs/isaacgym-training
         if [[ ${G1_HEADLESS:-0} == 1 ]]; then set -- "$@" --headless; fi
         exec python -m simulation.isaacgym.run "$@" ;;
@@ -14,10 +15,13 @@ case "$cmd" in
     health)
         if (($#)); then exec python -m simulation.monitoring.health "$@"; fi
         exec python -m simulation.session.shell health ;;
-    teleop|fsm|status|waist|move|stop|pause|resume|camera|record|terrain|walk|idle|viewer)
+    teleop)
+        exec python -m simulation.isaacgym.teleop "$@" ;;
+    fsm|status|waist|move|stop|pause|resume|camera|record|terrain|walk|idle|viewer)
         exec python -m simulation.session.shell "$cmd" "$@" ;;
     help|--help|-h)
         echo 'Isaac Gym G1 · g1 terminal | g1 teleop | g1 fsm | g1 status | g1 move VX [VY [YAW]] | g1 stop | g1 pause | g1 resume'
+        echo 'g1 teleop --live --interface eth0 --domain 0 · Isaac Gym의 DDS 보행 서비스에 연결 (조회는 --status)'
         echo 'g1 camera capture NAME | g1 record start NAME / stop | g1 terrain flat / stairs / ramp | g1 health | g1 walk | g1 idle stand / policy'
         echo 'g1 waist [YAW ROLL PITCH] · 허리 상태 조회 / 502 기립에서 세 관절의 목표각(rad) 설정'
         echo 'g1 viewer · 실행 중인 로봇을 창에 표시 | g1 viewer hide · 창만 닫기' ;;

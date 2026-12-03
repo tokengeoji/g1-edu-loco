@@ -61,6 +61,26 @@ for path, sha in (
         raise ValueError(f"Unexpected Unitree file digest: {path}")
     (root / Path(path).name).write_bytes(data)
 PY
+# Build the same native G1 LocoClient extension used in the robot's PC2 image.
+ARG UNITREE_SDK2_REF=aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends cmake \
+    && rm -rf /var/lib/apt/lists/* \
+    && git init -q /tmp/g1-sdk2 \
+    && git -C /tmp/g1-sdk2 fetch --depth 1 https://github.com/unitreerobotics/unitree_sdk2.git "$UNITREE_SDK2_REF" \
+    && git -C /tmp/g1-sdk2 checkout -q --detach FETCH_HEAD \
+    && cmake -G Ninja -S /tmp/g1-sdk2 -B /tmp/g1-sdk2-build -DBUILD_EXAMPLES=OFF -DCMAKE_INSTALL_PREFIX=/opt/unitree_robotics \
+    && cmake --install /tmp/g1-sdk2-build \
+    && rm -rf /tmp/g1-sdk2 /tmp/g1-sdk2-build
+RUN --mount=type=bind,source=src/g1_teleop/native,target=/build/native \
+    cmake -G Ninja -S /build/native -B /tmp/g1-loco -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_PREFIX_PATH=/opt/unitree_robotics -DCMAKE_INSTALL_PREFIX=/opt/g1 \
+    && cmake --build /tmp/g1-loco && cmake --install /tmp/g1-loco \
+    && rm -rf /tmp/g1-loco && python -c 'import _g1_loco'
+RUN --mount=type=bind,source=simulation/isaacgym/loco_sdk,target=/build/sport \
+    cmake -G Ninja -S /build/sport -B /tmp/g1-sport -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_PREFIX_PATH=/opt/unitree_robotics -DCMAKE_INSTALL_PREFIX=/usr/local \
+    && cmake --build /tmp/g1-sport && cmake --install /tmp/g1-sport \
+    && rm -rf /tmp/g1-sport && install -d -o sim -g sim /run/g1-tools
 WORKDIR /opt/g1
 RUN --mount=type=bind,source=src/g1_health_monitor,target=/build/health \
     mkdir -p simulation/vendor \
