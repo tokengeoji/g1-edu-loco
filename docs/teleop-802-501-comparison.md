@@ -5,7 +5,9 @@
 
 2026년 11월 26일, 운영자는 같은 G1에서 FSM 802로는 양발을 나란히 둔 정면 출발이 어려웠고, FSM 501을 선택한 뒤에는 키보드로 정면 출발했다고 보고했다. 순정 조종기와 내비게이션에서는 보행이 정상이었다. **이번 기체에서 확인된 운용 결과는 501에서 전진이 됐다는 것이다.** 501의 첫발 시각, 관절 목표와 실측, 보폭을 함께 저장한 기록은 없어 두 모드의 내부 보행 알고리즘 차이까지 규명할 수는 없다.
 
-**12월 3일에 확인한 조작 키.** 운영자는 실기체 텔레옵에서 `v`를 선택해 전후진·옆걸음·대각선 이동을 했고, 이동 중 균형을 잡으려고 발을 빠르게 여러 번 디뎠다고 설명했다. 당시 PC2 코드에서 `v → Enter`는 일반 보행 `SetFsmId(500)`, `8 → Enter`는 허리 3축 보행 `SetFsmId(501)`을 요청한다. 따라서 이 관찰의 요청 모드는 **500**이다. 해당 조작 직후의 `f` 출력(기체의 실제 FSM)은 이 기록에 없다. 11월 26일 501 정면 출발 기록은 별도의 관찰이다. [당시 모드 키 정의](https://github.com/tokengeoji/g1-edu-loco/blob/47b8718c9e071271b04e4e85afc4f8cb4be2661d/src/g1_teleop/control.py#L41-L52)
+**12월 3일에 확인한 실기체 조작 순서.** 운영자는 G1 EDU의 PC2에서 `g1 teleop --waist-3dof`로 텔레옵을 실행한 뒤 `v → Enter`를 선택했다. 전후진·옆걸음·대각선 이동이 됐고, 기체가 균형을 잡으면서 발을 빠르게 여러 번 디뎠다고 보고했다.
+
+저장소의 PC2 코드에서 이 조합은 일반 보행 `SetFsmId(500)`을 요청한다. 초기 버전에서 `--waist-3dof`는 `8 → Enter`로 501을 선택하고 501 상태에서 속도 명령을 보낼 수 있게 했다. 옵션이 호환용으로 바뀐 11월 26일 버전에서도 `v`의 대상은 500이다. 그날 기체가 회신한 FSM 값은 기록에 남아 있지 않다. [초기 버전의 키 정의](https://github.com/tokengeoji/g1-edu-loco/blob/c9958d153be327388ab1faf41631d07473bead2e/src/g1_teleop/control.py#L45-L47) · [501에서의 명령 검사](https://github.com/tokengeoji/g1-edu-loco/blob/c9958d153be327388ab1faf41631d07473bead2e/src/g1_teleop/control.py#L142-L146) · [11월 26일 버전의 키 정의](https://github.com/tokengeoji/g1-edu-loco/blob/47b8718c9e071271b04e4e85afc4f8cb4be2661d/src/g1_teleop/control.py#L49-L51)
 
 현재 MuJoCo에는 500을 실행하는 제어기가 없다. 심의 방향별 변위와 발 디딤 실험은 501에 연결한 Unitree RL Lab 공개 정책으로 진행했다. [심의 실험 조건과 측정값](sim/reference.md#direction-test)
 
