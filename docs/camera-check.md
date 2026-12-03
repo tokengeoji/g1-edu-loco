@@ -1,7 +1,7 @@
 <!-- Author: Codex (IIC) -->
-# G1 PC2 카메라 발행과 Windows 수신 확인
+# 카메라 진단과 현장 수신 기록
 
-연구실 G1의 **PC2**에서 Unitree 전방 RGB와 D435i 깊이 영상을 발행·중계하고, **Windows PC**에서 두 영상을 확인한다. [Windows Docker 준비](windows-development-pc.md#1-windows-개발-컨테이너-준비)
+USB D435i를 G1에 연결해 Windows에서 보는 기본 절차는 [실기체 시작 가이드](real/README.md#camera)에 있다. 아래에는 별도 실험에서 Unitree 전방 RGB와 D435i 깊이를 조합한 기록과 수신 진단 방법을 정리했다.
 
 <a id="field"></a>
 

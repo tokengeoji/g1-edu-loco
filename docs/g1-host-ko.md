@@ -29,7 +29,7 @@ docker start jsj-g1-tools
 docker exec -it jsj-g1-tools bash
 ```
 
-이제 [컨테이너 내부 명령](operator-features-ko.md#depth)으로 RGB와 깊이 수신을 확인하고 두 영상을 기록한다. 다른 기능을 함께 실행할 때는 PC2에 새 SSH 터미널을 열어 같은 접속 명령을 실행한다. 컨테이너 셸에서 `exit`를 입력하면 G1 호스트 셸로 돌아간다. 기본 이미지에서 수동으로 시작한 깊이 발행기와 SSH 중계 셸은 촬영·수신이 끝날 때까지 열어 둔다.
+USB로 연결한 D435i의 컬러와 깊이 영상은 [Windows 개발 PC에서 보기](real/README.md#camera)를 따른다. 다른 기능을 함께 실행할 때는 PC2에 새 SSH 터미널을 열어 같은 접속 명령을 실행한다. 컨테이너 셸에서 `exit`를 입력하면 G1 호스트 셸로 돌아간다. 기본 이미지에서 수동으로 시작한 깊이 발행기와 SSH 중계 셸은 촬영·수신이 끝날 때까지 열어 둔다.
 
 <details>
 <summary>카메라 발행까지 포함해 운영 컨테이너 전체를 종료할 때</summary>

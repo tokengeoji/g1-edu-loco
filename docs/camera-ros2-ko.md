@@ -1,5 +1,5 @@
 <!-- Author: Codex (IIC) -->
-# Windows 개발 컨테이너에서 G1의 RGB와 깊이 확인
+# 별도 실험 · Unitree 전방 RGB와 D435i 깊이 함께 보기
 
 PC2에서 받은 Unitree 전방 RGB와 D435i 깊이를 Windows의 `jsj-g1-dev` Docker 컨테이너로 전달한다. 두 영상은 서로 다른 광학 좌표계를 사용한다. 아래 토픽은 2026년 12월 1일 연구실 G1 컨테이너에서 수신한 구성이다. 11월 30일 Windows에서 관측한 깊이 약 30 Hz는 별도 현장 기록이며, 이 Docker 중계 경로의 기본 송신 한도는 채널당 5 Hz다. [카메라 현장 기록](camera-check.md#field) · [중계 채널과 속도](remote-camera.md)
 

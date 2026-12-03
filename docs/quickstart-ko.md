@@ -3,7 +3,7 @@
 
 이미 PC2에서 `g1 health eth0`가 동작한다면 **1번에서 기존 컨테이너로 접속**한다. PC2에는 ARM64 운영 이미지 `g1-jsj:base` 한 개면 된다. Windows의 별도 amd64 이미지는 외부 화면에서 영상과 상태를 볼 때 쓴다. 두 환경 모두 Ubuntu 20.04, ROS 2 Foxy와 Cyclone DDS를 사용한다. 이 가이드의 `eth0`, 도메인 `0`, PC2 주소 `192.168.123.164`는 이 기체에서 관측된 값이다.
 
-촬영 현장에서 기존 컨테이너를 열고 Unitree 전방 RGB와 D435i 깊이를 함께 기록하려면 [호스트 시작·접속](g1-host-ko.md)과 [기능별 실행·촬영 절차](operator-features-ko.md#record-depth)를 사용한다.
+별도 촬영 실험에서 Unitree 전방 RGB와 D435i 깊이를 함께 기록하려면 [호스트 시작·접속](g1-host-ko.md)과 [기능별 실행·촬영 절차](operator-features-ko.md#record-depth)를 사용한다.
 
 ## 1. PC2 컨테이너 열기
 
@@ -111,67 +111,13 @@ g1 teleop
 
 `Move(7105) 수락`은 보행 서비스가 반환한 코드 0이다. 11월 23일의 두 시험에서는 FSM 802에서 ±0.15 m/s를 요청하고도 기체가 제자리에 머물렀다. 이후 운영자는 +0.30 m/s 전진을 관찰했다. 순수 후진 −0.30 m/s에서의 결과는 별도 확인이 필요하다. 2차 시험의 타이머 반복 방식은 `--timed-velocity`로 선택한다. [실험 기록과 이후 전진 관찰](../src/g1_teleop/README.md#no-motion)
 
-## 4. PC2에서 카메라 발행과 Windows 중계 시작
+## 4. G1에 연결한 USB 카메라 켜기
 
-**G1 컨테이너 내부 · 터미널 4 · 발행 중인 ROS 토픽 점검**
+D435i를 G1 EDU PC2의 USB에 연결한다. PC2에서 카메라 발행기와 Windows 송신기를 시작하고 두 셸을 열어 둔다. [실기체 가이드의 카메라 실행 순서](real/README.md#camera)
 
-```bash
-export G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0
-g1 camera discover --seconds 5
-```
+## 5. Windows에서 컬러와 깊이 영상 보기
 
-연구실에서 사용하는 토픽은 Unitree 전방 RGB `/g1/unitree_front/color/image_raw`와 D435i 깊이 `/g1/head/depth/image_rect_raw`다. 두 토픽 모두 `samples_received`가 1 이상이면 바로 터미널 5로 간다. 깊이 발행자가 없고 PC2 컨테이너에 전달된 D435i를 쓸 수 있을 때만 다음 명령으로 발행한다. 첫 프레임 발행 메시지가 나오면 터미널을 열어 둔다. [카메라 발행 상태와 진단](camera-check.md)
-
-**G1 컨테이너 내부 · 터미널 4 · D435i 깊이 발행이 필요한 경우**
-
-```bash
-g1 camera start --stream depth
-```
-
-**G1 컨테이너 내부 · 터미널 5 · 전방 RGB와 머리 깊이를 Windows 개발 PC로 중계**
-
-```bash
-G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera remote serve \
-  --color-topic /g1/unitree_front/color/image_raw --color-info-topic /g1/unitree_front/color/camera_info
-```
-
-송신 터미널을 열어 두고 5단계를 진행한다. 다른 발행기를 쓰는 경우에는 그 발행기의 실제 토픽을 지정한다. [중계 토픽 지정](remote-camera.md)
-
-## 5. Windows x64에서 TTY 또는 RViz2로 확인
-
-Docker Desktop을 Linux 컨테이너 모드로 실행한다. 유선 어댑터를 PC2와 같은 서브넷의 미사용 주소로 설정한다. 아래 예시는 PC2가 `192.168.123.164`인 경우다. `TcpTestSucceeded`가 `True`인지 확인한다. 인터넷을 사용해 최신 개발 이미지를 빌드하고 최초 한 번만 `docker run`을 실행한다. 같은 버전의 개발 컨테이너를 재시작할 때는 `docker start jsj-g1-dev`를 쓴다. [Windows 설정·기존 이미지 교체](windows-development-pc.md)
-
-`dockerDesktopLinuxEngine` 파이프 오류가 나오면 [Windows Linux 엔진 시작·확인](windows-development-pc.md#linux-engine)을 먼저 따른다. Windows에서 빌드할 이미지는 `g1-jsj:windows-foxy`다.
-
-**Windows PowerShell · 최초 설치**
-
-```powershell
-Test-NetConnection 192.168.123.164 -Port 22 -InformationLevel Detailed
-docker build --pull=false --platform linux/amd64 -f docker/windows/Dockerfile -t g1-jsj:windows-foxy 'https://github.com/tokengeoji/g1-edu-loco.git#jsj'
-docker run -d --pull never --name jsj-g1-dev -e G1_RVIZ_BIND=0.0.0.0 -p 127.0.0.1:6080:6080 g1-jsj:windows-foxy
-```
-
-**Windows PowerShell · 터미널 1 · PC2에 SSH 인증 후 계속 실행**
-
-```powershell
-docker exec -it jsj-g1-dev g1 camera connect unitree@192.168.123.164
-```
-
-**Windows PowerShell · 터미널 2 · 컬러와 깊이 한 장씩 확인한 뒤 RViz2 열기**
-
-```powershell
-docker exec -it jsj-g1-dev g1 camera remote tty --topic /g1_remote/color/image_raw --once
-docker exec -it jsj-g1-dev g1 camera remote tty --topic /g1_remote/depth/image_rect_raw --once
-docker exec -it jsj-g1-dev g1 camera rviz
-```
-
-TTY에 촬영 시각·해상도·그림이 나오면 해당 영상이 Windows까지 도착한 것이다. 연속해서 보려면 `--once`를 뺀다. RViz2를 띄운 후 터미널의 일회성 VNC 암호로 Windows 브라우저에서 접속한다. [로컬 RViz2 열기](http://127.0.0.1:6080/vnc.html?autoconnect=true&resize=scale)
-
-**Windows PowerShell · 터미널 3 · 로봇 상태 도착 주기 확인**
-
-```powershell
-docker exec -it jsj-g1-dev ros2 topic hz /g1_remote/lowstate
-```
+Windows 개발 PC에서 SSH로 수신하고 브라우저에서 영상을 연다. [Windows 연결 및 영상 보기](windows-development-pc.md#3-windows에서-실시간으로-보기)
 
 ## 6. 계단 치수 분석
 

@@ -10,7 +10,7 @@
 | PC2의 현재 상태 | 먼저 할 일 |
 | --- | --- |
 | 처음 설치하거나 코드를 업데이트하는 경우 | 바로 아래 명령으로 `jsj` 브랜치에서 이미지를 한 번 빌드한다. |
-| 컨테이너를 처음 만드는 경우 | 빌드 후 [컨테이너 생성과 시작](real/README.md#create)에서 네트워크용 또는 USB D435i 직접 연결용을 선택한다. |
+| 컨테이너를 처음 만드는 경우 | [PC2 운영 컨테이너 생성](container-creation-ko.md)에서 USB로 연결한 D435i를 컨테이너에 전달한다. |
 | 이전 버전의 컨테이너가 있는 경우 | 새 이미지를 빌드한 뒤 [실험 기록을 보존하며 컨테이너 교체](previous-runs.md)를 따른다. 기존 컨테이너를 재시작하면 이전 코드가 실행된다. |
 | 최신 컨테이너가 이미 실행 중인 경우 | 2단계로 이동한다. |
 
@@ -113,4 +113,4 @@ python3 -m unittest g1_teleop.test_control g1_teleop.test_terminal g1_teleop.tes
 
 마지막에 `OK`가 출력되면 키 입력 처리와 미리보기 회귀 검사를 통과한 것이다. 직접 키만 연습할 때는 컨테이너 내부에서 `g1 teleop --dry-run`을 실행한다.
 
-[전체 운영 안내](real/README.md) · [카메라 탐색과 영상 확인](real/README.md#camera) · [계단 치수 계산](real/README.md#geometry)
+[전체 운영 안내](real/README.md) · [USB 카메라를 Windows에서 보기](real/README.md#camera) · [계단 치수 계산](real/README.md#geometry)

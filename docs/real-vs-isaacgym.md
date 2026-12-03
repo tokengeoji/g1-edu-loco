@@ -5,7 +5,7 @@
 
 ## 보행·모드·API
 
-정책이 학습한 환경·데이터와 실제로 받을 수 있는 파일은 [보행 학습 데이터와 공개 자료](locomotion-training-data.md)에 정리했다.
+정책이 학습한 환경·데이터와 실제로 받을 수 있는 파일은 [Unitree 공식 G1 학습 구성과 공개 가중치](locomotion-training-data.md)에 정리했다.
 
 | 항목 | 실제 G1 EDU | 공식 Isaac Gym 학습 과제 | 앞으로 비교할 방법 |
 | --- | --- | --- | --- |

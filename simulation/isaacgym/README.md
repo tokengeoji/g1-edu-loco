@@ -90,7 +90,7 @@ python legged_gym/scripts/play.py --task=g1 --num_envs=1 --load_run Dec03_05-26-
 
 ### 공개 가중치와 체크포인트
 
-수집 조건, 한 스텝에 들어가는 47개 입력과 보상, 이 PC에서 보존한 TensorBoard 원본과 CSV는 [보행 학습 데이터와 공개 자료](../../docs/locomotion-training-data.md)에서 확인한다.
+수집 조건·47개 관측·보상은 [Unitree 공식 G1 학습 구성](../../docs/locomotion-training-data.md)에 있다. 이 PC에서 수집한 TensorBoard 원본과 CSV는 [연구실 실험 기록](../../docs/experiments/locomotion-notes.md)에 있다.
 
 고정한 버전은 Unitree RL Gym `276801e46c5d433564f24658bac64f254b7d2d4b`와 rsl_rl `v1.0.2`다. 원본의 `deploy/pre_train/g1/motion.pt`는 제조사가 공개한 G1 다리 12축 **배포용 TorchScript**다. 공식 MuJoCo·실기체 배포 예제가 이 파일을 읽는다. Isaac Gym의 `play.py`는 학습 상태를 담은 **rsl_rl 체크포인트**를 읽는다. 고정한 공식 저장소에는 G1용 `model_*.pt`가 포함되어 있지 않으므로 새 로그 볼륨에서 재생하려면 먼저 학습해서 체크포인트를 만들거나 호환되는 기존 G1 학습 로그를 준비한다. [공개 가중치](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/deploy/pre_train/g1/motion.pt) · [제조사 배포 절차](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/README.md#3-sim2sim-mujoco) · [체크포인트 로더](https://github.com/leggedrobotics/rsl_rl/blob/2ad79cf0caa85b91721abfe358105f869a784121/rsl_rl/runners/on_policy_runner.py#L213-L230)
 
