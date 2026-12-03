@@ -3,7 +3,7 @@
 
 G1-EDU PC2에서 CPU 이미지 **`g1-jsj:base`**를 한 번 빌드하면 Ubuntu·ROS 2·공식 SDK와 운영 도구가 함께 설치된다. **`jsj-g1-tools`**는 이 이미지로 생성하는 컨테이너 이름이다. 각 G1 터미널에서 같은 컨테이너에 접속해 배터리·모터 온도, 키보드 텔레옵, RealSense D435i와 계단 치수를 확인한다. 텔레옵은 기체의 Unitree 고수준 보행기에 명령을 보낸다. [IIC 작업 규칙](AGENTS.md)
 
-**Ubuntu 22.04 시뮬레이션 PC (RTX 3080)**에서는 `docker compose up -d --build sim`으로 MuJoCo 창을 연다. 같은 컨테이너의 실험 셸과 텔레옵 터미널에서 502 기립으로 시작해 보행·정지와 지형 변경을 시험할 수 있다. 머리 RGB·깊이와 계단 정책이 실제 사용한 깊이 입력도 파일로 분석할 수 있다. 아래 PC2용 Docker 명령은 실제 G1에서 사용한다. [Docker 설치·실행](simulation/README.md#docker-sim) · [카메라 입력 캡처·분석](simulation/README.md#camera-inputs)
+**시뮬레이션 PC (RTX 3080)**에서는 Docker Compose가 Isaac Gym Preview 4를 실행한다. 모의 기립 대기(502)에서 텔레옵의 `8` → `Enter`로 501을 선택하고 `i`를 길게 눌러 전진한다. 연구실 G1에서 정면 출발을 확인한 번호도 501이다. 시뮬레이터는 허리가 고정된 Unitree 12관절 모델을 사용하며, 머리 카메라와 관절 상태를 기록할 수 있다. [Isaac Gym 설치·실행·텔레옵](simulation/isaacgym/README.md) · [실기체 501 실험](docs/teleop-802-501-comparison.md) · [MuJoCo 실험 가이드](simulation/README.md#docker-sim)
 
 **[현장 시작 가이드](docs/quickstart-ko.md)**에서 본인 상황에 맞춰 시작한다. 이미 `g1 health eth0`가 동작하는 PC2는 기존 컨테이너에서 최신 코드를 적용하고, 처음 설치하는 PC2는 이미지를 빌드한다. 각 명령에는 G1 호스트·G1 컨테이너·Windows PowerShell 중 입력할 위치가 표시돼 있다.
 
@@ -11,7 +11,6 @@ G1-EDU PC2에서 CPU 이미지 **`g1-jsj:base`**를 한 번 빌드하면 Ubuntu�
 | --- | --- |
 | 키보드 정면 출발에 성공한 모드와 다음 실험 | [11월 26일 501·802 비교와 재시험 항목](docs/teleop-802-501-comparison.md) · [11월 23일 802 관절·오도메트리 기록](docs/teleop-802-evidence.md) |
 | 모터 명령 전 키 배치·정지 확인, FSM 802에서 전진·후진이 안 됐던 이유와 비교 시험 | [보행 전 점검](docs/teleop-preflight.md) · [전후진 명령과 실제 변위 기록](src/g1_teleop/README.md#no-motion) |
-| Windows PC에서 D435i 깊이 화면·거리·수신 상태 보기 | [Windows 깊이 모니터 실행 안내](docs/windows-depth-monitor.md) |
 | 머리 D435i 켜기, Windows에서 컬러·깊이를 TTY 또는 RViz2로 확인 | [카메라 수신 검사](docs/camera-check.md) · [Windows Docker 설정](docs/windows-development-pc.md) |
 | 계단 촬영·보정·치수 계산, 발바닥을 놓을 수 있는 위치와 도달 범위 | [측정 명령과 발 디딤 후보 판정](docs/stair-analysis.md) |
 
@@ -138,7 +137,7 @@ g1 teleop --live --interface eth0 --domain 0
 G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera start
 ```
 
-현장 `eth0`·도메인 0에서 고정 SDK 메시지로는 `rt/frontvideostream` 표본을 받지 못했지만, 같은 이름으로 기체가 광고한 메시지 형식으로는 5.1초간 영상 패킷 148개를 받았다. 이 관측에서 머리 D435i의 원시 깊이는 확인되지 않았다. 표준 ROS 영상, DDS 영상 바이트, USB 깊이 프레임을 한 번에 확인하려면 아래 명령을 사용한다. [결과 해석과 실제 깊이 영상 확인](docs/camera-check.md)
+연구실 PC2에서는 USB를 전달한 뒤 D435i 깊이 영상 수신을 확인했다. 12월 1일에는 G1 컨테이너에서 Unitree 전방 RGB와 D435i 깊이를 모두 수신했다. 아래 명령은 현재 세션의 수신 경로를 점검할 때 사용한다. [날짜별 카메라 현장 기록과 출력 해석](docs/camera-check.md#field)
 
 **컨테이너 내부 · 헤드 카메라 수신 검사**
 

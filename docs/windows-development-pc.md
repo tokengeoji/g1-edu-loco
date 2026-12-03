@@ -94,6 +94,14 @@ docker exec -it jsj-g1-dev g1 camera remote tty --topic /g1_remote/depth/image_r
 
 `--once`를 빼면 계속 표시한다. 헤더의 촬영 시각과 프레임 크기를 확인한다. 깊이 영상에서는 유효 깊이의 상대적인 거리가 밝기로 표시된다.
 
+**Windows PowerShell · 터미널 2 · 깊이 거리와 수신 상태 확인**
+
+```powershell
+docker exec -it jsj-g1-dev g1 camera remote tty --topic /g1_remote/depth/image_rect_raw --depth-metrics --u16-scale 0.001
+```
+
+프로젝트의 D435i 발행기가 보내는 `16UC1`은 1단위가 0.001 m다. 다른 정수 깊이 발행기를 연결했다면 그 발행기의 단위를 지정한다. 미터 단위 `32FC1`에는 `--u16-scale`을 생략한다. 각 화면은 원본 전체의 유효 픽셀 비율, 중앙 5×5 픽셀의 유효 깊이 중앙값, 전체 유효 픽셀의 10·50·90 백분위 광축 거리(m)를 표시한다. `n/a`는 해당 범위에 유효 깊이가 없음을 뜻한다. `Received`는 이 컨테이너에서 최근 최대 60프레임을 받은 속도이며 첫 프레임에서는 계산을 기다린다. 한 장만 확인하려면 `--once`를 붙인다.
+
 **Windows PowerShell · 터미널 2 · RViz2 창 열기**
 
 ```powershell

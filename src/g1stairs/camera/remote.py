@@ -1,6 +1,7 @@
 # Author: Codex (IIC)
 """Watch G1 ROS images and receive a read-only ROS stream over a wired SSH tunnel."""
 import argparse
+from collections import deque
 from contextlib import closing
 from dataclasses import dataclass
 from functools import partial
@@ -147,8 +148,8 @@ def receive(ros, node, args):
             publishers[channel_id].publish(msg)
 
 
-def render_image(msg, columns, rows):
-    """Downsample actual pixels, accounting for channel order, row stride and byte order."""
+def image_pixels(msg):
+    """View the ROS pixel data using its declared dimensions, padding and byte order."""
     encoding = msg.encoding.lower()
     formats = {"rgb8": ("u1", 3), "bgr8": ("u1", 3), "rgba8": ("u1", 4), "bgra8": ("u1", 4),
                "mono8": ("u1", 1), "8uc1": ("u1", 1), "mono16": ("u2", 1),
@@ -161,8 +162,15 @@ def render_image(msg, columns, rows):
     if (width <= 0 or height <= 0 or step < width * channels * dtype.itemsize
             or step * height != len(msg.data) or len(msg.data) > IMAGE_LIMIT):
         raise ValueError("Invalid ROS image dimensions or row stride.")
-    image = np.ndarray((height, width, channels), dtype=dtype, buffer=msg.data,
-                       strides=(step, channels * dtype.itemsize, dtype.itemsize))
+    return np.ndarray((height, width, channels), dtype=dtype, buffer=msg.data,
+                      strides=(step, channels * dtype.itemsize, dtype.itemsize))
+
+
+def render_image(msg, columns, rows):
+    """Downsample actual pixels for the terminal display."""
+    image = image_pixels(msg)
+    height, width, channels = image.shape
+    encoding = msg.encoding.lower()
     width_chars = min(columns, width, max(1, round(rows * 2 * width / height)))
     height_chars = min(rows, height, max(1, round(width_chars * height / width / 2)))
     x = np.linspace(0, width - 1, width_chars, dtype=int)
@@ -173,7 +181,7 @@ def render_image(msg, columns, rows):
         if encoding.startswith("bgr"):
             rgb = rgb[..., ::-1]
         light = (rgb @ np.array([0.299, 0.587, 0.114], dtype=np.float32)) / 255
-    elif format_code == "u1":
+    elif image.dtype == np.uint8:
         light = pixels[..., 0] / 255
     else:
         depth = pixels[..., 0]
@@ -187,21 +195,50 @@ def render_image(msg, columns, rows):
     return "\n".join("".join(row) for row in chars)
 
 
+def depth_metrics(msg, u16_scale):
+    """Summarize native optical-axis Z across the full depth Image and its centre."""
+    encoding = msg.encoding.upper()
+    if encoding not in ("16UC1", "32FC1"):
+        raise ValueError(f"Depth metrics require a 16UC1 or 32FC1 image, received {msg.encoding!r}.")
+    if encoding == "16UC1" and u16_scale is None:
+        raise ValueError("Supply --u16-scale in metres per unit for this 16UC1 publisher.")
+    scale = u16_scale if encoding == "16UC1" else 1.0
+    depth = image_pixels(msg)[..., 0]
+    valid = np.isfinite(depth) & (depth > 0)
+    values = depth[valid]
+    y, x = msg.height // 2, msg.width // 2
+    window = np.s_[max(0, y - 2):y + 3, max(0, x - 2):x + 3]
+    centre = depth[window][valid[window]]
+    centre_text = f"{np.median(centre) * scale:.3f}" if centre.size else "n/a"
+    pct = "n/a"
+    if values.size:
+        pct = " / ".join(f"{q * scale:.3f}" for q in np.percentile(values, [10, 50, 90]))
+    return (f"Valid {values.size}/{depth.size} ({100 * values.size / depth.size:.1f}%)"
+            f"  Center 5x5 Z {centre_text} m  P10/P50/P90 Z {pct} m")
+
+
 def tty_view(ros, node, args):
     from rclpy.qos import qos_profile_sensor_data
     from sensor_msgs.msg import Image
 
     last_image = time.monotonic()
     rendered = False
+    arrivals = deque(maxlen=60)
 
     def show(msg):
         nonlocal last_image, rendered
         now = time.monotonic()
+        if args.depth_metrics:
+            arrivals.append(now)
         if rendered and now - last_image < 0.2:
             return
         preview = render_image(msg, args.columns, args.rows)
         stamp = msg.header.stamp
         title = f"{args.topic}  {msg.width}x{msg.height} {msg.encoding}  {stamp.sec}.{stamp.nanosec:09}"
+        if args.depth_metrics:
+            span = arrivals[-1] - arrivals[0]
+            rate = f"{(len(arrivals) - 1) / span:.1f} Hz" if span > 0 else "n/a"
+            title += "\n" + depth_metrics(msg, args.u16_scale) + f"  Received {rate}"
         prefix = "\x1b[H\x1b[J" if sys.stdout.isatty() and not args.once else ""
         print(prefix + title + "\n" + preview, flush=True)
         last_image = now
@@ -232,9 +269,16 @@ def main(argv=None):
     terminal.add_argument("--columns", type=int, default=72)
     terminal.add_argument("--rows", type=int, default=24)
     terminal.add_argument("--once", action="store_true", help="print one frame and exit")
+    terminal.add_argument("--depth-metrics", action="store_true",
+                          help="report valid pixels, optical-axis depths and local receive rate")
+    terminal.add_argument("--u16-scale", type=float, metavar="M_PER_UNIT",
+                          help="metres per raw unit from the 16UC1 publisher (project depth stream: 0.001)")
     terminal.add_argument("--timeout", type=float, default=10, help="fail if no new Image within this many seconds")
     args = parser.parse_args(argv)
     if args.command == "tty":
+        if args.u16_scale is not None and (not args.depth_metrics or not np.isfinite(args.u16_scale)
+                                            or args.u16_scale <= 0):
+            parser.error("Use a finite positive --u16-scale with --depth-metrics.")
         if not (1 <= args.columns <= 300 and 1 <= args.rows <= 150 and 0 < args.timeout <= 3600):
             parser.error("Use 1..300 columns, 1..150 rows and a timeout in (0, 3600].")
     elif not (1 <= args.port <= 65535):

@@ -1,7 +1,21 @@
 <!-- Author: Codex (IIC) -->
 # G1 헤드 카메라 수신 확인
 
-연구실 G1의 유선 `eth0`·도메인 0에서 전방 DDS 토픽 `rt/frontvideostream` 발행자를 발견했다. 설치된 SDK 메시지로는 5초간 유효 표본이 없었다. 이후 기체가 광고한 메시지의 필드 구성을 사용해 5.1초간 영상 패킷 148개를 수신했고, 별도 관측에서는 640×360 컬러 영상 23장을 디코딩했다. 이 전방 컬러의 물리 카메라는 확정되지 않았다. 같은 네트워크에서 머리 D435i의 ROS RGB·깊이 발행자는 0개였고, PC2의 USB 장치 목록에서는 D435i가 보였다. [원본 관측과 실험 수신기](teleop-802-evidence.md#같은-날의-카메라계단-상태)
+<a id="field"></a>
+
+## 실기체에서 확인한 카메라 상태
+
+운영자는 Docker 컨테이너에 D435i의 USB 장치를 전달한 뒤 카메라 인식과 영상 표시를 확인했다. 장치 전달에는 PC2에서 찾은 장치 경로를 `--device`로 지정한다. [USB 장치 전달 절차](https://github.com/tokengeoji/g1-edu-loco/blob/b07ca7f897962c7e5cd8fc4e87e6b5ae50a43b05/docs/container-creation-ko.md#L24-L30)
+
+| 관측일 | 현장 기록 |
+| --- | --- |
+| 2026-12-01 | G1 컨테이너에서 **Unitree 전방 RGB**와 **머리 D435i 깊이** 프레임을 모두 수신했다. 각각 `/g1/unitree_front/color/image_raw`와 `/g1/head/depth/image_rect_raw`로 수신하는 서로 다른 영상 소스다. [현장 확인 범위](https://github.com/tokengeoji/g1-edu-loco/blob/b07ca7f897962c7e5cd8fc4e87e6b5ae50a43b05/docs/camera-ros2-ko.md#L85) · [토픽 대응표](https://github.com/tokengeoji/g1-edu-loco/blob/b07ca7f897962c7e5cd8fc4e87e6b5ae50a43b05/docs/operator-features-ko.md#L67-L86) |
+| 2026-11-30 | PC2에서 `/g1_head_camera`가 발행한 **640×480 `16UC1` 깊이 프레임 82장**을 ROS 도메인 0에서 **4초 동안** 수신했다. 네이티브 DDS에서도 같은 영상의 픽셀값을 확인했다. 별도 Windows ROS 2 관측에서는 같은 해상도의 깊이 영상이 **약 30 Hz**로 수신됐다. [PC2 프레임·픽셀 관측](https://github.com/tokengeoji/g1-edu-loco/blob/c9d334ae2978c7e774950221036045e1ebd71023/docs/windows-depth-monitor.md#L52) · [Windows 수신과 CameraInfo 기록](https://github.com/tokengeoji/g1-edu-loco/pull/4) |
+| 2026-11-23 | 전방 DDS 컬러는 디코딩했고 당시 컨테이너에서 머리 깊이의 ROS 발행자·수신 프레임은 각각 0이었다. [당일 관측과 실험 수신기](teleop-802-evidence.md#같은-날의-카메라계단-상태) |
+
+깊이 수신까지 확인됐으므로 계단 실험에서는 촬영한 계단의 실행 ID로 원본 깊이·내부 파라미터·자세 보정과 줄자 실측치를 연결한다. 위 수신 기록에는 실계단 치수와 줄자 대비 오차가 제시돼 있지 않다. [계단 기록·검증 절차](stair-analysis.md#data)
+
+## 현재 세션 점검
 
 **G1 호스트 · 실행 중인 통합 컨테이너 접속**
 
