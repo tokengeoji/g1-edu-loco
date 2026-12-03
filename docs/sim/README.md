@@ -37,6 +37,18 @@ docker compose up --build -d mujoco
 
 컨테이너는 프로젝트의 기본 Compose 파일로 시작한다. Python 패키지는 이미지에 직접 설치한다. [Compose 설정](../../compose.yaml) · [컨테이너 이미지](../../simulation/mujoco/official/Dockerfile)
 
+## Unitree 설치 안내와 이 이미지의 차이
+
+Unitree의 설치 문서는 Isaac Gym에서 정책을 학습하고 MuJoCo와 실기체에 배포하는 전체 과정을 다룬다. 이 프로젝트의 기본 이미지는 그중 **Sim2Sim에서 공개 G1 정책을 재생하는 단계**를 실행한다. Docker 패키징은 연구실에서 구성했다. [Unitree 설치 안내](https://support.unitree.com/home/en/rl_gym/setup) · [사용한 커밋의 공식 설치 문서](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/doc/setup_en.md) · [공식 MuJoCo 실행 명령](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/README.md#3-sim2sim-mujoco)
+
+| 항목 | Unitree 전체 설치 안내 | 이 PC의 MuJoCo Docker 이미지 |
+| --- | --- | --- |
+| 운영체제·환경 | Ubuntu 18.04 이상 권장, Conda에 Python 3.8 설치 권장 | Ubuntu 20.04.6, Python 3.8.10. 컨테이너가 환경을 격리한다. |
+| GPU·PyTorch | NVIDIA GPU, 드라이버 525 이상 권장. PyTorch 2.3.1, CUDA 12.1, torchvision 0.18.1, torchaudio 2.3.1 설치 | CPU용 PyTorch 2.3.1로 공개 정책을 추론하고 Mesa OpenGL로 창을 그린다. 이 이미지에는 CUDA·torchvision·torchaudio를 설치하지 않는다. |
+| 학습 | Isaac Gym 설치 후 1,080개 공 예제로 확인. 강화학습에는 rsl_rl v1.0.2 사용 | 보행 재생은 MuJoCo 3.2.3이 담당한다. Isaac Gym과 rsl_rl은 [별도 학습 이미지](../../simulation/isaacgym/README.md)에 있다. |
+| Unitree 코드 | 저장소를 내려받아 `pip install -e .`로 전체 패키지 설치 | 원본 커밋을 그대로 내려받고 `PYTHONPATH`로 읽는다. 재생에 쓰는 NumPy 1.20.0, MuJoCo 3.2.3과 PyYAML을 설치한다. [공식 패키지 의존성](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/setup.py) |
+| 실기체 통신 | 실기체 저수준 정책 배포 시 `unitree_sdk2_python` 선택 설치 | 기본 MuJoCo 컨테이너에는 로봇 통신 SDK나 네트워크 연결이 필요하지 않다. 실기체의 보행·카메라 조작은 [Real 가이드](../real/README.md)를 따른다. |
+
 ## 실행 상태와 종료
 
 **Ubuntu 데스크톱 터미널 · 저장소 디렉터리에서**
