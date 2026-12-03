@@ -1,15 +1,17 @@
 # Author: Codex (IIC)
-"""Run Unitree's 12-DOF G1 environment in NVIDIA Isaac Gym Preview 4."""
+"""Run Unitree's G1 EDU 29-DOF velocity policy in NVIDIA Isaac Gym Preview 4."""
 import math
 from pathlib import Path
 
 # Native bindings must load before importing torch.
 from isaacgym import gymapi, gymtorch
+from isaacgym.torch_utils import quat_rotate, quat_rotate_inverse
 import torch
 from legged_gym import LEGGED_GYM_ROOT_DIR
 from legged_gym.envs.g1.g1_env import G1Robot
 from legged_gym.utils import get_args, task_registry
 from legged_gym.utils.helpers import class_to_dict, parse_sim_params, set_seed
+from legged_gym.utils.isaacgym_utils import get_euler_xyz
 from g1_teleop.control import GAIT_IDS, LAB_RUN_FSM, VELOCITY
 from simulation.session.fsm import STANDBY, SessionController
 from simulation.session.recording import clean_json, digest, revision
@@ -17,18 +19,19 @@ from simulation.session.shell import ISAAC_501_LABEL, ISAAC_WALK_HINT, fsm_text,
 from .camera import HeadCamera
 from .terrain import TerrainCourses
 from .viewer import destroy_viewer, set_viewer
+from .velocity_policy import (VelocityPolicy, POLICY_PATH, DEPLOY_PATH, POLICY_SHA256,
+                              DEPLOY_SHA256, UNITREE_RL_LAB_REVISION)
 
 
 UNITREE = Path(LEGGED_GYM_ROOT_DIR)
-CHECKPOINT = UNITREE / "deploy/pre_train/g1/motion.pt"
-URDF = UNITREE / "resources/robots/g1_description/g1_12dof.urdf"
-EXPECTED_POLICY = "cf668f75b90d1abf73d2b87612a6e76bccc61ff7e083b63582d3f6aaa3c1759d"
-JOINTS = [f"{side}_{joint}_joint" for side in ("left", "right")
+URDF = UNITREE / "resources/robots/g1_description/g1_29dof.urdf"
+WAIST = ["waist_yaw_joint", "waist_roll_joint", "waist_pitch_joint"]
+LEGS = [f"{side}_{joint}_joint" for side in ("left", "right")
           for joint in ("hip_pitch", "hip_roll", "hip_yaw", "knee", "ankle_pitch", "ankle_roll")]
 
 
 class TeleopG1(G1Robot):
-    """Keep Unitree's observations, action scaling, torque limits and decimated PhysX steps."""
+    """PhysX position drives with Unitree deployment gains on all 29 revolute joints."""
     def __init__(self, *args, extra=None, **kwargs):
         self.extra_course = extra
         super().__init__(*args, **kwargs)
@@ -61,6 +64,42 @@ class TeleopG1(G1Robot):
         # Keep a fallen robot in place for inspection. World.initialize() handles explicit resets.
         pass
 
+    def _create_envs(self):
+        super()._create_envs()
+        # Force sensors must exist when PhysX prepares the GPU scene.
+        self.gym.enable_actor_dof_force_sensors(self.envs[0], self.actor_handles[0])
+
+    def _process_dof_props(self, props, env_id):
+        props = super()._process_dof_props(props, env_id)
+        self.policy = VelocityPolicy(self.dof_names)
+        if not math.isclose(self.dt, self.policy.step_dt, rel_tol=1e-6):
+            raise ValueError("The physics control period must match Unitree's deployment step_dt")
+        props["driveMode"] = gymapi.DOF_MODE_POS
+        props["stiffness"] = self.policy.kp
+        props["damping"] = self.policy.kd
+        props["armature"] = .01  # Unitree RL Lab G1 actuator reflected inertia
+        self.cfg.init_state.default_joint_angles = dict(zip(self.dof_names, self.policy.default_pos.tolist()))
+        self.cfg.control.stiffness = dict(zip(self.dof_names, self.policy.kp.tolist()))
+        self.cfg.control.damping = dict(zip(self.dof_names, self.policy.kd.tolist()))
+        return props
+
+    def _init_buffers(self):
+        super()._init_buffers()
+        self.leg_indices = [self.dof_names.index(n) for n in LEGS]
+        self.waist_indices = [self.dof_names.index(n) for n in WAIST]
+        sensor = self.gym.acquire_dof_force_tensor(self.sim)
+        self.joint_forces = gymtorch.wrap_tensor(sensor).view(1, self.num_dof)
+        bodies = self.gym.get_actor_rigid_body_properties(self.envs[0], self.actor_handles[0])
+        mass = self.dof_pos.new_tensor([body.mass for body in bodies])
+        self.mass_fraction = (mass / mass.sum()).unsqueeze(1)
+        self.body_com = self.dof_pos.new_tensor([[b.com.x, b.com.y, b.com.z] for b in bodies])
+        self.support_offset = self.dof_pos.new_tensor([.0331, 0.])
+        # Static leg torques for the unmodified 29-DOF URDF at the released
+        # nominal pose; each foot supports half the mass at the sagittal COM.
+        self.stand_bias = self.dof_pos.new_tensor([
+            -.7080, -.4073, .1106, -3.9631, 5.5509, 0.,
+            -.7080,  .4073, -.1106, -3.9631, 5.5509, 0.])
+
     def initialize(self, xy):
         self.dof_pos[:] = self.default_dof_pos
         self.dof_vel.zero_()
@@ -76,35 +115,64 @@ class TeleopG1(G1Robot):
         self.projected_gravity[:] = self.gravity_vec
         self.max_episode_length = math.inf
         self.standing = True
-        if self.dof_names != JOINTS:
-            raise RuntimeError(f"Unexpected G1 policy joint order: {self.dof_names}")
-        # Static gravity torques from the pinned URDF at default_dof_pos. Each foot carries
-        # half the weight at the sagittal projection of the whole-body centre of mass.
-        self.stand_bias = self.dof_pos.new_tensor([
-            1.260517, -.378118, .102415, -1.498691, 7.135769, 0.,
-            1.260517, .378118, -.102415, -1.498691, 7.135769, 0.])
+        self.waist_reference = self.default_dof_pos[0, self.waist_indices].clone()
+        self.target_pos = self.default_dof_pos.clone()
+        self.gym.refresh_rigid_body_state_tensor(self.sim)
         if self.viewer:
             x, y = xy
             self.set_camera([x + 2.2, y - 2.6, 1.45], [x + .15, y, .57])
 
-    def _compute_torques(self, actions):
-        if not self.standing:
-            return super()._compute_torques(actions)
-        torque = (3.0 * self.p_gains * (self.default_dof_pos - self.dof_pos)
-                  - .8 * self.d_gains * self.dof_vel + self.stand_bias)
-        torque[:, 4::6] += (65 * self.projected_gravity[:, 0] + 8 * self.base_lin_vel[:, 0]
-                            + 3 * self.base_ang_vel[:, 1]).unsqueeze(1)
-        torque[:, 5::6] += (-65 * self.projected_gravity[:, 1] - 8 * self.base_lin_vel[:, 1]
-                            + 3 * self.base_ang_vel[:, 0]).unsqueeze(1)
-        return torch.clip(torque, -self.torque_limits, self.torque_limits)
+    def step(self, targets):
+        """Apply one 50 Hz position-target vector with four native 200 Hz PD steps."""
+        self.target_pos = targets
+        self.render()
+        if self.standing:
+            bodies = self.rigid_body_states_view[0]
+            com = bodies[:, :3] + quat_rotate(bodies[:, 3:7], self.body_com)
+            position = (com * self.mass_fraction).sum(0)
+            velocity = (bodies[:, 7:10] * self.mass_fraction).sum(0)
+            midpoint = bodies[self.feet_indices, :3].mean(0)
+            heading = self.base_quat.clone()
+            heading[:, :2] = 0
+            heading /= heading.norm(dim=1, keepdim=True).clamp(min=1e-6)
+            displacement = quat_rotate_inverse(heading, (position - midpoint).unsqueeze(0))[0, :2]
+            speed = quat_rotate_inverse(heading, velocity.unsqueeze(0))[0, :2]
+            balance = 135. * (displacement - self.support_offset) + 34. * speed
+        for _ in range(self.cfg.control.decimation):
+            drive = self.target_pos
+            if self.standing:
+                legs = self.leg_indices
+                extra = (2.0 * self.p_gains[legs] * (self.default_dof_pos[:, legs] - self.dof_pos[:, legs])
+                         + self.stand_bias)
+                extra[:, 4::6] += (balance[0] + 65 * self.projected_gravity[:, 0] + 8 * self.base_lin_vel[:, 0]
+                                   + 3 * self.base_ang_vel[:, 1]).unsqueeze(1)
+                extra[:, 5::6] += (-balance[1] - 65 * self.projected_gravity[:, 1] - 8 * self.base_lin_vel[:, 1]
+                                   + 3 * self.base_ang_vel[:, 0]).unsqueeze(1)
+                drive = drive.clone()
+                drive[:, legs] += extra / self.p_gains[legs]
+            self.gym.set_dof_position_target_tensor(self.sim, gymtorch.unwrap_tensor(drive.contiguous()))
+            self.gym.simulate(self.sim)
+            if self.device == "cpu":
+                self.gym.fetch_results(self.sim, True)
+            self.gym.refresh_dof_state_tensor(self.sim)
+        self.gym.refresh_actor_root_state_tensor(self.sim)
+        self.gym.refresh_net_contact_force_tensor(self.sim)
+        self.gym.refresh_rigid_body_state_tensor(self.sim)
+        self.gym.refresh_dof_force_tensor(self.sim)
+        # Preview 4's DOF sensor includes constraint/contact forces. Report the
+        # bounded implicit drive estimate separately from this net joint force.
+        self.torques = torch.clip(self.p_gains * (drive - self.dof_pos) - self.d_gains * self.dof_vel,
+                                  -self.torque_limits, self.torque_limits)
+        self.rpy[:] = get_euler_xyz(self.base_quat)
+        self.base_lin_vel[:] = quat_rotate_inverse(self.base_quat, self.root_states[:, 7:10])
+        self.base_ang_vel[:] = quat_rotate_inverse(self.base_quat, self.root_states[:, 10:13])
+        self.projected_gravity[:] = quat_rotate_inverse(self.base_quat, self.gravity_vec)
+        self.check_termination()
 
 
 class World:
     def __init__(self, env, terrain, options, epoch):
-        if digest(CHECKPOINT) != EXPECTED_POLICY:
-            raise RuntimeError("Installed G1 motion.pt differs from Unitree's published checkpoint")
         self.env = env
-        self.actor = torch.jit.load(str(CHECKPOINT), map_location=env.device).eval()
         self.camera = HeadCamera(env)
         self.pose_epoch = epoch
         self.set_scene(terrain, **options)
@@ -113,9 +181,9 @@ class World:
         self.truth = self.env.courses.select(terrain, **options)
         self.scene_options = dict(options)
         self.env.initialize(self.truth["spawn_xy_m"])
-        self.actor.reset_memory()
+        self.env.policy.reset()
         self.controller = SessionController()
-        self.controller.modes["8"] = ("fsm", 501, f"{ISAAC_501_LABEL} · 다리 12축, 허리 고정(가동 0축)")
+        self.controller.modes["8"] = ("fsm", 501, f"{ISAAC_501_LABEL} · 29관절 공개 보행 정책, 허리 3축 가동")
         self.pose_epoch += 1
         self.paused = False
         self.outcome = None
@@ -124,7 +192,7 @@ class World:
         self.idle_method = "stand"
         # At startup (and explicit terrain reset), establish two-foot contact through physics.
         for _ in range(50):
-            self.env.step(torch.zeros_like(self.env.actions))
+            self.env.step(self.env.default_dof_pos)
             if self._detect_fall():
                 break
         return self.status()
@@ -135,7 +203,7 @@ class World:
 
     def set_mode(self, mode):
         if mode != "walk":
-            raise ValueError("Isaac Gym uses Unitree's 12-DOF walk policy. Choose terrain flat, stairs or ramp.")
+            raise ValueError("Isaac Gym uses Unitree's 29-DOF velocity policy. Choose terrain flat, stairs or ramp.")
         return self.status()
 
     def key(self, key):
@@ -143,6 +211,7 @@ class World:
             raise ValueError("Expected one teleop key")
         ctl = self.controller
         pending = ctl.pending_key
+        previous_fsm = self.fsm_id
         if key == "?":
             ctl.handle("\x1b")
             ctl.client.StopMove()
@@ -158,6 +227,8 @@ class World:
             message = ctl.handle(key)
             if pending == "8" and ctl.confirmation == "confirmed":
                 message = fsm_text(self.status())
+            if previous_fsm == STANDBY and self.fsm_id != STANDBY:
+                self.env.waist_reference.zero_()
             if self.fsm_id == STANDBY:
                 self.idle_method = "stand"
                 if key in VELOCITY and pending is None:
@@ -177,6 +248,19 @@ class World:
             raise ValueError("Expected three finite velocity components in [-1,1]")
         self.controller.close(force_stop=True)
         self.controller.client.Move(vx, vy, yaw)
+        return self.status()
+
+    def set_waist(self, yaw, roll, pitch):
+        """Set finite standing targets in radians; walking always owns all 29 targets."""
+        if self.fsm_id != STANDBY or self.idle_method != "stand":
+            raise ValueError("허리 자세 시험은 기립 대기(FSM 502, idle stand)에서 선택하세요.")
+        values = (yaw, roll, pitch)
+        if any(type(v) not in (int, float) or not math.isfinite(v) for v in values):
+            raise ValueError("허리 목표 yaw, roll, pitch에 유한한 라디안 값을 입력하세요.")
+        # Static balance trials use a small envelope inside the URDF joint limits.
+        if any(abs(v) > limit for v, limit in zip(values, (.6, .20, .20))):
+            raise ValueError("기립 시험 범위는 yaw ±0.60, roll·pitch ±0.20 rad입니다.")
+        self.env.waist_reference.copy_(self.env.dof_pos.new_tensor(values))
         return self.status()
 
     def stop(self):
@@ -205,7 +289,7 @@ class World:
             env.render(sync_frame_time=False)
             return
         self.controller.tick()
-        self.applied = self.controller.client.velocity
+        self.applied = tuple(float(v) for v in env.policy.clip_command(self.controller.client.velocity))
         env.commands[0, :3] = env.commands.new_tensor(self.applied)
         previous_stand = env.standing
         if self.idle_method == "policy" or any(self.applied):
@@ -219,17 +303,18 @@ class World:
                 env.standing = True
                 self.brake_since = None
         if env.standing:
-            actions = torch.zeros_like(env.actions)
+            targets = env.default_dof_pos.clone()
+            # Ramp a stance request to avoid impulsively throwing the upper-body mass.
+            prior = env.target_pos[0, env.waist_indices]
+            max_change = .45 * env.dt
+            targets[0, env.waist_indices] = prior + (env.waist_reference - prior).clamp(-max_change, max_change)
         else:
             if previous_stand:
-                self.actor.reset_memory()
-                env.actions.zero_()
-                env.episode_length_buf.zero_()
-                env.phase.zero_()
-            # Include the current command before evaluating Unitree's network this tick.
-            env.compute_observations()
-            actions = self.actor(env.obs_buf)
-        env.step(actions)
+                env.policy.reset()
+            raw = [buf[0].detach().cpu().numpy() for buf in
+                   (env.base_ang_vel, env.projected_gravity, env.commands[:, :3], env.dof_pos, env.dof_vel)]
+            targets = env.dof_pos.new_tensor(env.policy.targets(*raw)).unsqueeze(0)
+        env.step(targets)
         self._detect_fall()
 
     def _detect_fall(self):
@@ -256,8 +341,10 @@ class World:
                 "terrain": self.truth["terrain"], "course": self.truth,
                 "fsm_id": self.fsm_id, "default_fsm_id": STANDBY, "run_fsm_id": LAB_RUN_FSM,
                 "fsm_label": ISAAC_501_LABEL if self.fsm_id == 501 else self.controller.client.label,
-                "fsm_emulated": True, "waist_dof_count": 0,
-                "controller_backend": "isaacgym_pd_stand" if env.standing else "isaacgym_unitree_g1_lstm",
+                "fsm_emulated": True, "waist_dof_count": len(env.waist_indices), "policy_action_count": env.num_dof,
+                "waist_position_rad": env.dof_pos[0, env.waist_indices].tolist(),
+                "waist_target_rad": (env.waist_reference if env.standing else env.target_pos[0, env.waist_indices]).tolist(),
+                "controller_backend": "isaacgym_pd_stand" if env.standing else "isaacgym_unitree_g1_29dof_onnx",
                 "idle_controller": self.idle_method, "standing_hold": env.standing,
                 "braking_to_stand": self.brake_since is not None, "pose_constrained": False,
                 "pose_epoch": self.pose_epoch, "outcome": self.outcome, "joint_count": env.num_dof,
@@ -268,10 +355,13 @@ class World:
 
     def health(self):
         env = self.env
-        joints = [{"name": n, "q_rad": q, "dq_rad_s": dq, "sim_actuator_torque_nm": tau}
-                  for n, q, dq, tau in zip(env.dof_names, env.dof_pos[0].tolist(),
-                                           env.dof_vel[0].tolist(), env.torques[0].tolist())]
-        return {"source": "isaacgym", "sim_time_s": env.gym.get_sim_time(env.sim), "joints": joints}
+        joints = [{"name": n, "q_rad": q, "dq_rad_s": dq, "sim_actuator_torque_nm": drive,
+                   "sim_net_joint_torque_nm": net}
+                  for n, q, dq, drive, net in zip(env.dof_names, env.dof_pos[0].tolist(),
+                                                  env.dof_vel[0].tolist(), env.torques[0].tolist(),
+                                                  env.joint_forces[0].tolist())]
+        return {"source": "isaacgym", "sim_time_s": env.gym.get_sim_time(env.sim), "joints": joints,
+                "actuator_torque_source": "bounded_implicit_pd_estimate"}
 
     def capture_camera(self, runs_dir, name):
         return self.camera.capture(self, runs_dir, name)
@@ -284,6 +374,8 @@ def run_worker(channel, visible, terrain, options, epoch):
         raise ValueError("G1 playback requires PhysX")
     cfg, _ = task_registry.get_cfgs("g1")
     cfg.env.num_envs = 1
+    cfg.asset.file = str(URDF)
+    cfg.env.num_actions = 29
     cfg.noise.add_noise = False
     cfg.domain_rand.randomize_friction = cfg.domain_rand.randomize_base_mass = cfg.domain_rand.push_robots = False
     cfg.commands.heading_command = False
@@ -297,9 +389,12 @@ def run_worker(channel, visible, terrain, options, epoch):
                 world.set_viewer(True)
             metadata = {"source": "isaacgym_physx", "physics_timestep_s_at_start": float(params.dt),
                         "clock": "sim_time_s is Isaac Gym scene time and may reset on scene replacement. wall_monotonic_ns is the server clock.",
-                        "inputs": {"unitree_revision": revision(UNITREE), "policy_sha256": EXPECTED_POLICY,
+                        "inputs": {"unitree_revision": revision(UNITREE), "policy_sha256": POLICY_SHA256,
+                                   "policy_path": str(POLICY_PATH), "deploy_config": str(DEPLOY_PATH),
+                                   "deploy_sha256": DEPLOY_SHA256, "unitree_rl_lab_revision": UNITREE_RL_LAB_REVISION,
+                                   "urdf": str(URDF),
                                    "urdf_sha256": digest(URDF), "torch": str(torch.__version__), "cuda": torch.version.cuda}}
-            print(f"Isaac Gym · PhysX GPU={params.physx.use_gpu} · pipeline={env.device} · {CHECKPOINT}", flush=True)
+            print(f"Isaac Gym · PhysX GPU={params.physx.use_gpu} · pipeline={env.device} · {POLICY_PATH}", flush=True)
             channel.send(("ok", (metadata, world.status())))
             while True:
                 name, args, fields = channel.recv()

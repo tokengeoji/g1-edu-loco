@@ -84,6 +84,10 @@ class SimClient:
     def health(self):
         return self.request("health")
 
+    def waist(self, yaw, roll, pitch):
+        """Set the three standing waist targets in radians in the Isaac Gym G1."""
+        return self.request("waist", yaw=yaw, roll=roll, pitch=pitch)
+
     def capture_camera(self, name):
         """Save RGB, metric-encoded depth and any last sampled policy input in this world."""
         return self.request("camera", action="capture", name=name)

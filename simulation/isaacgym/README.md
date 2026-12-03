@@ -1,7 +1,7 @@
 <!-- Author: Codex (IIC) -->
 # Isaac Gym에서 G1 실행하기
 
-이 저장소의 기본 Compose는 NVIDIA Isaac Gym Preview 4에서 Unitree RL Gym의 `g1` 환경 한 개를 실행한다. 기본 체크포인트는 Unitree가 배포한 `deploy/pre_train/g1/motion.pt`다. 시뮬레이션 PC의 RTX 3080에서 PhysX와 PyTorch를 실행하며, 실험 터미널과 키보드 텔레옵은 같은 로봇에 연결된다. [Unitree 공식 저장소](https://github.com/unitreerobotics/unitree_rl_gym) · [Unitree RL Gym 가이드](https://support.unitree.com/home/en/rl_gym) · [기준으로 사용한 소스 버전](https://github.com/unitreerobotics/unitree_rl_gym/tree/276801e46c5d433564f24658bac64f254b7d2d4b)
+기본 Docker Compose는 NVIDIA Isaac Gym Preview 4의 GPU PhysX에서 Unitree G1 29관절 모델 한 대를 실행한다. 기본 보행기는 Unitree RL Lab이 공개한 G1 29DoF 속도 추종용 `velocity/v0/exported/policy.onnx`다. ONNX Runtime이 CPU에서 한 로봇을 추론하고, PhysX가 GPU에서 관절과 접촉을 계산한다. 독립 터미널들이 같은 로봇에 연결된다. [공개 가중치](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0/exported/policy.onnx) · [원본 배포 설정](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0/params/deploy.yaml) · [물리 모델](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/resources/robots/g1_description/g1_29dof.urdf)
 
 ## 설치 및 시작
 
@@ -52,9 +52,11 @@ docker exec -it jsj-g1-isaacgym g1 teleop
 | `b`, `Enter` | 502 기립 대기로 복귀 |
 | `v`, `Enter` / `2`, `Enter` | 모의 500 일반 보행 / 802 Run 선택 |
 
-**이 모델의 허리 구동 자유도는 0개다.** 양쪽 다리의 12개 관절을 구동하며, 몸통은 골반에 고정돼 있다. 500·501·802는 모두 같은 공개 체크포인트로 걷는다. 따라서 501을 선택해도 실기체 허리의 요·롤·피치 제어는 재현되지 않는다. 물리 주기는 5 ms, 제어 주기는 20 ms다. [Unitree 모델의 허리 관절](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/resources/robots/g1_description/g1_12dof.urdf#L443) · [Unitree G1 설정](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/legged_gym/envs/g1/g1_config.py)
+**허리 요·롤·피치는 모든 모드에서 물리적으로 가동된다.** 502 기립에서는 토크가 자세를 지지한다. 보행 입력을 주면 공개 전신 정책이 다리 12축, 허리 3축, 팔 14축의 목표각을 출력한다. 500·501·802는 시뮬레이터에서 같은 체크포인트를 선택한다. Unitree는 이 파일을 연구용 속도 추종 정책으로 배포하며, 실기체 출고 펌웨어 501과 같은 가중치인지는 확인되지 않았다. ONNX의 SHA-256은 `610c27e463a8f666aa50a06346678c00b4df3859f10b54bcc1f817c28251406f`다. 물리 주기는 5 ms, 정책 주기는 20 ms다.
 
-**실기체의 예전 `--waist-3dof` 옵션**은 허리 3축 기체임을 운영자가 확인했다는 뜻이었다. 예전 텔레옵은 이 옵션을 생략하면 501 선택과 501에서의 이동 명령을 차단했다. 현재 PC2 텔레옵은 물리 고정구 제거와 Explore 앱 잠금 해제를 확인한 뒤 `8` → `Enter`로 501을 선택하고, 예전 옵션은 명령줄 호환용으로 받는다. 시뮬레이터에도 허리 잠금을 해제하는 명령은 없다. [옵션 변경과 실기체 운용 조건](../../docs/teleop-802-501-comparison.md#허리-잠금과-3자유도-옵션)
+**실기체의 예전 `--waist-3dof` 옵션**은 허리 3축 기체임을 운영자가 확인했다는 뜻이었다. 예전 텔레옵은 이 옵션을 생략하면 501 선택과 501에서의 이동 명령을 차단했다. 현재 PC2 텔레옵은 물리 고정구 제거와 Explore 앱 잠금 해제를 확인한 뒤 `8` → `Enter`로 501을 선택하고, 예전 옵션은 명령줄 호환용으로 받는다. 시뮬레이터는 별도 옵션 없이 세 허리 관절을 사용한다. [옵션 변경과 실기체 운용 조건](../../docs/teleop-802-501-comparison.md#허리-잠금과-3자유도-옵션)
+
+**컨테이너 실험 셸**에서 `g1 waist`로 허리 세 축 측정각(rad)을 읽는다. 502 기립에서 `g1 waist 0.20 0.05 -0.05`로 요·롤·피치 목표각(rad)을 지정하고, `g1 waist 0 0 0`으로 중립을 요청한다. 보행 중에는 공개 정책이 세 축의 목표각을 낸다.
 
 **컨테이너 실험 셸**에서 `python first_walk.py`는 모의 501로 2초간 전진하고 정지한다. `python stand_walk_trial.py`는 같은 모드에서 대기·전진·정지 구간을 기록한다. 일반 보행 500 입력을 비교하려면 각 명령에 `--fsm 500`을 붙인다.
 
@@ -72,19 +74,19 @@ g1 health
 
 `g1 camera capture`는 머리 위치에 붙인 **Isaac Gym 가상 센서**에서 동시에 읽은 RGB·광축 깊이 한 쌍을 저장한다. `runs/isaac-stairs-01/depth/rgb.png`는 424×240 색상 영상이고, `frames/000000.npy`는 같은 크기의 깊이 배열이다. 깊이의 단위는 mm, 유효 범위는 0.2~5 m, 0은 무효다. 내부 파라미터는 센서의 투영 행렬에서, 광학 좌표→세계 좌표 변환은 캡처 시각의 뷰 행렬에서 얻는다. 각각 `manifest.json`과 `calibration.json`에 남는다. 장착 위치와 아래쪽 28° 기울기는 가상 실험 설정이다.
 
-아래 영상은 6단 계단 앞에서 Isaac Gym 머리 센서로 캡처한 것이다. 같은 시각의 깊이 영상에서 구한 단높이 중앙값은 12.0 cm, 모서리 간 수평 거리 중앙값은 29.1 cm였다. 장면 설정값은 각각 12 cm와 30 cm였다.
+아래는 같은 6단 계단 앞에서 502 기립 중 허리 목표각만 바꿔 얻은 머리 카메라의 RGB와 깊이다. 왼쪽은 중립, 오른쪽은 허리 요·롤·피치가 실제로 회전한 자세다. 시야와 유효 깊이 영역이 함께 바뀐다.
 
-![Isaac Gym에서 G1의 머리 카메라로 본 6단 계단과 로봇의 손](head-stairs.png)
+![허리 중립과 회전 자세에서 얻은 6단 계단의 머리 RGB·깊이 비교](waist-camera-comparison.png)
 
-**이 G1 체크포인트의 입력**은 몸체 각속도 3개, 중력 방향 3개, 목표 속도 3개, 관절 위치와 속도 각 12개, 이전 동작 12개, 보행 위상 2개로 총 47개다. 카메라는 사용자 인식·측정 코드에서 읽을 수 있으며 이 보행 네트워크에는 들어가지 않는다. 계단 형상 위를 걷게 해도 같은 체크포인트가 작동한다. [Unitree 관측 구성 코드](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/legged_gym/envs/g1/g1_env.py)
+**정책 입력은 480개다.** 한 시점의 몸체 각속도 3개, 중력 방향 3개, 목표 속도 3개, 29축 관절 위치·속도·직전 동작 각 29개로 96개를 구성한다. 원본 순서대로 항목별 최근 5개 시점을 쌓아 29축 목표각을 계산한다. 머리 RGB·깊이는 별도 인식·측정 코드에서 읽는다. 이 속도 추종 정책으로 계단에 접근할 수 있으나, 등반 성능은 별도 실험 대상이다. [Unitree 관측 항목과 관절 순서](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0/params/deploy.yaml)
 
-**명령과 궤적을 함께 비교하려면** 실험 셸에서 `g1 record start trial-01`을 실행하고 텔레옵에서 전진·정지를 입력한다. `g1 record stop`을 실행하면 `/workspace/runs/trial-01/`에 모드·명령 이벤트, 실제 골반 궤적과 요약이 남는다. 새 실험에는 새 이름을 사용한다. 관절 위치·속도·토크는 `g1 health`로 읽을 수 있으며 실제 모터 온도와 배터리 값은 이 모델이 제공하지 않는다.
+**명령과 궤적을 함께 비교하려면** 실험 셸에서 `g1 record start trial-01`을 실행하고 텔레옵에서 전진·정지를 입력한다. `g1 record stop`을 실행하면 `/workspace/runs/trial-01/`에 모드·명령 이벤트, 모의 골반 궤적, 허리 3축의 목표각·측정각(rad)과 요약이 남는다. 새 실험에는 새 이름을 사용한다. 관절 위치·속도·토크는 `g1 health`로 읽을 수 있으며 실제 모터 온도와 배터리 값은 이 모델이 제공하지 않는다.
 
 실기체 온도 경보를 시험하려면 같은 셸에서 `g1 health --check-temperature 72 81`로 두 시험값(°C)을 입력한다. `g1 health --replay /workspace/runs/실측기록이름`은 저장한 PC2 측정값을 연구실 C++ 경보 기준으로 판정한다.
 
 ## Unitree 원본 학습 및 재생
 
-**컨테이너 실험 셸**에서 아래 첫 명령으로 학습할 수 있다. 학습 결과는 공유 폴더 `/workspace/runs/isaacgym-training/`에 남는다. 두 번째 명령은 학습 후 해당 실험 폴더에서 체크포인트를 찾아 Unitree의 재생 창을 연다. 기본 텔레옵 세션은 이미지에 포함한 배포용 TorchScript를 곧바로 읽으므로 사전 학습이 필요하지 않다. [Unitree Train·Play 사용법](https://github.com/unitreerobotics/unitree_rl_gym#-user-guide)
+**컨테이너 실험 셸**에서 아래 첫 명령으로 학습할 수 있다. 학습 결과는 공유 폴더 `/workspace/runs/isaacgym-training/`에 남는다. 두 번째 명령은 학습 후 해당 실험 폴더에서 체크포인트를 찾아 Unitree의 재생 창을 연다. 이 두 명령은 원본 RL Gym의 다리 12축 학습 과제다. 예전 기본 보행기는 그 저장소의 공개 `motion.pt`(47개 입력, 12개 출력)를 사용했다. 현재 텔레옵 세션은 위의 사전 학습된 RL Lab 29축 ONNX를 바로 읽는다. [Unitree Train·Play 사용법](https://github.com/unitreerobotics/unitree_rl_gym#-user-guide)
 
 ```bash
 cd /opt/unitree_rl_gym

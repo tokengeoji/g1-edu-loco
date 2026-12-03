@@ -25,6 +25,8 @@ def dispatch(world, recorder, request):
         return {"closed": True}
     if command == "viewer" and hasattr(world, "set_viewer"):
         return world.set_viewer(**args)
+    if command == "waist" and hasattr(world, "set_waist"):
+        return world.set_waist(**args)
     if command == "camera":
         if args.pop("action", None) != "capture" or set(args) != {"name"}:
             raise ValueError("Expected camera capture NAME")

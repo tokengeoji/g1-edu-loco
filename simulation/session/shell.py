@@ -39,7 +39,7 @@ def teleop_help(run_fsm_id=802, *, engine=None):
 
     if engine == "Isaac Gym":
         menu = (ISAAC_WALK_HINT + "\n"
-                "  8     모의 FSM 501 · 공개 정책이 다리 12축을 제어하며 허리는 고정(가동 0축)\n"
+                "  8     모의 FSM 501 · Unitree 공개 전신 보행 정책이 허리 3축을 포함한 29축을 제어\n"
                 f"  v     일반 보행(500)     2  Run 입력({run_fsm_id}) · 같은 공개 정책 사용\n"
                 "  1     기립(4)           4  보행 500/501에서 정지 시 기립 설정")
     else:
@@ -65,8 +65,8 @@ def fsm_text(status):
         text += f" ({label})"
     if status.get("default_fsm_id") is not None:
         text += f" · 기본 FSM={status['default_fsm_id']}"
-    if status.get("waist_dof_count") == 0:
-        text += f" · 다리 {status['joint_count']}축 · 허리 고정(가동 0축)"
+    if "waist_dof_count" in status:
+        text += f" · 전체 {status['joint_count']}축 · 허리 가동 {status['waist_dof_count']}축"
     return text
 
 
@@ -92,6 +92,9 @@ def status_text(status):
         lines.append("창 닫기 후 다시 열어 현재 지형의 502 시작 자세로 돌아갔습니다.")
     if status.get("controller_backend"):
         lines.append(f"실행 제어기 {status['controller_backend']} · 무입력 설정 {status.get('idle_controller')}")
+    if status.get("waist_position_rad"):
+        yaw, roll, pitch = status["waist_position_rad"]
+        lines.append(f"허리 실측(rad) yaw={yaw:+.3f} roll={roll:+.3f} pitch={pitch:+.3f}")
     if "base_position_m" in status:
         x, y, z = status["base_position_m"]
         lines.append(f"몸체 위치 x={x:.3f} y={y:.3f} z={z:.3f} m")
@@ -185,6 +188,13 @@ def execute(client, words):
             result = client.terrain("ramp", slope_deg=number(args[1]))
         else:
             raise ValueError("사용법  terrain flat | terrain stairs [단수 높이 깊이] | terrain ramp [각도]")
+    elif command == "waist":
+        if not args:
+            result = client.status()
+        elif len(args) == 3:
+            result = client.waist(*map(number, args))
+        else:
+            raise ValueError("사용법  g1 waist [YAW ROLL PITCH] (rad, 502 기립)")
     elif command == "move":
         if not 1 <= len(args) <= 3:
             raise ValueError("사용법  move VX [VY [YAW]]")

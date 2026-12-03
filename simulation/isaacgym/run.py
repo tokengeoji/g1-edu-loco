@@ -29,7 +29,7 @@ def worker_entry(channel, visible, terrain, options, epoch):
 class Session:
     """The public command socket and recorder survive GPU scene replacement."""
     methods = {"step", "key", "move", "set_mode", "set_idle_controller", "stop", "pause", "resume",
-               "status", "health", "capture_camera"}
+               "status", "health", "capture_camera", "set_waist"}
 
     def __init__(self, visible):
         self.process = self.channel = None

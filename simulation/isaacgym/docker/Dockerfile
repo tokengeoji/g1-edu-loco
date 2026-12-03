@@ -40,6 +40,27 @@ USER sim
 RUN python -c "from isaacgym import gymtorch; import legged_gym.envs; from legged_gym.utils import get_args; import pyrealsense2, PIL.Image"
 USER root
 RUN python -m pip install python-xlib==0.33
+RUN python -m pip install numpy==1.23.5 onnxruntime==1.19.2
+# Unitree RL Lab's exported 29-joint velocity policy and its matching deployment parameters.
+RUN python - <<'PY'
+import hashlib
+from pathlib import Path
+from urllib.request import urlopen
+
+root = Path("/opt/unitree_g1_velocity")
+root.mkdir()
+base = ("https://raw.githubusercontent.com/unitreerobotics/unitree_rl_lab/"
+        "4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0/")
+for path, sha in (
+    ("exported/policy.onnx", "610c27e463a8f666aa50a06346678c00b4df3859f10b54bcc1f817c28251406f"),
+    ("params/deploy.yaml", "64b04c0596a7010f39f8ac6e9ec46dc750141063cdcf2d42c83ecc444e57bc63"),
+):
+    with urlopen(base + path, timeout=60) as response:
+        data = response.read()
+    if hashlib.sha256(data).hexdigest() != sha:
+        raise ValueError(f"Unexpected Unitree file digest: {path}")
+    (root / Path(path).name).write_bytes(data)
+PY
 WORKDIR /opt/g1
 RUN --mount=type=bind,source=src/g1_health_monitor,target=/build/health \
     mkdir -p simulation/vendor \

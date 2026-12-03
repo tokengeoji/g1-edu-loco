@@ -109,6 +109,11 @@ def measurement(status):
     row.update(zip(("world_wx_rad_s", "world_wy_rad_s", "world_wz_rad_s"), omega))
     row.update(zip(TARGET, status["command"]))
     row.update(zip(APPLIED, status["applied_command"]))
+    if status.get("waist_dof_count") == 3:
+        for field, suffix in (("waist_position_rad", "rad"), ("waist_target_rad", "target_rad")):
+            angles = status.get(field) or (None, None, None)
+            for axis, angle in zip(("yaw", "roll", "pitch"), angles):
+                row[f"waist_{axis}_{suffix}"] = angle
     w, x, y, z = q
     # World coordinates of the pelvis +x axis, from its world quaternion.
     fx, fy, fz = 1 - 2 * (y*y + z*z), 2 * (x*y + w*z), 2 * (x*z - w*y)

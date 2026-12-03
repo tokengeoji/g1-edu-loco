@@ -2,6 +2,7 @@
 """Read the native Isaac Gym RGB-D camera at the current G1 pose."""
 
 import math
+from pathlib import Path
 
 from isaacgym import gymapi
 import numpy as np
@@ -12,17 +13,19 @@ from g1stairs.session import create_part, run_path, write_json
 
 WIDTH, HEIGHT = 424, 240
 FRAME = "isaac_head_depth_optical"
+MOUNT_LINK = "torso_link"
 
 
 class HeadCamera:
     def __init__(self, robot):
         self.gym, self.sim = robot.gym, robot.sim
         self.env = robot.envs[0]
-        # Unitree fuses the fixed torso into the pelvis. The 12-DOF URDF
-        # gives waist_yaw_joint a fixed translation of (-0.0039635, 0, 0.044).
-        pelvis = self.gym.find_actor_rigid_body_handle(self.env, robot.actor_handles[0], "pelvis")
-        if pelvis < 0:
-            raise RuntimeError("Isaac Gym could not attach the head camera to the G1 pelvis.")
+        self.model = Path(robot.cfg.asset.file).stem
+        # The head is a fixed child of the torso. PhysX retains this rigid body
+        # above all three revolute waist joints when it collapses fixed links.
+        torso = self.gym.find_actor_rigid_body_handle(self.env, robot.actor_handles[0], MOUNT_LINK)
+        if torso < 0:
+            raise RuntimeError(f"Missing {MOUNT_LINK} in the articulated G1 camera mount.")
         props = gymapi.CameraProperties()
         props.width, props.height = WIDTH, HEIGHT
         props.horizontal_fov = math.degrees(2 * math.atan(WIDTH / HEIGHT * math.tan(math.radians(31))))
@@ -35,8 +38,10 @@ class HeadCamera:
         self.gym.set_camera_location(self.handle, self.env, gymapi.Vec3(0, 0, 0),
                                      gymapi.Vec3(1, 0, -math.tan(math.radians(28))))
         mount = self.gym.get_camera_transform(self.sim, self.env, self.handle)
-        mount.p = gymapi.Vec3(0.095 - 0.0039635, 0, 0.39 + 0.044)
-        self.gym.attach_camera_to_body(self.handle, self.env, pelvis, mount, gymapi.FOLLOW_TRANSFORM)
+        # The neutral torso origin in g1_29dof.urdf is 0.054 m above the
+        # pelvis, preserving the inspection camera's original neutral height.
+        mount.p = gymapi.Vec3(0.095, 0, 0.38)
+        self.gym.attach_camera_to_body(self.handle, self.env, torso, mount, gymapi.FOLLOW_TRANSFORM)
 
     def capture(self, world, runs_dir, name):
         directory = run_path(runs_dir, name) / "depth"
@@ -62,7 +67,8 @@ class HeadCamera:
                        "rotation": (world_from_camera[:3, :3] @ np.diag([1, -1, -1])).tolist(),
                        "translation_m": world_from_camera[:3, 3].tolist(), "source": "isaac_gym_view_matrix",
                        "pose": "live_simulation"}
-        manifest = {"source": "isaac_gym_head_camera", "model": "unitree_g1_12dof", "frame_id": FRAME,
+        manifest = {"source": "isaac_gym_head_camera", "model": f"unitree_{self.model}", "frame_id": FRAME,
+                    "mount_link": MOUNT_LINK,
                     "clock_domain": "host_monotonic_ns", "encoding": "Z16", "dtype": "uint16",
                     "depth_scale_m": SCALE_M, "invalid_depth_code": 0, "frame_count": 1,
                     "frame_number_source": "recorder_sequence", "intrinsics": intrinsics,
