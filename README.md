@@ -141,3 +141,7 @@ docker exec jsj-g1-tools python3 -m unittest discover -s /opt/g1-tools -t /opt/g
 ## 종료와 기존 데이터
 
 각 도구는 실행한 터미널에서 종료한다. 동작 중인 텔레옵을 종료하고 기록이 끝났는지 확인한 후 `docker stop jsj-g1-tools`로 컨테이너를 정지한다. 다시 시작하면 같은 쓰기 레이어의 `/workspace/runs`가 유지된다. 컨테이너를 삭제하면 이 데이터도 삭제된다. 이전 기능별 컨테이너의 기록은 [기존 실험 가져오기](docs/previous-runs.md)를 따른다.
+
+## PC-only MuJoCo stair observation
+
+실물 로봇/DDS 없이 G1 보행 정책의 평지·실내 계단 관찰을 수행하는 MuJoCo 실행기는 [sim/mujoco_stairs](sim/mujoco_stairs/)에 있다. 설치, 공식 모델 의존성, 설정 변경, 로그 열 설명과 재실행 명령을 해당 README에서 확인한다. 가상환경과 생성 로그·영상은 저장소에 포함하지 않는다.

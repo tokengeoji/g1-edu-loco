@@ -1,0 +1,35 @@
+# Experiment configuration. Coordinate convention: MuJoCo world x=forward,
+# y=left, z=up; angles rad, lengths m, time s.
+measured:
+  stair_rise_m: 0.19
+  stair_depth_m: 0.30  # field sheet's "폭" interpreted as forward tread depth; verify
+  stair_total_width_m: null  # left/right width was not supplied; experiment value below
+
+experiment:
+  stair_rise_m: 0.19
+  stair_depth_m: 0.30
+  stair_width_m: 1.20
+  first_riser_x_m: 1.20
+  stair_count: 1
+  friction: 0.80
+  command_vx_mps: 0.50
+  command_vy_mps: 0.0
+  command_yaw_rps: 0.0
+  duration_s: 6.0
+  dt_s: 0.002
+  control_decimation: 10
+  video_fps: 25
+  video_width: 960
+  video_height: 540
+
+policy:
+  action_scale: 0.25
+  ang_vel_scale: 0.25
+  dof_pos_scale: 1.0
+  dof_vel_scale: 0.05
+  cmd_scale: [2.0, 2.0, 0.25]
+  default_angles: [-0.1, 0.0, 0.0, 0.3, -0.2, 0.0, -0.1, 0.0, 0.0, 0.3, -0.2, 0.0]
+  kps: [100, 100, 100, 150, 40, 40, 100, 100, 100, 150, 40, 40]
+  kds: [2, 2, 2, 4, 2, 2, 2, 2, 2, 4, 2, 2]
+
+
