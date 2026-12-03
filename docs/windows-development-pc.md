@@ -33,17 +33,47 @@ docker info --format '{{.OSType}}/{{.Architecture}}'
 
 [Docker Desktop 시작 명령](https://docs.docker.com/reference/cli/docker/desktop/start/) · [Windows 설치와 Linux 컨테이너 전환](https://docs.docker.com/desktop/setup/install/windows-install/)
 
-처음 설치할 때는 [Windows 개발 컨테이너 생성 명령](container-creation-ko.md)을 실행한다. 이미 생성한 개발 컨테이너가 정지해 있으면 아래 명령으로 다시 시작한다. RViz 웹 포트는 Windows의 루프백에만 공개되며, 개발 컨테이너는 도메인 0을 사용한다.
-
-**Windows PowerShell · 기존 개발 컨테이너 시작**
+**Windows PowerShell · 엔진 확인 후 x64 개발 이미지 빌드**
 
 ```powershell
-docker start jsj-g1-dev
+docker build --pull=false --platform linux/amd64 -f docker/windows/Dockerfile -t g1-jsj:windows-foxy 'https://github.com/tokengeoji/g1-edu-loco.git#jsj'
 ```
 
-## 2. G1 쪽 송신 준비
+인터넷이 있는 상태에서 빌드한다. Docker Desktop은 BuildKit 및 Dockerfile 1.6 이상의 `ADD --checksum`을 지원해야 한다. Ubuntu 20.04 Focal amd64 루트 파일과 압축 해제 도구는 원 배포처에서 SHA-256으로 검증한다. ROS 2 Foxy의 공식 RMW 패키지 `rmw_cyclonedds_cpp` 0.7.11과 Cyclone DDS C 라이브러리 0.10.2, `unitree_hg`·`unitree_go`·`unitree_api`, RViz2, SSH 클라이언트가 이미지에 포함된다. [Canonical 이미지 체크섬](https://partner-images.canonical.com/oci/focal/20250530.1/SHA256SUMS) · [Unitree ROS 2](https://github.com/unitreerobotics/unitree_ros2) · [Dockerfile ADD](https://docs.docker.com/reference/dockerfile/#add---checksum)
 
-G1에서 [기존 운영 컨테이너 접속](g1-host-ko.md) 후 [컨테이너 내부의 Windows Docker용 중계 명령](operator-features-ko.md#windows-relay)을 실행한다. 해당 G1 셸을 열어 둔 상태에서 Windows PowerShell로 돌아온다.
+**Windows PowerShell · 최초 생성**
+
+```powershell
+docker run -d --pull never --name jsj-g1-dev -e G1_RVIZ_BIND=0.0.0.0 -p 127.0.0.1:6080:6080 g1-jsj:windows-foxy
+docker exec jsj-g1-dev python3 /opt/g1/verify-foxy.py
+docker exec jsj-g1-dev ros2 interface show unitree_hg/msg/LowState
+```
+
+RViz 웹 포트는 Windows의 루프백에만 공개한다. 컨테이너 안에서 DDS는 기본적으로 `127.0.0.1`, 도메인 0을 사용한다. 같은 컨테이너를 다시 사용할 때는 `docker start jsj-g1-dev`를 실행한다. 새로 빌드한 이미지로 교체할 때는 기존 컨테이너를 중지해 포트를 반환한 뒤 보관용으로 이름을 변경하고 위 명령으로 새 컨테이너를 생성한다.
+
+## 2. G1에서 실측 데이터 송신 시작
+
+최신 `jsj` 코드를 사용하는 PC2의 `jsj-g1-tools`에서 실행한다. 예전 이미지의 소스를 컨테이너 안에서 갱신했다면 **각 셸**에서 체크아웃의 `src`를 `PYTHONPATH` 앞에 둔다. [PC2 소스 갱신](teleop-preflight.md)
+
+**G1 호스트 · SSH 터미널마다**
+
+```bash
+docker exec -it jsj-g1-tools bash
+```
+
+**G1 컨테이너 내부 · 터미널 1 · USB가 전달된 내장 카메라 시작**
+
+```bash
+G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera start
+```
+
+**G1 컨테이너 내부 · 터미널 2 · 읽기 전용 송신 시작**
+
+```bash
+G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera remote serve
+```
+
+연구실의 Unitree 전방 RGB와 D435i 깊이를 한 화면에서 볼 때는 [두 영상의 실제 토픽을 지정하는 중계 명령](operator-features-ko.md#windows-relay)을 사용한다. 위 예시의 기본 송신원은 `/g1/head/color/image_raw`, `/g1/head/depth/image_rect_raw`, 두 `camera_info`, `/lowstate`다. 이미 다른 운영 프로그램이 USB를 점유하며 ROS 2 영상을 내보내면 두 번째 명령의 `--color-topic`, `--depth-topic` 등으로 실제 토픽을 선택한다. 카메라 수신이 실패해도 송신기는 수신되는 로봇 상태를 전달할 수 있다. DDS 영상 발행자만 발견되고 프레임이 0개인 경우에는 USB 장치 전달이나 실제 ROS 영상 원본을 확인한다. [카메라 진단](camera-check.md) · [송신 토픽과 카메라 확인](remote-camera.md)
 
 ## 3. Windows에서 실시간으로 보기
 

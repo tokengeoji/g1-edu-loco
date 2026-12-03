@@ -29,11 +29,11 @@ docker run --pull never --rm --runtime=runc --network none --cap-drop ALL --secu
 
 출력에서 `--device`와 D435i 장치 경로를 확인한다. **출력된 `docker create … && docker start jsj-g1-tools` 한 줄 전체를 같은 G1 호스트 셸에 복사해 실행한다.** 장치 번호는 PC2에서 감지한 값을 사용한다. ‘네트워크 전용 명령’이 출력되면 USB 연결을 확인하고 생성 명령을 다시 출력한다. [장치 탐색·생성 명령 구현](../docker/tools/pc2.sh)
 
-이 절차는 기본 운영 컨테이너를 만든다. 현재 연구실의 Unitree 전방 RGB와 D435i 깊이 자동 발행 설정은 기존 `jsj-g1-tools`에 들어 있다. **지금 연결된 G1을 계속 사용할 때는 기존 컨테이너를 시작한다.** [G1 호스트 시작·접속 명령](g1-host-ko.md)
+기본 이미지의 시작 명령은 `sleep infinity`다. 컨테이너를 열고 [기존 발행자 확인과 USB 깊이 발행 시작](operator-features-ko.md#depth)을 따른다. 현장에서 사용하던 컨테이너로 재개하는 절차는 [G1 호스트 시작·접속 명령](g1-host-ko.md)에 있다.
 
 ## Windows PowerShell · 개발 컨테이너 만들기 (Docker 수신 시)
 
-Windows에서 [ROS 2와 RViz2를 직접 실행](camera-ros2-ko.md)하는 경우에는 해당 안내로 간다. Docker로 수신하려면 Windows x64 PC에서 Docker Desktop을 Linux containers 모드로 시작한다.
+Windows x64 PC에서 Docker Desktop을 Linux containers 모드로 시작한다. ROS 2 수신과 RViz2는 아래 개발 컨테이너에서 실행한다. [Windows 개발 컨테이너 사용법](windows-development-pc.md)
 
 **Windows PowerShell · 기존 이름 확인**
 

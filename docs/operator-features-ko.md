@@ -56,6 +56,7 @@ g1 teleop --live --interface eth0 --domain 0
 
 | 키 | 동작 |
 | --- | --- |
+| `8` → 4초 안에 `Enter` → `f` | 허리 3축 실기체의 501 보행 요청과 실제 FSM 확인. 고정구 제거와 Explore 앱 허리 잠금 해제 상태를 먼저 확인한다. [501 정면 출발 관측](teleop-802-501-comparison.md) |
 | `i` / `,` | 전진 / 후진 |
 | `j` / `l` | 제자리 좌회전 / 우회전 |
 | `k` 또는 스페이스 | 보행 정지 요청 |
@@ -65,7 +66,7 @@ g1 teleop --live --interface eth0 --domain 0
 <a id="depth"></a>
 ## 3. 현재 연결된 RGB와 깊이 확인
 
-연구실의 `jsj-g1-tools`가 시작되면 Unitree 전방 RGB와 RealSense D435i 깊이 발행기가 함께 실행된다. 컨테이너 셸에서는 두 영상이 실제로 들어오는지 확인한다.
+컨테이너를 시작하거나 재시작한 뒤 두 영상이 실제로 들어오는지 확인한다. 기존 현장 컨테이너에 별도 발행기가 설정돼 있을 수 있다. 저장소 기본 이미지의 시작 명령은 `sleep infinity`다. [이미지 기본 명령](../docker/base/Dockerfile)
 
 **G1 컨테이너 내부 · 카메라 수신 확인**
 
@@ -80,7 +81,15 @@ G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera discover --seconds 5
 | Unitree 전방 RGB | `/g1/unitree_front/color/image_raw` | 640×360, `bgr8` |
 | D435i 깊이 | `/g1/head/depth/image_rect_raw` | 640×480, `16UC1` (mm) |
 
-D435i는 깊이 영상의 보정 정보를 `/g1/head/depth/camera_info`에 발행한다. [Windows에서 두 영상 보기](camera-ros2-ko.md)
+D435i 깊이의 보정 정보는 `/g1/head/depth/camera_info`에 발행된다. USB 장치를 연결한 PC2에서 D435i 깊이 수신을 확인했고, 12월 1일에는 G1 컨테이너에서 표의 두 영상을 함께 수신했다. [날짜별 현장 기록](camera-check.md#field)
+
+**G1 컨테이너 내부 · 깊이 발행자가 없고 전달된 D435i가 비어 있을 때, 별도 셸**
+
+```bash
+G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera start --stream depth
+```
+
+첫 깊이 프레임의 발행 메시지를 확인하고 이 셸을 열어 둔다. 원래 셸에서 위의 `discover`를 다시 실행한다. 장치를 이미 사용하는 프로그램이 있으면 해당 프로그램의 영상·보정 토픽을 확인한다. Unitree 전방 RGB는 별도 소스이므로 그 토픽이 없으면 현장 RGB 발행기를 확인한다. 깊이만 확보된 경우 [깊이만 기록하고 계단 치수 계산](stair-analysis.md#data)을 진행할 수 있다. [Windows Docker에서 두 영상 보기](camera-ros2-ko.md)
 
 <a id="windows-relay"></a>
 
@@ -90,10 +99,11 @@ D435i는 깊이 영상의 보정 정보를 `/g1/head/depth/camera_info`에 발�
 **G1 컨테이너 내부 · 중계 전용 셸**
 
 ```bash
-G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera remote serve --color-topic /g1/unitree_front/color/image_raw
+G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera remote serve \
+  --color-topic /g1/unitree_front/color/image_raw --color-info-topic /g1/unitree_front/color/camera_info
 ```
 
-이 명령은 Unitree 전방 RGB와 D435i 깊이를 Windows로 중계한다. 이 셸을 열어 두고 [Windows PowerShell에서 연결·표시](windows-development-pc.md)를 진행한다.
+이 명령은 Unitree 전방 RGB와 D435i 깊이를 Windows로 중계한다. 전방 RGB의 CameraInfo는 현장 RGB 발행기가 제공하는 경우에만 해당 토픽으로 전달된다. 다른 카메라의 보정값을 RGB에 적용하지 않는다. 이 셸을 열어 두고 [Windows PowerShell에서 연결·표시](windows-development-pc.md)를 진행한다.
 
 </details>
 

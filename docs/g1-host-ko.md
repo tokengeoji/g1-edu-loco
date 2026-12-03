@@ -15,6 +15,8 @@ docker ps -a --filter 'name=^/jsj-g1-tools$' --format '{{.Names}}  {{.Status}}'
 | `Exited …` 또는 `Created` | 본인의 운영 컨테이너인지 확인한 뒤 시작하고 접속한다. |
 | 출력이 비어 있음 | [컨테이너 최초 생성](container-creation-ko.md)을 따른다. |
 
+시작하거나 재사용하기 전에 운영 이미지와 컨테이너의 이미지 ID 및 `operator-tools` 역할을 확인한다. 태그의 이미지 ID가 달라진 기존 컨테이너는 기록을 보관한 뒤 교체한다. [소유 대상·이미지 ID 확인과 기록 보관](previous-runs.md)
+
 **G1 호스트 · 정지 상태일 때만 시작**
 
 ```bash
@@ -27,7 +29,7 @@ docker start jsj-g1-tools
 docker exec -it jsj-g1-tools bash
 ```
 
-이제 [컨테이너 내부 명령](operator-features-ko.md#depth)으로 RGB와 깊이 수신을 확인하고 두 영상을 기록한다. 다른 기능을 함께 실행할 때는 PC2에 새 SSH 터미널을 열어 같은 접속 명령을 실행한다. 컨테이너 셸에서 `exit`를 입력하면 G1 호스트 셸로 돌아간다. 현재 연구실 자동 발행기는 셸을 닫아도 계속 실행된다.
+이제 [컨테이너 내부 명령](operator-features-ko.md#depth)으로 RGB와 깊이 수신을 확인하고 두 영상을 기록한다. 다른 기능을 함께 실행할 때는 PC2에 새 SSH 터미널을 열어 같은 접속 명령을 실행한다. 컨테이너 셸에서 `exit`를 입력하면 G1 호스트 셸로 돌아간다. 기본 이미지에서 수동으로 시작한 깊이 발행기와 SSH 중계 셸은 촬영·수신이 끝날 때까지 열어 둔다.
 
 <details>
 <summary>카메라 발행까지 포함해 운영 컨테이너 전체를 종료할 때</summary>
