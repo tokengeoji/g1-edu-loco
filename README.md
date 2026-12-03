@@ -1,9 +1,16 @@
 <!-- Author: Codex (IIC) -->
-# G1-EDU PC2 운영 도구
+# G1 EDU 실기체 운용과 Unitree 공식 Isaac Gym
 
-G1-EDU PC2에서 CPU 이미지 **`g1-jsj:base`**를 한 번 빌드하면 Ubuntu·ROS 2·공식 SDK와 운영 도구가 함께 설치된다. **`jsj-g1-tools`**는 이 이미지로 생성하는 컨테이너 이름이다. 각 G1 터미널에서 같은 컨테이너에 접속해 배터리·모터 온도, 키보드 텔레옵, RealSense D435i와 계단 치수를 확인한다. 텔레옵은 기체의 Unitree 고수준 보행기에 명령을 보낸다. [IIC 작업 규칙](AGENTS.md)
+| 실행 위치 | 시작 방법 | 확인할 수 있는 것 |
+| --- | --- | --- |
+| **실기체 G1 EDU의 PC2** · ARM64 | G1 호스트에서 `docker exec -it jsj-g1-tools bash`로 접속한다. 컨테이너에서 `g1 teleop`을 실행한다. [실기체 설치·업데이트](docs/quickstart-ko.md) · [조작 키](src/g1_teleop/README.md) | 출고 보행기의 FSM, 실제 29관절과 IMU, 모터 온도·배터리, 연결된 카메라 |
+| **시뮬레이션 PC** · x86-64, NVIDIA GPU | 이 저장소에서 `docker compose up -d --build isaacgym`으로 환경을 시작한다. 컨테이너 안에서 `python legged_gym/scripts/play.py --task=g1`로 학습 체크포인트를 재생한다. [공식 Isaac Gym 학습·재생과 센서 대응표](simulation/isaacgym/README.md) | 공식 `--task=g1`의 다리 12관절, PhysX 몸체·접촉 값, 정책 관측과 동작 |
 
-**시뮬레이션 PC (RTX 3080)**에서는 Docker의 Isaac Gym이 G1 EDU 29관절 모델을 502 기립 상태로 시작한다. 허리 요·롤·피치 세 관절은 기립·보행 모두 가동된다. Ubuntu에서 `docker exec -it jsj-g1-isaacgym g1 terminal`로 시뮬레이터 셸을 열고, 실기체 PC2에서 쓰는 명령인 `g1 teleop --live --interface eth0 --domain 0`을 입력한다. 이 셸의 `eth0`는 시뮬레이터 전용 Docker 망이다. `8` → `Enter` → `f`로 501을 확인하고, `i`를 길게 눌러 전진하고 `k`로 멈춘다. [설치·시작](simulation/isaacgym/README.md#설치-및-시작) · [텔레옵·허리 측정](simulation/isaacgym/README.md#실험-셸과-키보드-조종) · [공개 가중치 출처](simulation/isaacgym/README.md#공개-가중치의-출처와-검증) · [실기체와의 차이](simulation/isaacgym/README.md#시뮬레이션과-실기체에서의-실행) · [MuJoCo와 Isaac Gym 선택](simulation/isaacgym/README.md#시뮬레이터-선택)
+공식 Isaac Gym은 Unitree가 배포한 G1 모델과 학습·재생 스크립트를 그대로 실행한다. 이 과제의 허리는 고정이고 501·502 모드, 실기체 텔레옵, 머리 RGB·깊이 스트림은 구현되어 있지 않다. 예전에 이 저장소에서 측정한 29관절 보행·허리·카메라는 별도 실험 구성이었다. [Unitree 소개](https://support.unitree.com/home/en/rl_gym/intro) · [공식 G1 과제 설정](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/legged_gym/envs/g1/g1_config.py) · [이전 실험 버전](https://github.com/tokengeoji/g1-edu-loco/tree/fe625356a15df37c78bdb6b31c52821f2f4f71c3/simulation/isaacgym)
+
+## 실기체 PC2에서 시작하기
+
+PC2의 CPU 이미지 **`g1-jsj:base`**에는 ROS 2, 공식 SDK와 운영 도구가 들어 있다. 각 G1 터미널에서 같은 **`jsj-g1-tools`** 컨테이너에 접속해 실험한다. [IIC 작업 규칙](AGENTS.md)
 
 **[현장 시작 가이드](docs/quickstart-ko.md)**에서 본인 상황에 맞춰 시작한다. 이미 `g1 health eth0`가 동작하는 PC2는 기존 컨테이너에서 최신 코드를 적용하고, 처음 설치하는 PC2는 이미지를 빌드한다. 각 명령에는 G1 호스트·G1 컨테이너·Windows PowerShell 중 입력할 위치가 표시돼 있다.
 
@@ -96,20 +103,18 @@ g1 health eth0
 
 C++ 모니터는 DDS 도메인 0에서 모터·배터리 상태를 구독한다. 첫 출력 이후 10초마다 최신 온도를 읽고 경보와 화면을 갱신한다. [관절·IMU 대시보드와 상태 기록](src/g1stairs/monitoring/README.md)
 
-**컨테이너 내부 · 터미널 2 · 실제 상태로 키보드 미리보기**
+**컨테이너 내부 · 현재 보행 모드만 조회할 때**
 
 ```bash
-g1 teleop --preview --interface eth0 --domain 0
+g1 teleop --status
 ```
-
-시작 시 실제 FSM과 29개 관절의 위치·속도를 읽는다. 이어지는 `[모의]` 화면에서는 시작값이 801 또는 802이면 바로 `i`, 시작값이 0이나 4이면 `2` → `Enter` → `i`로 전진 요청을 확인한다. 시작 화면에 0~9번 키의 이름과 기능이 나온다. `k`는 정지하고 키 입력을 계속 받으며, `Ctrl+C`는 정지 후 셸로 돌아간다. [보행 전 점검과 기존 컨테이너에서 새 버전 사용](docs/teleop-preflight.md)
 
 **컨테이너 내부 · 터미널 2 · 실제 키보드 조작**
 
 첫 실기체 조작은 숙련자 입회하에 모터·배터리, 기체 지지, 공간, 물리 조종기를 확인한 뒤 시작한다. FSM 802에서는 내장 보행기가 팔을 흔들 수 있다. 팔 고정이 필요한 실험에서는 이 모드를 사용하기 전에 해당 조건을 확인한다.
 
 ```bash
-g1 teleop --live --interface eth0 --domain 0
+g1 teleop
 ```
 
 | 키 | 동작 |
@@ -123,9 +128,9 @@ g1 teleop --live --interface eth0 --domain 0
 | `8` → `Enter` → `f` | 허리 3자유도 보행(501) 선택과 실제 FSM 확인. 허리 3축 모델이며 고정구가 제거되고 Explore 앱의 허리 잠금이 해제된 상태에서 선택 |
 | `f` / `?` | 현재 FSM 조회 / 전체 키 안내 |
 
-실기체에서는 공식 C++ SDK가 지정한 `sport` 서비스로 요청을 보낸다. 기본 배율에서 `i` 한 번은 Unitree 공식 Python 예제와 같은 `Move(0.3, 0, 0)`, `,`는 `Move(-0.3, 0, 0)`을 요청한다. 추가 속도 옵션은 필요 없다. 순수 전후진은 배율을 낮춰 줄일 수 있고 상한은 0.30 m/s다. `--straight-speed`를 명시하면 해당 값으로 고정된다. 각 이동 요청은 전송 시점부터 1초간 유효하며 같은 키의 새 반복 입력은 최대 10 Hz로 전송한다. 마지막 입력에서 1초가 지나거나 `k`를 누르면 `StopMove()`를 호출한다. 이전 타이머 재전송 방식은 `--timed-velocity`로 선택한다. [공식 전진 예제](https://github.com/unitreerobotics/unitree_sdk2_python/blob/814556d15970dd2ecf1c9984e845ca02ab07e206/example/g1/high_level/g1_loco_client_example.py#L92-L97)
+실기체 텔레옵의 기본 연결은 `eth0`, DDS 도메인 `0`이다. 다른 유선 인터페이스를 확인한 기체에서는 `--interface`로 지정한다. 공식 C++ SDK가 지정한 `sport` 서비스로 요청을 보낸다. 기본 배율에서 `i` 한 번은 Unitree 공식 Python 예제와 같은 `Move(0.3, 0, 0)`, `,`는 `Move(-0.3, 0, 0)`을 요청한다. 추가 속도 옵션은 필요 없다. 순수 전후진은 배율을 낮춰 줄일 수 있고 상한은 0.30 m/s다. `--straight-speed`를 명시하면 해당 값으로 고정된다. 각 이동 요청은 전송 시점부터 1초간 유효하며 같은 키의 새 반복 입력은 최대 10 Hz로 전송한다. 마지막 입력에서 1초가 지나거나 `k`를 누르면 `StopMove()`를 호출한다. 이전 타이머 재전송 방식은 `--timed-velocity`로 선택한다. [공식 전진 예제](https://github.com/unitreerobotics/unitree_sdk2_python/blob/814556d15970dd2ecf1c9984e845ca02ab07e206/example/g1/high_level/g1_loco_client_example.py#L92-L97)
 
-11월 26일에는 FSM 501에서 양발을 나란히 둔 채 키보드로 정면 출발하는 모습을 운영자가 확인했다. 같은 기체의 802에서는 같은 발 배치에서 첫발이 불안정했다. 11월 23일의 802 순수 전후진 ±0.15 m/s 시험에서도 발걸음이 관측되지 않았다. 다음 시험에서 `g1 teleop --feedback --interface eth0 --domain 0`의 부호 있는 전후 변위와 육안으로 본 첫발을 함께 기록한다. 일반 보행을 선택한 경우에는 FSM 500 확인 뒤 다음 이동 키가 전송된다. ROS 2 키 배치에서 `w`는 선속도 증가, `m`은 후진 선회, `x`는 선속도 감소다. [501·802 결과와 다음 실험](docs/teleop-802-501-comparison.md) · [키 배치](src/g1_teleop/README.md#no-motion)
+11월 26일에는 FSM 501에서 양발을 나란히 둔 채 키보드로 정면 출발하는 모습을 운영자가 확인했다. 같은 기체의 802에서는 같은 발 배치에서 첫발이 불안정했다. 11월 23일의 802 순수 전후진 ±0.15 m/s 시험에서도 발걸음이 관측되지 않았다. 다음 시험에서 `g1 teleop --feedback`의 부호 있는 전후 변위와 육안으로 본 첫발을 함께 기록한다. 일반 보행을 선택한 경우에는 FSM 500 확인 뒤 다음 이동 키가 전송된다. ROS 2 키 배치에서 `w`는 선속도 증가, `m`은 후진 선회, `x`는 선속도 감소다. [501·802 결과와 다음 실험](docs/teleop-802-501-comparison.md) · [키 배치](src/g1_teleop/README.md#no-motion)
 
 <a id="camera"></a>
 

@@ -137,6 +137,6 @@ timeout --signal=INT 8s ros2 topic hz /lowstate
 **컨테이너 내부 · G1 PC2의 jsj-g1-tools**
 
 ```bash
-g1 teleop --status --interface "$G1_NIC" --domain 0
+g1 teleop --status --interface "$G1_NIC"
 G1_CAMERA_IFACE="$G1_NIC" G1_CAMERA_DOMAIN=0 g1 camera discover --seconds 8
 ```

@@ -29,25 +29,14 @@ HELP = """G1 시뮬레이터 콘솔
 예시   teleop → f 상태 확인 → 8 → Enter → i 전진 → k 정지"""
 
 
-ISAAC_501_LABEL = "실기체 501 보행 입력 모사"
-ISAAC_WALK_HINT = "연구실 기체에서 전진한 절차를 쓰려면 8 → 4초 안에 Enter → f로 모의 FSM 501 확인 → i 전진."
-
-
-def teleop_help(run_fsm_id=802, *, engine=None):
+def teleop_help(run_fsm_id=802):
     from g1_teleop.__main__ import mode_menu
     from g1_teleop.control import MODES, run_mode
 
-    if engine == "Isaac Gym":
-        menu = (ISAAC_WALK_HINT + "\n"
-                "  8     모의 FSM 501 · Unitree 공개 전신 보행 정책이 허리 3축을 포함한 29축을 제어\n"
-                f"  v     일반 보행(500)     2  Run 입력({run_fsm_id}) · 같은 공개 정책 사용\n"
-                "  1     기립(4)           4  보행 500/501에서 정지 시 기립 설정")
-    else:
-        modes = {**MODES, "2": run_mode(run_fsm_id)}
-        menu = (mode_menu(modes) + "\n"
-                f"시뮬레이터 보행은 v(500), 8(501), 2({run_fsm_id})에서 같은 공개 보행 정책을 사용합니다.")
-    return (menu + "\n"
+    modes = {**MODES, "2": run_mode(run_fsm_id)}
+    return (mode_menu(modes) + "\n"
             "  b     모의 기본 기립 (FSM 502) · b → Enter\n"
+            f"MuJoCo 보행은 v(500), 8(501), 2({run_fsm_id})에서 같은 공개 보행 정책을 사용합니다.\n"
             "1은 고정 기립입니다. 댐핑(0), 쪼그림(3/6), 의자 앉기(7/9), 연속 제자리걸음(5), "
             "Run 속도 단계(!/@/#/$)는 모델에서 지원하지 않습니다.\n"
             "이동 i/, 전후 · j/l 회전 · Shift+J/L 옆걸음 · 방향키 지원 · k/Space 정지\n"
@@ -65,8 +54,6 @@ def fsm_text(status):
         text += f" ({label})"
     if status.get("default_fsm_id") is not None:
         text += f" · 기본 FSM={status['default_fsm_id']}"
-    if "waist_dof_count" in status:
-        text += f" · 전체 {status['joint_count']}축 · 허리 가동 {status['waist_dof_count']}축"
     return text
 
 
@@ -82,19 +69,11 @@ def status_text(status):
     elif terrain == "flat":
         terrain = "평지"
     state = "일시정지" if status["paused"] else "실행 중"
-    mode = f"{status['engine']} · {status['mode']}" if status.get("engine") else status["mode"]
-    lines = [f"{mode} · {state} · {terrain} · t={status['sim_time_s']:.3f} s"]
+    lines = [f"{status['mode']} · {state} · {terrain} · t={status['sim_time_s']:.3f} s"]
     if "fsm_id" in status:
         lines.append(fsm_text(status))
-    if "viewer_open" in status:
-        lines.append("화면 열림" if status["viewer_open"] else "백그라운드 실행 · g1 viewer로 창 열기")
-    if status.get("viewer_reopened_with_pose_reset"):
-        lines.append("창 닫기 후 다시 열어 현재 지형의 502 시작 자세로 돌아갔습니다.")
     if status.get("controller_backend"):
         lines.append(f"실행 제어기 {status['controller_backend']} · 무입력 설정 {status.get('idle_controller')}")
-    if status.get("waist_position_rad"):
-        yaw, roll, pitch = status["waist_position_rad"]
-        lines.append(f"허리 실측(rad) yaw={yaw:+.3f} roll={roll:+.3f} pitch={pitch:+.3f}")
     if "base_position_m" in status:
         x, y, z = status["base_position_m"]
         lines.append(f"몸체 위치 x={x:.3f} y={y:.3f} z={z:.3f} m")
@@ -122,7 +101,7 @@ def teleop(client):
 
     try:
         with keyboard_terminal(fd, interrupted):
-            print(teleop_help(status["run_fsm_id"], engine=status.get("engine")) + "\n" + fsm_text(status), flush=True)
+            print(teleop_help(status["run_fsm_id"]) + "\n" + fsm_text(status), flush=True)
             while True:
                 if deadline is not None and time.monotonic() >= deadline:
                     moving_key = deadline = None
@@ -155,11 +134,7 @@ def number(value):
 def execute(client, words):
     """Execute the same command words in one-shot and interactive modes."""
     command, *args = words
-    if command == "viewer":
-        if args not in ([], ["show"], ["hide"]):
-            raise ValueError("사용법  g1 viewer | g1 viewer hide")
-        result = client.request("viewer", visible=args != ["hide"])
-    elif command == "camera":
+    if command == "camera":
         if len(args) != 2 or args[0] != "capture":
             raise ValueError("사용법  camera capture 이름")
         return json.dumps(client.capture_camera(args[1]), ensure_ascii=False, indent=2)
@@ -188,13 +163,6 @@ def execute(client, words):
             result = client.terrain("ramp", slope_deg=number(args[1]))
         else:
             raise ValueError("사용법  terrain flat | terrain stairs [단수 높이 깊이] | terrain ramp [각도]")
-    elif command == "waist":
-        if not args:
-            result = client.status()
-        elif len(args) == 3:
-            result = client.waist(*map(number, args))
-        else:
-            raise ValueError("사용법  g1 waist [YAW ROLL PITCH] (rad, 502 기립)")
     elif command == "move":
         if not 1 <= len(args) <= 3:
             raise ValueError("사용법  move VX [VY [YAW]]")
@@ -209,8 +177,7 @@ def execute(client, words):
         result = client.mode(command)
     elif command == "health":
         from simulation.monitoring.health import format_health
-        sample = client.health()
-        return format_health(sample, sample["source"])
+        return format_health(client.health(), "mujoco")
     elif command == "fsm":
         return fsm_text(client.status())
     elif command in ("status", "pause", "resume", "stop"):

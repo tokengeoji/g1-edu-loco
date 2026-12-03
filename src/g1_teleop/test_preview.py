@@ -206,8 +206,8 @@ class PreviewTests(unittest.TestCase):
         self.sample.motor_state.pop()
         self.assert_preview_refused()
 
-    def test_requires_a_nic_and_an_exclusive_execution_mode(self):
-        for args in (["--preview"], self.args + ["--live"], self.args + ["--dry-run"],
+    def test_rejects_empty_interface_or_conflicting_execution_modes(self):
+        for args in (["--preview", "--interface", ""], self.args + ["--live"], self.args + ["--dry-run"],
                      self.args + ["--status"], self.args + ["--run-fsm", "800"]):
             with self.subTest(args=args), self.assertRaises(SystemExit) as error:
                 cli.main(args)

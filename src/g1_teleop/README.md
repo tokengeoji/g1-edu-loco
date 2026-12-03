@@ -1,11 +1,13 @@
 <!-- Author: Codex (IIC) -->
 # G1-EDU 키보드 텔레옵
 
-PC2의 통합 컨테이너 `jsj-g1-tools`에서 Unitree 고수준 보행기를 조작한다. Unitree의 모드 표에는 Walk Motion이 FSM 500, 허리 3자유도 보행이 501, Run이 801로 기재되어 있다. 같은 표는 29자유도 기체에서 `ai_sport` 8.6.x.x 이후 Run ID가 802로 바뀌었다고 설명한다. 연구실 기체에서 실제로 관측한 Run ID는 802다. 이 기체에서 500 전환으로 보행 문제가 해결된 기록은 없다. [Unitree 고수준 보행 서비스](https://support.unitree.com/home/en/G1_developer/sport_services_interface) · [연구실 Drive의 SDK 가이드](https://docs.google.com/document/d/19zWQ_dzpEi2x5Sw1CTLCrENBISpxnno_TCgQpMfb2ug/edit)
+**G1 PC2의 `jsj-g1-tools` 컨테이너에서 `g1 teleop`을 실행하면 실기체의 내장 보행기에 연결한다.** 기본 네트워크는 연구실 PC2의 유선 `eth0`, DDS 도메인 0이다. PC에서 공개 정책을 학습·재생하는 절차는 [Unitree Isaac Gym 실행 가이드](../../simulation/isaacgym/README.md)를 따른다.
+
+Unitree의 모드 표에는 Walk Motion이 FSM 500, 허리 3자유도 보행이 501, Run이 801로 기재되어 있다. 같은 표는 29자유도 기체에서 `ai_sport` 8.6.x.x 이후 Run ID가 802로 바뀌었다고 설명한다. 연구실 기체에서 실제로 관측한 Run ID는 802다. 이 기체에서 500 전환으로 보행 문제가 해결된 기록은 없다. [Unitree 고수준 보행 서비스](https://support.unitree.com/home/en/G1_developer/sport_services_interface) · [연구실 Drive의 SDK 가이드](https://docs.google.com/document/d/19zWQ_dzpEi2x5Sw1CTLCrENBISpxnno_TCgQpMfb2ug/edit)
 
 [컨테이너 생성·시작](../../README.md#pc2) · [IIC 실기체 운영 규칙](../../AGENTS.md)
 
-처음 점검하는 날에는 [보행 전 점검 가이드](../../docs/teleop-preflight.md)에서 이미지 준비부터 모의 정지까지 순서대로 확인한다.
+기존 PC2에서 인자 없는 `g1 teleop`이 `[모의]`로 시작하면 이전 버전이다. [컨테이너 내부 업데이트 절차](../../docs/quickstart-ko.md#update-tools)를 적용하면 새 기본 명령을 사용할 수 있다. 첫 운용 전 상태를 확인하는 순서는 [보행 전 점검 가이드](../../docs/teleop-preflight.md)에 있다.
 
 ## 실행
 
@@ -24,7 +26,7 @@ g1 interfaces
 g1 health eth0
 ```
 
-`eth0`는 예시다. 실제 G1 연결용 유선 NIC 이름으로 바꾸고, 모터 온도와 배터리 데이터가 새로 들어오는지 확인한다. 조작하는 동안 모니터를 켜 둔다.
+`eth0`는 연구실 기체에서 수신을 확인한 유선 NIC다. 이름이 다른 PC2에서는 모니터에 실제 NIC를 입력하고 텔레옵에 `--interface NIC`를 지정한다. 모터 온도와 배터리 데이터가 새로 들어오는지 확인한다. 조작하는 동안 모니터를 켜 둔다.
 
 **G1 호스트 · 터미널 2**
 
@@ -32,25 +34,36 @@ g1 health eth0
 docker exec -it jsj-g1-tools bash
 ```
 
+### 실제 기체 조작
+
+첫 실기체 동작은 숙련자 입회하에 기체 지지, 물리 조종기, 모터·배터리 상태를 확인하고 진행한다. FSM 802에서는 내장 보행기가 팔을 흔들 수 있다. 팔 고정이 필요한 실험은 아래 실기체 조작을 시작하기 전에 이 제약을 확인한다. 같은 컨테이너에서 실기체 텔레옵은 한 세션만 실행한다.
+
+**컨테이너 내부 · 터미널 2 · 실기체에 명령을 보낼 때**
+
+```bash
+g1 teleop
+```
+
+시작하면 기체의 현재 FSM을 읽고 키 입력을 기다린다. 시작 화면의 `[실기체]` 표시와 FSM을 확인한다. 허리 3자유도 보행을 선택하려면 `8`을 누른다. 허리 3축 모델이고, 허리 고정구가 제거됐으며 Explore 앱에서 허리 모터 잠금이 해제된 것을 확인한 뒤 4초 안에 `Enter`를 누른다. `f`에 실제 FSM **501**이 표시되고 기체가 안정적으로 서 있으면 `i`로 전진한다. 일반 보행(500)은 `v` → `Enter`, Run은 `2` → `Enter`로 요청한다. `k` 또는 스페이스로 속도 0을 요청한다.
+
 <a id="preview"></a>
 
-### 연구실에서 실기체 상태와 키 입력 확인
+### 선택 가능한 조회·키 입력 진단
 
-| 실행 모드 | 확인할 수 있는 것 |
+| PC2 컨테이너 명령 | 확인할 수 있는 것 |
 | --- | --- |
-| `--preview --interface eth0 --domain 0` | 시작할 때 실제 FSM과 29개 관절의 위치·속도를 읽고, 관측한 FSM에서 키 입력을 모의 실행한다. 로봇 NIC가 필요하다. |
-| `--dry-run` | 기체와 통신하지 않고 모의 FSM 802에서 키를 직접 연습한다. 기본 실행 모드다. |
-| `--status --interface eth0 --domain 0` | C++ SDK에서 FSM ID, 서비스 API 버전, 정적·동적 상태, 서비스 목록과 패키지 버전을 읽고 종료한다. |
-| `--feedback --interface eth0 --domain 0` | G1이 추정한 평면 위치, 속력, 회전속도를 0.25초마다 별도 터미널에 표시한다. 조종기와 SDK 조작을 같은 기준으로 비교할 수 있다. |
-| `--live --interface eth0 --domain 0` | 입력한 모드·이동·정지 명령을 실제 기체로 전송한다. 별도 세션에서 명시적으로 실행한다. |
+| `g1 teleop --preview` | 시작할 때 실제 FSM과 29개 관절의 위치·속도를 읽고, 관측한 FSM에서 키 입력을 모의 실행한다. 로봇 NIC가 필요하다. |
+| `g1 teleop --dry-run` | 기체와 통신하지 않고 모의 FSM 802에서 키를 직접 연습한다. 키 입력 진단용이다. |
+| `g1 teleop --status` | C++ SDK에서 FSM ID, 서비스 API 버전, 정적·동적 상태, 서비스 목록과 패키지 버전을 읽고 종료한다. |
+| `g1 teleop --feedback` | G1이 추정한 평면 위치, 속력, 회전속도를 0.25초마다 별도 터미널에 표시한다. 조종기와 SDK 조작을 같은 기준으로 비교할 수 있다. |
 
 **컨테이너 내부 · 터미널 2 · 상태 수신 후 모의 키 입력**
 
 ```bash
-g1 teleop --preview --interface eth0 --domain 0
+g1 teleop --preview
 ```
 
-1. 모니터와 같은 NIC를 지정한다. 시작 시 Unitree SDK의 `GetFsmId` 응답과 `rt/lowstate` 한 샘플을 읽는다. `[시작 시점 실측]`에는 실제 FSM, 29개 관절의 위치·속도가 모두 유효하다는 `q/dq 수신 29/29`, 왼쪽 무릎(`left_knee`)의 `q`(rad)와 `dq`(rad/s)가 표시된다. FSM 조회, 새 샘플 수신 또는 관절값 검사가 실패하면 진단 메시지를 출력하고 키 입력 전에 종료한다.
+1. 시작 시 Unitree SDK의 `GetFsmId` 응답과 `rt/lowstate` 한 샘플을 읽는다. `[시작 시점 실측]`에는 실제 FSM, 29개 관절의 위치·속도가 모두 유효하다는 `q/dq 수신 29/29`, 왼쪽 무릎(`left_knee`)의 `q`(rad)와 `dq`(rad/s)가 표시된다. FSM 조회, 새 샘플 수신 또는 관절값 검사가 실패하면 진단 메시지를 출력하고 키 입력 전에 종료한다.
 2. 시작값이 0 또는 4라면 `2` → 4초 안에 `Enter`로 메뉴에 표시된 모의 Run을 선택한다. 이미 801 또는 802이면 바로 `i`로 전진 요청(기본 0.30 m/s)을 확인한다. `f`는 현재 세션의 FSM을 읽는다.
 3. `k`를 누르면 속도 0을 요청하고 조작을 계속한다. `Ctrl+C`를 누르면 정지 요청 후 셸로 돌아온다. 미리보기에서 모드 전환·속도·정지는 메모리에서 처리된다.
 
@@ -64,21 +77,9 @@ g1 teleop --preview --interface eth0 --domain 0
 python3 -m unittest g1_teleop.test_control g1_teleop.test_terminal g1_teleop.test_preview g1_teleop.test_status g1_teleop.test_feedback g1_teleop.test_services
 ```
 
-### 실제 기체 조작
-
-첫 실기체 동작은 숙련자 입회하에 기체 지지, 물리 조종기, 모터·배터리 상태를 확인하고 진행한다. FSM 802에서는 내장 보행기가 팔을 흔들 수 있다. 팔 고정이 필요한 실험은 아래 실기체 조작을 시작하기 전에 이 제약을 확인한다. 같은 컨테이너에서 실기체 텔레옵은 한 세션만 실행한다.
-
-**컨테이너 내부 · 터미널 2 · 실기체에 명령을 보낼 때**
-
-```bash
-g1 teleop --live --interface eth0 --domain 0
-```
-
-시작 화면의 `[실기체]` 표시와 현재 FSM을 확인한다. 허리 3자유도 보행을 선택하려면 `8`을 누른다. 허리 3축 모델이고, 허리 고정구가 제거됐으며 Explore 앱에서 허리 모터 잠금이 해제된 것을 확인한 뒤 4초 안에 `Enter`를 누른다. `f`에 실제 FSM **501**이 표시되고 기체가 안정적으로 서 있으면 이동 키를 사용한다. 일반 보행(500)은 `v` → `Enter`, Run은 `2` → `Enter`로 요청한다. `k` 또는 스페이스로 속도 0을 요청한다.
-
 ## 실기체에서 호출하는 공식 함수
 
-`--live`는 이미지에 고정한 Unitree C++ SDK `aaf69cb`의 `unitree::robot::g1::LocoClient`를 사용한다. Python은 키를 읽고 속도·모드 인자를 고르며, C++ 호출부는 아래 공개 함수의 반환 코드를 화면으로 돌려준다. 서비스 이름 `sport`, API 번호, DDS 요청 구성과 전송은 SDK가 담당한다. [프로젝트 C++ 호출부](native/) · [Unitree C++ 사용 예제](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/example/g1/high_level/g1_loco_client_example.cpp) · [공식 서비스 이름](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/include/unitree/robot/g1/loco/g1_loco_api.hpp#L11)
+기본 `g1 teleop`은 이미지에 고정한 Unitree C++ SDK `aaf69cb`의 `unitree::robot::g1::LocoClient`를 사용한다. Python은 키를 읽고 속도·모드 인자를 고르며, C++ 호출부는 아래 공개 함수의 반환 코드를 화면으로 돌려준다. 서비스 이름 `sport`, API 번호, DDS 요청 구성과 전송은 SDK가 담당한다. [프로젝트 C++ 호출부](native/) · [Unitree C++ 사용 예제](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/example/g1/high_level/g1_loco_client_example.cpp) · [공식 서비스 이름](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/include/unitree/robot/g1/loco/g1_loco_api.hpp#L11)
 
 | 조작 | 호출하는 C++ 함수 |
 | --- | --- |
@@ -141,7 +142,7 @@ SDK 기본 설정에서 세 인자의 `Move`는 유효시간 1초로 `SetVelocit
 
 | 현장에서 보이는 출력 | 의미와 확인 순서 |
 | --- | --- |
-| `[모의]` | `--preview`에서는 시작 상태만 실측하며, 이후 `f`·이동·정지 출력은 모의 실행이다. `--live` 세션은 `[실기체]`로 표시된다. |
+| `[모의]` | `--preview`에서는 시작 상태만 실측하며, 이후 `f`·이동·정지 출력은 모의 실행이다. 기본 `g1 teleop` 세션은 `[실기체]`로 표시된다. |
 | `[실기체]`에서 `i`를 눌렀는데 현재 FSM이나 전환 미확인 메시지만 표시 | `f`로 실제 모드를 본다. 예를 들어 일반 보행을 요청한 뒤 실제 값이 계속 802라면 화면에 ‘요청한 FSM 500 진입 미확인’이 표시되고 이동 입력을 차단한다. 이 기체에서는 과거에도 500 전환이 되지 않았다는 기록이 있다. |
 | 7105의 RPC 오류 또는 상태 조회 오류 | 속도 요청이 거절됐거나 응답을 확인하지 못한 경우다. `k`로 정지하고 오류 코드, 서비스, FSM을 기록한다. |
 | `Move(7105) 수락` 또는 `SetVelocity(7105) 수락`인데 발걸음 없음 | 보행 서비스가 7105에 코드 0을 반환했다. 정지한 뒤 읽기 전용 상태와 기체 소프트웨어 버전을 기록한다. |
@@ -193,7 +194,7 @@ docker exec -it jsj-g1-tools bash
 **컨테이너 내부 · 터미널 3 · 정지 상태에서 각 방향 시험 전에 실행**
 
 ```bash
-g1 teleop --feedback --interface eth0 --domain 0
+g1 teleop --feedback
 ```
 
 공식 `rt/odommodestate`의 새 샘플이 표시되는지 확인한다. 시작 전방 Δ는 첫 샘플의 방위를 기준으로 한 변위다. 전진은 양수, 후진은 음수다. 각 방향에서 정지 중의 변동폭, 시험 중 발걸음, 전방 Δ, 좌측 Δ, 방위 변화를 함께 기록한다. 다음 방향을 시험하기 전 정지 상태에서 이 구독을 종료한 뒤 다시 시작하면 기준점이 재설정된다. [Unitree G1 오도메트리](https://support.unitree.com/home/en/G1_developer/odometer_service_interface)
@@ -203,11 +204,11 @@ g1 teleop --feedback --interface eth0 --domain 0
 **컨테이너 내부 · 터미널 2 · 현장 점검 후 승인한 평지 시험**
 
 ```bash
-g1 teleop --status --interface eth0 --domain 0
-g1 teleop --live --interface eth0 --domain 0
+g1 teleop --status
+g1 teleop
 ```
 
-1. `--status`에서 응답 서비스, FSM, 서비스 API 버전을 기록한다. 기체 소프트웨어와 `ai_sport` 버전은 Unitree 앱에서 별도로 확인한다. `--live`에서 `f`로 실제 FSM을 읽는다. 802 전환이 필요하면 메뉴에 2번의 대상이 802인지 확인한다. 대상이 801이면 `--run-fsm 802`를 명시해 다시 시작한다. 현장 전환 조건을 확인하고 `2` → `Enter`로 요청한 뒤 `f`로 다시 읽는다.
+1. `--status`에서 응답 서비스, FSM, 서비스 API 버전을 기록한다. 기체 소프트웨어와 `ai_sport` 버전은 Unitree 앱에서 별도로 확인한다. `g1 teleop`에서 `f`로 실제 FSM을 읽는다. 802 전환이 필요하면 메뉴에 2번의 대상이 802인지 확인한다. 대상이 801이면 `--run-fsm 802`를 명시해 다시 시작한다. 현장 전환 조건을 확인하고 `2` → `Enter`로 요청한 뒤 `f`로 다시 읽는다.
 2. 같은 평지와 지지 조건에서 `i`를 시험한 뒤 `k`로 정지한다. 이어서 정지 상태에서 별도 구간으로 `,`를 같은 시간 동안 시험하고 `k`로 정지한다. 키 입력 방식과 전송 옵션도 함께 기록한다. `Ctrl+C`는 속도 0을 요청하고 종료한다. 화면의 정지 응답과 현장의 정지를 모두 확인한다.
 3. 각 방향의 발걸음과 오도메트리를 확인하고 아래 기준으로 결과를 기록한다.
 
@@ -221,7 +222,7 @@ g1 teleop --live --interface eth0 --domain 0
 **컨테이너 내부 · 읽기 전용 상태와 기체 형식 조회**
 
 ```bash
-g1 teleop --status --interface eth0 --domain 0
+g1 teleop --status
 g1 monitor probe --nic eth0 --domain 0 | grep -oE '"mode_machine": *[0-9]+'
 ```
 

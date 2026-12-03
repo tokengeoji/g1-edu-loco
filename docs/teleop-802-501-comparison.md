@@ -23,7 +23,7 @@
 **컨테이너 내부**에서 기본 텔레옵을 실행한다.
 
 ```bash
-g1 teleop --live --interface eth0 --domain 0
+g1 teleop
 ```
 
 허리 3자유도 기체에서 물리 고정구가 제거돼 있고 Explore 앱의 허리 모터 잠금이 해제돼 있는지 확인한다. `8`로 501을 선택하고 `Enter`로 전환을 요청한다. `f`에 실제 FSM 501이 표시되고 기체가 안정적으로 서 있을 때 이동 키를 사용한다. 이미 501이면 새 세션에서도 바로 현재 모드를 사용한다. 기존 실행 명령에 붙였던 `--waist-3dof`도 호환된다. [텔레옵 사용법](../src/g1_teleop/README.md) · [Unitree 허리 고정구 안내](https://marketing.unitree.com/article/en/G1/Lumbar_fasteners.html)

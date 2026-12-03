@@ -83,19 +83,18 @@ g1 interfaces
 g1 health eth0
 ```
 
-**G1 컨테이너 내부 · 터미널 2 · 실제 상태 조회 후 모의 조작**
+**G1 컨테이너 내부 · 터미널 2 · 실제 보행 상태 조회**
 
 ```bash
-g1 teleop --status --interface eth0 --domain 0
-g1 teleop --dry-run
+g1 teleop --status
 ```
 
-`i`와 `,`는 초기 배율에서 각각 `Move(0.3, 0, 0)`과 `Move(-0.3, 0, 0)`을 요청한다. `x` 한 번으로 순수 전후진 속도를 0.27 m/s로 낮출 수 있다. 상한은 0.30 m/s이며 `--straight-speed`를 명시하면 지정한 값으로 고정된다. `k` 또는 스페이스는 `StopMove()`, `Ctrl+C`는 최종 정지 후 종료다. 실제 상태를 읽고 같은 키를 모의 입력할 때는 `g1 teleop --preview --interface eth0 --domain 0`을 쓴다. [보행 전 점검](teleop-preflight.md)
+`i`와 `,`는 초기 배율에서 각각 `Move(0.3, 0, 0)`과 `Move(-0.3, 0, 0)`을 요청한다. `x` 한 번으로 순수 전후진 속도를 0.27 m/s로 낮출 수 있다. 상한은 0.30 m/s이며 `--straight-speed`를 명시하면 지정한 값으로 고정된다. `k` 또는 스페이스는 `StopMove()`, `Ctrl+C`는 최종 정지 후 종료다. [보행 전 점검](teleop-preflight.md)
 
 **G1 컨테이너 내부 · 터미널 3 · 실제 변위를 읽기 전용으로 표시**
 
 ```bash
-g1 teleop --feedback --interface eth0 --domain 0
+g1 teleop --feedback
 ```
 
 실기체 비교는 숙련자가 물리 조종기를 들고 입회한 상태에서 온도·배터리, 기체 지지, 이동 공간을 확인한 뒤 진행한다. 802에서는 내장 보행기가 팔을 흔들 수 있다.
@@ -103,7 +102,7 @@ g1 teleop --feedback --interface eth0 --domain 0
 **G1 컨테이너 내부 · 터미널 2 · 조작자가 승인한 실기체 시험**
 
 ```bash
-g1 teleop --live --interface eth0 --domain 0
+g1 teleop
 ```
 
 1. `f`로 실제 FSM을 확인한다. 허리 3축 모델에서 고정구가 제거되고 Explore 앱의 허리 잠금이 해제됐으면 `8` → 4초 안에 `Enter`로 501을 요청할 수 있다. `f`에서 501이 표시되고 기체가 안정적으로 서 있는지 확인한다. 802 전환이 필요하면 `2`의 요청 대상이 802인지 확인한다. 대상이 801이면 `--run-fsm 802`를 명시해 다시 시작한다. 자세와 지지를 확인한 뒤 `2` → 4초 안에 `Enter`로 요청하고 `f`에서 **802**가 표시되는지 확인한다. `?`는 전체 키와 모드를 표시한다.

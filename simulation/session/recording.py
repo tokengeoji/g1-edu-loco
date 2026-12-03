@@ -109,11 +109,6 @@ def measurement(status):
     row.update(zip(("world_wx_rad_s", "world_wy_rad_s", "world_wz_rad_s"), omega))
     row.update(zip(TARGET, status["command"]))
     row.update(zip(APPLIED, status["applied_command"]))
-    if status.get("waist_dof_count") == 3:
-        for field, suffix in (("waist_position_rad", "rad"), ("waist_target_rad", "target_rad")):
-            angles = status.get(field) or (None, None, None)
-            for axis, angle in zip(("yaw", "roll", "pitch"), angles):
-                row[f"waist_{axis}_{suffix}"] = angle
     w, x, y, z = q
     # World coordinates of the pelvis +x axis, from its world quaternion.
     fx, fy, fz = 1 - 2 * (y*y + z*z), 2 * (x*y + w*z), 2 * (x*z - w*y)
@@ -184,11 +179,6 @@ class Recorder:
     def active(self):
         return self.path is not None
 
-    def engine_metadata(self, world):
-        return {"source": "mujoco_surrogate", "inputs": provenance(),
-                "physics_timestep_s_at_start": float(world.model.opt.timestep),
-                "clock": "wall_monotonic_ns is the server clock. sim_time_s is MuJoCo MjData.time and may reset."}
-
     def start(self, name, world):
         if self.active:
             raise ValueError(f"Already recording to {self.path}")
@@ -198,14 +188,16 @@ class Recorder:
         self.path = path
         try:
             self.metadata = {
-                "schema_version": 1, "name": name, "complete": False,
-                "opened_utc": utc(), "start_monotonic_ns": time.monotonic_ns(), **self.engine_metadata(world),
+                "schema_version": 1, "name": name, "source": "mujoco_surrogate", "complete": False,
+                "opened_utc": utc(), "start_monotonic_ns": time.monotonic_ns(), "inputs": provenance(),
                 "initial_state": clean_json(world.status()),
+                "physics_timestep_s_at_start": float(world.model.opt.timestep),
                 "axes": "Pelvis +X forward, +Y left. Yaw is right-handed about world +Z, in radians.",
+                "clock": "wall_monotonic_ns is the server clock. sim_time_s is MuJoCo MjData.time and may reset.",
                 "sampling": "State after each 20 ms controller step and at command boundaries; unchanged paused samples omitted.",
                 "command": "target is the live velocity request; applied is the input to the most recent physics interval.",
                 "integrated_applied_command": "[forward m, left m, yaw rad], summed over measured time in the commanded body frame.",
-                "motion": "Pelvis world position/quaternion and world twist. Signed forward/left travel uses midpoint heading.",
+                "motion": "Pelvis world position/quaternion and MuJoCo world twist. Signed forward/left travel uses midpoint heading.",
                 "drift": "Zero applied vx, vy and yaw, with advancing unconstrained physics. Mean planar speed is path (m) / sim time (s).",
                 "segments": "Each mode, controller, hold, constraint, pause or world/pose reset starts a new segment. Samples on opposite sides are never differenced.",
             }
@@ -278,7 +270,7 @@ class Recorder:
         try:
             self.sample(world)
             summary = {"name": self.path.name, "directory": str(self.path), "active": False,
-                       "source": self.metadata["source"], "reason": reason, "closed_utc": utc(),
+                       "source": "mujoco_surrogate", "reason": reason, "closed_utc": utc(),
                        "elapsed_wall_s": (time.monotonic_ns() - self.metadata["start_monotonic_ns"]) / 1e9,
                        "sample_count": self.samples, "event_count": self.event_count, "segments": self.segments,
                        "in_segment_planar_path_m": sum(s["planar_path_m"] for s in self.segments)}

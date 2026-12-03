@@ -2,21 +2,20 @@
 name: jsj-g1-isaacgym
 services:
   isaacgym:
-    image: g1-jsj:isaacgym-preview4
+    image: g1-jsj:unitree-rl-gym
     build:
       context: .
       dockerfile: simulation/isaacgym/docker/Dockerfile
     container_name: jsj-g1-isaacgym
     init: true
+    network_mode: none
     volumes:
-      - ./workspace:/workspace
+      - logs:/opt/unitree_rl_gym/logs
       - /tmp/.X11-unix:/tmp/.X11-unix:ro
-    networks: [robot]
     devices:
       - "nvidia.com/gpu=0"
     environment:
       DISPLAY: ${DISPLAY:-:0}
-      G1_HEADLESS: ${G1_HEADLESS:-0}
       __NV_PRIME_RENDER_OFFLOAD: "1"
       __GLX_VENDOR_LIBRARY_NAME: nvidia
     cap_drop:
@@ -24,9 +23,5 @@ services:
     security_opt:
       - no-new-privileges:true
 
-networks:
-  robot:
-    driver: bridge
-    internal: true
-    driver_opts:
-      com.docker.network.bridge.gateway_mode_ipv4: isolated
+volumes:
+  logs:

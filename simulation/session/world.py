@@ -316,9 +316,5 @@ class World:
                 "base_angular_velocity_world_rad_s": velocity[:3].tolist(),
                 "base_velocity_world_m_s": velocity[3:].tolist(), "command": list(command)}
 
-    def capture_camera(self, runs_dir, name):
-        from .camera import capture_camera
-        return capture_camera(self, runs_dir, name)
-
     def health(self):
         return state_sample(self.data, self.joints)

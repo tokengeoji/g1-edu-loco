@@ -1,5 +1,5 @@
 # Author: Codex (IIC)
-"""Run the G1 locomotion terminal. The default simulation is offline."""
+"""Run the G1 locomotion terminal. The PC2 operator container defaults to real robot control."""
 
 import argparse
 import fcntl
@@ -123,14 +123,14 @@ LIVE_LOCK = "/run/g1-tools/teleop.lock"
 
 
 @contextmanager
-def live_session_lock(target="실기체"):
+def live_session_lock():
     # Every docker exec in this container sees the same inode. Leave it in
     # place across sessions; closing the descriptor releases the kernel lock.
     with open(LIVE_LOCK, "a", encoding="ascii") as stream:
         try:
             fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as error:
-            raise RuntimeError(f"이 컨테이너에서 다른 {target} 텔레옵이 실행 중입니다.") from error
+            raise RuntimeError("이 컨테이너에서 다른 실기체 텔레옵이 실행 중입니다.") from error
         yield
 
 
@@ -319,11 +319,10 @@ def show(message, prefix=""):
         print(prefix + message.replace("\n", "\n" + prefix), flush=True)
 
 
-def interact(controller, *, live=False, target=None, key_guide=None):
+def interact(controller, *, live=False):
     fd = sys.stdin.fileno()
     keys = TerminalKeys()
-    keys.commands += "".join(controller.modes).encode("ascii")
-    prefix = f"[{target or ('실기체' if live else '모의')}] "
+    prefix = "[실기체] " if live else "[모의] "
     pending = None
 
     def input_waiting():
@@ -340,7 +339,7 @@ def interact(controller, *, live=False, target=None, key_guide=None):
         # and let any ongoing send/receive finish before sending the final zero.
         controller.exit_requested = True
 
-    help_text = key_guide or (mode_menu(controller.modes) + KEY_HELP)
+    help_text = mode_menu(controller.modes) + KEY_HELP
     if controller.timed_velocity:
         help_text += "\nSetVelocity · 입력 기한 안에서 최대 10 Hz로 남은 유효시간을 갱신합니다."
     else:
@@ -350,7 +349,7 @@ def interact(controller, *, live=False, target=None, key_guide=None):
         try:
             show(help_text + "\n" + controller.speed_summary(), prefix)
             show("준비 · i 전진, k 정지", prefix)
-            if live and target is None:
+            if live:
                 show("키 입력이 기체로 전송됩니다. 802 내장 보행기는 팔을 흔들 수 있습니다.", prefix)
             while not controller.exit_requested:
                 if pending is None:
@@ -384,13 +383,28 @@ def interact(controller, *, live=False, target=None, key_guide=None):
                 show(message, prefix)
                 if key == "?":
                     show(help_text + "\n" + controller.speed_summary(), prefix)
-                    if key_guide is None:
-                        show(EXTRA_HELP, prefix)
+                    show(EXTRA_HELP, prefix)
         finally:
             show(controller.close(force_stop=live), prefix)
 
 
-def add_keyboard_options(parser):
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="g1 teleop",
+                                     description="실기체 G1 키보드 조종 (연구실 PC2 기본 eth0, DDS 도메인 0)")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--live", dest="operation", action="store_const", const="control", help=argparse.SUPPRESS)
+    mode.add_argument("--status", dest="operation", action="store_const", const="status",
+                      help="실제 G1의 FSM·보행 상태·서비스 API 버전을 읽고 종료")
+    mode.add_argument("--feedback", dest="operation", action="store_const", const="feedback",
+                      help="이동 중 G1 오도메트리 위치·속도 수신 (읽기 전용)")
+    mode.add_argument("--preview", dest="operation", action="store_const", const="preview",
+                      help="시작 시 실제 FSM·모터 상태를 읽고 키 입력은 메모리에서 연습")
+    mode.add_argument("--dry-run", dest="operation", action="store_const", const="dry-run",
+                      help="기체 연결 없이 키 입력만 연습")
+    parser.add_argument("--interface", default="eth0", metavar="NIC", help="G1 연결 인터페이스 (기본 eth0)")
+    parser.add_argument("--domain", type=int, default=0, help="보행 SDK DDS 도메인 ID (기본 0)")
+    parser.add_argument("--service", choices=("auto", "sport"), default="auto",
+                        help="공식 G1 LocoClient 서비스 sport (기본 auto와 동일). 구형 loco는 지원하지 않습니다.")
     parser.add_argument("--run-fsm", type=int, choices=RUN_IDS,
                         help="2번 키로 요청할 Run ID (기본: 시작 시 확인된 801/802, 그 외에는 연구실 802)")
     # Compatibility with commands printed by earlier releases.
@@ -401,46 +415,33 @@ def add_keyboard_options(parser):
                         help=f"직진·후진의 속도 크기만 고정 (0 초과~{MAX_STRAIGHT_SPEED:.2f} m/s). "
                              f"생략하면 기본 {MAX_STRAIGHT_SPEED:.2f} m/s에 선속도 배율 적용 "
                              f"(상한 {MAX_STRAIGHT_SPEED:.2f} m/s)")
-
-
-def main(argv=None):
-    parser = argparse.ArgumentParser(prog="g1 teleop", description="G1 고수준 보행 키보드 제어")
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--live", action="store_true", help="실제 G1 키보드 제어")
-    mode.add_argument("--preview", action="store_true", help="시작 시 실제 FSM·모터 상태를 읽고 키 입력은 모의 실행")
-    mode.add_argument("--dry-run", action="store_true", help="오프라인 모의 제어 (기본값)")
-    mode.add_argument("--feedback", action="store_true", help="이동 중 G1 오도메트리 위치·속도 수신 (읽기 전용)")
-    mode.add_argument("--status", action="store_true", help="실제 G1의 FSM·보행 상태·서비스 API 버전 조회")
-    parser.add_argument("--interface", metavar="NIC", help="G1 연결 인터페이스")
-    parser.add_argument("--domain", type=int, default=os.getenv("ROS_DOMAIN_ID") or "0",
-                        help="DDS 도메인 ID (기본 ROS_DOMAIN_ID 또는 0)")
-    parser.add_argument("--service", choices=("auto", "sport"), default="auto",
-                        help="공식 G1 LocoClient 서비스 sport (기본 auto와 동일). 구형 loco는 지원하지 않습니다.")
-    add_keyboard_options(parser)
     args = parser.parse_args(argv)
-    if (args.live or args.preview or args.status or args.feedback) and not args.interface:
-        parser.error("--live / --preview / --status / --feedback 실행에는 --interface NIC가 필요합니다.")
+    operation = args.operation or "control"
+    live = operation == "control"
+    read_only = operation in ("status", "feedback")
+    if operation != "dry-run" and not args.interface:
+        parser.error("--interface에 유효한 NIC 이름을 입력하세요.")
     if args.domain < 0:
         parser.error("--domain은 0 이상의 정수여야 합니다.")
-    if args.timed_velocity and (args.status or args.feedback):
+    if args.timed_velocity and read_only:
         parser.error("--timed-velocity는 방향 키를 사용하는 모드에서만 적용됩니다.")
     if args.straight_speed is not None:
         if not 0 < args.straight_speed <= MAX_STRAIGHT_SPEED:
             parser.error(f"--straight-speed는 0보다 크고 {MAX_STRAIGHT_SPEED:.2f} m/s 이하여야 합니다.")
-        if args.status or args.feedback:
+        if read_only:
             parser.error("--straight-speed는 방향 키를 사용하는 모드에서만 적용됩니다.")
-    if not (args.status or args.feedback) and not (sys.stdin.isatty() and sys.stdout.isatty()):
+    if not read_only and not (sys.stdin.isatty() and sys.stdout.isatty()):
         parser.error("키보드 제어에는 대화형 TTY가 필요합니다. Docker에서는 -it를 사용하세요.")
     try:
-        if args.feedback:
+        if operation == "feedback":
             from .feedback import watch_odometry
             watch_odometry(args.interface, args.domain)
             return 0
-        with live_session_lock() if args.live else nullcontext():
-            if args.live or args.preview or args.status:
+        with live_session_lock() if live else nullcontext():
+            if operation != "dry-run":
                 network = f"NIC={args.interface} · DDS domain={args.domain}"
                 try:
-                    if args.preview:
+                    if operation == "preview":
                         from .preview import read_robot_snapshot
                         service, fsm, motors = read_robot_snapshot(
                             args.interface, args.domain, args.service, discover)
@@ -449,12 +450,12 @@ def main(argv=None):
                 except Exception as error:
                     raise RuntimeError(f"{network} · service={args.service} · {error}") from error
                 show(f"현재 FSM={display_fsm(fsm)} · {network} · service={service}",
-                     "[시작 시점 실측] " if args.preview else "")
-                if args.preview:
+                     "[시작 시점 실측] " if operation == "preview" else "")
+                if operation == "preview":
                     show(f"모터 상태 · {motors}", "[시작 시점 실측] ")
                     show("FSM과 모터 상태는 시작 시점에만 읽었습니다. 지금부터 키 입력과 f 조회는 모두 모의 실행입니다.")
                     client = DryClient(fsm)
-                if args.status:
+                if operation == "status":
                     from .services import motion_service_details
                     from .status import status_details
                     show(status_details(client))
@@ -467,7 +468,7 @@ def main(argv=None):
             default_run = fsm if fsm in RUN_IDS else LAB_RUN_FSM
             controller = Controller(client, run_fsm=args.run_fsm or default_run,
                                     straight_speed=args.straight_speed, timed_velocity=args.timed_velocity)
-            interact(controller, live=args.live)
+            interact(controller, live=live)
     except EndSession:
         return 0
     except KeyboardInterrupt:

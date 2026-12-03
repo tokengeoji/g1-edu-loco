@@ -134,14 +134,14 @@ class DiscoveryTests(unittest.TestCase):
                 patch(__package__ + ".status.status_details", return_value="SDK 상태") as details, \
                 patch(__package__ + ".services.motion_service_details", return_value="서비스 상태") as services:
             with patch.dict(os.environ, ROS_DOMAIN_ID="8"), contextlib.redirect_stdout(output):
-                self.assertEqual(cli.main(["--status", "--interface", "eth0"]), 0)
-        connect.assert_called_once_with(8, "eth0", "auto")
+                self.assertEqual(cli.main(["--status"]), 0)
+        connect.assert_called_once_with(0, "eth0", "auto")
         self.assertEqual(client.mock_calls, [])
         details.assert_called_once_with(client)
         services.assert_called_once_with(client)
         self.assertIn("서비스 상태", output.getvalue())
         self.assertIn("SDK 상태", output.getvalue())
-        self.assertIn("현재 FSM=4 (잠금 기립) · NIC=eth0 · DDS domain=8 · service=sport", output.getvalue())
+        self.assertIn("현재 FSM=4 (잠금 기립) · NIC=eth0 · DDS domain=0 · service=sport", output.getvalue())
 
     def test_feedback_is_read_only_and_needs_no_tty_or_loco_rpc(self):
         with patch(__package__ + ".feedback.watch_odometry") as observe, patch.object(cli, "connect") as connect:
@@ -178,7 +178,7 @@ with open(sys.argv[1], "a") as stream:
                         with patch.object(sys.stdin, "isatty", return_value=True), \
                                 patch.object(sys.stdout, "isatty", return_value=True), \
                                 contextlib.redirect_stderr(io.StringIO()) as errors:
-                            self.assertEqual(cli.main(["--live", "--interface", "lo"]), 1)
+                            self.assertEqual(cli.main([]), 1)
                         self.assertIn("다른 실기체 텔레옵", errors.getvalue())
                         connect.assert_not_called()
                         connect.return_value = (Mock(), "sport", 500)
@@ -199,7 +199,7 @@ class TerminalLoopTests(unittest.TestCase):
         self.addCleanup(os.close, slave)
         self.master, self.slave = master, slave
         self.original = termios.tcgetattr(slave)
-        args = ["-c", script] if script else ["-m", __package__]
+        args = ["-c", script] if script else ["-m", __package__, "--dry-run"]
         self.proc = subprocess.Popen(
             [sys.executable, *args], cwd=Path(__file__).resolve().parents[len(__package__.split("."))],
             stdin=slave, stdout=slave, stderr=slave,
@@ -331,7 +331,7 @@ class LockedStand(cli.DryClient):
     def __init__(self):
         self.fsm = 4
 cli.DryClient = LockedStand
-raise SystemExit(cli.main())
+raise SystemExit(cli.main(["--dry-run"]))
 """)
         os.write(self.master, b"2")
         self.await_output("Esc")
@@ -374,7 +374,7 @@ raise SystemExit(cli.main())
         self.addCleanup(directory.cleanup)
         self.velocities = Path(directory.name) / "velocities"
         self.velocities.touch()
-        args = ["--live", "--interface", "lo", "--domain", "0"]
+        args = []
         if timed_velocity:
             args.append("--timed-velocity")
         return self.start(f"""
@@ -433,9 +433,21 @@ class SpyClient:
         return {zero_code} if command == "zero" else 0
 
 cli.LIVE_LOCK = {str(Path(directory.name) / "lock")!r}
-cli.connect = lambda *args: (SpyClient(), "sport", 802)
+def connect(domain, nic, service):
+    assert (domain, nic, service) == (0, "eth0", "auto")
+    return SpyClient(), "sport", 802
+cli.connect = connect
 sys.exit(cli.main({args!r}))
 """)
+
+    def test_plain_teleop_waits_for_operator_input_before_sending_commands(self):
+        startup = self.start_live_spy()
+        self.assertIn("[실기체]".encode(), startup)
+        self.assertIn("DDS domain=0".encode(), startup)
+        self.assertEqual(self.velocities.read_text(), "")
+        os.write(self.master, b"\x04")
+        self.assert_restored()
+        self.assertEqual(self.velocities.read_text().splitlines(), ["zero"])
 
     def test_typed_ctrl_c_during_move_waits_for_zero_even_after_second_interrupt(self):
         self.start_live_spy(delay="zero")
@@ -521,7 +533,7 @@ def slow(self, vx, vy, yaw):
         time.sleep(0.15)
     return original(self, vx, vy, yaw)
 cli.DryClient.Move = slow
-sys.exit(cli.main())
+sys.exit(cli.main(["--dry-run"]))
 """)
         os.write(self.master, b"i")
         self.await_output("in RPC")
