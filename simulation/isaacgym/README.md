@@ -88,6 +88,8 @@ python legged_gym/scripts/play.py --task=g1 --num_envs=1 --load_run Dec03_05-26-
 
 ### 공개 가중치와 체크포인트
 
+수집 조건, 한 스텝에 들어가는 47개 입력과 보상, 이 PC에서 보존한 TensorBoard 원본과 CSV는 [보행 학습 데이터와 공개 자료](../../docs/locomotion-training-data.md)에서 확인한다.
+
 고정한 버전은 Unitree RL Gym `276801e46c5d433564f24658bac64f254b7d2d4b`와 rsl_rl `v1.0.2`다. 원본의 `deploy/pre_train/g1/motion.pt`는 제조사가 공개한 G1 다리 12축 **배포용 TorchScript**다. 공식 MuJoCo·실기체 배포 예제가 이 파일을 읽는다. Isaac Gym의 `play.py`는 학습 상태를 담은 **rsl_rl 체크포인트**를 읽는다. 고정한 공식 저장소에는 G1용 `model_*.pt`가 포함되어 있지 않으므로 새 로그 볼륨에서 재생하려면 먼저 학습해서 체크포인트를 만들거나 호환되는 기존 G1 학습 로그를 준비한다. [공개 가중치](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/deploy/pre_train/g1/motion.pt) · [제조사 배포 절차](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/README.md#3-sim2sim-mujoco) · [체크포인트 로더](https://github.com/leggedrobotics/rsl_rl/blob/2ad79cf0caa85b91721abfe358105f869a784121/rsl_rl/runners/on_policy_runner.py#L213-L230)
 
 **시뮬레이션 컨테이너 내부 · 소스 버전, 추적 파일 변경 여부, 배포 가중치 확인**
@@ -102,6 +104,8 @@ sha256sum deploy/pre_train/g1/motion.pt
 
 ## 실기체 센서·관절값과 시뮬레이션의 대응
 
+출고 보행기의 모드·API와 공식 Gym의 차이, 카메라 레이캐스팅 및 계단 실측 비교 계획은 [실기체와 공식 Isaac Gym 비교표](../../docs/real-vs-isaacgym.md)에 정리했다.
+
 공식 정책의 입력은 47개, 출력은 다리 목표각을 정하는 동작 12개다. 실기체에서 읽은 관절값이나 카메라 프레임을 Gym에 실시간 전송하는 과정은 없다. Gym은 매 5 ms 물리를 진행하고 매 4스텝(20 ms, 50 Hz)마다 정책을 갱신한다. 아래 실기체 열은 **원본 RL Gym의 저수준 배포 예제**를 기준으로 한다. 프로젝트의 `g1 teleop`은 로봇 내장 보행기에 고수준 명령을 보내는 별도 프로그램이다. [관측과 보상](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/legged_gym/envs/g1/g1_env.py) · [실기체 관측·제어 코드](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/deploy/deploy_real/deploy_real.py#L153-L223)
 
 | 항목 | Isaac Gym에서 얻는 값과 쓰임 | 실제 G1 EDU와의 대응 |
@@ -110,7 +114,7 @@ sha256sum deploy/pre_train/g1/motion.pt
 | 관절 위치·속도 24개 | 좌·우 다리 12축의 기준 자세 대비 각도(rad)와 관절 속도(rad/s)를 스케일링한다. | 모터 0–11의 `motor_state[i].q`, `.dq`를 사용한다. 각 다리의 순서는 엉덩이 피치·롤·요 → 무릎 → 발목 피치·롤이다. |
 | 목표 속도 3개 | 환경이 생성한 전진·측방·회전 목표를 넣는다. | 공식 저수준 예제는 무선 조종기 스틱에서 목표 명령을 얻는다. |
 | 직전 동작 12개와 보행 위상 2개 | 직전 정책 출력과 주기 0.8초의 사인·코사인을 넣는다. | 배포 프로그램이 직전 출력을 보관하고 제어 주기 카운터로 위상을 계산한다. |
-| 허리·팔 | 허리·팔에는 정책 동작 출력이 없다. | 공식 G1 배포 설정은 모터 12–28의 허리와 팔을 별도 PD 목표 0 rad로 유지한다. 출고 보행기의 501·502 동작은 이 예제의 검증 범위 밖이다. |
+| 허리·팔 | 허리·팔에는 정책 동작 출력이 없다. | 공식 G1 저수준 배포 설정은 모터 12–28의 허리와 팔에 별도 PD 목표 0 rad를 준다. 실기체 텔레옵에서 501을 선택하는 경로는 출고 보행기의 고수준 API를 쓴다. |
 | 골반 선속도·발 접촉·토크 | 몸체 선속도 3개를 추가한 50개 관측은 학습 시 가치함수(critic)에 쓴다. 발의 접촉력은 보상, 골반 접촉은 에피소드 종료에 쓰인다. 토크는 정책 목표각과 관절 상태에서 PD 식으로 계산한다. | 이 세 항목은 47개 보행 입력에서 제외된다. 실기체 저수준 예제는 목표각과 PD 이득을 모터 명령에 쓴다. |
 | 카메라·라이다 | URDF의 `d435_link`와 `mid360_link`는 센서의 부착 위치를 나타낸다. 기본 과제가 생성하는 RGB·깊이 영상, 점군 스트림은 없다. 뷰어는 장면을 보는 외부 시점이다. | 실제 센서 데이터는 기체에 연결된 카메라·라이다에서 별도로 수집한다. |
 | 모터 온도·배터리 | 원본에는 열 모델, BMS 또는 해당 텔레메트리 출력이 없다. | 온도·배터리 검증에는 PC2 모니터가 수신한 실측값을 쓴다. |

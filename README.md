@@ -8,6 +8,10 @@
 
 공식 Isaac Gym은 Unitree가 배포한 G1 모델과 학습·재생 스크립트를 그대로 실행한다. 이 과제의 허리는 고정이고 501·502 모드, 실기체 텔레옵, 머리 RGB·깊이 스트림은 구현되어 있지 않다. 예전에 이 저장소에서 측정한 29관절 보행·허리·카메라는 별도 실험 구성이었다. [Unitree 소개](https://support.unitree.com/home/en/rl_gym/intro) · [공식 G1 과제 설정](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/legged_gym/envs/g1/g1_config.py) · [이전 실험 버전](https://github.com/tokengeoji/g1-edu-loco/tree/fe625356a15df37c78bdb6b31c52821f2f4f71c3/simulation/isaacgym)
 
+**[실기체와 공식 Isaac Gym 비교표](docs/real-vs-isaacgym.md)**에서 보행 모드·SDK의 공식 범위, 허리·IMU·카메라·온도의 대응, 레이캐스팅으로 계단 깊이를 검증할 실험 계획을 확인할 수 있다.
+
+**[보행 학습 데이터와 공개 자료](docs/locomotion-training-data.md)**에는 정책별 수집 환경, 학습에 들어간 관절·IMU·목표 속도·보상, 이 PC의 실제 학습 로그와 계단 보행 논문의 참조 동작 다운로드를 정리했다.
+
 ## 실기체 PC2에서 시작하기
 
 PC2의 CPU 이미지 **`g1-jsj:base`**에는 ROS 2, 공식 SDK와 운영 도구가 들어 있다. 각 G1 터미널에서 같은 **`jsj-g1-tools`** 컨테이너에 접속해 실험한다. [IIC 작업 규칙](AGENTS.md)
