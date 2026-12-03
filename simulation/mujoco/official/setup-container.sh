@@ -39,4 +39,5 @@ fi
 
 docker start "$container"
 echo "Open a shell: docker exec -it $container bash"
-echo "Inside the container, run g1-play to open the G1 viewer."
+echo "Open the standalone MuJoCo viewer inside the container: python -m mujoco.viewer"
+echo "For the editable G1 scene and controls, see /workspace/docs/sim/README.md."

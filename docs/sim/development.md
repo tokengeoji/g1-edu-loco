@@ -33,6 +33,8 @@ python -m mujoco.viewer --mjcf=resources/robots/g1_description/scene.xml
 
 3. 뷰어에서 **Simulation → Reload** 또는 `Ctrl+L`을 누른다. 바닥의 x=0.6 m 지점에 파란 정육면체가 나타난다. `rgba`를 바꿔 저장하고 Reload를 누르면 색이 바뀐다. Reload는 장면과 물리 상태를 처음부터 다시 읽는다. [MuJoCo 공식 뷰어](https://mujoco.readthedocs.io/en/3.2.3/python.html#standalone-app) · [3.2.3 뷰어 조작](https://github.com/google-deepmind/mujoco/blob/3.2.3/simulate/simulate.h#L289-L296)
 
+<a id="apply-changes"></a>
+
 ## 3. 보행 목표 바꾸기 · 전진에서 왼쪽 회전으로
 
 장면 뷰어를 닫는다. 다음 명령으로 작업 복사본에 실험 설정을 준비한다.
@@ -66,6 +68,32 @@ cmd[:] = [0.3, 0.0, 0.0] if d.time < 3.0 else [0.0, 0.0, 0.5]
 obs[6:9] = cmd * cmd_scale
 ```
 
-저장하고 **3단계의 Python 실행 명령**을 다시 입력한다. 정책이 갱신될 때마다 새 코드가 목표를 정하며, 물리 시간 `d.time`이 3초가 되면 목표가 바뀐다. XML은 장면 뷰어에서 Reload로, Python과 YAML은 프로그램을 다시 실행해 적용한다. 이 과정에서 같은 Docker 컨테이너를 계속 사용한다.
+파일을 저장한다. 보행 창이 열려 있으면 닫고 **3단계의 Python 실행 명령**을 다시 입력한다. 시뮬레이션이 처음부터 시작해 물리 시간 `d.time`이 3초가 되는 순간 목표가 바뀐다. 수정할 때마다 같은 컨테이너에서 이 과정을 반복한다.
+
+## 5. 새 Python 파일로 G1 관절값 읽기
+
+호스트 편집기에서 작업 폴더 바로 아래에 **`read_knee.py`**를 만든다. 이 파일은 G1 장면을 새로 불러와 보행 정책 없이 물리 시간을 1초 진행한 뒤 왼쪽 무릎 각도를 출력한다. [MuJoCo의 관절 이름으로 상태 읽기](https://mujoco.readthedocs.io/en/3.2.3/python.html#named-access)
+
+```python
+import mujoco
+
+model = mujoco.MjModel.from_xml_path("resources/robots/g1_description/scene.xml")
+data = mujoco.MjData(model)
+while data.time < 1.0:
+    mujoco.mj_step(model, data)
+
+joint_name = "left_knee_joint"
+knee_angle = data.joint(joint_name).qpos[0]
+print(f"{data.time:.2f} s  {joint_name} = {knee_angle:.3f} rad")
+```
+
+**컨테이너 셸**에서 아래 명령을 실행한다. `joint_name`을 `"right_knee_joint"`로 바꿔 저장하고 같은 명령을 다시 실행하면 오른쪽 무릎값을 확인할 수 있다.
+
+```bash
+cd /workspace/runs/g1-dev
+python read_knee.py
+```
+
+**정책으로 걷는 도중의 각도**를 확인하려면 작업용 `deploy_mujoco.py`의 `obs[6:9] = cmd * cmd_scale` 바로 아래에 `print(d.time, d.joint("left_knee_joint").qpos[0])`를 같은 들여쓰기로 추가하고 3단계 명령으로 실행한다. 이때 `d`는 화면에서 걷고 있는 G1의 상태다.
 
 [시뮬레이터 실행과 버전](README.md) · [Unitree 공식 보행 정책 구성](../locomotion-training-data.md)
