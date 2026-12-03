@@ -137,7 +137,7 @@ g1 teleop --live --interface eth0 --domain 0
 G1_CAMERA_IFACE=eth0 G1_CAMERA_DOMAIN=0 g1 camera start
 ```
 
-현장 `eth0`·도메인 0에서 고정 SDK 메시지로는 `rt/frontvideostream` 표본을 받지 못했지만, 같은 이름으로 기체가 광고한 메시지 형식으로는 5.1초간 영상 패킷 148개를 받았다. 이 관측에서 머리 D435i의 원시 깊이는 확인되지 않았다. 표준 ROS 영상, DDS 영상 바이트, USB 깊이 프레임을 한 번에 확인하려면 아래 명령을 사용한다. [결과 해석과 실제 깊이 영상 확인](docs/camera-check.md)
+연구실 PC2에서는 USB를 전달한 뒤 D435i 깊이 영상 수신을 확인했다. 12월 1일에는 G1 컨테이너에서 Unitree 전방 RGB와 D435i 깊이를 모두 수신했다. 아래 명령은 현재 세션의 수신 경로를 점검할 때 사용한다. [날짜별 카메라 현장 기록과 출력 해석](docs/camera-check.md#field)
 
 **컨테이너 내부 · 헤드 카메라 수신 검사**
 
