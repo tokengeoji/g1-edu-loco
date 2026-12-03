@@ -3,6 +3,10 @@
 set -eu
 scripts=/workspace/simulation/mujoco/official
 case ${1:-serve} in
+    teleop)
+        shift
+        exec g1 teleop "$@"
+        ;;
     viewer)
         scene=$(python "$scripts/prepare_g1_edu.py")
         exec python -m mujoco.viewer --mjcf="$scene"

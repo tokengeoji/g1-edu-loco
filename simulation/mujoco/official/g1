@@ -6,7 +6,7 @@ scripts=/workspace/simulation/mujoco/official
 usage() {
     cat <<'EOF'
 G1 EDU 29축 MuJoCo · 시뮬레이터 컨테이너용 명령
-  g1 teleop [--status]                 실기체 키 배치로 조종 · 상태 확인
+  g1 teleop [--status]                 PC2 텔레옵 · 시뮬레이션 DDS 도메인 0
   g1 camera start|view|capture|status  RGB·깊이 발행 · 보기 · 저장 · 상태 확인
   g1 lidar start|capture|status        점군 발행 · 저장 · 상태 확인
 EOF
@@ -15,12 +15,9 @@ EOF
 case ${1:-help} in
     teleop)
         shift
-        case "$#:${1:-}" in
-            0:) exec python "$scripts/g1_walk.py" teleop-real ;;
-            1:--status) exec python "$scripts/g1_walk.py" status ;;
-            1:--help|1:-h) usage ;;
-            *) usage >&2; exit 2 ;;
-        esac
+        echo '[MuJoCo] PC2 텔레옵의 연결 대상은 이 컨테이너의 G1입니다 (lo, domain 0).' >&2
+        echo '[MuJoCo] 지원 키: 0 댐핑 · 1 잠금 기립 · 3 쪼그림 · 4 자동 정지 설정 · 8 허리 3축 보행. 모드는 Enter로 확인합니다.' >&2
+        exec python -m g1_teleop "$@" --interface lo --domain 0
         ;;
     camera|lidar) exec python "$scripts/sensor_module.py" "$@" ;;
     help|--help|-h) usage ;;

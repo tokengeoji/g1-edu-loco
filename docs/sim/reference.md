@@ -5,17 +5,42 @@
 
 <a id="communications"></a>
 
-## PC1·PC2·개발 PC와 시뮬레이터의 통신
+## PC1·PC2·개발 PC의 역할과 통신
 
-| 구간 | 명령 또는 데이터가 이동하는 경로 |
+실기체와 시뮬레이터 모두 이 저장소의 **PC2 키보드 프로그램 `g1 teleop`**과 Unitree 공식 C++ `LocoClient`를 사용한다. 숫자 키와 Enter 확인은 연구실 코드가 처리한다. 고수준 보행 요청은 SDK2 DDS로 전달된다. [PC2 텔레옵](../../src/g1_teleop/control.py) · [Unitree LocoClient](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/include/unitree/robot/g1/loco/g1_loco_client.hpp)
+
+| 기능 | 실기체 | MuJoCo 개발 PC |
+| --- | --- | --- |
+| 보행 명령 | PC2 → `eth0`의 DDS 도메인 0 → 로봇 내부 `sport` 서비스 | 컨테이너의 PC2 텔레옵 → `lo`의 DDS 도메인 0 → 프로젝트 `sport` 서비스 → MuJoCo. 서비스가 받은 요청은 내부 Unix 소켓으로 물리 프로세스에 전달한다. [시뮬레이터 서비스](../../simulation/mujoco/official/sdk/loco_service.cpp) |
+| 관절·기체 상태 | 로봇의 HG `rt/lowstate`와 추정기 `rt/odommodestate`를 PC2에서 구독 | 같은 DDS 토픽·메시지 형식으로 29축 각도·속도·구동 토크, IMU, 월드 좌표의 골반 위치·속도를 목표 50 Hz로 발행한다. 온도 필드의 0은 모형의 기본값이며 발열 측정에는 사용할 수 없다. |
+| 전방 영상·깊이 | PC2에 USB로 연결한 D435i를 사용한다. 연구실 기체의 별도 전방 RGB 발행기도 있다. Windows 개발 PC는 SSH 중계를 통해 영상을 받는다. [실기체 영상 경로](../real/README.md) | `g1 camera start`로 장면에서 계산한 320×240 컬러·깊이를 Foxy에서 발행한다. `/g1/head/color/image_raw`는 BGR8, `/g1/head/depth/image_rect_raw`는 16UC1(mm)이다. 각각의 `camera_info`와 `/tf`를 함께 제공한다. |
+| LiDAR | 기체에 설치한 센서와 드라이버가 측정·발행한다. | `g1 lidar start`로 `mid360_link`에서 16×360개 광선을 쏴 `/g1/lidar/points`로 XYZ(m)를 발행한다. 카메라·LiDAR는 목표 10 Hz이며, ROS 센서 구독 QoS는 Best Effort다. [센서 모델](../../simulation/mujoco/official/g1_sensors.py) · [ROS 발행기](../../simulation/mujoco/official/ros_sensors.py) |
+| 개발 PC 연결 | PC1·PC2는 물리 기체 안에 있고, 개발 PC가 PC2에 SSH로 접속한다. [Real 가이드](../real/README.md) | 한 컨테이너 안에서 시뮬레이션 서비스와 PC2 프로그램을 별도 프로세스로 실행한다. 셸은 `docker exec`로 연다. Docker 네트워크는 `none`이고 DDS는 컨테이너 내부에서만 교환된다. |
+
+### 어떤 모드와 하드웨어 동작을 재현하나
+
+| 텔레옵 입력 | MuJoCo 동작 |
 | --- | --- |
-| MuJoCo 개발 PC | 한 컨테이너 안에서 텔레옵·센서 모듈이 Unix 데이터그램 소켓으로 로봇에 명령을 보내거나 자세를 읽는다. 영상·점군을 읽는 클라이언트는 각 센서 모듈의 Unix 스트림 소켓에 연결한다. Docker 네트워크는 `none`이다. [로봇 프로세스](../../simulation/mujoco/official/g1_walk.py) · [센서 프로세스](../../simulation/mujoco/official/sensor_module.py) |
-| 실기체 PC2 → 로봇 내부 제어망 | PC2의 `g1 teleop`이 Unitree SDK2의 `LocoClient`로 내장 `sport` 서비스에 이동·정지를 요청한다. SDK2는 기본 유선 인터페이스 `eth0`, DDS 도메인 0을 사용한다. [실기체 텔레옵](../../src/g1_teleop/README.md) |
-| 실기체 PC2 → Windows 개발 PC | D435i를 USB로 연결한 PC2에서 ROS 2 영상·깊이를 발행한다. 중계기가 TCP 8766을 열고 Windows 개발 컨테이너가 SSH로 포워딩해 받는다. 수신기는 로컬 ROS 2 토픽으로 다시 발행하고 RViz2가 구독한다. [SSH 수신기](../../docker/windows/g1) · [영상 중계](../remote-camera.md) |
+| 시작 또는 `8` → Enter | **FSM 501**에서 균형 기립한다. 이동 중에는 Unitree RL Lab의 29축 `velocity/v0` 정책이 허리 요·롤·피치를 포함한 29개 목표를 출력한다. 실기체 501의 출고 가중치는 확인되지 않았다. [공개 가중치·배포 설정](https://github.com/unitreerobotics/unitree_rl_lab/tree/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0) |
+| `0` → Enter | **FSM 1 댐핑**으로 전환해 관절에 속도 감쇠만 적용한다. 체중을 스스로 지탱하지 못해 넘어질 수 있다. SDK의 `SetFsmId(0)`은 별도의 제로 토크 모드다. |
+| `1` 또는 `3` → Enter | **FSM 4 잠금 기립** 또는 **FSM 2 위치 제어 쪼그림**. 목표 자세까지 관절을 움직이며 보행 속도 요청은 거부한다. |
+| `4` → Enter | 501의 균형 모드 0. 속도 목표가 0이고 양발이 안정되면 기립 제어로 돌아간다. |
+| `5`, `2`, `6`, `7/9`, `v` | 연속 제자리걸음(균형 1), Run(801/802), 균형 쪼그림(706), 의자 앉기(3), 일반 보행(500)에 해당하는 실기체 메뉴다. 현재 MuJoCo는 이 요청에 오류를 돌려준다. 502도 지원 대상에서 제외된다. |
 
-**버전 확인 범위.** PC2(ARM64)와 Windows 개발 컨테이너(AMD64)의 빌드 설정은 Ubuntu 20.04, Python 3.8, ROS 2 Foxy, Cyclone DDS C 0.10.2, `rmw_cyclonedds_cpp`, 도메인 0, 같은 `unitree_ros2` 커밋 `668d1ec`을 사용한다. Windows 빌드는 RMW 패키지 0.7.11을 검사하고, PC2 빌드는 Foxy 배포 패키지를 설치한다. 두 빌드 모두 로드된 DDS 라이브러리와 메시지 직렬화를 검사한다. [PC2 이미지](../../docker/base/Dockerfile) · [Windows 개발 이미지](../../docker/windows/Dockerfile) · [빌드 검사](../../docker/tools/verify-foxy.py)
+`f`로 SDK가 응답한 FSM을 확인한다. 모터 12·13·14번이 허리 요·롤·피치다. 격리한 MuJoCo에서 전진 0.30 m/s와 회전 0.05 rad/s를 약 2초간 입력하고 정지했을 때, 4초간 수신한 LowState 199개에서 세 축의 변화폭은 각각 **0.93°, 2.63°, 1.03°**였다. 같은 구간의 골반 월드 x 변위는 +0.635 m였다. 기립과 댐핑은 이 저장소에서 구현한 물리 제어이며, 넘어진 장면은 `g1-sim reset`으로 초기화한다. [모드·관절 구현](../../simulation/mujoco/official/g1_walk.py) · [Unitree 고수준 보행 API](https://support.unitree.com/home/en/G1_developer/sport_services_interface)
 
-현재 MuJoCo 컨테이너에서 확인한 값은 Ubuntu 20.04.6, Python 3.8.10, MuJoCo 3.2.3이다. 시뮬레이터의 `g1` 명령이 사용하는 Unix 소켓에는 DDS 도메인이 없으며 ROS 2 Foxy도 설치돼 있지 않다. PC1의 출고 소프트웨어 버전과 PC2·Windows에서 실행 중인 컨테이너의 실제 패키지 버전은 이 개발 PC에서 확인하지 않았다.
+카메라는 단일 핀홀 모델과 깊이 렌더링을 사용하고 LiDAR는 장면 기하와 광선의 교점을 구한다. 두 센서의 장착 위치는 Unitree의 29축 URDF를 따른다. 실물 센서의 노이즈, 반사 강도, 스캔 패턴, 공장 보정값은 재현하지 않는다. 손은 고정 모형이다. [센서 장착 위치](../../simulation/mujoco/official/prepare_g1_edu.py)
+
+### 버전과 호환 범위
+
+| 항목 | MuJoCo 개발 이미지에서 확인한 값 | PC2와의 관계 |
+| --- | --- | --- |
+| 운영체제·런타임 | Ubuntu 20.04.6 x86-64, Python 3.8.10, MuJoCo 3.2.3, ONNX Runtime 1.10.0 | PC2 컨테이너는 Ubuntu 20.04 ARM64다. |
+| ROS 2·DDS | Foxy, `rmw_cyclonedds_cpp` 0.7.11, Cyclone DDS C·Python 0.10.2, 도메인 0 | PC2도 Foxy·Cyclone DDS 0.10.2와 같은 `unitree_ros2` 메시지 소스 `668d1ec`을 사용하도록 구성했다. |
+| Unitree SDK2 | C++ 2.0.0 (`aaf69cb`), Python 패키지 1.0.1 (`814556d`) | PC2 이미지가 사용하는 SDK 커밋과 같다. C++ 텔레옵은 SDK에 포함된 DDS 라이브러리를, ROS 2 센서는 위 Foxy 미들웨어를 사용한다. |
+| 고수준 서비스 | `sport` API 1.0.0.0. 상태 조회의 패키지 버전 표시는 `MuJoCo simulation` | 실제 기체의 PC1 펌웨어와 `ai_sport` 버전은 실기체에서 확인한다. |
+
+시뮬레이터 이미지의 ROS 검사는 로드된 DDS 라이브러리와 Image·CameraInfo·LowState 직렬화를 확인한다. 실제 PC1·PC2와 Windows 간 네트워크 지연이나 USB 동작은 실기체에서 측정할 항목이다. [시뮬레이터 이미지](../../simulation/mujoco/official/Dockerfile) · [PC2 이미지](../../docker/base/Dockerfile) · [Windows 이미지](../../docker/windows/Dockerfile) · [빌드 검사](../../docker/tools/verify-foxy.py)
 
 <a id="version-check"></a>
 
@@ -33,6 +58,9 @@ print("Python", platform.python_version(), " / PyTorch", torch.__version__, " / 
 print("NumPy", numpy.__version__, " / PyYAML", yaml.__version__)
 print("ONNX Runtime", onnxruntime.__version__)
 PYVERS
+docker exec jsj-g1-mujoco-official python /opt/g1/verify-foxy.py
+docker exec jsj-g1-mujoco-official dpkg-query -W ros-foxy-rmw-cyclonedds-cpp
+docker exec jsj-g1-mujoco-official git --git-dir=/opt/unitree_ros2/.git rev-parse HEAD
 docker exec jsj-g1-mujoco-official git -C /opt/unitree_rl_gym rev-parse HEAD
 docker exec jsj-g1-mujoco-official sha256sum /opt/unitree_g1_velocity/{policy.onnx,deploy.yaml}
 ```
@@ -50,16 +78,11 @@ nvidia-smi --query-gpu=name,driver_version --format=csv,noheader
 
 ## 기존 설치 갱신
 
-기존 `jsj` 체크아웃의 호스트 터미널에서 `git pull --ff-only origin jsj` 후 `./simulation/mujoco/official/setup-container.sh`를 실행한다. 준비 스크립트가 현재 컨테이너에 `g1` 명령을 설치한다. 12축 환경을 갱신할 때는 29축 공개 가중치와 ONNX Runtime도 설치한다. 보행 창이 열려 있었다면 닫고 `g1-sim`을 다시 시작한다.
-
-기존 `g1-sim teleop` 명령은 WASD 키 배치를 사용한다. 실기체와 같은 `i` 전진·`k` 정지 배치를 쓰려면 `g1 teleop`을 실행한다.
-
-옛날 컨테이너와 이름이 충돌하거나 이미지의 설치 패키지를 새 버전으로 바꿀 때는 진행 중인 작업을 먼저 마친다. 호스트에서 `docker inspect --format '{{json .Mounts}}' jsj-g1-mujoco-official`과 `docker diff jsj-g1-mujoco-official`로 마운트와 변경 파일을 확인하고 컨테이너 내부에만 저장한 작업을 백업한다. 기존 컨테이너를 보관할 때는 아래처럼 멈추고 사용하지 않는 이름으로 변경한 뒤, 새 작업 컨테이너를 준비한다.
+호스트에서 체크아웃과 이미지를 갱신한다. 스크립트가 새 이미지를 빌드한 뒤 기존 작업 컨테이너를 정지·백업하고 새 컨테이너를 같은 이름으로 시작한다. 바인드 마운트한 저장소, 장면과 캡처는 호스트에 보존된다. 같은 이미지이면 기존 컨테이너를 사용한다. 다른 작업 폴더에서 만든 동명 컨테이너가 있으면 해당 폴더와 마운트를 확인한다. [설치 스크립트](../../simulation/mujoco/official/setup-container.sh)
 
 ```bash
-docker stop jsj-g1-mujoco-official
-docker rename jsj-g1-mujoco-official "jsj-g1-mujoco-backup-$(date +%Y%m%d-%H%M%S)"
 cd ~/g1-edu-loco-sim
+git pull --ff-only origin jsj
 ./simulation/mujoco/official/setup-container.sh
 ```
 

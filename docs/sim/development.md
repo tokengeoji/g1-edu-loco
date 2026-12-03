@@ -42,7 +42,16 @@ PY
 
 장착 위치는 Unitree URDF의 `d435_joint`와 `mid360_joint`를 따른다. 카메라는 가상 렌즈 하나로 RGB·깊이를 얻고 LiDAR는 한 시점의 격자 패턴을 측정한다. 실물 D435i의 재질별 결측과 MID-360의 시간별 스캔 패턴은 이 모델의 범위 밖이다. 평지 보행 정책은 몸체·관절 상태와 속도 명령으로 동작하므로 센서를 끄고도 걸을 수 있다. [Unitree 장착 좌표](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/resources/robots/g1_description/g1_29dof.urdf#L621-L635)
 
-**코드 수정하기.** 보행 정책의 관측과 관절 목표는 [g1_walk.py](../../simulation/mujoco/official/g1_walk.py), 실기체와 공유하는 이동 키 정의는 [control.py](../../src/g1_teleop/control.py), 카메라 투영과 LiDAR 스캔은 [g1_sensors.py](../../simulation/mujoco/official/g1_sensors.py)에서 확인한다. 보행 코드나 장면을 바꿨으면 보행 창을 닫고 `g1-sim`을 다시 실행한 뒤 필요한 모듈을 켠다. 센서 코드를 편집했다면 해당 센서 모듈을 재시작한다.
+## 변경한 코드 적용하기
+
+| 바꿀 대상 | 작업 파일 | 적용 방법 |
+| --- | --- | --- |
+| PC2와 심에서 사용하는 키·모드 요청 | [텔레옵 제어](../../src/g1_teleop/control.py) | 시뮬레이터의 텔레옵 셸에서 `Ctrl+C` 후 `g1 teleop`을 다시 실행한다. PC2 배포는 별도다. |
+| 29축 정책 관측·관절 목표·모드별 물리 제어 | [MuJoCo 제어기](../../simulation/mujoco/official/g1_walk.py) | 보행 창을 닫고 `g1-sim`으로 다시 연다. |
+| 카메라·LiDAR 측정과 ROS 메시지 | [센서 모델](../../simulation/mujoco/official/g1_sensors.py) · [Foxy 발행기](../../simulation/mujoco/official/ros_sensors.py) | 해당 센서 셸에서 `Ctrl+C` 후 `g1 camera start` 또는 `g1 lidar start`로 다시 켠다. |
+| SDK2 서비스의 요청·응답과 DDS 상태 발행 | [MuJoCo SDK2 서비스](../../simulation/mujoco/official/sdk/loco_service.cpp) | 호스트 체크아웃에서 `./simulation/mujoco/official/setup-container.sh`로 C++ 변경을 빌드한다. 새 컨테이너 셸에서 `g1-sim`을 실행한다. |
+
+별도로 작성한 ROS 2 분석 노드는 같은 컨테이너의 다른 셸에서 `python /workspace/내_파일.py`로 실행한다. 영상·점군 구독에는 `rclpy.qos.qos_profile_sensor_data`를 사용한다. `g1 teleop --feedback`으로는 보행 중 오도메트리를 독립적으로 읽을 수 있다.
 
 ## Unitree RL Gym 12축 원본 예제를 수정할 때
 

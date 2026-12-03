@@ -25,9 +25,20 @@ G1은 두 발로 선 자세에서 기다린다. 텔레옵, 카메라, LiDAR는 �
 g1 teleop
 ```
 
-실기체와 같은 키로 조종한다. `i`는 전진, `,`는 후진, `j/l`은 좌·우 회전, 대문자 `J/L`은 좌·우 옆걸음이다. 이동 키를 누르고 있으면 계속 걷고, 마지막 이동 입력 후 1초가 지나면 속도 목표가 0이 된다. `k` 또는 `Space`는 정지, `Ctrl+C`는 텔레옵 종료다.
+**PC2에서 쓰는 연구실 텔레옵 원본**이 실행된다. 첫 줄의 `[MuJoCo]`와 `NIC=lo`가 연결 대상을 표시한다. 이후 메뉴의 `[실기체]`는 원본 프로그램이 SDK 명령을 전송할 때 쓰는 표시다. 이 컨테이너에서는 명령을 MuJoCo의 `sport` 서비스가 받는다. [텔레옵 소스와 전체 키](../../src/g1_teleop/README.md)
 
-이동 명령을 주면 Unitree RL Lab의 공개 정책이 다리 12축, 허리 3축(요·롤·피치), 양팔 14축을 제어한다. 손은 고정 고무 모형이다. 기립·보행 제어는 MuJoCo 안에서 동작하며 실기체의 출고 모드 전환은 실기체용 프로그램에서 수행한다. [29축 모델](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/resources/robots/g1_description/g1_29dof.xml) · [공개 정책](https://github.com/unitreerobotics/unitree_rl_lab/tree/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0)
+| 하고 싶은 일 | 텔레옵 터미널에 입력 |
+| --- | --- |
+| 현재 모드 읽기 | `f`. 시작 상태는 **FSM 501**, 속도 0이다. |
+| 허리 3축으로 걷기 | 다른 모드에 있으면 `8`을 누르고 4초 안에 `Enter`. `f`로 501을 확인한 뒤 `i`를 누르고 있으면 전진한다. `,` 후진, `j/l` 회전, `J/L` 옆걸음. |
+| 정지 | `k` 또는 `Space`. 마지막 이동 키 입력 후 1초가 지나도 정지를 요청한다. |
+| 잠금 기립 | 멈춰서 자세가 안정된 후 `1` → `Enter`. `f`로 **FSM 4**를 확인한다. |
+| 댐핑 | `0` → `Enter`. **FSM 1**에서 관절에 감쇠만 걸리므로 G1이 바닥에 주저앉을 수 있다. |
+| 넘어진 로봇을 처음 자세로 되돌리기 | 다른 컨테이너 셸에서 `g1-sim reset`. 현재 장면에서 로봇이 초기 위치의 501 기립 자세로 돌아간다. |
+
+`Ctrl+C`로 텔레옵을 종료한다. 별도 셸에서 `g1 teleop --status`는 SDK가 보고한 모드를, `g1-sim status`는 허리 요·롤·피치의 현재각(`waist_q_rad`)과 목표각(`waist_target_rad`)을 표시한다. 단위는 라디안이다.
+
+심에서 501 보행을 담당하는 것은 Unitree RL Lab의 공개 정책이다. 다리 12축, 허리 3축, 양팔 14축에 목표각을 출력하고 손은 고정 고무 모형을 쓴다. 잠금 기립과 댐핑은 연구실의 MuJoCo 구현이다. 실기체 메뉴에는 500 일반 보행과 801/802 달리기도 표시되며, 심 서비스는 해당 요청에 오류를 반환한다. [지원 모드와 실기체 차이](reference.md#communications) · [29축 모델](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/resources/robots/g1_description/g1_29dof.xml) · [공개 정책](https://github.com/unitreerobotics/unitree_rl_lab/tree/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0)
 
 <a id="sensors"></a>
 
@@ -45,7 +56,7 @@ g1 camera start
 g1 camera view
 ```
 
-보기 창을 닫아도 카메라는 계속 측정한다. 현재 프레임을 저장하려면 다른 셸에서 `g1 camera capture`를 실행한다. 카메라만 끄려면 `g1 camera start`를 입력한 셸에서 `Ctrl+C`를 누른다.
+카메라 실행 중에는 ROS 2에서 `/g1/head/color/image_raw`(BGR8)와 `/g1/head/depth/image_rect_raw`(16UC1, mm), 각 영상의 `camera_info`를 구독할 수 있다. 보기 창을 닫아도 카메라는 계속 측정한다. 현재 프레임은 다른 셸에서 `g1 camera capture`로 저장한다. 카메라만 끄려면 시작한 셸에서 `Ctrl+C`를 누른다.
 
 ## LiDAR 켜기
 
@@ -55,7 +66,7 @@ g1 camera view
 g1 lidar start
 ```
 
-다른 셸에서 `g1 lidar status`로 점군이 갱신되는지 확인하거나 `g1 lidar capture`로 한 프레임을 저장한다. LiDAR만 끄려면 시작한 셸에서 `Ctrl+C`를 누른다. 두 센서는 MuJoCo 장면을 측정하며 센서값은 캡처 명령을 줄 때 파일로 남는다. [센서값을 Python에서 읽는 예제](development.md#edu29)
+ROS 2 토픽은 `/g1/lidar/points`(`PointCloud2`, XYZ 단위 m)다. 다른 셸에서 `ros2 topic list -t`로 토픽을 확인하거나 `g1 lidar capture`로 한 프레임을 저장한다. LiDAR만 끄려면 시작한 셸에서 `Ctrl+C`를 누른다. [센서값을 Python에서 읽는 예제](development.md#edu29)
 
 <a id="viewer-controls"></a>
 
@@ -94,7 +105,7 @@ Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-edu-29/scene.xml`**을 연�
 | --- | --- |
 | 시뮬레이터 엔진 | **MuJoCo 3.2.3**. 로드된 물리 엔진과 Python 패키지 모두 `3.2.3` |
 | 기본 모델·보행 | Unitree RL Gym [`276801e46c5d`](https://github.com/unitreerobotics/unitree_rl_gym/tree/276801e46c5d433564f24658bac64f254b7d2d4b)의 29축 모델, Unitree RL Lab [`4960b84732b0`](https://github.com/unitreerobotics/unitree_rl_lab/tree/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3)의 `velocity/v0` ONNX, 프로젝트 MuJoCo 제어기·센서 |
-| 통신·센서 | 같은 컨테이너의 Unix 소켓으로 조종 명령과 센서 데이터를 전달한다. 카메라와 LiDAR의 목표 주기는 각각 10 Hz다. [실기체 PC1·PC2·개발 PC와의 통신 차이](reference.md#communications) |
+| 통신·센서 | Unitree SDK2 텔레옵·상태 피드백과 ROS 2 Foxy 카메라·LiDAR가 컨테이너 내부 `lo`, DDS 도메인 0에서 동작한다. 센서는 각각 10 Hz를 목표로 발행한다. [PC1·PC2와의 차이, 버전과 토픽](reference.md#communications) |
 | 별도 공식 예제 | Unitree RL Gym 12축 `g1.yaml`, TorchScript `motion.pt` |
 | 컨테이너 | 이미지 `g1-jsj:unitree-rl-mujoco`, Ubuntu 20.04.6 LTS x86-64, Python 3.8.10 |
 | 추론·수치 계산 | 29축 ONNX Runtime 1.10.0 (CPU), 12축 PyTorch `2.3.1+cu121`, NumPy 1.20.0, PyYAML 6.0.2 |

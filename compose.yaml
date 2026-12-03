@@ -3,7 +3,9 @@ name: jsj-g1-mujoco-official
 services:
   mujoco:
     image: g1-jsj:unitree-rl-mujoco
-    build: ./simulation/mujoco/official
+    build:
+      context: .
+      dockerfile: simulation/mujoco/official/Dockerfile
     container_name: jsj-g1-mujoco-official
     init: true
     # Keep the original one-shot Compose playback for existing checkouts.

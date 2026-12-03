@@ -60,6 +60,8 @@ class FrameServer(socketserver.ThreadingUnixStreamServer):
 
 
 def start(sensor, pose, fetch_pose):
+    from ros_sensors import sensor_publisher
+
     path = pose["model"]
     model = mujoco.MjModel.from_binary_path(str(path))
     data = mujoco.MjData(model)
@@ -75,7 +77,7 @@ def start(sensor, pose, fetch_pose):
             renderer_context = mujoco.Renderer(model, height=HEIGHT, width=WIDTH)
         else:
             renderer_context = nullcontext()
-        with renderer_context as renderer:
+        with renderer_context as renderer, sensor_publisher(sensor) as publish:
             sequence = 0
             deadline = time.monotonic()
             while True:
@@ -94,7 +96,9 @@ def start(sensor, pose, fetch_pose):
                     xyz, info = read_lidar(model, data)
                     arrays = {"lidar_xyz_m": xyz}
                 sequence += 1
-                frame = {sensor: info, "sim_time_s": float(data.time), "sequence": sequence}
+                stamp_ns = pose["stamp_ns"]
+                publish(arrays, info, stamp_ns)
+                frame = {sensor: info, "sim_time_s": float(data.time), "stamp_ns": stamp_ns, "sequence": sequence}
                 server.latest = (frame, arrays, time.monotonic())
                 if sequence == 1:
                     server.server_activate()

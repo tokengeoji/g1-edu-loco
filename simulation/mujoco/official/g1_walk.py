@@ -3,6 +3,7 @@
 import argparse
 from collections import deque
 from contextlib import nullcontext
+import fcntl
 import hashlib
 import json
 import os
@@ -24,8 +25,8 @@ import yaml
 # The SDK motor order is also used by the real G1 telemetry reader.
 WORKSPACE = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(WORKSPACE / "src"))
-from g1_teleop.__main__ import TerminalKeys, keyboard_terminal
-from g1_teleop.control import MAX_STRAIGHT_SPEED, PULSE_SECONDS, SPEED_FACTORS, VELOCITY
+from g1_teleop.__main__ import LIVE_LOCK
+from g1_teleop.control import PULSE_SECONDS
 from g1stairs.monitoring.telemetry import JOINT_NAMES
 
 SCENE = WORKSPACE / "runs/g1-edu-29/scene.xml"
@@ -58,6 +59,10 @@ class Walker:
 
         # Config gains are in HG motor order. Actions and observed joints are in ONNX order.
         motor_ids = np.array([model.actuator(name + "_joint").id for name in JOINT_NAMES])
+        self.hg_motors = motor_ids
+        sdk_joints = model.actuator_trnid[motor_ids, 0]
+        self.hg_q = model.jnt_qposadr[sdk_joints]
+        self.hg_v = model.jnt_dofadr[sdk_joints]
         self.motors = motor_ids[cfg["joint_ids_map"]]
         joint_ids = model.actuator_trnid[self.motors, 0]
         self.q = model.jnt_qposadr[joint_ids]
@@ -78,15 +83,9 @@ class Walker:
 
         # MuJoCo position servos integrate velocity feedback implicitly, including wrists.
         # Joint actuator force limits continue to apply to their full PD torque.
-        kp, kd = np.asarray(cfg["stiffness"]), np.asarray(cfg["damping"])
+        self.kp, self.kd = np.asarray(cfg["stiffness"]), np.asarray(cfg["damping"])
         model.opt.integrator = mujoco.mjtIntegrator.mjINT_IMPLICITFAST
         model.actuator_biastype[motor_ids] = mujoco.mjtBias.mjBIAS_AFFINE
-        model.actuator_gainprm[motor_ids, 0] = kp
-        model.actuator_biasprm[motor_ids, 1] = -kp
-        model.actuator_biasprm[motor_ids, 2] = -kd
-        data.qpos[self.q] = self.default
-        data.ctrl[self.motors] = self.default
-        mujoco.mj_forward(model, data)
 
         # Neutral standing uses motor torque and floor contacts with a free base.
         # Split the static weight between both feet through the sagittal COM.
@@ -95,43 +94,133 @@ class Walker:
         self.legs = motor_ids[:12]
         self.pitch = motor_ids[[4, 10]]
         self.roll = motor_ids[[5, 11]]
+        self.waist = motor_ids[12:15]
+        self.postures = self.posture_targets()
+        self.epoch_ns = time.time_ns()
+        self.reset()
+
+    def set_gains(self, position=True, damping=True, leg_scale=1.0):
+        model, ids = self.model, self.hg_motors
+        model.actuator_gainprm[ids, 0] = self.kp if position else 0
+        model.actuator_biasprm[ids, 1] = -self.kp if position else 0
+        model.actuator_biasprm[ids, 2] = -self.kd if damping else 0
+        model.actuator_gainprm[self.legs, 0] *= leg_scale
+        model.actuator_biasprm[self.legs, 1:3] *= leg_scale
+
+    def reset(self):
+        # A developer-requested scene reset is separate from every robot RPC.
+        # Keep sensor time monotonic across this explicit repositioning.
+        data = self.data
+        elapsed = data.time
+        mujoco.mj_resetData(self.model, data)
+        data.time = elapsed
+        data.qpos[self.q] = self.default
+        data.ctrl[self.motors] = self.default
+        self.command.fill(0)
+        self.command_deadline = 0
+        self.fsm_id = 501
+        self.set_gains()
+        mujoco.mj_forward(self.model, data)
         self.enter_stance()
 
-    def enter_stance(self):
-        model, data = self.model, self.data
-        model.actuator_gainprm[self.legs, 0] *= 3
-        model.actuator_biasprm[self.legs, 1:3] *= 3
-        self.stand_ctrl = np.zeros(model.nu)
-        self.stand_ctrl[self.motors] = data.qpos[self.q]
+    def support_torque(self, data):
+        model = self.model
         neutral_torque = data.qfrc_bias[self.v].copy()
         weight = -model.opt.gravity[2] * model.body_subtreemass[self.pelvis]
         jac = np.empty((3, model.nv))
-        rotation = data.xmat[self.pelvis].reshape(3, 3)
         midpoint = data.xpos[self.feet].mean(axis=0)
-        self.support_offset = (rotation.T @ (data.subtree_com[self.pelvis] - midpoint))[:2]
         for foot in self.feet:
             support = data.xpos[foot].copy()
             support[:2] += data.subtree_com[self.pelvis, :2] - midpoint[:2]
             support[2] = 0
             mujoco.mj_jac(model, data, jac, None, support, foot)
             neutral_torque -= jac[2, self.v] * (weight / 2)
-        self.stand_ctrl[self.motors] += neutral_torque / model.actuator_gainprm[self.motors, 0]
+        return neutral_torque
+
+    def posture_targets(self):
+        # Evaluate the gravity load at each stationary target. A falling body's
+        # instantaneous velocity and bias torque do not define a standing pose.
+        self.set_gains(leg_scale=9)
+        reference = mujoco.MjData(self.model)
+        delta = np.zeros(self.model.nu)
+        delta[self.hg_motors[[0, 6]]] = -.65     # hips
+        delta[self.hg_motors[[3, 9]]] = 1.30     # knees
+        delta[self.hg_motors[[4, 10]]] = -.65    # ankles
+        targets = {}
+        for fsm_id, q in ((4, self.default), (2, self.default + delta[self.motors])):
+            reference.qpos[self.q] = q
+            mujoco.mj_forward(self.model, reference)
+            targets[fsm_id] = q + self.support_torque(reference) / self.model.actuator_gainprm[self.motors, 0]
+        return targets
+
+    def enter_stance(self):
+        model, data = self.model, self.data
+        self.set_gains(leg_scale=3)
+        self.stand_ctrl = np.zeros(model.nu)
+        self.stand_ctrl[self.motors] = data.qpos[self.q] + self.support_torque(data) / model.actuator_gainprm[self.motors, 0]
+        midpoint = data.xpos[self.feet].mean(axis=0)
+        rotation = data.xmat[self.pelvis].reshape(3, 3)
+        self.support_offset = (rotation.T @ (data.subtree_com[self.pelvis] - midpoint))[:2]
         self.standing = True
 
-    def move(self, velocity):
+    def begin_walk(self):
+        self.set_gains()
+        self.standing = False
+        self.action.fill(0)
+        for history in self.history:
+            history.clear()
+
+    def move(self, velocity, duration=PULSE_SECONDS):
         values = np.asarray(velocity, dtype=float)
         if values.shape != (3,) or not np.isfinite(values).all():
             raise ValueError("Expected finite forward, left and yaw speeds")
+        if not np.isfinite(duration) or duration <= 0:
+            raise ValueError("Expected a positive finite velocity duration")
+        if values.any() and self.fsm_id != 501:
+            raise ValueError("501 허리 3자유도 보행을 선택한 후 속도를 요청하세요.")
         if self.command.any() and not values.any():
             self.brake_since = self.data.time
         if self.standing and values.any():
-            self.model.actuator_gainprm[self.legs, 0] /= 3
-            self.model.actuator_biasprm[self.legs, 1:3] /= 3
-            self.standing = False
-            self.action.fill(0)
-            for history in self.history:
-                history.clear()
+            self.begin_walk()
         self.command[:] = np.clip(values, self.limits[:, 0], self.limits[:, 1])
+        self.command_deadline = time.monotonic() + duration
+
+    def set_fsm(self, fsm_id):
+        if fsm_id not in (0, 1, 2, 4, 501):
+            raise ValueError(f"FSM {fsm_id}: 이 시뮬레이터에 해당 제어기가 없습니다.")
+        if self.fsm_id == fsm_id:
+            return
+        d = self.data
+        if fsm_id in (2, 4, 501) and (d.qpos[2] < .42 or d.xmat[self.pelvis, 8] < .7):
+            raise ValueError("넘어진 상태에서 일어나기는 구현되지 않았습니다. g1-sim reset으로 장면을 초기화하세요.")
+        previous_fsm = self.fsm_id
+        self.move([0, 0, 0])
+        self.fsm_id = fsm_id
+        if fsm_id in (0, 1):
+            self.standing = False
+            self.set_gains(position=False, damping=(fsm_id == 1))
+            d.ctrl.fill(0)
+        elif fsm_id == 501:
+            self.enter_stance()
+            d.ctrl[:] = self.stand_ctrl
+        else:
+            # Lock stand and position squat use a fixed joint-space trajectory;
+            # neither supplies the walking controller's ankle balance feedback.
+            self.set_gains(leg_scale=9)
+            # Preserve the previous applied torque through the servo gain change.
+            # Starting at the measured angle alone abruptly unloads a bent knee.
+            kp = self.model.actuator_gainprm[self.motors, 0]
+            kd = -self.model.actuator_biasprm[self.motors, 2]
+            self.posture_start = d.qpos[self.q].copy()
+            if previous_fsm not in (0, 1):
+                self.posture_start += (d.qfrc_actuator[self.v] + kd * d.qvel[self.v]) / kp
+            d.ctrl[self.motors] = self.posture_start
+            self.posture_at = d.time
+        mujoco.mj_forward(self.model, d)
+
+    def set_balance(self, mode):
+        if self.fsm_id != 501 or mode != 0:
+            raise ValueError("501의 자동 정지(0)만 지원합니다. 상시 제자리걸음(1) 제어기는 없습니다.")
 
     def walk_targets(self):
         d = self.data
@@ -151,13 +240,18 @@ class Walker:
 
     def step(self):
         m, d = self.model, self.data
-        if not self.standing and not self.command.any() and d.time - self.brake_since >= 1.0:
+        if (self.fsm_id == 501 and not self.standing
+                and not self.command.any() and d.time - self.brake_since >= 1.0):
             if np.linalg.norm(d.qvel[:2]) < .1:
                 grounded = {m.geom_bodyid[g] for pair in d.contact.geom if self.floor in pair
                             for g in pair if g != self.floor}
                 if all(foot in grounded for foot in self.feet):
                     self.enter_stance()
-        if self.standing:
+        if self.fsm_id in (2, 4):
+            fraction = min(1., (d.time - self.posture_at) / 1.5)
+            blend = fraction * fraction * (3 - 2 * fraction)
+            d.ctrl[self.motors] = self.posture_start + blend * (self.postures[self.fsm_id] - self.posture_start)
+        elif self.fsm_id == 501 and self.standing:
             rotation = d.xmat[self.pelvis].reshape(3, 3)
             velocity = rotation.T @ d.qvel[:3]
             mujoco.mj_subtreeVel(m, d)
@@ -169,16 +263,33 @@ class Walker:
             d.ctrl[:] = self.stand_ctrl
             d.ctrl[self.pitch] += pitch / m.actuator_gainprm[self.pitch, 0]
             d.ctrl[self.roll] += roll / m.actuator_gainprm[self.roll, 0]
-        else:
+        elif self.fsm_id == 501:
             self.walk_targets()
         mujoco.mj_step(m, d, nstep=self.substeps)
         # mj_step integrates qpos after its final forward pass (including camera poses).
         mujoco.mj_forward(m, d)
 
     def status(self):
+        controller = {0: "zero-torque", 1: "damping", 2: "position-squat", 4: "lock-stand"}.get(
+            self.fsm_id, "stand" if self.standing else "velocity/v0")
         return {"time_s": round(self.data.time, 3), "pelvis_xyz_m": self.data.qpos[:3].tolist(),
                 "command": self.command.tolist(), "actuators": self.model.nu,
-                "controller": "stand" if self.standing else "velocity/v0"}
+                "controller": controller, "fsm_id": self.fsm_id, "fsm_mode": int(controller == "velocity/v0"),
+                "balance_mode": 0,
+                "waist_q_rad": self.data.qpos[self.hg_q[12:15]].tolist(),
+                "waist_target_rad": self.data.ctrl[self.waist].tolist() if self.fsm_id not in (0, 1) else None}
+
+    def lowstate(self):
+        d = self.data
+        omega = d.sensor("imu-pelvis-angular-velocity").data
+        rotation = d.xmat[self.pelvis].reshape(3, 3)
+        return {"time_s": d.time, "stamp_ns": self.epoch_ns + round(d.time * 1e9),
+                "fsm_id": self.fsm_id, "fsm_mode": int(self.fsm_id == 501 and not self.standing),
+                "q": d.qpos[self.hg_q].tolist(), "dq": d.qvel[self.hg_v].tolist(),
+                "tau": d.qfrc_actuator[self.hg_v].tolist(), "quaternion": d.qpos[3:7].tolist(),
+                "gyroscope": omega.tolist(), "accelerometer": d.sensor("imu-pelvis-linear-acceleration").data.tolist(),
+                "pelvis_xyz_m": d.qpos[:3].tolist(), "velocity_world_m_s": d.qvel[:3].tolist(),
+                "yaw_speed_rad_s": float(rotation[2] @ omega)}
 
 
 def control_socket():
@@ -186,12 +297,14 @@ def control_socket():
 
 
 def teleop_connected():
-    with control_socket() as probe:
-        try:
-            probe.connect(SOCKET + "-teleop")
-        except ConnectionRefusedError:
-            return False
-        return True
+    # The PC2 keyboard program holds this advisory lock throughout its session.
+    if os.path.exists(LIVE_LOCK):
+        with open(LIVE_LOCK, "r") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return True
+    return False
 
 
 def client(action, **fields):
@@ -216,13 +329,26 @@ def handle_request(server, walker, model_path):
     try:
         request = json.loads(packet)
         action = request["action"]
+        if request.get("expires_monotonic_ns", sys.maxsize) <= time.monotonic_ns():
+            raise ValueError("Expired simulation request")
         if action == "move":
-            walker.move(request["velocity"])
-            walker.last_command_time = time.monotonic()
+            walker.move(request["velocity"], request.get("duration", PULSE_SECONDS))
             result = walker.status()
+        elif action == "set_fsm":
+            walker.set_fsm(request["fsm_id"])
+            result = walker.status()
+        elif action == "set_balance":
+            walker.set_balance(request["balance_mode"])
+            result = walker.status()
+        elif action == "reset":
+            walker.reset()
+            result = walker.status()
+        elif action == "lowstate":
+            result = walker.lowstate()
         elif action == "pose":
             d = walker.data
-            result = {"model": str(model_path), "time_s": d.time, "qpos": d.qpos.tolist(),
+            result = {"model": str(model_path), "time_s": d.time, "stamp_ns": walker.epoch_ns + round(d.time * 1e9),
+                      "qpos": d.qpos.tolist(),
                       "mocap_pos": d.mocap_pos.tolist(), "mocap_quat": d.mocap_quat.tolist()}
         elif action == "capture":
             from sensor_module import is_running
@@ -249,6 +375,8 @@ def handle_request(server, walker, model_path):
 
 
 def serve(scene, headless):
+    from sport_process import sport_process
+
     with control_socket() as server, tempfile.TemporaryDirectory(prefix="g1-mujoco-model-") as tmp:
         try:
             server.bind(SOCKET)
@@ -260,23 +388,24 @@ def serve(scene, headless):
         # simulator, even when the editable XML changes before its next restart.
         model_path = Path(tmp) / "scene.mjb"
         mujoco.mj_saveModel(walker.model, str(model_path))
-        walker.last_command_time = time.monotonic()
-        window = nullcontext() if headless else mujoco.viewer.launch_passive(walker.model, walker.data)
         try:
-            with window as viewer:
+            with sport_process() as sport, (nullcontext() if headless else
+                                            mujoco.viewer.launch_passive(walker.model, walker.data)) as viewer:
                 if viewer is not None:
                     viewer.cam.lookat[:] = [0, 0, .75]
                     viewer.cam.distance = 2.6
-                print("G1 EDU 29 DoF · stand · g1 teleop\n"
+                print("G1 EDU 29 DoF · FSM 501 · g1 teleop\n"
                       "센서 대기 · 별도 터미널에서 g1 camera start 또는 g1 lidar start", flush=True)
                 next_tick = time.monotonic()
                 while viewer is None or viewer.is_running():
+                    if sport.poll() is not None:
+                        raise RuntimeError(f"sport DDS service exited with status {sport.returncode}")
                     # Drain simultaneous sensor and operator requests at the same
                     # simulation time while keeping a bounded amount of I/O per step.
                     for _ in range(16):
                         if not handle_request(server, walker, model_path):
                             break
-                    if walker.command.any() and time.monotonic() - walker.last_command_time > PULSE_SECONDS:
+                    if walker.command.any() and time.monotonic() >= walker.command_deadline:
                         walker.move([0, 0, 0])
                     walker.step()
                     if viewer is not None:
@@ -290,72 +419,14 @@ def serve(scene, headless):
                     thread.join()
 
 
-def teleop(robot_keys):
-    if not sys.stdin.isatty():
-        raise ValueError("Use an interactive terminal for teleop (docker exec -it)")
-    keys = VELOCITY if robot_keys else {
-        "w": (.4, 0, 0), "s": (-.3, 0, 0), "a": (0, .3, 0),
-        "d": (0, -.3, 0), "z": (0, 0, .2), "c": (0, 0, -.2)}
-    help_text = ("i/, 전후 · j/l 회전 · J/L 옆걸음 · 방향키 · k/Space 정지 · "
-                 "q/z 전체, w/x 선속도, e/c 회전 배율 · f 상태 · Ctrl+C 종료"
-                 if robot_keys else
-                 "W/S 전후 · A/D 좌우 · Z/C 회전 · Space 정지 · Q 종료")
-
-    def end_session(signum, frame):
-        raise KeyboardInterrupt
-
-    client("status")
-    with control_socket() as session:
-        try:
-            session.bind(SOCKET + "-teleop")
-        except OSError as exc:
-            raise RuntimeError("이 시뮬레이터에 이미 텔레옵이 연결돼 있습니다.") from exc
-        fd = sys.stdin.fileno()
-        terminal = TerminalKeys()
-        previous_key = None
-        linear_scale = turn_scale = 1.0
-        print(help_text, flush=True)
-        try:
-            with keyboard_terminal(fd, end_session):
-                while True:
-                    key = terminal.read_from(fd, previous_key) if robot_keys else sys.stdin.read(1).lower()
-                    if key in ("", TerminalKeys.exit_key) or (not robot_keys and key == "q"):
-                        break
-                    if key in keys:
-                        vx, vy, yaw = keys[key]
-                        vx, vy, yaw = vx * linear_scale, vy * linear_scale, yaw * turn_scale
-                        if robot_keys and not vy and not yaw:
-                            vx = max(-MAX_STRAIGHT_SPEED, min(MAX_STRAIGHT_SPEED, vx))
-                        reply = client("move", velocity=[vx, vy, yaw])
-                        print("속도 명령", reply["command"], flush=True)
-                    elif key in (" ", "k", "K", "\x1b"):
-                        client("move", velocity=[0, 0, 0])
-                    elif robot_keys and key in SPEED_FACTORS:
-                        linear, turn = SPEED_FACTORS[key]
-                        linear_scale = max(.5, min(2., linear_scale * linear))
-                        turn_scale = max(.5, min(2., turn_scale * turn))
-                        print(f"선속도 {linear_scale:g}배 · 회전 {turn_scale:g}배", flush=True)
-                    elif robot_keys and key == "f":
-                        print(client("status"), flush=True)
-                    elif robot_keys and key == "?":
-                        print(help_text, flush=True)
-                    elif robot_keys and key in "0123456789v":
-                        print("이 시뮬레이터는 stand와 velocity/v0 제어기를 사용합니다.", flush=True)
-                    previous_key = key if key in keys else None
-        finally:
-            client("move", velocity=[0, 0, 0])
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", nargs="?", default="serve", choices=("serve", "teleop", "teleop-real", "capture", "status"))
+    parser.add_argument("action", nargs="?", default="serve", choices=("serve", "reset", "capture", "status"))
     parser.add_argument("--scene", type=Path, default=SCENE)
     parser.add_argument("--headless", action="store_true")
     args = parser.parse_args()
     if args.action == "serve":
         serve(args.scene, args.headless)
-    elif args.action in ("teleop", "teleop-real"):
-        teleop(robot_keys=args.action == "teleop-real")
     else:
         result = client(args.action)
         print(result if isinstance(result, str) else json.dumps(result))
