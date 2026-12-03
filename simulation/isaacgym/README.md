@@ -1,7 +1,49 @@
 <!-- Author: Codex (IIC) -->
 # Isaac Gym에서 G1 실행하기
 
-기본 Docker Compose는 NVIDIA Isaac Gym Preview 4의 GPU PhysX에서 Unitree G1 29관절 모델 한 대를 실행한다. 기본 보행기는 Unitree RL Lab이 공개한 G1 29DoF 속도 추종용 `velocity/v0/exported/policy.onnx`다. ONNX Runtime이 CPU에서 한 로봇을 추론하고, PhysX가 GPU에서 관절과 접촉을 계산한다. 독립 터미널들이 같은 로봇에 연결된다. [공개 가중치](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0/exported/policy.onnx) · [원본 배포 설정](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0/params/deploy.yaml) · [물리 모델](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/resources/robots/g1_description/g1_29dof.urdf)
+기본 Docker Compose는 NVIDIA Isaac Gym Preview 4에서 G1 29관절 로봇 한 대를 실행한다. 보행 시 CPU의 ONNX Runtime이 목표 관절각을 계산하고, RTX 3080의 PhysX가 관절 운동과 지면 접촉을 계산한다. 머리 카메라 영상과 실험 기록을 쓰는 터미널도 같은 로봇에 연결된다.
+
+## 공개 가중치의 출처와 검증
+
+Unitree Robotics의 공식 GitHub 계정에서 아래 버전을 고정했다. G1 29관절 물리 모델은 `unitree_rl_gym`에서, 현재 보행 가중치와 그 관절 순서·제어 이득은 `unitree_rl_lab`에서 가져온다. [29관절 URDF 원본](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/resources/robots/g1_description/g1_29dof.urdf) · [이 프로젝트의 Docker 빌드 코드](docker/Dockerfile) · [실행 시 해시 확인 및 추론 코드](velocity_policy.py)
+
+| 용도 | Unitree 원본과 고정 커밋 | 컨테이너 파일 · SHA-256 |
+| --- | --- | --- |
+| 현재 29축 보행 | `unitree_rl_lab@4960b84732b0c2ec593dccbfe963fda1bcd7b1e3` · [속도 추종용 policy.onnx](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0/exported/policy.onnx) | `/opt/unitree_g1_velocity/policy.onnx` · `610c27e463a8f666aa50a06346678c00b4df3859f10b54bcc1f817c28251406f` |
+| 29축 보행과 짝을 이루는 설정 | 같은 커밋 · [deploy.yaml](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0/params/deploy.yaml) | `/opt/unitree_g1_velocity/deploy.yaml` · `64b04c0596a7010f39f8ac6e9ec46dc750141063cdcf2d42c83ecc444e57bc63` |
+| 기존 12축 보행 | `unitree_rl_gym@276801e46c5d433564f24658bac64f254b7d2d4b` · [배포용 motion.pt](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/deploy/pre_train/g1/motion.pt) · [12출력·47입력 설정](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/deploy/deploy_mujoco/configs/g1.yaml) | `/opt/unitree_rl_gym/deploy/pre_train/g1/motion.pt` · `cf668f75b90d1abf73d2b87612a6e76bccc61ff7e083b63582d3f6aaa3c1759d` |
+
+**Ubuntu 시뮬레이션 PC**에서 다음 명령으로 설치본을 읽어 표의 SHA-256과 대조한다. 실험 중 어떤 파일을 사용했는지는 해당 기록의 `runs/<이름>/metadata.json`에 남는다.
+
+```bash
+docker exec jsj-g1-isaacgym sha256sum \
+  /opt/unitree_g1_velocity/policy.onnx \
+  /opt/unitree_g1_velocity/deploy.yaml \
+  /opt/unitree_rl_gym/deploy/pre_train/g1/motion.pt
+```
+
+**Ubuntu 시뮬레이션 PC**에서 Unitree 원본을 다시 받아 현재 ONNX의 해시를 독립적으로 계산하려면 다음을 실행한다. 위 명령의 첫 번째 출력과 비교한다.
+
+```bash
+set -o pipefail
+curl -fsSL 'https://raw.githubusercontent.com/unitreerobotics/unitree_rl_lab/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0/exported/policy.onnx' | sha256sum
+```
+
+## 시뮬레이션과 실기체에서의 실행
+
+| 목적 | 입력이 지나가는 경로 | 확인한 범위 |
+| --- | --- | --- |
+| 이 PC에서 공개 정책 실험 | `g1 teleop` → 모의 501 → ONNX → 29개 목표각 → PhysX. 관절·IMU에 해당하는 값은 시뮬레이션에서 얻는다. | 12월 3일 평지에서 전진 명령이 적용된 4.68초 동안 모의 골반이 전방 1.208 m 이동했다. |
+| 연구실 G1의 출고 보행기 조작 | PC2의 `g1 teleop --live` → SDK `LocoClient`의 모드·속도 요청 → 기체 내장 보행기 → 실제 모터. 이 경로는 로컬 ONNX 파일을 읽지 않는다. | 11월 26일 실제 501에서 운영자가 정면 첫발을 확인했다. 같은 조건의 이동 거리는 미측정이며, 출고 501이 이 ONNX를 사용하는지는 공개 자료로 확인되지 않았다. [현장 기록](../../docs/teleop-802-501-comparison.md) |
+| 같은 공개 ONNX로 실기체 연구 | 별도 `g1_ctrl` → SDK2 저수준 상태(관절·IMU) → ONNX → `LowCmd`의 29개 모터 목표각. 공식 프로그램은 `Passive(1) → FixStand(2) → Velocity(3)`라는 자체 제어 상태를 쓴다. | Unitree가 배포 코드와 절차를 제공한다. 이 연구실 G1에서 해당 ONNX의 실물 보행은 미검증이다. [정책 로딩과 모터 출력](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/src/State_RLBase.cpp#L35-L60) · [제어 상태와 전환](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/config.yaml#L1-L69) |
+
+**시뮬레이션**은 아래 설치 후 Ubuntu 터미널에서 `docker exec -it jsj-g1-isaacgym g1 teleop`로 조종한다. 모의 관절은 PhysX의 접촉·마찰 모델에 반응한다. 실기체에서는 바닥 마찰, 통신 지연과 하중, 모터 온도가 달라진다. 이동량을 비교할 때는 초기 자세·속도 명령·지속 시간을 맞추고, 시뮬레이터의 골반 변위와 실기체의 오도메트리·관절 기록을 대조한다. [실기체 변위와 관절 기록](../../docs/teleop-802-evidence.md)
+
+**실기체 출고 501**은 G1 호스트에서 `docker exec -it jsj-g1-tools bash`로 들어간다. 컨테이너 내부에서 `g1 teleop --status --interface eth0 --domain 0`로 실제 FSM을 조회한다. `eth0`는 현장 유선 NIC 이름으로 바꾼다. 현장 점검 후 같은 셸에서 `g1 teleop --live --interface eth0 --domain 0`을 실행한다. 허리 고정구 제거와 Explore 앱 잠금 해제를 확인한 뒤 `8` → 4초 안에 `Enter` → `f`로 실제 501을 확인하고 `i`로 전진, `k`로 정지한다. [현장 점검 절차](../../docs/teleop-preflight.md) · [고수준 텔레옵 명령](../../src/g1_teleop/README.md) · [Unitree SDK2 고수준 API](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/include/unitree/robot/g1/loco/g1_loco_client.hpp)
+
+**실기체 공개 ONNX**는 Unitree가 제시한 별도 배포 실험이다. 고정한 소스의 `deploy/robots/g1_29dof`에서 제공하는 CMake 빌드는 Linux x86-64용 ONNX Runtime 1.22.0을 링크한다. 로봇 유선망에 연결한 호환 x86-64 개발 컨테이너에 SDK2와 해당 제어기를 빌드하고 원본 `v0`의 ONNX와 YAML을 유지한다. ARM64 PC2에 포팅하려면 그 아키텍처에 맞는 런타임과 빌드 검증이 별도로 필요하다. [Unitree 빌드 안내](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/README.md#L88-L108) · [아키텍처와 종속성](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/CMakeLists.txt#L9-L22)
+
+Unitree 절차는 먼저 같은 C++ 제어기를 MuJoCo의 SDK 통신 경로로 검증한 뒤 실기체 시험으로 넘어간다. 실기체에서는 숙련자가 기체를 지지하고 정지 수단을 확보한 상태에서 출고 제어기를 공식 절차로 종료하고 저수준 제어권을 단독으로 확보한다. 준비된 **개발 컨테이너 내부의 `deploy/robots/g1_29dof/build`**에서 쓰는 제조사 진입점은 `./g1_ctrl --network eth0`이다. `eth0`에는 그 컨테이너에서 로봇과 통신하는 NIC를 지정한다. 이 프로그램은 기체 형식 `mode_machine=5`를 검사한다. [공식 Sim2Sim·Sim2Real 순서](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/README.md#L110-L141) · [기체 형식과 조종기 확인](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/main.cpp#L35-L52)
 
 ## 설치 및 시작
 
@@ -52,9 +94,9 @@ docker exec -it jsj-g1-isaacgym g1 teleop
 | `b`, `Enter` | 502 기립 대기로 복귀 |
 | `v`, `Enter` / `2`, `Enter` | 모의 500 일반 보행 / 802 Run 선택 |
 
-**허리 요·롤·피치는 모든 모드에서 물리적으로 가동된다.** 502 기립에서는 토크가 자세를 지지한다. 보행 입력을 주면 공개 전신 정책이 다리 12축, 허리 3축, 팔 14축의 목표각을 출력한다. 500·501·802는 시뮬레이터에서 같은 체크포인트를 선택한다. Unitree는 이 파일을 연구용 속도 추종 정책으로 배포하며, 실기체 출고 펌웨어 501과 같은 가중치인지는 확인되지 않았다. ONNX의 SHA-256은 `610c27e463a8f666aa50a06346678c00b4df3859f10b54bcc1f817c28251406f`다. 물리 주기는 5 ms, 정책 주기는 20 ms다.
+**허리 요·롤·피치는 모든 모드에서 물리적으로 가동된다.** 502 기립에서는 토크가 자세를 지지한다. 보행 입력을 주면 공개 전신 정책이 다리 12축, 허리 3축, 팔 14축의 목표각을 출력한다. 500·501·802는 시뮬레이터에서 같은 체크포인트를 선택한다. 물리 주기는 5 ms, 정책 주기는 20 ms다.
 
-**실기체의 예전 `--waist-3dof` 옵션**은 허리 3축 기체임을 운영자가 확인했다는 뜻이었다. 예전 텔레옵은 이 옵션을 생략하면 501 선택과 501에서의 이동 명령을 차단했다. 현재 PC2 텔레옵은 물리 고정구 제거와 Explore 앱 잠금 해제를 확인한 뒤 `8` → `Enter`로 501을 선택하고, 예전 옵션은 명령줄 호환용으로 받는다. 시뮬레이터는 별도 옵션 없이 세 허리 관절을 사용한다. [옵션 변경과 실기체 운용 조건](../../docs/teleop-802-501-comparison.md#허리-잠금과-3자유도-옵션)
+실기체 텔레옵의 예전 `--waist-3dof` 옵션은 501 이동 명령을 허용하는 운영자 확인용이었고 현재는 명령줄 호환용이다. [옵션 변경과 실기체 운용 조건](../../docs/teleop-802-501-comparison.md#허리-잠금과-3자유도-옵션)
 
 **컨테이너 실험 셸**에서 `g1 waist`로 허리 세 축 측정각(rad)을 읽는다. 502 기립에서 `g1 waist 0.20 0.05 -0.05`로 요·롤·피치 목표각(rad)을 지정하고, `g1 waist 0 0 0`으로 중립을 요청한다. 보행 중에는 공개 정책이 세 축의 목표각을 낸다.
 
