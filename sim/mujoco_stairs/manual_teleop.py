@@ -15,6 +15,14 @@ from run_experiment import (JOINTS, POLICY, RL, body_name, classify_contact,
                             make_scene, mju_quat_to_euler, quat_gravity)
 
 ROOT=Path(__file__).resolve().parent
+MOVEMENT_COMMANDS = {
+    "up": (0.15, 0, 0),
+    "down": (-0.15, 0, 0),
+    "left": (0, 0.10, 0),
+    "right": (0, -0.10, 0),
+    "q": (0, 0, 0.30),
+    "e": (0, 0, -0.30),
+}
 FIELDS=["sim_time_s","video_time_s","key_event_time_s","teleop_key","cmd_vx_mps","cmd_vy_mps","cmd_yaw_rps","actual_forward_speed_mps","actual_lateral_speed_mps","actual_world_vx_mps","actual_world_vy_mps","pelvis_x_m","pelvis_y_m","pelvis_z_m","pelvis_roll_rad","pelvis_pitch_rad","pelvis_yaw_rad","pelvis_omega_x_rps","pelvis_omega_y_rps","pelvis_omega_z_rps"]
 for n in JOINTS: FIELDS += [f"{n}_target_rad",f"{n}_actual_rad",f"{n}_velocity_rad_s"]
 FIELDS += ["contact_foot","contact_surface","contact_type","contact_x_m","contact_y_m","contact_z_m"]
@@ -55,7 +63,7 @@ class ManualRun:
         with self.lock:
             actions,self.actions=self.actions,[]
         for key,_wall in actions:
-            if key in ("w","s","a","d","q","e","up","down","left","right","z"):
+            if key in MOVEMENT_COMMANDS or key == "z":
                 self.pending_log_event=(key,float(self.d.time))
             if key in ("escape",):
                 self.status("mode selection is not used; no change"); continue
@@ -67,9 +75,8 @@ class ManualRun:
             if key in ("z",): self.cmd[:]=0; self.status("command set to zero"); continue
             if key in ("+", "="): self.speed_scale=min(2.0,self.speed_scale+0.25); self.status("speed scale increased"); continue
             if key in ("-",): self.speed_scale=max(0.5,self.speed_scale-0.25); self.status("speed scale decreased"); continue
-            mapping={"w":(0.15,0,0),"s":(-0.15,0,0),"a":(0,0.10,0),"d":(0,-0.10,0),"q":(0,0,0.30),"e":(0,0,-0.30),"up":(0.15,0,0),"down":(-0.15,0,0),"left":(0,0,0.30),"right":(0,0,-0.30)}
-            if key in mapping:
-                self.cmd[:]=np.array(mapping[key],np.float32)*self.speed_scale; self.status(f"teleop {key}")
+            if key in MOVEMENT_COMMANDS:
+                self.cmd[:]=np.array(MOVEMENT_COMMANDS[key],np.float32)*self.speed_scale; self.status(f"teleop {key}")
 
     def reset(self):
         if self.record: self.stop_record("reset")
@@ -150,7 +157,7 @@ def main():
     m=mujoco.MjModel.from_xml_path(str(scene)); d=mujoco.MjData(m); m.opt.timestep=cfg["experiment"]["dt_s"]; renderer=mujoco.Renderer(m,height=cfg["experiment"]["video_height"],width=cfg["experiment"]["video_width"]); cam=mujoco.MjvCamera(); cam.type=mujoco.mjtCamera.mjCAMERA_FREE; cam.lookat[:]=[1.0,0,0.75]; cam.distance=3.2; cam.azimuth=180; cam.elevation=-12
     sim=ManualRun(mode,cfg,scene,m,d,renderer); sim.camera=cam
     def callback(key): sim.enqueue(key_char(key))
-    print("키 입력 창: MuJoCo viewer | w/s 전후, a/d 좌우, q/e 회전 | z 명령0 | +/- 배율 | u 일시정지/재개 | t 리셋 | i 기록 시작 | o 기록 종료 | x 종료",flush=True)
+    print("키 입력 창: MuJoCo viewer | ↑ 전진, ↓ 후진, ← 왼쪽 이동, → 오른쪽 이동, q/e 회전 | z 명령0 | +/- 배율 | u 일시정지/재개 | t 리셋 | i 기록 시작 | o 기록 종료 | x 종료",flush=True)
     try:
         with mujoco.viewer.launch_passive(m,d,key_callback=callback) as viewer: sim.run(viewer,args.duration)
     finally:
