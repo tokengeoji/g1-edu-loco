@@ -53,7 +53,7 @@ g1 camera start
 g1 camera view
 ```
 
-카메라 실행 중에는 ROS 2에서 `/g1/head/color/image_raw`(BGR8)와 `/g1/head/depth/image_rect_raw`(16UC1, mm), 각 영상의 `camera_info`를 구독할 수 있다. 보기 창을 닫아도 카메라는 계속 측정한다. 현재 프레임은 다른 셸에서 `g1 camera capture`로 저장한다. 카메라만 끄려면 시작한 셸에서 `Ctrl+C`를 누른다.
+카메라 실행 중에는 ROS 2에서 `/g1/head/color/image_raw`(BGR8)와 `/g1/head/depth/image_rect_raw`(16UC1, mm), 각 영상의 `camera_info`를 구독할 수 있다. 보기 창을 닫아도 카메라는 계속 측정한다. 현재 프레임은 다른 셸에서 `g1 camera capture`로 저장한다. 카메라만 끄려면 시작한 셸에서 `Ctrl+C`를 누른다. [계단 보행에 필요한 데이터와 D435i 재현 계획](reference.md#stair-depth)
 
 ## LiDAR 켜기
 
