@@ -10,7 +10,7 @@ from zipfile import ZipFile
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_MODEL = HERE.parent / "vendor" / "hiking_stair"
-URL = "https://drive.usercontent.google.com/download?id=10tQylYHdKLVDVnmVHrygLB70neHnPdoF&export=download&confirm=t"
+URL = "https://drive.google.com/u/0/uc?id=10tQylYHdKLVDVnmVHrygLB70neHnPdoF&export=download&confirm=t"
 ZIP_HASH = "bbba90bdb77bbab19e74cbe9f556ea0b9330ea9d125ad8271d431aa0e37a6609"
 FILES = {
     "exported/actor.onnx": "81b1af17d36ac1191e2654c35fb902d89c1efd96eea612c0a27d77c1edb5b61a",

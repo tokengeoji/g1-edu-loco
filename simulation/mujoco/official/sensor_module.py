@@ -99,6 +99,7 @@ def start(sensor, pose, fetch_pose):
                 stamp_ns = pose["stamp_ns"]
                 publish(arrays, info, stamp_ns)
                 frame = {sensor: info, "sim_time_s": float(data.time), "stamp_ns": stamp_ns, "sequence": sequence}
+                frame.update(pose.get("scene_info", {}))
                 server.latest = (frame, arrays, time.monotonic())
                 if sequence == 1:
                     server.server_activate()

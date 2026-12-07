@@ -1,7 +1,7 @@
 <!-- Author: Codex (IIC) -->
 # 개발 환경에서 수행한 사전 점검
 
-이 기록은 [초기 구현 9c634ca](https://github.com/tokengeoji/g1-edu-loco/commit/9c634ca2ab4a71df4e9a8408d26e802329ecd0c6)를 별도 Debian 환경에서 점검하며 얻었다. Ubuntu 22.04·RTX 3080 실험 PC에서 실행한 결과는 아직 수집하지 않았다.
+아래 표는 별도 Debian 환경에서 초기 구현을 점검한 기록이다. 2026년 12월 7일 Ubuntu 22.04·RTX 3080 연구실 PC의 단일 컨테이너에서 다시 측정한 계단·경사로 결과를 별도로 볼 수 있다. [연구실 PC 결과표](../../docs/experiments/2026-12-07-stair-policy/README.md) · [초기 구현 9c634ca](https://github.com/tokengeoji/g1-edu-loco/commit/9c634ca2ab4a71df4e9a8408d26e802329ecd0c6)
 
 Debian 13 x86_64, CPython 3.10, MuJoCo 3.3.7, Mesa·CPU 추론으로 실행했다. Xvfb에서 실제 MuJoCo 창을 열고 터미널 입력의 전진·후진, 입력 만료, Ctrl+C 정상 종료를 확인했다. Chromium에서도 관절 12행이 표시되고 기록 슬라이더가 1번에서 140번 샘플로 이동하는 것을 확인했다. 사용자 Ubuntu 22.04·RTX 3080에서의 화면과 프레임률은 현장 확인 항목이다.
 

@@ -14,6 +14,8 @@ import numpy as np
 
 
 WIDTH, HEIGHT = 320, 240
+CAMERA_MODEL = "mujoco_ideal_pinhole"
+DEPTH_ENCODING = "optical-axis metres, NaN for missing pixels"
 CAMERA_RANGE_M = (0.2, 5.0)
 LIDAR_RANGE_M = (0.1, 40.0)
 AZIMUTH_DEG = np.arange(360)
@@ -50,11 +52,11 @@ def read_camera(model, data, renderer=None):
     # MuJoCo camera axes are right/up/back. Optical axes are right/down/forward.
     optical_to_world = data.cam_xmat[camera.id].reshape(3, 3) @ np.diag([1, -1, -1])
     info = {
-        "frame": "front_rgbd_optical", "size_px": [WIDTH, HEIGHT],
+        "model": CAMERA_MODEL, "frame": "front_rgbd_optical", "size_px": [WIDTH, HEIGHT],
         "fx_px": focal_px, "fy_px": focal_px, "cx_px": (WIDTH - 1) / 2, "cy_px": (HEIGHT - 1) / 2,
         "translation_world_m": data.cam_xpos[camera.id].tolist(),
         "rotation_to_world": optical_to_world.tolist(),
-        "depth": "optical-axis metres, NaN for missing pixels", "range_m": CAMERA_RANGE_M,
+        "depth": DEPTH_ENCODING, "range_m": CAMERA_RANGE_M,
     }
     return rgb, depth, info
 
@@ -86,7 +88,7 @@ def read_lidar(model, data):
     return points.astype(np.float32), info
 
 
-def capture(model, data, output_dir):
+def capture(model, data, output_dir, *, scene_info=None):
     """Publish a new frame directory and return its path. Call from the physics owner thread."""
     # mj_step integrates qpos after computing the transforms. Recompute those at
     # the recorded time on a private copy so reading a frame cannot change physics.
@@ -95,6 +97,8 @@ def capture(model, data, output_dir):
     rgb, depth, camera = read_camera(model, sample)
     points, lidar = read_lidar(model, sample)
     frame = {"sim_time_s": float(sample.time), "camera": camera, "lidar": lidar}
+    if scene_info:
+        frame.update(scene_info)
     return save_frame(output_dir, frame, rgb=rgb, depth_m=depth, lidar_xyz_m=points)
 
 

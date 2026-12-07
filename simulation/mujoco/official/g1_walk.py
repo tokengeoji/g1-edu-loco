@@ -28,7 +28,6 @@ from g1_teleop.__main__ import LIVE_LOCK
 from g1_teleop.control import PULSE_SECONDS
 from g1stairs.monitoring.telemetry import JOINT_NAMES
 
-SCENE = WORKSPACE / "runs/g1-unitree-29/scene.xml"
 POLICY_DIR = Path("/opt/unitree_g1_velocity")
 CAPTURE_DIR = WORKSPACE / "runs/g1-unitree-29/captures"
 SOCKET = "\0" + os.environ.get("G1_EDU_SIM_SOCKET", "g1-edu-29-" + str(os.getuid()))
@@ -324,7 +323,7 @@ def client(action, **fields):
         return reply["result"]
 
 
-def handle_request(server, walker, model_path):
+def handle_request(server, walker, model_path, scene_info):
     try:
         packet, address = server.recvfrom(8192)
     except BlockingIOError:
@@ -350,7 +349,8 @@ def handle_request(server, walker, model_path):
             result = walker.lowstate()
         elif action == "pose":
             d = walker.data
-            result = {"model": str(model_path), "time_s": d.time, "stamp_ns": walker.epoch_ns + round(d.time * 1e9),
+            result = {"model": str(model_path), "scene_info": scene_info, "time_s": d.time,
+                      "stamp_ns": walker.epoch_ns + round(d.time * 1e9),
                       "qpos": d.qpos.tolist(),
                       "mocap_pos": d.mocap_pos.tolist(), "mocap_quat": d.mocap_quat.tolist()}
         elif action == "capture":
@@ -359,10 +359,11 @@ def handle_request(server, walker, model_path):
             for sensor in ("camera", "lidar"):
                 if not is_running(sensor, str(model_path)):
                     raise RuntimeError(f"동기 캡처에는 두 센서가 필요합니다. 별도 터미널에서 g1 {sensor} start를 실행하세요.")
-            result = str(capture(walker.model, walker.data, CAPTURE_DIR))
+            result = str(capture(walker.model, walker.data, CAPTURE_DIR, scene_info=scene_info))
         elif action == "status":
             from sensor_module import is_running
             result = walker.status()
+            result.update(scene_info)
             result.update(teleop_active=teleop_connected(), camera_active=is_running("camera", str(model_path)),
                           lidar_active=is_running("lidar", str(model_path)))
         else:
@@ -377,10 +378,11 @@ def handle_request(server, walker, model_path):
     return True
 
 
-def serve(scene, headless):
+def serve(scene, headless, terrain):
     from public_world import PublicWorld
     from sport_process import sport_process
 
+    scene_info = {"terrain": terrain, "scene": str(scene.resolve())}
     with control_socket() as server, tempfile.TemporaryDirectory(prefix="g1-mujoco-model-") as tmp:
         try:
             server.bind(SOCKET)
@@ -398,7 +400,10 @@ def serve(scene, headless):
                     if viewer is not None:
                         viewer.cam.lookat[:] = [0, 0, .75]
                         viewer.cam.distance = 2.6
-                    print("G1 EDU 29 DoF · Unitree g1_ctrl · FixStand에서 대기\n"
+                        if terrain in ("stairs", "ramp"):
+                            viewer.cam.lookat[:] = [1.3, 0, .6]
+                            viewer.cam.distance = 4.5
+                    print(f"G1 EDU 29 DoF · {terrain} · Unitree g1_ctrl · FixStand에서 대기\n"
                           "보행 시작 · 별도 터미널에서 g1 teleop 후 8 → Enter · f로 FSM 501 확인\n"
                           "센서 대기 · 별도 터미널에서 g1 camera start 또는 g1 lidar start", flush=True)
                     next_tick = next_frame = time.monotonic()
@@ -408,7 +413,7 @@ def serve(scene, headless):
                         # Drain simultaneous sensor and operator requests at the same
                         # simulation time while keeping a bounded amount of I/O per step.
                         for _ in range(16):
-                            if not handle_request(server, walker, model_path):
+                            if not handle_request(server, walker, model_path, scene_info):
                                 break
                         if walker.command.any() and time.monotonic() >= walker.command_deadline:
                             walker.move([0, 0, 0])
@@ -426,16 +431,33 @@ def serve(scene, headless):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", nargs="?", default="serve", choices=("serve", "reset", "capture", "status"))
-    parser.add_argument("--scene", type=Path, default=SCENE)
-    parser.add_argument("--headless", action="store_true")
+    from prepare_g1_edu import TERRAINS, ensure_scene
+
+    parser = argparse.ArgumentParser(prog="g1-sim", description=__doc__)
+    parser.add_argument("action", nargs="?", default="serve", choices=("serve", "viewer", "reset", "capture", "status"))
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--terrain", choices=TERRAINS, help="실험 장면 선택 (기본값 flat)")
+    source.add_argument("--scene", type=Path, help="편집한 MuJoCo XML 경로")
+    parser.add_argument("--headless", action="store_true", help="시뮬레이터를 뷰어 없이 실행")
     args = parser.parse_args()
-    if args.action == "serve":
-        serve(args.scene, args.headless)
-    else:
+    if args.headless and args.action != "serve":
+        parser.error("--headless는 serve에서 사용하세요.")
+    if args.action not in ("serve", "viewer"):
+        if args.scene is not None or args.terrain is not None:
+            parser.error("--terrain과 --scene은 serve 또는 viewer에서 사용하세요.")
         result = client(args.action)
         print(result if isinstance(result, str) else json.dumps(result))
+        return
+    if args.scene is None:
+        terrain = args.terrain or "flat"
+        scene = ensure_scene(terrain)
+    else:
+        terrain = "custom"
+        scene = args.scene.expanduser()
+    if args.action == "viewer":
+        mujoco.viewer.launch_from_path(str(scene))
+    else:
+        serve(scene, args.headless, terrain)
 
 
 if __name__ == "__main__":

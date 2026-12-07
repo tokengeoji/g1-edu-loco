@@ -120,7 +120,7 @@
 
 | 항목 | MuJoCo 개발 이미지에서 확인한 값 | PC2와의 관계 |
 | --- | --- | --- |
-| 운영체제·런타임 | Ubuntu 20.04.6 x86-64, Python 3.8.10, MuJoCo 3.2.3, C++ ONNX Runtime 1.22.0, Python ONNX Runtime 1.10.0 | PC2 컨테이너는 Ubuntu 20.04 ARM64다. |
+| 운영체제·런타임 | Ubuntu 20.04.6 x86-64, Python 3.8.10, MuJoCo 3.2.3, C++ ONNX Runtime 1.22.0, Python ONNX Runtime 1.17.3 | PC2 컨테이너는 Ubuntu 20.04 ARM64다. |
 | ROS 2·DDS | Foxy, `rmw_cyclonedds_cpp` 0.7.11, Cyclone DDS C·Python 0.10.2, 도메인 0 | PC2도 Foxy·Cyclone DDS 0.10.2와 같은 `unitree_ros2` 메시지 소스 `668d1ec`을 사용하도록 구성했다. |
 | Unitree SDK2 | C++ 2.0.0 (`aaf69cb`), Python 패키지 1.0.1 (`814556d`) | PC2 이미지가 사용하는 SDK 커밋과 같다. C++ 텔레옵은 SDK에 포함된 DDS 라이브러리를, ROS 2 센서는 위 Foxy 미들웨어를 사용한다. |
 | 고수준 서비스 | `sport` API 1.0.0.0. 상태 조회의 패키지 버전 표시는 `MuJoCo simulation` | 실제 기체의 PC1 펌웨어와 `ai_sport` 버전은 실기체에서 확인한다. |

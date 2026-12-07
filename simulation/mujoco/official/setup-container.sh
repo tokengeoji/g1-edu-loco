@@ -8,6 +8,12 @@ container=jsj-g1-mujoco-official
 image=g1-jsj:unitree-rl-mujoco
 workspace_label=org.iic.g1.mujoco-workspace
 
+case "$#" in
+    0) ;;
+    1) if [[ $1 != --stairs ]]; then echo "Usage: $0 [--stairs]" >&2; exit 2; fi ;;
+    *) echo "Usage: $0 [--stairs]" >&2; exit 2 ;;
+esac
+
 if docker container inspect "$container" >/dev/null 2>&1; then
     current_workspace=$(docker inspect --format "{{index .Config.Labels \"$workspace_label\"}}" "$container")
     if [[ $current_workspace != "$workspace" ]]; then
@@ -18,6 +24,9 @@ fi
 
 # Finish the new image before stopping an older simulator. The bind mount and
 # the renamed container preserve editable scenes, captures and the old layer.
+if [[ ${1:-} == --stairs ]]; then
+    python3 "$workspace/simulation/policy/prepare.py"
+fi
 docker build --file "$image_dir/Dockerfile" --tag "$image" "$workspace"
 new_id=$(docker image inspect "$image" --format '{{.Id}}')
 old_id=$(docker inspect --format '{{.Image}}' "$container" 2>/dev/null || true)
@@ -60,3 +69,6 @@ fi
 echo "Shell: docker exec -it $container bash"
 echo "Start MuJoCo and its SDK2 sport service: g1-sim"
 echo "In other shells: g1 teleop, g1 camera start, g1 lidar start"
+if [[ ${1:-} == --stairs ]]; then
+    echo "Stair policy with depth: g1 stairs run --step-height 0.075 --viewer --show-depth"
+fi

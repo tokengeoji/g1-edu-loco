@@ -160,14 +160,20 @@ class HeadDepth:
 
 class VirtualG1:
     def __init__(self, xml, terrain, cfg, terrain_settings, configure_scene=None):
-        spec = mujoco.MjSpec.from_file(str(xml))
+        # MuJoCo 3.2.3 loads into the instance. Newer bindings return a new spec.
+        spec = mujoco.MjSpec()
+        loaded = spec.from_file(str(Path(xml).resolve()))
+        if loaded is not None:
+            spec = loaded
         self.truth = add_terrain(spec, terrain, **terrain_settings)
-        spec.worldbody.add_light(name="iic_course_light", type=mujoco.mjtLightType.mjLIGHT_DIRECTIONAL,
+        directional = ({"type": mujoco.mjtLightType.mjLIGHT_DIRECTIONAL}
+                       if hasattr(mujoco, "mjtLightType") else {"directional": True})
+        spec.worldbody.add_light(name="iic_course_light", **directional,
                                  pos=[0, -2, 4], dir=[0.3, 0.4, -1], diffuse=[0.85, 0.85, 0.85])
-        spec.visual.headlight.ambient = [0.4, 0.4, 0.4]
         if configure_scene is not None:
             configure_scene(spec)
         self.model = model = spec.compile()
+        model.vis.headlight.ambient[:] = 0.4
         self.data = data = mujoco.MjData(model)
         model.opt.timestep = 0.002
         self.torso = model.body("torso_link").id
@@ -196,7 +202,8 @@ class VirtualG1:
     def observe(self, policy, cmd):
         model, data = self.model, self.data
         angular_linear = np.empty(6)
-        mujoco.mj_objectVelocity(model, data, mujoco.mjtObj.mjOBJ_BODY, self.torso, angular_linear, 1)
+        # The policy observes angular velocity in torso-link axes, like projected gravity.
+        mujoco.mj_objectVelocity(model, data, mujoco.mjtObj.mjOBJ_XBODY, self.torso, angular_linear, 1)
         gravity = -data.xmat[self.torso].reshape(3, 3)[2]
         depth = self.camera.capture(model, data, self.torso)
         action = policy.action(angular_linear[:3], gravity, cmd, data.qpos[self.qidx] * SIGNS - self.default,
@@ -225,6 +232,25 @@ class VirtualG1:
         return contacts
 
 
+def tread_contacts(robot, tread_ids):
+    """Return (step number, foot) for contacts on an upward-facing tread."""
+    hits = []
+    for contact in robot.data.contact:
+        if contact.dist > 0:
+            continue
+        g0, g1 = contact.geom
+        if g0 in tread_ids:
+            tread, other, normal_z = g0, g1, contact.frame[2]
+        elif g1 in tread_ids:
+            tread, other, normal_z = g1, g0, -contact.frame[2]
+        else:
+            continue
+        body = robot.model.geom_bodyid[other]
+        if normal_z >= 0.95 and body in robot.feet:
+            hits.append((tread_ids[tread], ("left", "right")[robot.feet.index(body)]))
+    return hits
+
+
 def save_depth(output, name, policy, sample_time, torso_xyz, speed):
     frames = policy.last_encoder_input[0]
     np.savez_compressed(output / f"depth_{name}.npz", frames=frames, sim_time_s=sample_time,
@@ -247,6 +273,9 @@ def run(args, trace):
         window = nullcontext()
     result = "time_limit"
     last_contact = [-math.inf, -math.inf]
+    tread_ids = {robot.model.geom(f"iic_tread_{n}").id: n
+                 for n in range(1, robot.truth.get("step_count", 0) + 1)}
+    first_touches = {}
     stable_time = 0.
     start_x = float(data.xpos[robot.torso, 0])
     max_x = start_x
@@ -276,6 +305,9 @@ def run(args, trace):
             upright = float(data.xmat[robot.torso].reshape(3, 3)[2, 2])
             for side in robot.landing_feet():
                 last_contact[side] = data.time
+            if tread_ids:
+                for number, foot in tread_contacts(robot, tread_ids):
+                    first_touches.setdefault(number, {}).setdefault(foot, round(float(data.time), 3))
             if trace:
                 trace.writerow((f"{data.time:.3f}", x, y, z, upright, speed, float(depth.min()),
                                 float(depth.max()), *[t == data.time for t in last_contact]))
@@ -306,7 +338,8 @@ def run(args, trace):
             "onnxruntime_version": ort.__version__,
             "speed_m_s": args.speed, "sim_time_s": round(data.time, 3),
             "max_progress_x_m": round(max_x - start_x, 3), "last_torso_xyz_m": data.xpos[robot.torso].tolist(),
-            "left_right_landing_contacts_seen": [math.isfinite(t) for t in last_contact], "course": robot.truth}
+            "left_right_landing_contacts_seen": [math.isfinite(t) for t in last_contact],
+            "first_tread_top_contact_s": dict(sorted(first_touches.items())), "course": robot.truth}
 
 
 def main():
@@ -333,6 +366,7 @@ def main():
         parser.error("Model missing. Run the simulation setup and simulation/policy/prepare.py first.")
     if args.output:
         args.output.mkdir(parents=True, exist_ok=False)
+        print(f"Recording: {args.output.resolve()}", file=sys.stderr, flush=True)
     with ((args.output / "trajectory.csv").open("x", newline="") if args.output else nullcontext()) as file:
         trace = csv.writer(file) if file else None
         if trace:

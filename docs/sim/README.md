@@ -1,6 +1,8 @@
 <!-- Author: Codex (IIC) -->
 # Sim · MuJoCo에서 G1 EDU 29축 개발하기
 
+계단을 보고 오르는 실험은 [계단 정책 실행](#stairs)에서 시작한다. 키보드로 Unitree 보행기를 조종하려면 아래 절차를 따른다.
+
 ## 시뮬레이션 로봇 켜기
 
 **Ubuntu 데스크톱**에서 새 터미널을 열 때마다 다음 명령으로 **같은 컨테이너**에 접속한다. 멈춘 컨테이너는 호스트에서 `docker start jsj-g1-mujoco-official`로 켠다. 새 PC는 먼저 [설치](#install)를 진행한다.
@@ -37,6 +39,36 @@ g1 teleop
 | 정지·상태 확인 | `k` 또는 Space로 속도 0을 요청한다. 마지막 이동 입력 후 1초가 지나도 정지를 요청한다. `f`는 PC2의 SDK 모드, 다른 셸의 `g1-sim status`는 공식 제어기의 상태와 허리 세 축의 현재각 및 목표각(rad)을 표시한다. |
 
 시뮬레이터에서 관절 목표를 생성하는 프로그램은 Unitree RL Lab의 **공개 C++ 제어기 `g1_ctrl`**이다. PC2에서 쓰는 키와 속도값은 그대로 전달하며 연구실 어댑터가 이를 공개 제어기의 조종기 입력으로 바꾼다. 실기체에서 같은 키를 누르면 기체의 내장 `sport` 서비스가 받는다. [Unitree 공식 Sim2Sim 안내](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/README.md#sim2sim) · [공개 제어기와 기체 모드의 대응](reference.md#walk-ids) · [이전 시뮬레이션의 방향별 측정](reference.md#native-motion)
+
+<a id="stairs"></a>
+
+## 깊이 영상을 보고 계단 오르기
+
+**Ubuntu 데스크톱 터미널**에서 다음 한 줄을 실행한다. 이 PC에서 양발의 상단 도달을 확인한 7.5 cm 높이의 4단 계단이다. 실행 중인 시뮬레이션이 있으면 먼저 해당 창을 닫는다.
+
+```bash
+docker exec -it jsj-g1-mujoco-official g1 stairs run --step-height 0.075 --speed 0.50 --viewer --show-depth
+```
+
+MuJoCo 창은 일시정지 상태에서 열린다. **Space**로 시작하고 **N**으로 20 ms씩 진행한다. 작은 창에는 가장 최근에 정책에 들어간 깊이가 표시된다. 마지막 자세를 확인한 뒤 **Q**로 닫으면 터미널의 `Recording` 경로에 `result.json`, `trajectory.csv`, 관절 상태와 깊이 이력이 남는다. 이 실험은 논문 저자의 계단 정책이 자체 가상 카메라를 읽어 29개 관절을 구동한다. 텔레옵이나 `g1 camera start`를 따로 켤 필요가 없다. [연구실 PC 결과표·원자료](../experiments/2026-12-07-stair-policy/README.md) · [정책과 학습 환경 출처](../../simulation/policy/README.md)
+
+**같은 컨테이너 셸**에서 다음 명령으로 기본 15 cm 계단과 12° 경사로를 창 없이 각각 평가한다. `--steps`, `--step-height`, `--step-depth`로 계단 치수를, `--approach-m`으로 출발 원점에서 첫 모서리까지의 거리를 지정한다. 매번 새 기록 디렉터리를 만든다.
+
+```bash
+g1 stairs run --terrain stairs --steps 4 --step-height 0.15 --step-depth 0.35 --approach-m 0.85 --speed 0.50
+g1 stairs run --terrain ramp --slope-deg 12 --speed 0.50
+```
+
+### 같은 지형에서 텔레옵과 전방 카메라 시험하기
+
+**컨테이너 셸**에서 `g1-sim --terrain stairs`를 시작한다. 기본 계단은 전방 0.85 m에서 시작하고 폭 1.30 m, 단높이 0.15 m, 디딤 깊이 0.35 m, 총 4단이다. 상단에는 길이 1 m의 평탄면이 있다. 경사로는 `g1-sim --terrain ramp`, 평지는 `g1-sim`으로 연다. 장면을 바꿀 때는 현재 보행 창을 닫고 다시 시작한다. 각 XML은 `runs/g1-unitree-29/` 아래 `stairs.xml`, `ramp.xml`, `scene.xml`로 따로 보관한다.
+
+**다른 컨테이너 셸**에서 `g1 camera start`를 실행한다. **새 셸**에서 아래 두 줄로 현재 자세에서 본 한 프레임의 깊이를 저장하고 단높이·폭을 계산한다. `stair_flight_count`는 여러 단의 모서리가 연속으로 확인된 계단열 수다. 자세를 바꾸려면 별도 셸의 `g1 teleop`에서 `8 → Enter`로 501 보행을 선택한다. 이 경로의 Unitree 속도 정책은 몸 상태와 속도 명령을 입력받는다.
+
+```bash
+frame=$(g1 camera capture)
+g1 stairs measure "$frame"
+```
 
 <a id="sensors"></a>
 
@@ -97,7 +129,7 @@ Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-unitree-29/scene.xml`**을 �
 
 ## 시뮬레이터 버전과 실행 환경
 
-2026년 12월 3일 연구실 PC의 호스트와 실행 중인 컨테이너에서 확인했다. [버전 재확인 명령](reference.md#version-check) · [Dockerfile](../../simulation/mujoco/official/Dockerfile)
+호스트 구성은 2026년 12월 3일, 계단 정책과 새 컨테이너의 런타임은 12월 7일에 확인했다. [버전 재확인 명령](reference.md#version-check) · [Dockerfile](../../simulation/mujoco/official/Dockerfile)
 
 | 항목 | 확인한 버전·구성 |
 | --- | --- |
@@ -107,7 +139,7 @@ Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-unitree-29/scene.xml`**을 �
 | 통신·센서 | Unitree SDK2 텔레옵·상태 피드백과 ROS 2 Foxy 카메라·LiDAR가 컨테이너 내부 `lo`, DDS 도메인 0에서 동작한다. 센서는 각각 10 Hz를 목표로 발행한다. [PC1·PC2와의 차이, 버전과 토픽](reference.md#communications) |
 | 별도 공식 예제 | Unitree RL Gym 12축 `g1.yaml`, TorchScript `motion.pt` |
 | 컨테이너 | 이미지 `g1-jsj:unitree-rl-mujoco`, Ubuntu 20.04.6 LTS x86-64, Python 3.8.10 |
-| 추론·수치 계산 | Python ONNX Runtime 1.10.0 (이전 실험), 12축 PyTorch `2.3.1+cu121`, NumPy 1.20.0, PyYAML 6.0.2 |
+| 계단 보행·수치 계산 | Python ONNX Runtime 1.17.3, NumPy 1.24.4, Pillow 10.4.0, PyYAML 6.0.2. 계단 정책과 깊이 인코더는 [저자 배포 파일과 해시](../../simulation/policy/prepare.py)로 확인한다. 12축 공식 예제는 PyTorch `2.3.1+cu121`을 사용한다. |
 | 호스트 | Ubuntu 22.04.5 LTS x86-64, Docker Engine 29.1.3 |
 | 그래픽과 연산 | X11·OpenGL, GeForce RTX 3080, NVIDIA 드라이버 595.99.02. 공식 예제는 CPU에서 물리·정책을 계산하고 GPU로 화면을 그린다. |
 
@@ -122,15 +154,17 @@ Git과 Docker Engine이 설치된 x86-64 Ubuntu 데스크톱에서 처음 한 �
 ```bash
 git clone --branch jsj https://github.com/tokengeoji/g1-edu-loco.git ~/g1-edu-loco-sim
 cd ~/g1-edu-loco-sim
-./simulation/mujoco/official/setup-container.sh
+./simulation/mujoco/official/setup-container.sh --stairs
 ```
 
-기존 설치에서 모드 대응을 갱신하려면 열려 있는 보행 창과 텔레옵을 닫은 뒤 **Ubuntu 시뮬레이션 PC의 저장소**에서 실행한다.
+`--stairs`는 호스트에서 저자가 공개한 파일을 받아 해시를 검증한다. 컨테이너에서는 네트워크 없이 실행한다. Google Drive 다운로드를 수동으로 받은 경우 호스트에서 먼저 `python3 simulation/policy/prepare.py --archive "/실제/파일/경로.zip"`을 실행한다. [저자 ZIP](https://drive.google.com/file/d/10tQylYHdKLVDVnmVHrygLB70neHnPdoF/view)
+
+기존 설치를 갱신하려면 열려 있는 보행 창과 텔레옵을 닫은 뒤 **Ubuntu 시뮬레이션 PC의 저장소**에서 실행한다.
 
 ```bash
 cd ~/g1-edu-loco-sim
 git pull --ff-only origin jsj
-./simulation/mujoco/official/setup-container.sh
+./simulation/mujoco/official/setup-container.sh --stairs
 ```
 
 시뮬레이션 컨테이너의 첫 번째 셸에서 `g1-sim`을 새로 시작하고, 두 번째 셸에서 `g1 teleop`을 다시 열어 `8 → Enter`를 누른다.

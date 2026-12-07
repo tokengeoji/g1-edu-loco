@@ -1,6 +1,8 @@
 <!-- Author: Codex (IIC) -->
 # MuJoCo 창에서 G1과 머리 깊이 입력을 보며 정책 실행하기
 
+현재 연구실 개발 PC에서는 기존 MuJoCo 컨테이너에서 `g1 stairs run`으로 실행한다. MuJoCo 3.2.3에서는 깊이가 별도 창에 뜬다. 아래 직접 설치 절차는 MuJoCo 3.3.7 환경에 해당한다. [단일 컨테이너에서 실행하기](../../docs/sim/README.md#stairs) · [연구실 PC의 계단 보행 결과](../../docs/experiments/2026-12-07-stair-policy/README.md)
+
 별도 Ubuntu 22.04 시뮬레이션 PC에서 [공통 설치](../README.md)를 마친 다음, 그 PC의 그래픽 데스크톱에서 실행한다. 이 프로그램은 논문 저자의 공개 Stair ONNX를 불러와 Unitree의 29관절 G1 모델에 적용한다. 한 스텝마다 머리 위치에서 깊이를 읽고, 정책이 출력한 관절 목표로 MuJoCo 물리를 진행한다. 로봇 네트워크나 USB 카메라는 필요 없다. 논문 저자가 직접 배포한 공식 MuJoCo 환경도 별도로 사용할 수 있다. [InstinctMJ 설치·재생](instinctmj-ko.md)
 
 ## 1. 모델 준비

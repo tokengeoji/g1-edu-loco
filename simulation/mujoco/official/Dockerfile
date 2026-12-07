@@ -128,6 +128,9 @@ RUN ln -s /opt/unitree_rl_lab/deploy/robots/g1_29dof/bin/g1_ctrl /usr/local/bin/
         ldd "/usr/local/bin/$executable" | grep -F 'libddsc.so.0 => /opt/unitree_robotics/lib/' || exit 1; done \
     && unitree_mujoco --help \
     && python -c 'import mujoco; assert mujoco.MjModel.from_xml_path("/opt/unitree_mujoco/unitree_robots/g1/scene_29dof.xml").nu == 29'
+# The published stair depth encoder uses ONNX IR 9. The official C++ velocity
+# controller continues to use the native runtime bundled by Unitree.
+RUN python -m pip install numpy==1.24.4 onnxruntime==1.17.3 Pillow==10.4.0
 USER sim
 WORKDIR /workspace
 CMD ["sleep", "infinity"]

@@ -7,12 +7,5 @@ case ${1:-serve} in
         shift
         exec g1 teleop "$@"
         ;;
-    viewer)
-        scene=$(python "$scripts/prepare_g1_edu.py")
-        exec python -m mujoco.viewer --mjcf="$scene"
-        ;;
-    serve|--headless|--scene)
-        python "$scripts/prepare_g1_edu.py" >/dev/null
-        ;;
 esac
 exec python "$scripts/g1_walk.py" "$@"
