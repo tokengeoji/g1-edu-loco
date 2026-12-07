@@ -36,7 +36,7 @@ def teleop_help(run_fsm_id=802):
     modes = {**MODES, "2": run_mode(run_fsm_id)}
     return (mode_menu(modes) + "\n"
             "  b     모의 기본 기립 (FSM 502) · b → Enter\n"
-            f"MuJoCo 보행은 v(500), 8(501), 2({run_fsm_id})에서 같은 공개 보행 정책을 사용합니다.\n"
+            f"8(501)에서 보행합니다. v(500) 요청은 이전 FSM을 유지하고 2({run_fsm_id})는 이동 입력을 받아도 제자리입니다.\n"
             "1은 고정 기립입니다. 댐핑(0), 쪼그림(3/6), 의자 앉기(7/9), 연속 제자리걸음(5), "
             "Run 속도 단계(!/@/#/$)는 모델에서 지원하지 않습니다.\n"
             "이동 i/, 전후 · j/l 회전 · Shift+J/L 옆걸음 · 방향키 지원 · k/Space 정지\n"

@@ -399,7 +399,7 @@ def serve(scene, headless):
                         viewer.cam.lookat[:] = [0, 0, .75]
                         viewer.cam.distance = 2.6
                     print("G1 EDU 29 DoF · Unitree g1_ctrl · FixStand에서 대기\n"
-                          "보행 시작 · 별도 터미널에서 g1 teleop 후 v → Enter\n"
+                          "보행 시작 · 별도 터미널에서 g1 teleop 후 8 → Enter · f로 FSM 501 확인\n"
                           "센서 대기 · 별도 터미널에서 g1 camera start 또는 g1 lidar start", flush=True)
                     next_tick = next_frame = time.monotonic()
                     while viewer is None or viewer.is_running():

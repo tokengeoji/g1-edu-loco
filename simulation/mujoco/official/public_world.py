@@ -18,7 +18,7 @@ from public_dds import PublicDDS
 
 ROBOT = Path("/opt/unitree_rl_lab/deploy/robots/g1_29dof")
 NATIVE_IDS = {"Passive": 1, "FixStand": 2, "Velocity": 3}
-SPORT_STATES = {1: "Passive", 4: "FixStand", 500: "Velocity", 501: "Velocity"}
+SPORT_STATES = {1: "Passive", 4: "FixStand", 501: "Velocity", 802: "FixStand"}
 # Unitree WirelessController button bits; joy axes are supplied by PublicDDS.
 TO_PASSIVE = (1 << 5) | (1 << 9)     # LT + B
 TO_FIXSTAND = (1 << 5) | (1 << 12)   # LT + D-pad up
@@ -122,7 +122,7 @@ class PublicWorld:
         self.command.fill(0)
         self.command_deadline = 0
         self.target = 4
-        self.walk_id = 500
+        self.stand_id = 4
         self.native_state = None
         self.entered = time.monotonic()
         self.transition_deadline = self.entered + 40
@@ -137,12 +137,12 @@ class PublicWorld:
     @property
     def fsm_id(self):
         if self.native_state == "Velocity":
-            return self.walk_id
-        return {"FixStand": 4, "Passive": 1}.get(self.native_state, 0)
+            return 501
+        return {"FixStand": self.stand_id, "Passive": 1}.get(self.native_state, 0)
 
     @property
     def waiting_for_walk(self):
-        return (self.startup_support and self.target == 4 and self.native_state == "FixStand"
+        return (self.startup_support and self.target in (4, 802) and self.native_state == "FixStand"
                 and self.last_motor is not None and bool(np.any(self.last_motor[2]))
                 and time.monotonic() - self.entered >= self.stand_duration)
 
@@ -152,7 +152,7 @@ class PublicWorld:
             if state not in NATIVE_IDS:
                 raise RuntimeError("Unexpected g1_ctrl state " + state)
             if (self.native_state == "Velocity" and state == "Passive"
-                    and self.target in (500, 501) and self.mode_button != TO_PASSIVE):
+                    and self.target == 501 and self.mode_button != TO_PASSIVE):
                 # The official controller's tilt check can take this transition.
                 self.target = 1
                 self.command.fill(0)
@@ -170,8 +170,8 @@ class PublicWorld:
         target = SPORT_STATES[self.target]
         if self.native_state == target:
             self.buttons = self.mode_button = 0
-            if target == "Velocity":
-                self.walk_id = self.target
+            if target == "FixStand":
+                self.stand_id = self.target
             return
         if self.native_state == "Passive":
             button = TO_FIXSTAND
@@ -196,6 +196,10 @@ class PublicWorld:
             self.buttons = 0
 
     def set_fsm(self, fsm_id):
+        if fsm_id == 500:
+            # The field unit acknowledged this request and kept its previous FSM.
+            self.command.fill(0)
+            return
         if fsm_id not in SPORT_STATES:
             raise ValueError("The published controller supports Passive, FixStand and Velocity")
         if fsm_id != 1 and (self.data.xmat[self.pelvis, 8] < .55 or self.data.qpos[2] < .4):
@@ -204,8 +208,15 @@ class PublicWorld:
         if self.target != fsm_id:
             self.transition_deadline = time.monotonic() + 40
         self.target = fsm_id
-        if self.native_state == "Velocity" and fsm_id in (500, 501):
-            self.walk_id = fsm_id
+        if fsm_id in (4, 802) and self.native_state == "FixStand":
+            self.stand_id = fsm_id
+        if fsm_id == 802 and not self.startup_support:
+            # g1_ctrl can only leave Velocity via Passive. Use the simulator's
+            # standing support throughout this stationary replay and handoff.
+            self.startup_support = True
+            self.data.qvel.fill(0)
+            self.data.qacc_warmstart.fill(0)
+            mujoco.mj_forward(self.model, self.data)
 
     def set_balance(self, mode):
         raise ValueError("The published controller does not implement SetBalanceMode")
@@ -214,10 +225,19 @@ class PublicWorld:
         values = np.asarray(velocity, dtype=float)
         if values.shape != (3,) or not np.isfinite(values).all() or not np.isfinite(duration) or duration <= 0:
             raise ValueError("Expected three finite velocities and a positive duration")
-        if values.any() and (self.native_state != "Velocity" or self.target not in (500, 501) or self.startup_support):
-            raise ValueError("Select Velocity with v then Enter and check the current state")
+        if values.any():
+            walking = self.fsm_id == self.target == 501 and not self.startup_support
+            stationary_run = self.fsm_id == self.target == 802
+            if not (walking or stationary_run):
+                raise ValueError("Select 8 then Enter and check FSM 501 before walking")
         self.command[:] = values
         self.command_deadline = time.monotonic() + duration
+
+    @property
+    def controller_command(self):
+        if self.fsm_id == self.target == 501 and not self.startup_support:
+            return self.command
+        return (0., 0., 0.)
 
     def step(self):
         model, data = self.model, self.data
@@ -225,7 +245,7 @@ class PublicWorld:
         self._update_state(now)
         self.bridge.publish(data.time, data.qpos[self.q], data.qvel[self.v],
                             data.qfrc_actuator[self.v], self.quat, self.gyro, self.acc,
-                            self.buttons, *self.command)
+                            self.buttons, *self.controller_command)
         self.last_motor = self.bridge.read()
         if self.last_motor is None:
             data.ctrl.fill(0)
@@ -233,7 +253,7 @@ class PublicWorld:
             q, dq, kp, kd, tau = self.last_motor
             # Unitree MuJoCo SDK bridge torque law; MJCF motor limits remain active.
             data.ctrl[self.motors] = tau + kp * (q - data.qpos[self.q]) + kd * (dq - data.qvel[self.v])
-            if self.target in (500, 501) and self.native_state == "Velocity" and now - self.entered >= .08 and np.any(kp):
+            if self.target == 501 and self.native_state == "Velocity" and now - self.entered >= .08 and np.any(kp):
                 self.startup_support = False
             if self.target == 1 and self.native_state == "Passive" and not np.any(kp):
                 self.startup_support = False
@@ -250,7 +270,7 @@ class PublicWorld:
     def status(self):
         return {"time_s": round(self.data.time, 3), "pelvis_xyz_m": self.data.qpos[:3].tolist(),
                 "command": self.command.tolist(), "actuators": self.model.nu, "controller": "g1_ctrl",
-                "limited_command_target": np.clip(self.command, self.limits[:, 0], self.limits[:, 1]).tolist(),
+                "limited_command_target": np.clip(self.controller_command, self.limits[:, 0], self.limits[:, 1]).tolist(),
                 "fsm_id": self.fsm_id, "fsm_mode": int(self.native_state == "Velocity"),
                 "native_state": self.native_state, "native_fsm_id": NATIVE_IDS.get(self.native_state),
                 "startup_support": self.startup_support, "waiting_for_walk": self.waiting_for_walk,

@@ -56,10 +56,11 @@ MODES = {
 MUJOCO_MODE_LABELS = {
     "0": "공개 제어기 Passive · 관절에 감쇠만 적용합니다.",
     "1": "공개 제어기 FixStand · 설정 파일의 기립 자세로 전환합니다.",
-    "v": "공개 제어기 Velocity · PC2 요청 500, RL Lab 내부 상태 3",
+    "2": "Run · 속도 요청을 수락하고 제자리에 서 있습니다.",
+    "v": "일반 보행 요청 · 500 요청을 수락하고 기존 FSM을 유지합니다.",
     "8": "공개 제어기 Velocity · PC2 요청 501, RL Lab 내부 상태 3",
 }
-MUJOCO_WALK_HINT = "공개 Velocity로 걸으려면 v → Enter를 누르세요."
+MUJOCO_WALK_HINT = "MuJoCo에서 걸으려면 8 → Enter로 501을 선택하세요."
 
 
 # Unitree SetSpeedMode selects a running-mode upper limit, independent of the
@@ -218,7 +219,7 @@ class Controller:
         if self.mujoco and code == 3204:  # Explicit parameter rejection from the simulation service.
             self._awaiting_fsm = None
             message = f"FSM {value} 전환 거절 (RPC 3204). f로 현재 모드를 확인하세요."
-            if value in (4, 500, 501):
+            if value in (4, 501, 802):
                 message += " 로봇이 넘어졌으면 다른 컨테이너 셸에서 g1-sim reset으로 시작 자세를 복원하세요."
             return message
         self._check("SetFsmId", code)
@@ -257,7 +258,7 @@ class Controller:
         walk_hint = (MUJOCO_WALK_HINT if self.mujoco else
                      "보행 모드를 선택하세요. 일반 보행(500)은 v, 허리 3자유도 보행(501)은 8, "
                      "Run은 메뉴의 ID를 확인하고 2를 누른 뒤 Enter로 확인하세요.")
-        blocked = self._check_mode(current, (500, 501) if self.mujoco else GAIT_IDS, walk_hint)
+        blocked = self._check_mode(current, (501, 802) if self.mujoco else GAIT_IDS, walk_hint)
         if blocked:
             self._stop()
             if self.mujoco and self._awaiting_fsm is None:
@@ -310,7 +311,9 @@ class Controller:
                 operation, timing = "Move(7105)", f"SDK 명령 1초 · 입력 만료까지 {remaining:.2f}초"
             message = (f"{operation} 수락 · FSM={current} · "
                        f"vx={vx:.3f} vy={vy:.3f} m/s yaw={yaw:.3f} rad/s · {timing}")
-            if current in RUN_IDS:
+            if self.mujoco and current == 802:
+                message += "\nMuJoCo의 802는 기립 자세를 유지합니다. " + MUJOCO_WALK_HINT
+            elif current in RUN_IDS:
                 message += f"\n{current}(Run)에서 발걸음이 없으면 k로 정지하세요. 속도 응답만으로 실제 이동을 확인할 수 없습니다."
             return message
         return None

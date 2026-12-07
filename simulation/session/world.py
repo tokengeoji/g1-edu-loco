@@ -244,9 +244,9 @@ class World:
             return
         if self.mode == "walk":
             self.controller.tick()
-            self.command = self.controller.client.velocity
+            self.command = self.controller.client.applied_velocity
             was_standing = self.standing_hold
-            if self.idle_controller != "stand" or any(self.command):
+            if (self.idle_controller != "stand" and self.fsm_id != 802) or any(self.command):
                 self.standing_hold = False
                 self.brake_started = None
             elif not self.standing_hold:

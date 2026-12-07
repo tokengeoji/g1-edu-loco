@@ -74,15 +74,19 @@ class ControllerTest(unittest.TestCase):
     def test_mujoco_rejects_unsupported_keys_locally_and_cancels_previous_selection(self):
         self.control = Controller(self.client, mujoco=True)
         self.client.state = 501
-        self.assertEqual(set(self.control.modes), set("018v"))
-        for key in "2345679!@#$":
+        self.assertEqual(set(self.control.modes), set("0128v"))
+        for key in "345679!@#$":
             self.control.handle("0")
             self.assertIn("지원하지 않습니다", self.control.handle(key))
             self.assertIsNone(self.control.handle("\r"))
         self.assertEqual(self.client.calls, [])
-        self.assertIn("FSM 500 요청 수락", self.request("v"))
-        self.client.state = 500
-        self.assertIn("Move(7105) 수락", self.control.handle("J"))
+        self.assertIn("FSM 500 진입 미확인", self.request("v"))
+        self.assertIn("FSM 500 진입 미확인", self.control.handle("i"))
+        self.assertEqual(self.client.wrapper_calls, [])
+        self.assertIn("FSM 802 요청 수락", self.request("2"))
+        self.client.state = 802
+        self.assertIn("Move(7105) 수락 · FSM=802", self.control.handle("i"))
+        self.assertEqual(self.client.wrapper_calls, [("Move", .30, 0, 0)])
 
     def test_mujoco_explicit_rejection_and_unknown_result_have_different_readback(self):
         self.control = Controller(self.client, mujoco=True)

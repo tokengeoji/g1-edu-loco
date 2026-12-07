@@ -56,15 +56,17 @@ docker exec -it jsj-g1-mujoco g1 teleop
 | 텔레옵 터미널에 입력 | 동작 |
 | --- | --- |
 | `f` / `?` | 현재 모드 조회 / 키 메뉴 |
-| `v` → `Enter` | 일반 보행 모드 500 |
-| `8` → `Enter` | 실기체 텔레옵의 501 선택 |
-| `2` → `Enter` | 이 연구실 설정의 Run 모드 802 선택 |
-| `i` / `,` / `j` / `l` | 선택한 모드에서 전진 / 후진 / 좌회전 / 우회전 |
+| `v` → `Enter` | 500 요청 수락. 조회값은 이전 FSM에 머문다. |
+| `8` → `Enter` | 보행 모드 501 선택. 공개 12관절 보행 정책으로 이동한다. |
+| `2` → `Enter` | 802 선택. 방향 입력을 수락하고 기립을 유지한다. |
+| `i` / `,` / `j` / `l` | 501에서 전진 / 후진 / 좌회전 / 우회전 |
 | `k` 또는 Space | 정지. 마지막 이동 입력이 끊겨도 1초 뒤 정지 |
 | `b` → `Enter` | 시뮬레이터 기본 대기 502로 복귀 |
 | `Ctrl+C` | 키보드 조작을 끝내고 터미널로 복귀 |
 
-모드 키와 `Enter`는 4초 안에 차례로 누른다. 502는 이 시뮬레이터의 기본 대기 ID다. 500·501·802 입력은 실기체 텔레옵의 확인 절차를 거치며, 물리 보행은 같은 공개 12관절 정책이 담당한다. 실물 501의 허리 3축 제어와 802의 전용 보법은 해당 펌웨어에 있다. [실기체에서 확인한 501·802](../docs/teleop-802-501-comparison.md) · [Unitree SDK의 Start와 StopMove](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/include/unitree/robot/g1/loco/g1_loco_client.hpp#L214-L240)
+모드 키와 `Enter`는 4초 안에 차례로 누른다. 502는 이 시뮬레이터의 기본 대기 ID다. 12월 7일 실기체 키보드 시험에 맞춰 501에서만 방향 입력을 보행 정책에 전달한다. 실물 501의 허리 3축 제어와 802의 전용 보법은 해당 펌웨어에 있다. [실기체에서 확인한 501·802](../docs/teleop-802-501-comparison.md) · [Unitree SDK의 Start와 StopMove](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/include/unitree/robot/g1/loco/g1_loco_client.hpp#L214-L240)
+
+12월 7일, 이 12관절 MuJoCo 평지 모델에서 각 방향을 새 기립 자세에서 시험했다. 기본 배율로 2초간 0.1초마다 `i` 또는 쉼표를 반복 입력하고 `k`로 정지했다. 골반의 월드 x 변위는 501에서 각각 +0.501 m와 −0.467 m였다. 802에서는 두 시험 모두 −0.00019 m로 기립 중 미세한 변동만 있었다. 네 시험 모두 `k` 이후 속도 요청이 0이었고 넘어짐이 없었다. [29축 기본 시뮬레이터의 모드 구현](../docs/sim/reference.md#walk-ids) · [실기체에서 관찰한 결과](../docs/teleop-802-501-comparison.md)
 
 **첫 번째 시뮬레이터 터미널**에서는 조종 중에도 현재 상태를 읽을 수 있다.
 

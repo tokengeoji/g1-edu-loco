@@ -63,7 +63,7 @@ Windows 브라우저에서 아래 화면을 열고 RViz2 터미널에 표시된 
 
 연구실에서 만든 `g1 teleop`은 Unitree SDK2로 속도·정지·모드 요청을 보내는 키보드 조종기다. 요청을 받은 **G1의 기존 내장 보행기**가 균형을 잡고 발을 디딘다. [실기체 방향 이동과 발 디딤 관찰](../teleop-802-501-comparison.md)
 
-**G1 컨테이너 내부**에서 `g1 health eth0`로 모터 온도와 배터리를 확인한다. 보행 실험 때는 모니터를 켜 두고 별도 G1 컨테이너 셸에서 `g1 teleop --status`로 상태를 확인한 뒤 `g1 teleop`을 실행한다. 전진은 `i`, 정지는 `k`다. [보행 전 점검과 모드 선택](../teleop-preflight.md)
+**G1 컨테이너 내부**에서 `g1 health eth0`로 모터 온도와 배터리를 확인한다. 보행 실험 때는 모니터를 켜 두고 별도 G1 컨테이너 셸에서 `g1 teleop --status --interface eth0 --domain 0`로 상태를 확인한다. 실기체 조작 시 `g1 teleop --live --interface eth0 --domain 0`을 실행한다. 허리 3축 기체의 고정구 제거와 앱 잠금 해제를 확인하고 `8 → Enter`를 누른다. `f`로 실제 FSM 501을 확인한 뒤 `i` 전진, `,` 후진, `k` 정지를 사용한다. [보행 전 점검과 모드 선택](../teleop-preflight.md)
 
 <a id="geometry"></a>
 <a id="sdk"></a>

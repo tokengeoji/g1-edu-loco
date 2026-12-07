@@ -23,8 +23,8 @@ class WorldTest(unittest.TestCase):
         self.assertGreaterEqual(world.model.camera(CAMERA).id, 0)
         now = [3.0]
         world.controller.clock = world.controller.client.clock = lambda: now[0]
-        self.assertEqual(world.key("v")["pending_key"], "v")
-        self.assertEqual(world.key("\r")["fsm_id"], 500)
+        self.assertEqual(world.key("8")["pending_key"], "8")
+        self.assertEqual(world.key("\r")["fsm_id"], 501)
         world.move(.3, 0, 0)
         for _ in range(10):
             world.step()
@@ -50,7 +50,7 @@ class WorldTest(unittest.TestCase):
         original = world.model
         self.assertEqual(world.key("f")["fsm_id"], 502)
         self.assertEqual(world.key("i")["key_outcome"], "blocked")
-        for key, expected in (("v", 500), ("8", 501), ("2", 802), ("1", 4), ("b", 502)):
+        for key, expected in (("8", 501), ("2", 802), ("1", 4), ("b", 502)):
             with self.subTest(key=key):
                 previous = world.fsm_id
                 if previous in (4, 502):
@@ -65,12 +65,41 @@ class WorldTest(unittest.TestCase):
         world.key("7")
         self.assertEqual(world.key("\r")["key_outcome"], "unsupported")
         self.assertEqual(world.fsm_id, 502)
-        world.key("v")
+        world.key("8")
         world.key("\r")
         world.set_idle_controller("policy")
         world.key("4")
         self.assertEqual(world.key("\r")["key_outcome"], "confirmed")
         self.assertEqual(world.idle_controller, "stand")
+
+    def test_field_mode_readback_and_stationary_run_commands(self):
+        world = World()
+        for mode, fsm in (("2", 802), ("8", 501), ("2", 802)):
+            world.key(mode)
+            self.assertEqual(world.key("\r")["fsm_id"], fsm)
+            world.key("v")
+            reply = world.key("\r")
+            self.assertEqual(reply["fsm_id"], fsm)
+            self.assertIn("500 진입 미확인", reply["message"])
+            self.assertEqual(world.key("i")["key_outcome"], "blocked")
+            world.key(mode)
+            world.key("\r")
+            start = world.data.qpos[:2].copy()
+            for key, direction in (("i", 1), (",", -1)):
+                response = world.key(key)
+                self.assertEqual(response["key_outcome"], "accepted")
+                self.assertEqual(response["command"], [direction * .3, 0, 0])
+                world.step()
+                expected = [direction * .3, 0, 0] if fsm == 501 else [0, 0, 0]
+                self.assertEqual(world.status()["applied_command"], expected)
+                world.key("k")
+            if fsm == 802:
+                world.move(.3, 0, 0)
+                for _ in range(10):
+                    world.step()
+                self.assertEqual(world.status()["applied_command"], [0, 0, 0])
+                self.assertLess(np.linalg.norm(world.data.qpos[:2] - start), .01)
+            world.stop()
 
     def test_contact_standing_and_release_have_no_pose_reset(self):
         world = World()
@@ -95,7 +124,7 @@ class WorldTest(unittest.TestCase):
         self.assertTrue(world.standing_hold)
         self.assertGreater(np.linalg.norm(world.data.ctrl), 0)
         epoch = world.pose_epoch
-        world.key("v")
+        world.key("8")
         world.key("\r")
         ticks(130, moving=True)
         self.assertGreater(world.data.qpos[0] - pelvis[0], .30)

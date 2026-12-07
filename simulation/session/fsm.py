@@ -9,7 +9,7 @@ from simulation.teleop.walk import PolicyVelocity
 
 STANDBY = 502
 STANDBY_LABEL = "시뮬레이터 기본 대기"
-WALK_HINT = "일반 보행 v, 허리 보행 8, Run 2 중 하나를 누르고 4초 안에 Enter로 확인하세요."
+WALK_HINT = "보행은 8을 누른 뒤 4초 안에 Enter로 FSM 501을 선택하세요."
 
 
 class SessionLocoClient(PolicyVelocity):
@@ -30,8 +30,13 @@ class SessionLocoClient(PolicyVelocity):
         if value not in (STANDBY, 4, *GAIT_IDS):
             raise ValueError(f"MuJoCo does not model FSM {value}")
         self.StopMove()
-        self.fsm_id = value
+        if value != 500:  # Field readback stayed at the previous FSM after v.
+            self.fsm_id = value
         return 0
+
+    @property
+    def applied_velocity(self):
+        return self.velocity if self.fsm_id == 501 else (0., 0., 0.)
 
     def SetBalanceMode(self, value):
         if value != 0 or self.fsm_id not in (500, 501):

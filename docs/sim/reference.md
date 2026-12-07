@@ -25,14 +25,21 @@
 
 | PC2 키 | SDK 보행 서비스에 요청하는 값 | 이 심에서 실행하는 공식 `g1_ctrl` 상태 |
 | --- | --- | --- |
-| `v → Enter` | 500 일반 보행 | `Velocity`(3). 공개 정책이 다리 12축, 허리 3축, 양팔 14축을 제어한다. |
-| `8 → Enter` | 501 허리 3축 보행 | 같은 `Velocity`(3). SDK 번호는 PC2 실험 호환을 위한 대응이다. |
+| `v → Enter` | 500 일반 보행 | 요청에 수락을 회신하고 이전 FSM을 유지한다. 키보드에는 500 진입 미확인이 표시된다. |
+| `8 → Enter` | 501 허리 3축 보행 | `Velocity`(3). 공개 정책이 다리 12축, 허리 3축, 양팔 14축을 제어한다. |
+| `2 → Enter` | 802 Run | SDK 호환 ID는 802로 회신하며 공개 제어기는 기립 상태인 `FixStand`를 사용한다. 가상 지지가 현재 자세를 유지한다. `command`에 방향 요청이 표시돼도 `limited_command_target`은 세 축 모두 0이다. 속도 요청을 수락해도 전후진하지 않는다. |
 | `0 → Enter` | 1 댐핑 | `Passive`(1). 공식 수동 감쇠 설정을 쓴다. |
 | `1 → Enter` | 4 잠금 기립 | `FixStand`(2). 배포 설정의 관절 목표와 게인을 쓴다. |
 
-모드 전환 결과는 `g1_ctrl`이 출력한 실제 상태에서 읽는다. `g1-sim status`의 `command`는 PC2에서 전달한 속도이며, `limited_command_target`은 배포 설정의 범위를 적용한 목표값이다. 정책에는 SDK 조종기 필터를 거친 입력이 들어간다. [공식 속도 관측 코드](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/include/isaaclab/envs/mdp/observations/observations.h#L111-L122)
+`f`로 SDK 호환 FSM을, `g1-sim status`의 `native_state`로 공개 제어기의 실제 상태를 확인한다. `g1-sim status`의 `command`는 PC2에서 전달한 속도이며, `limited_command_target`은 배포 설정의 범위를 적용한 목표값이다. 정책에는 SDK 조종기 필터를 거친 입력이 들어간다. [공식 속도 관측 코드](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/include/isaaclab/envs/mdp/observations/observations.h#L111-L122)
 
-다른 실기체 모드는 심에서 선택할 수 없다. 502는 과거 연구실 심의 기립 대기 번호였다. 연구실 기체에서 관찰한 802는 출고 Run 모드다. [공개 상태·전환·게인 정의](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/config.yaml) · [과거 502 정의](https://github.com/tokengeoji/g1-edu-loco/blob/fe625356a15df37c78bdb6b31c52821f2f4f71c3/simulation/session/fsm.py#L9-L22) · [실기체 시험 기록](../teleop-802-501-comparison.md)
+802에서 보행을 생성하지 않는 동작은 12월 7일 연구실의 키보드 전후진 결과를 재현한다. 12월 7일 시험에서 802의 옆걸음과 선회 결과는 기록되지 않았다. 과거 별도 802 선회 시험에서는 전방 변위가 기록됐다. 그 밖의 실기체 모드 지원 범위는 위 표와 같다. 502는 과거 연구실 심의 기립 대기 번호였다. 연구실 기체에서 관찰한 802는 출고 Run 모드다. [공개 상태·전환·게인 정의](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/config.yaml) · [과거 502 정의](https://github.com/tokengeoji/g1-edu-loco/blob/fe625356a15df37c78bdb6b31c52821f2f4f71c3/simulation/session/fsm.py#L9-L22) · [실기체 시험 기록](../teleop-802-501-comparison.md)
+
+### 12월 7일 29축 모델 재현 검사
+
+평지 29축 모델에서 각 방향으로 1초간 ±0.30 m/s를 요청했다. 501에서 골반의 월드 x 변위는 전진 +0.150 m, 후진 −0.139 m였다. 802에서는 두 방향 모두 0 m였고, 501과 802에서 각각 500을 요청했을 때는 기존 FSM이 유지됐다. `k` 입력 후 제어기 속도 목표는 0이었다.
+
+이 측정은 MuJoCo 3.3.7에서 저장소의 텔레옵과 29축 시뮬레이터 코드, 고정된 공개 ONNX 가중치를 사용한 오프라인 검사다. 검사에서는 DDS 전송과 네이티브 `g1_ctrl` 프로세스를 프로세스 내부 어댑터로 대체했다. 실기체의 보폭이나 배포 Docker 이미지의 종단 간 측정값으로 쓰지 않는다. [실기체 시험의 확인 범위](../teleop-802-501-comparison.md)
 
 ### 로봇 모델과 센서
 
@@ -62,9 +69,9 @@
 
 <a id="native-motion"></a>
 
-### 공개 제어기에서 PC2 키로 측정한 거리
+### 이전 모드 대응에서 측정한 거리 (12월 3일)
 
-2026년 12월 3일 평지에서 `g1 teleop --waist-3dof`를 가상 터미널로 실행했다. `8 → Enter`, `v → Enter` 순서로 501과 500 요청을 확인했다. 각 키를 시험하기 전에 장면과 제어기를 초기화했다. 기립 상태에서 `v → Enter`를 누르고 `native_state=Velocity`, `startup_support=false`를 확인했다. 별도 실험에서는 `FixStand` 대기를 41초 유지한 동안 골반과 관절의 위치가 초기값과 같았다. 0.7초 기다린 뒤 PC2 기본 배율로 같은 키를 약 0.09초마다 반복해 약 3초의 물리 시간 동안 골반 위치와 방위를 측정했다. 아래 값은 방향당 1회, 시작 방위 기준이다. [정지·전진·후진·옆걸음·대각선·회전 9회 측정 CSV](../experiments/2026-12-03-mujoco-teleop/g1-ctrl-pc2.csv)
+당시 버전에서는 500과 501을 모두 공개 제어기의 `Velocity`에 연결했다. 현재 버전의 보행 진입 키는 `8`이다. 2026년 12월 3일 평지에서 `g1 teleop --waist-3dof`를 가상 터미널로 실행했다. `8 → Enter`, `v → Enter` 순서로 501과 500 요청을 확인했다. 각 키를 시험하기 전에 장면과 제어기를 초기화했다. 기립 상태에서 `v → Enter`를 누르고 `native_state=Velocity`, `startup_support=false`를 확인했다. 별도 실험에서는 `FixStand` 대기를 41초 유지한 동안 골반과 관절의 위치가 초기값과 같았다. 0.7초 기다린 뒤 PC2 기본 배율로 같은 키를 약 0.09초마다 반복해 약 3초의 물리 시간 동안 골반 위치와 방위를 측정했다. 아래 값은 방향당 1회, 시작 방위 기준이다. [정지·전진·후진·옆걸음·대각선·회전 9회 측정 CSV](../experiments/2026-12-03-mujoco-teleop/g1-ctrl-pc2.csv)
 
 | 입력 | SDK 속도 요청 | 골반에서 관찰한 이동 |
 | --- | --- | --- |
@@ -103,7 +110,7 @@
 
 대각선 키는 기본 배율에서 전후 ±0.15 m/s와 좌우 ±0.10 m/s를 함께 보낸다. 네 방향 모두 요청 회전속도는 0이며, 표의 회전 값은 시험 중 실제로 바뀐 골반 방위다. 소문자 선회 키는 좌우 속도 0과 회전 ±0.30 rad/s를 요청한다. 심은 공개 배포 설정에 따라 정책의 회전 입력을 ±0.20 rad/s로 제한한다. [PC2 키 정의](../../src/g1_teleop/control.py) · [Unitree 정책 입력 범위](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof/config/policy/velocity/v0/params/deploy.yaml#L11-L17)
 
-실기체에서는 운영자가 `g1 teleop --waist-3dof`로 실행한 뒤 `v → Enter`로 일반 보행(500)을 요청하고 전후진·옆걸음·대각선 이동과 빠른 발 디딤을 관찰했다. 이 표의 측정은 모두 심의 501에서 진행했다. 심의 표는 Unitree RL Lab 공개 정책을 MuJoCo에서 실행했을 때의 결과다. `501`이라는 모드 번호만으로 출고 보행기와 같은 보폭이나 디딤 주기를 보장할 수 없다. [실기체 시험 기록](../teleop-802-501-comparison.md)
+12월 3일 실기체에서 여러 방향의 이동을 관찰한 기록에는 실제 FSM 회신값이 없다. 12월 7일 실기체 시험에서는 501에서 전후진했고 500 진입은 미확인이었다. 이 표의 측정은 모두 심의 501에서 진행했다. 심의 표는 Unitree RL Lab 공개 정책을 MuJoCo에서 실행했을 때의 결과다. `501`이라는 모드 번호만으로 출고 보행기와 같은 보폭이나 디딤 주기를 보장할 수 없다. [실기체 시험 기록](../teleop-802-501-comparison.md)
 
 **심에서 발을 몇 번 다시 디뎠나.** 별도 평지 시험에서는 초기 자세가 안정되도록 0.76초 기다린 뒤, 각 키의 기본 속도 벡터를 MuJoCo 제어기에 직접 입력했다. 그 값을 3.02초간 유지하고 물리 시간 2 ms마다 양발의 바닥 접촉을 확인했다. 한 발의 발바닥 접촉점 네 개가 모두 40 ms 이상 떨어졌다가 다시 닿으면 착지 1회로 셌다. 전진(`i`)은 왼발 5회·오른발 4회, 후진(`,`)은 양발 각 4회였다. 옆걸음(`J/L`)과 대각선 `U/O/M`은 이 기준에서 0회였고, 오른쪽 뒤 대각선(`>`)은 왼발 2회·오른발 3회였다. 발바닥 일부를 지면에 댄 채 체중을 옮기거나 미끄러지는 동작은 이 횟수에 포함되지 않는다. [발 접촉 시험 CSV](../experiments/2026-12-03-mujoco-teleop/foot-contacts.csv)
 

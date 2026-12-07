@@ -3,7 +3,7 @@
 
 **G1 PC2의 `jsj-g1-tools` 컨테이너에서 `g1 teleop`을 실행하면 실기체의 내장 보행기에 연결한다.** 기본 네트워크는 연구실 PC2의 유선 `eth0`, DDS 도메인 0이다. PC에서 공개 정책을 학습·재생하는 절차는 [Unitree Isaac Gym 실행 가이드](../../simulation/isaacgym/README.md)를 따른다.
 
-Unitree의 모드 표에는 Walk Motion이 FSM 500, 허리 3자유도 보행이 501, Run이 801로 기재되어 있다. 같은 표는 29자유도 기체에서 `ai_sport` 8.6.x.x 이후 Run ID가 802로 바뀌었다고 설명한다. 연구실 기체에서 실제로 관측한 Run ID는 802다. 운영자는 실기체에서 `g1 teleop --waist-3dof`로 실행한 뒤 `v → Enter`로 일반 보행(500)을 요청하고 전후·좌우·대각선으로 이동했다고 보고했다. [실기체 관찰과 FSM 확인 범위](../../docs/teleop-802-501-comparison.md) [Unitree 고수준 보행 서비스](https://support.unitree.com/home/en/G1_developer/sport_services_interface) · [연구실 Drive의 SDK 가이드](https://docs.google.com/document/d/19zWQ_dzpEi2x5Sw1CTLCrENBISpxnno_TCgQpMfb2ug/edit)
+Unitree의 모드 표에는 Walk Motion이 FSM 500, 허리 3자유도 보행이 501, Run이 801로 기재되어 있다. 같은 표는 29자유도 기체에서 `ai_sport` 8.6.x.x 이후 Run ID가 802로 바뀌었다고 설명한다. 연구실 기체에서 실제로 관측한 Run ID는 802다. 12월 7일 이 기체에서 키보드 전후진이 된 모드는 **501**이다. `8 → Enter` 후 전후진을 확인했고 `k`로 정지했다. `2 → Enter`로 실제 802에 진입했을 때는 전후진하지 않았고, `v → Enter`의 500 요청 후에는 이전 FSM이 계속 회신됐다. [실기체 관찰과 FSM 확인 범위](../../docs/teleop-802-501-comparison.md) [Unitree 고수준 보행 서비스](https://support.unitree.com/home/en/G1_developer/sport_services_interface) · [연구실 Drive의 SDK 가이드](https://docs.google.com/document/d/19zWQ_dzpEi2x5Sw1CTLCrENBISpxnno_TCgQpMfb2ug/edit)
 
 [컨테이너 생성·시작](../../docs/real/README.md#create) · [IIC 실기체 운영 규칙](../../AGENTS.md)
 
@@ -171,7 +171,7 @@ SDK 기본 설정에서 세 인자의 `Move`는 유효시간 1초로 `SetVelocit
 
 두 시험에서는 **±0.15 m/s의 순수 전후진 요청을 수락한 뒤에도 보행기가 정적 상태에 머물렀다.** Unitree는 Run의 최대 속도 단계를 문서화했지만 802에서 순수 전후진이나 회전이 시작되는 최소 속도는 제시하지 않는다. 이 기록으로는 보행기의 내부 판단이나 전류·온도 제한 작동 여부를 판별할 수 없다. [Unitree 보행 서비스](https://support.unitree.com/home/en/G1_developer/sport_services_interface) · [실험 원본과 CSV](https://app.notion.com/p/4213c6661b7d81a1b10befc9f97c7a68)
 
-이후 운영자는 +0.30 m/s에서 실제 전진을 관찰했고 정지 상태에서 첫걸음을 떼기 어렵다고 보고했다. `i`와 함께 소문자 `m`(후진 우회전)과 `,`(순수 후진)도 눌렀다. 각 키를 눌렀을 때의 시작 자세와 개별 결과를 구분한 새 요청·관절·오도메트리 원본은 없어 순수 후진 −0.30 m/s의 결과는 별도 확인이 필요하다.
+이후 운영자는 +0.30 m/s에서 실제 전진을 관찰했고 정지 상태에서 첫걸음을 떼기 어렵다고 보고했다. `i`와 함께 소문자 `m`(후진 우회전)과 `,`(순수 후진)도 눌렀다. 12월 7일에는 802에서 전진 요청 수락을 기록했고 운영자는 순수 전진·후진 모두 제자리에 머물렀다고 보고했다. 이때 후진의 RPC 응답과 이동 중 오도메트리 기록은 남아 있지 않다. [501과 같은 날의 비교](../../docs/teleop-802-501-comparison.md)
 
 ### FSM 802 전후진의 기본 속도와 고정 속도
 
