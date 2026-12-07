@@ -1,11 +1,13 @@
 <!-- Author: Codex (IIC) -->
 # Sim · MuJoCo에서 G1 EDU 29축 개발하기
 
-기본 장면은 G1 EDU 앞 **15 cm 계단 4단**이다. 실제 PC2처럼 터미널에서 조종하거나 센서를 켜려면 아래의 `g1-sim`으로 시작한다. 논문에서 공개한 정책으로 계단을 오르는 실험은 [계단 정책 실행](#stairs)에서 시작한다.
+**논문 저자의 원본 환경부터 실행하려면 [Hiking in the Wild 원본 실행 안내](paper-original.md)를 따른다.** 저자 배포본의 설정과 연구실에서 검증한 조건을 그 페이지에서 확인할 수 있다.
 
-전방 카메라의 한 픽셀이 단높이로 바뀌는 예와, 깊이 영상 8장이 관절 동작으로 이어지는 과정은 별도로 볼 수 있다. [계단 데이터 수신·처리와 저장 파일](stair-data.md)
+이 페이지는 **연구실 MuJoCo 3.2.3 컨테이너**의 사용법이다. PC2 명령을 연습할 때는 `g1-sim`, 깊이를 이용해 29축 계단 정책을 평가할 때는 `g1 stairs run`을 실행한다. [계단 정책 명령](#stairs) · [센서 입력에서 관절 목표까지](stair-data.md) · [18개 조건의 보행 결과](../experiments/2026-12-07-stair-policy/README.md)
 
-## 시뮬레이션 로봇 켜기
+<a id="operator"></a>
+
+## PC2 명령으로 조종할 시뮬레이션 로봇 켜기
 
 **Ubuntu 데스크톱**에서 새 터미널을 열 때마다 다음 명령으로 **같은 컨테이너**에 접속한다. 멈춘 컨테이너는 호스트에서 `docker start jsj-g1-mujoco-official`로 켠다. 새 PC는 먼저 [설치](#install)를 진행한다.
 
@@ -13,7 +15,7 @@
 docker exec -it jsj-g1-mujoco-official bash
 ```
 
-**첫 번째 컨테이너 셸**에서 로봇을 켜고 MuJoCo 창을 열어 둔다. 이미 29축 보행 창이 열려 있으면 다음 단계부터 진행한다.
+**첫 번째 컨테이너 셸**에서 로봇을 켜고 MuJoCo 창을 열어 둔다. 기본 장면은 G1 EDU 앞에 높이 15 cm 계단 4단이 있는 장면이다. 이미 `g1-sim` 창이 열려 있으면 같은 컨테이너의 새 셸에서 아래 조종 명령을 사용한다.
 
 ```bash
 g1-sim
@@ -60,7 +62,7 @@ g1 teleop
 
 <a id="stairs"></a>
 
-## 깊이 영상을 보고 계단 오르기
+## 연구실 MuJoCo에서 깊이 영상을 보고 계단 오르기
 
 **누가 발을 움직이는가.** `g1 teleop`은 PC2에서 작성한 속도·모드 조종기다. `g1 stairs measure`는 깊이 영상으로 계단 치수를 계산한다. 계단 실험의 관절 목표는 **`g1 stairs run`이 불러온 Hiking in the Wild 저자의 학습 정책**에서 나온다. 연구실 MuJoCo 코드는 가상 깊이와 몸 상태를 읽고, 공개 신경망 두 개를 실행해 29개 목표각을 얻고, 관절 한계 안에서 PD 토크를 적용한다. 계단의 설계 높이와 발 접촉은 결과 판정에만 사용한다. 연구실 실기체에는 이 정책을 D435i와 연결해 모터를 구동하는 실행 경로가 아직 없다. [정책 실행 코드](../../simulation/policy/rollout.py) · [저자 논문](https://arxiv.org/abs/2601.07718) · [공개 가중치와 해시](../../simulation/policy/prepare.py)
 
@@ -148,6 +150,7 @@ Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-unitree-29/stairs.xml`**을 
 | 항목 | 확인한 버전·구성 |
 | --- | --- |
 | 시뮬레이터 엔진 | **MuJoCo 3.2.3**. 로드된 물리 엔진과 Python 패키지 모두 `3.2.3` |
+| 논문 저자 MuJoCo 재생 | 별도 GPU 이미지 `g1-jsj:instinctmj-6edbc19`. 저자 잠금 파일 기준 MuJoCo·MuJoCo Warp 3.11.0, NVIDIA Warp 1.14.0, PyTorch 2.10.0, mjlab 1.6.0, instinct-rl 1.0.2. [실행 명령·사용한 체크포인트·검증 결과](paper-original.md) |
 | 기본 모델 | [unitree_mujoco `1eb6642`의 G1 29축 평지 장면·로봇 XML](https://github.com/unitreerobotics/unitree_mujoco/tree/1eb6642e3f3fdfb7fb13a9794fd6a2dd93ea0e7d/unitree_robots/g1). 실험용 복사본에 카메라와 LiDAR 장착점을 추가한다. 손은 고정 고무 모형이다. |
 | G1 EDU 29축 하드웨어 한계 | Unitree 원본과 로봇의 질량·관성·관절·충돌 형상을 대조한다. 각도·속도·구동 토크는 2 ms마다 검사한다. [29축 수치·출처·실기체 검증 범위](hardware-limits.md) |
 | 501 보행 제어기·정책 | [Unitree RL Lab `4960b84`의 C++ `g1_ctrl`, `config.yaml`, `velocity/v0`](https://github.com/unitreerobotics/unitree_rl_lab/tree/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof). C++ ONNX Runtime 1.22.0, CPU 추론 50 Hz. |

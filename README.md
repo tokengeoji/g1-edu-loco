@@ -1,10 +1,14 @@
 <!-- Author: Codex (IIC) -->
 # Unitree G1 EDU
 
-| 목적 | 안내 |
-| --- | --- |
-| 실기체 조작과 카메라 | [Real · G1에 USB로 연결한 D435i를 Windows에서 보고 보행 조작하기](docs/real/README.md) · [D435i 깊이·기체 상태의 수집 경로](docs/real/stair-data.md) |
-| 이 PC에서 시뮬레이터 실행 | [G1 EDU 29축 보행·텔레옵·카메라·LiDAR](docs/sim/README.md) · [카메라·LiDAR의 유효 범위와 사각지대](docs/sim/sensor-limits.md) · [내 장면·코드 적용하기](docs/sim/development.md) · [환경 버전](docs/sim/README.md#sim-versions) |
-| 깊이를 보고 계단 오르기 | [같은 컨테이너에서 계단 정책 실행](docs/sim/README.md#stairs) · [깊이에서 관절 목표까지의 처리 과정](docs/sim/stair-data.md) · [관절 한도와 판정](docs/sim/hardware-limits.md) · [단높이·접근 거리별 등반 결과표](docs/experiments/2026-12-07-stair-policy/README.md) |
-| 키보드로 걸을 모드 | 연구실 실기체와 MuJoCo에서 `8 → Enter`로 501을 선택한다. [501 보행·802 무이동·500 진입 미확인 기록](docs/teleop-802-501-comparison.md) |
-| Unitree의 공식 구성 확인 | [G1 모델, 보행 가중치, 공개 학습 설정과 데이터 출처](docs/locomotion-training-data.md) |
+**Hiking in the Wild** 저자들이 공개한 환경을 그대로 사용하려면 [논문 원본 실행 안내](docs/sim/paper-original.md)에서 시작한다. 저자 코드·모델과 중력·노이즈·지연 설정, 이 PC에서 확인한 범위를 함께 기록했다.
+
+| 실행할 곳 | 사용할 프로그램과 동작 | 안내 |
+| --- | --- | --- |
+| 실제 G1 EDU · PC2 | `g1 teleop`이 기체 내장 보행기에 속도·모드를 요청한다. `g1 camera start`로 USB D435i를 켜고 Windows에서 영상을 본다. | [실기체 접속·조종·카메라](docs/real/README.md) |
+| 개발 PC · 연구실 MuJoCo | `g1-sim`으로 G1 EDU와 계단을 띄운다. 같은 컨테이너의 다른 셸에서 `g1 teleop`과 센서를 켠다. | [시뮬레이터 실행](docs/sim/README.md#operator) · [장면·코드 수정](docs/sim/development.md) · [환경 버전](docs/sim/README.md#sim-versions) |
+| 개발 PC · 연구실 계단 정책 실험 | `g1 stairs run`이 저자의 공개 가중치를 연구실 29축 모델과 스테레오 깊이 모델에 연결한다. | [계단 실험 명령](docs/sim/README.md#stairs) · [깊이 입력과 관절 제어](docs/sim/stair-data.md) |
+
+**확인한 결과.** 12월 7일 실기체에서는 FSM 501에서 키보드 전진·후진·정지를 관찰했다. 같은 날 연구실 MuJoCo에서는 5 cm 계단 4단을 5.10초에 올랐고, 시험한 7.5~15 cm의 17개 조건은 관절 한계에서 멈췄다. 실기체에서 논문 정책을 사용한 계단 등반은 아직 시험하지 않았다. [실기체 보행 기록](docs/teleop-802-501-comparison.md) · [연구실 시뮬레이션 18개 조건과 화면](docs/experiments/2026-12-07-stair-policy/README.md)
+
+[Unitree 모델·공개 보행 가중치 출처](docs/locomotion-training-data.md) · [G1 EDU 29축 관절 한계](docs/sim/hardware-limits.md) · [센서 유효 범위](docs/sim/sensor-limits.md)

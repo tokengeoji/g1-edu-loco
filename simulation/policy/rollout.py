@@ -254,9 +254,10 @@ def save_depth(output, name, policy, sample_time, torso_xyz, speed, raw_axial_m)
     Image.fromarray(montage).resize((512, 144), Image.Resampling.NEAREST).save(output / f"depth_{name}.png")
 
 
-def run(args, trace):
+def run(args, trace, policy=None):
     opened_utc = datetime.now(timezone.utc).isoformat()
-    policy = StairPolicy(args.checkpoint)
+    if policy is None:
+        policy = StairPolicy(args.checkpoint)
     robot = VirtualG1(args.xml, args.terrain, policy.cfg, args.terrain_settings)
     data = robot.data
     if args.viewer:
