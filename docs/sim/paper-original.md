@@ -6,7 +6,7 @@
 | 확인하려는 것 | 사용한 코드와 모델 | 결과를 볼 곳 |
 | --- | --- | --- |
 | 논문 페이지에서 받은 계단 정책으로 연구실 G1 시뮬레이션을 구동하면 어떻게 되는가 | InstinctLab 원본 `onnxer.py` + `parkour_onboard_preview_stair`의 `0-depth_encoder.onnx`, `actor.onnx` | 5 cm 4단을 5.10초에 올랐다. 255회 × 29축에서 연구실 추론 경로와 원본 행동 출력의 최대 절대차는 0이었다. [이번 실행 JSON](../experiments/2026-12-07-paper-original/onnx-check.json) |
-| 저자가 제공한 MuJoCo 환경에서 정책을 재생하는가 | InstinctMJ의 `Instinct-Parkour-Target-Amp-G1-Play-v0` + 저자가 해당 환경용으로 공개한 `model_57000.pt` | 아래의 원본 재생 절차와 확인 범위 |
+| 저자가 제공한 MuJoCo 환경에서 정책을 재생하면 어떻게 되는가 | InstinctMJ의 `Instinct-Parkour-Target-Amp-G1-Play-v0` + 저자가 해당 환경용으로 공개한 `model_57000.pt` | 체크포인트를 불러와 첫 행동을 계산했다. 왼쪽 무릎의 지연된 목표각 변화가 연구실 한계를 넘어 0.000초에 중단됐다. [명령·초기 상태·환경 기록](../experiments/2026-12-07-paper-original/native-play.json) |
 | 연구실 G1 EDU 관절·센서 한계 안에서 지정한 계단을 올랐는가 | 연구실 MuJoCo 실행기 `g1 stairs run` + 논문의 Stair ONNX | 5 cm 4단 5.10초 상단 도달, 나머지 17개 조건은 관절 한계에서 정지. [계단 높이별 결과·접촉 시각·그림](../experiments/2026-12-07-stair-policy/README.md) |
 | 연구실의 실제 G1에서 무엇을 할 수 있는가 | PC2의 `g1 teleop`으로 내장 보행기를 조종하고 D435i 영상과 관절 상태를 수집한다. | 실제 PC2에 이 연구 정책을 배포한 계단 시험은 아직 없다. [실기체 조작 순서](../real/README.md) |
 
@@ -14,7 +14,7 @@
 
 저자의 재생 명령은 `instinct-play`다. 이 PC에서는 저장소에서 사용하던 저자 리비전 `6edbc19`를 고정했다. Play는 여러 지형이 섞인 4×10 격자를 생성한다. 지형 생성과 시작 위치는 원본 코드를 사용하므로, 재생 시간만으로 특정 계단의 완주를 판정할 수 없다. [저자 실행 안내](https://github.com/project-instinct/InstinctMJ/blob/6edbc19d4e386ba42ec8a0f8c705ec4a2f983ffb/README.md#quick-start) · [원본 재생 코드](https://github.com/project-instinct/InstinctMJ/blob/6edbc19d4e386ba42ec8a0f8c705ec4a2f983ffb/src/instinct_mj/scripts/instinct_rl/play.py) · [저자 체크포인트·참조 동작 폴더](https://drive.google.com/drive/folders/1B2AP5MEC5hDF7w5ws9oIiRKStL_gRxhE)
 
-**Ubuntu 시뮬레이션 PC · 저장소 루트 / 최초 1회**. 체크포인트·설정·참조 동작 5개의 해시를 검증한다. Docker 이미지는 저자의 소스 리비전과 의존성 잠금 파일을 사용한다. 데이터는 저자 코드가 찾는 경로에 연결한다.
+**Ubuntu 시뮬레이션 PC · 저장소 루트 / 최초 1회**. NVIDIA GPU가 있는 개발 PC에서 실행한다. 체크포인트·설정·참조 동작 5개의 해시를 검증한다. Docker 이미지는 저자의 소스 리비전과 의존성 잠금 파일을 사용한다. 데이터는 저자 코드가 찾는 경로에 연결한다. 이번 실행 환경은 RTX 3080 12 GB, Python 3.11.18, MuJoCo·MuJoCo Warp 3.11.0, mjlab 1.6.0, PyTorch 2.10.0이다. [시뮬레이션 환경표](README.md#sim-versions)
 
 ```bash
 python3 simulation/policy/upstream/fetch.py runs/instinctmj-author/assets/parkour
@@ -28,6 +28,18 @@ docker build -t g1-jsj:instinctmj-6edbc19 simulation/policy/upstream
 ```
 
 매번 터미널에 `Recording` 경로가 출력된다. 그 폴더의 `joints.json`에서 `accepted_physics_steps`와 `result`를 확인한다. `stopped_at_joint_limit`이면 관절 한계로 정지한 것이며 셸 종료 코드는 3이다. 관측기는 물리 스텝 안쪽의 연속시간 상태, 모터 발열, 배터리, 계단 정상 도달 여부까지 판정하지 않는다. [실행 명령](../../simulation/policy/upstream/play.sh) · [물리 스텝 관측기](../../simulation/policy/upstream/audit_play.py) · [사용한 29축 한계 스냅샷](../experiments/2026-12-07-paper-original/edu29-limits.json)
+
+**12월 7일에 실제로 실행한 명령**은 아래와 같다. 같은 재생에서 초기 장면 PNG도 기록한다.
+
+```bash
+./simulation/policy/upstream/play.sh --video True --video-dir /output --video-length 300
+```
+
+원본 환경에서 저자의 체크포인트를 읽어 첫 행동을 계산했다. 시작 위치는 4×10 지형 격자의 (0, 0), 요철 지면 `perlin_rough`였다. 초기 왼쪽 무릎 각도는 **0.669 rad**, 지연 버퍼에서 구동기로 나갈 목표는 **0.000 rad**였다. 목표각 변화량 **−0.669 rad**가 연구실 기준인 제어 주기당 **±0.400 rad**(20 rad/s × 0.020 s)를 넘었다. 화면 기록을 켠 실행과 기본 명령으로 다시 실행한 경우 모두 첫 5 ms 물리 스텝 전에 정지했다. 둘 다 수락한 스텝은 **0회**였고 계단 등반을 평가할 수 없었다. [화면 기록을 켠 실행 JSON](../experiments/2026-12-07-paper-original/native-play.json) · [기본 명령으로 반복한 실행 JSON](../experiments/2026-12-07-paper-original/native-headless.json) · [무릎 속도 상한 출처](hardware-limits.md)
+
+아래는 첫 물리 스텝 전에 저장한 저자 환경의 외부 카메라 화면이다. 정책이 받은 깊이 8장은 [연구실 5 cm 계단 실험의 입력 기록](../experiments/2026-12-07-stair-policy/README.md#카메라에서-확인한-값)에서 따로 볼 수 있다.
+
+![저자 MuJoCo 초기 지형 격자의 외부 시점](../experiments/2026-12-07-paper-original/initial.png)
 
 ## 중력·노이즈·지연이 적용되는 위치
 

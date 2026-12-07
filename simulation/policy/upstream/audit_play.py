@@ -252,7 +252,15 @@ def main():
                     except Exception as exc:
                         audit.report["initial_rgb"] = {"error": f"{type(exc).__name__}: {exc}"}
                 audit.begin_control(env)
-                return original_control(env, action)
+                try:
+                    return original_control(env, action)
+                except LimitExceeded:
+                    # The original play loop closes the renderer only when the loop finishes.
+                    try:
+                        env.close()
+                    except Exception as exc:
+                        audit.report["cleanup_error"] = f"{type(exc).__name__}: {exc}"
+                    raise
 
             def observed_step(sim):
                 audit.step(sim, original_step)
@@ -265,8 +273,10 @@ def main():
                 raise RuntimeError("No physics steps were observed")
             audit.report["result"] = "play_finished_within_sampled_joint_bounds"
             return 0
-        except LimitExceeded:
+        except LimitExceeded as exc:
             audit.report["result"] = "stopped_at_joint_limit"
+            print(f"G1 EDU 관절 한계에서 정지 · 물리 {audit.report['accepted_physics_steps']}스텝 수락 · {exc}",
+                  file=sys.stderr)
             return 3
         except BaseException as exc:
             audit.report.update(result="play_interrupted", error=f"{type(exc).__name__}: {exc}")

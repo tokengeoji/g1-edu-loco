@@ -11,4 +11,6 @@
 
 **확인한 결과.** 12월 7일 실기체에서는 FSM 501에서 키보드 전진·후진·정지를 관찰했다. 같은 날 연구실 MuJoCo에서는 5 cm 계단 4단을 5.10초에 올랐고, 시험한 7.5~15 cm의 17개 조건은 관절 한계에서 멈췄다. 실기체에서 논문 정책을 사용한 계단 등반은 아직 시험하지 않았다. [실기체 보행 기록](docs/teleop-802-501-comparison.md) · [연구실 시뮬레이션 18개 조건과 화면](docs/experiments/2026-12-07-stair-policy/README.md)
 
+저자 MuJoCo 환경에서 전용 체크포인트를 실행한 결과, 초기 왼쪽 무릎 목표각 변화가 연구실 기준을 넘어 첫 물리 스텝 전에 멈췄다. 논문 ZIP의 Stair ONNX를 연구실 제어기로 구동한 5 cm 계단 재현에서는 255번의 추론 끝에 상단에 도달했다. [두 실행의 조건·관절 한계·측정값](docs/sim/paper-original.md)
+
 [Unitree 모델·공개 보행 가중치 출처](docs/locomotion-training-data.md) · [G1 EDU 29축 관절 한계](docs/sim/hardware-limits.md) · [센서 유효 범위](docs/sim/sensor-limits.md)
