@@ -381,6 +381,7 @@ def handle_request(server, walker, model_path, scene_info):
 def serve(scene, headless, terrain):
     from public_world import PublicWorld
     from sport_process import sport_process
+    from viewer_state import ViewerState
 
     scene_info = {"terrain": terrain, "scene": str(scene.resolve())}
     with control_socket() as server, tempfile.TemporaryDirectory(prefix="g1-mujoco-model-") as tmp:
@@ -395,14 +396,16 @@ def serve(scene, headless, terrain):
             model_path = Path(tmp) / "scene.mjb"
             mujoco.mj_saveModel(walker.model, str(model_path))
             try:
-                display = nullcontext() if headless else mujoco.viewer.launch_passive(walker.model, walker.data)
+                visual = None if headless else ViewerState(walker.model, walker.data)
+                display = nullcontext() if headless else mujoco.viewer.launch_passive(visual.model, visual.data)
                 with display as viewer:
                     if viewer is not None:
-                        viewer.cam.lookat[:] = [0, 0, .75]
-                        viewer.cam.distance = 2.6
-                        if terrain in ("stairs", "ramp"):
-                            viewer.cam.lookat[:] = [1.3, 0, .6]
-                            viewer.cam.distance = 4.5
+                        with viewer.lock():
+                            viewer.cam.lookat[:] = [0, 0, .75]
+                            viewer.cam.distance = 2.6
+                            if terrain in ("stairs", "ramp"):
+                                viewer.cam.lookat[:] = [1.3, 0, .6]
+                                viewer.cam.distance = 4.5
                     print(f"G1 EDU 29 DoF · {terrain} · Unitree g1_ctrl · FixStand에서 대기\n"
                           "보행 시작 · 별도 터미널에서 g1 teleop 후 8 → Enter · f로 FSM 501 확인\n"
                           "센서 대기 · 별도 터미널에서 g1 camera start 또는 g1 lidar start", flush=True)
@@ -419,6 +422,8 @@ def serve(scene, headless, terrain):
                             walker.move([0, 0, 0])
                         walker.step()
                         if viewer is not None and time.monotonic() >= next_frame:
+                            with viewer.lock():
+                                visual.update(walker.data)
                             viewer.sync()
                             next_frame = time.monotonic() + .02
                         next_tick = max(next_tick + walker.period, time.monotonic())
@@ -434,7 +439,7 @@ def main():
     from prepare_g1_edu import TERRAINS, ensure_scene
 
     parser = argparse.ArgumentParser(prog="g1-sim", description=__doc__)
-    parser.add_argument("action", nargs="?", default="serve", choices=("serve", "viewer", "reset", "capture", "status"))
+    parser.add_argument("action", nargs="?", default="serve", choices=("serve", "viewer", "limits", "reset", "capture", "status"))
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--terrain", choices=TERRAINS, help="실험 장면 선택 (기본값 flat)")
     source.add_argument("--scene", type=Path, help="편집한 MuJoCo XML 경로")
@@ -442,9 +447,9 @@ def main():
     args = parser.parse_args()
     if args.headless and args.action != "serve":
         parser.error("--headless는 serve에서 사용하세요.")
-    if args.action not in ("serve", "viewer"):
+    if args.action not in ("serve", "viewer", "limits"):
         if args.scene is not None or args.terrain is not None:
-            parser.error("--terrain과 --scene은 serve 또는 viewer에서 사용하세요.")
+            parser.error("--terrain과 --scene은 serve, viewer, limits에서 사용하세요.")
         result = client(args.action)
         print(result if isinstance(result, str) else json.dumps(result))
         return
@@ -454,10 +459,16 @@ def main():
     else:
         terrain = "custom"
         scene = args.scene.expanduser()
-    if args.action == "viewer":
-        mujoco.viewer.launch_from_path(str(scene))
-    else:
-        serve(scene, args.headless, terrain)
+    if args.action == "limits":
+        from g1_hardware import G1JointLimits
+        model = mujoco.MjModel.from_xml_path(str(scene))
+        names = [model.joint(j).name for j in model.actuator_trnid[:, 0]]
+        limits = G1JointLimits.from_model(model, names)
+        print(json.dumps([{"joint": name, "lower_rad": lo, "upper_rad": hi, "max_speed_rad_s": v,
+                           "max_torque_nm": tau} for name, lo, hi, v, tau in
+                          zip(names, limits.lower, limits.upper, limits.velocity, limits.effort)], indent=2))
+        return
+    serve(scene, args.headless, terrain)
 
 
 if __name__ == "__main__":

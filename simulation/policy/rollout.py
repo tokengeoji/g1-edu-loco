@@ -3,6 +3,7 @@
 import argparse
 from collections import deque
 from contextlib import closing, nullcontext
+from dataclasses import replace
 from datetime import datetime, timezone
 import csv
 import json
@@ -26,6 +27,7 @@ else:
 sys.path.insert(0, str(HERE.parent / "mujoco"))
 sys.path.insert(0, str(HERE.parents[1]))
 from terrain_scene import add_terrain, add_terrain_arguments, terrain_options
+from simulation.mujoco.g1_hardware import G1JointLimits, G1LimitAudit, G1StepCheckpoint
 from simulation.monitoring.sim_state import SimStateRecorder
 
 DEFAULT_XML = HERE.parent / "vendor/unitree_mujoco/unitree_robots/g1/g1_29dof.xml"
@@ -188,8 +190,13 @@ class VirtualG1:
         def setting(key):
             return np.array([resolve(group[key], name) for group, name in zip(gains, JOINTS)])
         self.kp, self.kd = setting("stiffness"), setting("damping")
-        self.limits = setting("effort_limit_sim")
-        model.dof_armature[self.vidx] = setting("armature")
+        limits = G1JointLimits.from_model(model, JOINTS)
+        self.limits = replace(limits, velocity=np.minimum(limits.velocity, setting("velocity_limit_sim")),
+                              effort=np.minimum(limits.effort, setting("effort_limit_sim")))
+        self.audit = G1LimitAudit(JOINTS)
+        self.command_clips = {"position_joint_updates": 0, "target_rate_joint_updates": 0,
+                              "torque_joint_substeps": 0}
+        self.ctrl_lower, self.ctrl_upper = model.actuator_ctrlrange[self.motor].T
         self.default = np.array([resolve(robot["init_state"]["joint_pos"], name, 0.) for name in JOINTS])
         self.action_scale = np.array([resolve(cfg["actions"]["joint_pos"]["scale"], name) for name in JOINTS])
         data.qpos[self.qidx] = self.default * SIGNS
@@ -197,6 +204,13 @@ class VirtualG1:
         # Set the training torso spawn height on the pelvis-root MJCF.
         data.qpos[2] += robot["init_state"]["pos"][2] - data.xpos[self.torso, 2]
         mujoco.mj_forward(model, data)
+        self.previous_target = data.qpos[self.qidx].copy()
+        initial_ok = self.audit.observe(self.limits, self.previous_target, data.qvel[self.vidx],
+                                        data.qfrc_actuator[self.vidx])
+        if not initial_ok:
+            raise ValueError(f"Initial joint state exceeds the G1 limits: {self.audit.report()}")
+        self.limit_stop_time = None
+        self.checkpoint = G1StepCheckpoint(model)
         self.camera = HeadDepth(cfg["scene"]["camera"])
 
     def observe(self, policy, cmd):
@@ -211,12 +225,30 @@ class VirtualG1:
         return (self.default + self.action_scale * action) * SIGNS, depth
 
     def step(self, target):
+        if self.limit_stop_time is not None:
+            return False
         model, data = self.model, self.data
-        for _ in range(round(0.02 / model.opt.timestep)):
-            effort = self.kp * (target - data.qpos[self.qidx]) - self.kd * data.qvel[self.vidx]
-            data.ctrl[self.motor] = np.clip(effort, -self.limits, self.limits)
+        period = 0.02
+        position_target = np.clip(target, self.limits.lower, self.limits.upper)
+        applied_target = self.limits.limit_position_commands(target, self.previous_target, period)
+        self.command_clips["position_joint_updates"] += int(np.count_nonzero(np.abs(target - position_target) > 1e-10))
+        self.command_clips["target_rate_joint_updates"] += int(np.count_nonzero(np.abs(position_target - applied_target) > 1e-10))
+        self.previous_target = applied_target
+        for _ in range(round(period / model.opt.timestep)):
+            velocity = data.qvel[self.vidx]
+            effort = self.kp * (applied_target - data.qpos[self.qidx]) - self.kd * velocity
+            applied_effort = np.clip(self.limits.limit_effort(effort, velocity), self.ctrl_lower, self.ctrl_upper)
+            self.command_clips["torque_joint_substeps"] += int(np.count_nonzero(np.abs(effort - applied_effort) > 1e-10))
+            self.checkpoint.save(data)
+            data.ctrl[self.motor] = applied_effort
             mujoco.mj_step(model, data)
+            if not self.audit.observe(self.limits, data.qpos[self.qidx], data.qvel[self.vidx],
+                                      data.qfrc_actuator[self.vidx]):
+                self.limit_stop_time = float(data.time)
+                self.checkpoint.restore(data)
+                return False
         mujoco.mj_forward(model, data)
+        return True
 
     def landing_feet(self):
         if self.truth["terrain"] == "flat":
@@ -299,7 +331,7 @@ def run(args, trace):
                 if not approach_saved and last_sample[1][0] >= approach_x:
                     save_depth(args.output, "approach", policy, *last_sample)
                     approach_saved = True
-            robot.step(target)
+            within_limits = robot.step(target)
             x, y, z = map(float, data.xpos[robot.torso])
             max_x = max(max_x, x)
             upright = float(data.xmat[robot.torso].reshape(3, 3)[2, 2])
@@ -308,11 +340,16 @@ def run(args, trace):
             if tread_ids:
                 for number, foot in tread_contacts(robot, tread_ids):
                     first_touches.setdefault(number, {}).setdefault(foot, round(float(data.time), 3))
-            if trace:
+            if trace and data.time > sample_time:
                 trace.writerow((f"{data.time:.3f}", x, y, z, upright, speed, float(depth.min()),
                                 float(depth.max()), *[t == data.time for t in last_contact]))
             if view:
                 view.show_sample(depth, sample_time)
+            if not within_limits:
+                result = "hardware_limit_exceeded"
+                if recorder:
+                    recorder.sample(data, force=True)
+                break
             if not np.isfinite(data.qpos).all() or z < .40 or upright < .50:
                 result = "fall"
                 break
@@ -333,7 +370,13 @@ def run(args, trace):
             view.hold_result(result)
     if last_sample is not None:
         save_depth(args.output, "last8", policy, *last_sample)
+    limits_report = robot.audit.report()
+    limits_report["command_clips"] = robot.command_clips
+    limits_report["rejected_substep_time_s"] = robot.limit_stop_time
+    limits_report["last_accepted_sim_time_s"] = float(data.time)
     return {"outcome": result, "terrain": args.terrain,
+            "hardware_qualified_landing": result == "landing_reached" and limits_report["state_within_limits"],
+            "hardware_limits": limits_report,
             "session_opened_utc": opened_utc, "mujoco_version": mujoco.__version__,
             "onnxruntime_version": ort.__version__,
             "speed_m_s": args.speed, "sim_time_s": round(data.time, 3),

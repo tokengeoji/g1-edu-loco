@@ -6,6 +6,7 @@ import pty
 import queue
 import re
 import subprocess
+import sys
 import threading
 import time
 
@@ -14,6 +15,8 @@ import numpy as np
 import yaml
 
 from public_dds import PublicDDS
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from g1_hardware import G1JointLimits, G1LimitAudit, G1StepCheckpoint
 
 
 ROBOT = Path("/opt/unitree_rl_lab/deploy/robots/g1_29dof")
@@ -35,6 +38,10 @@ class PublicWorld:
         from g1stairs.monitoring.telemetry import JOINT_NAMES
         self.motors = np.array([model.actuator(name).id for name in JOINT_NAMES])
         joints = model.actuator_trnid[self.motors, 0]
+        self.joint_names = tuple(model.joint(j).name for j in joints)
+        self.joint_limits = G1JointLimits.from_model(
+            model, self.joint_names, Path("/opt/unitree_rl_gym/resources/robots/g1_description/g1_29dof.urdf"))
+        self.checkpoint = G1StepCheckpoint(model)
         self.q = model.jnt_qposadr[joints]
         self.v = model.jnt_dofadr[joints]
         self.quat = self.data.sensor("imu_quat").data
@@ -56,7 +63,7 @@ class PublicWorld:
         self.epoch_ns = time.time_ns()
         self.command = np.zeros(3)
         self.process = None
-        self.bridge = PublicDDS()
+        self.bridge = None
         try:
             self.reset()
         except BaseException:
@@ -105,10 +112,16 @@ class PublicWorld:
 
     def close(self):
         self._stop_controller()
-        self.bridge.close()
+        if self.bridge is not None:
+            self.bridge.close()
+            self.bridge = None
 
     def reset(self):
         self._stop_controller()
+        # Discard the last LowCmd cached by the old SDK subscription.
+        if self.bridge is not None:
+            self.bridge.close()
+            self.bridge = None
         model, data = self.model, self.data
         elapsed = data.time
         mujoco.mj_resetData(model, data)
@@ -132,6 +145,13 @@ class PublicWorld:
         self.retry_button_at = 0
         self.pulse_ends = 0
         self.last_motor = None
+        self.applied_q = data.qpos[self.q].copy()
+        self.limit_audit = G1LimitAudit(self.joint_names)
+        self.rejected_time_s = None
+        if not self._within_joint_limits():
+            raise ValueError(f"G1 reset pose violates the joint limits: {self.limit_audit.report()}")
+        self.checkpoint.save(data)
+        self.bridge = PublicDDS()
         self._start_controller()
 
     @property
@@ -196,6 +216,7 @@ class PublicWorld:
             self.buttons = 0
 
     def set_fsm(self, fsm_id):
+        self._require_ready()
         if fsm_id == 500:
             # The field unit acknowledged this request and kept its previous FSM.
             self.command.fill(0)
@@ -222,6 +243,7 @@ class PublicWorld:
         raise ValueError("The published controller does not implement SetBalanceMode")
 
     def move(self, velocity, duration=1.0):
+        self._require_ready()
         values = np.asarray(velocity, dtype=float)
         if values.shape != (3,) or not np.isfinite(values).all() or not np.isfinite(duration) or duration <= 0:
             raise ValueError("Expected three finite velocities and a positive duration")
@@ -239,20 +261,52 @@ class PublicWorld:
             return self.command
         return (0., 0., 0.)
 
+    def _within_joint_limits(self):
+        data = self.data
+        return self.limit_audit.observe(self.joint_limits, data.qpos[self.q],
+                                        data.qvel[self.v], data.qfrc_actuator[self.v])
+
+    def _require_ready(self):
+        if self.rejected_time_s is not None:
+            raise ValueError("관절 한계 초과로 시뮬레이션이 정지했습니다. g1-sim status를 확인하고 g1-sim reset을 실행하세요.")
+
+    def _reject_step(self):
+        self.rejected_time_s = float(self.data.time)
+        self.checkpoint.restore(self.data)
+        self.command.fill(0)
+        self.command_deadline = self.buttons = self.mode_button = 0
+        self.last_motor = None
+        self.data.ctrl.fill(0)
+        mujoco.mj_forward(self.model, self.data)
+
     def step(self):
         model, data = self.model, self.data
+        if self.rejected_time_s is not None:
+            return
+        # The passive viewer can change an input between physics ticks.
+        if not self._within_joint_limits():
+            self._reject_step()
+            return
+        self.checkpoint.save(data)
         now = time.monotonic()
         self._update_state(now)
         self.bridge.publish(data.time, data.qpos[self.q], data.qvel[self.v],
                             data.qfrc_actuator[self.v], self.quat, self.gyro, self.acc,
                             self.buttons, *self.controller_command)
         self.last_motor = self.bridge.read()
+        current_q, current_dq = data.qpos[self.q], data.qvel[self.v]
         if self.last_motor is None:
             data.ctrl.fill(0)
+            self.applied_q = current_q.copy()
         else:
             q, dq, kp, kd, tau = self.last_motor
-            # Unitree MuJoCo SDK bridge torque law; MJCF motor limits remain active.
-            data.ctrl[self.motors] = tau + kp * (q - data.qpos[self.q]) + kd * (dq - data.qvel[self.v])
+            # Walk towards the latest native reference on every 2 ms physics tick.
+            # The SDK may repeat the same policy reference for the full 20 ms.
+            target = self.joint_limits.limit_position_commands(q, self.applied_q, self.period)
+            self.applied_q = np.where(kp != 0, target, current_q)
+            target_dq = np.clip(dq, -self.joint_limits.velocity, self.joint_limits.velocity)
+            effort = tau + kp * (self.applied_q - current_q) + kd * (target_dq - current_dq)
+            data.ctrl[self.motors] = self.joint_limits.limit_effort(effort, current_dq)
             if self.target == 501 and self.native_state == "Velocity" and now - self.entered >= .08 and np.any(kp):
                 self.startup_support = False
             if self.target == 1 and self.native_state == "Passive" and not np.any(kp):
@@ -266,6 +320,10 @@ class PublicWorld:
         else:
             mujoco.mj_step(model, data)
         mujoco.mj_forward(model, data)
+        if not self._within_joint_limits():
+            self._reject_step()
+        else:
+            self.checkpoint.save(data)
 
     def status(self):
         return {"time_s": round(self.data.time, 3), "pelvis_xyz_m": self.data.qpos[:3].tolist(),
@@ -274,8 +332,12 @@ class PublicWorld:
                 "fsm_id": self.fsm_id, "fsm_mode": int(self.native_state == "Velocity"),
                 "native_state": self.native_state, "native_fsm_id": NATIVE_IDS.get(self.native_state),
                 "startup_support": self.startup_support, "waiting_for_walk": self.waiting_for_walk,
+                "hardware_limits": dict(self.limit_audit.report(), fault_latched=self.rejected_time_s is not None,
+                                        rejected_time_s=self.rejected_time_s),
                 "waist_q_rad": self.data.qpos[self.q[12:15]].tolist(),
-                "waist_target_rad": None if self.last_motor is None else self.last_motor[0][12:15].tolist()}
+                "waist_requested_target_rad": None if self.last_motor is None else self.last_motor[0][12:15].tolist(),
+                "waist_target_rad": None if self.last_motor is None else [
+                    float(q) if kp != 0 else None for q, kp in zip(self.applied_q[12:15], self.last_motor[2][12:15])]}
 
     def lowstate(self):
         data = self.data

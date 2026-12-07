@@ -70,5 +70,5 @@ echo "Shell: docker exec -it $container bash"
 echo "Start MuJoCo and its SDK2 sport service: g1-sim"
 echo "In other shells: g1 teleop, g1 camera start, g1 lidar start"
 if [[ ${1:-} == --stairs ]]; then
-    echo "Stair policy with depth: g1 stairs run --step-height 0.075 --viewer --show-depth"
+    echo "Stair policy with depth: g1 stairs run --step-height 0.05 --viewer --show-depth"
 fi

@@ -59,9 +59,9 @@ class SimStateRecorder:
         temporary.write_text(json.dumps(self.metadata, indent=2) + "\n", encoding="utf-8")
         temporary.replace(self.path / "manifest.json")
 
-    def sample(self, data):
+    def sample(self, data, *, force=False):
         now = float(data.time)
-        if self.last_time is not None and now - self.last_time < 0.1 - 1e-9:
+        if self.last_time == now or (not force and self.last_time is not None and now - self.last_time < 0.1 - 1e-9):
             return
         sample = state_sample(data, self.joints)
         self.stream.write(json.dumps(sample, allow_nan=False, separators=(",", ":")) + "\n")

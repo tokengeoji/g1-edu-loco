@@ -3,6 +3,8 @@
 
 계단을 보고 오르는 실험은 [계단 정책 실행](#stairs)에서 시작한다. 키보드로 Unitree 보행기를 조종하려면 아래 절차를 따른다.
 
+전방 카메라의 한 픽셀이 단높이로 바뀌는 예와, 깊이 영상 8장이 관절 동작으로 이어지는 과정은 별도로 볼 수 있다. [계단 데이터 수신·처리와 저장 파일](stair-data.md)
+
 ## 시뮬레이션 로봇 켜기
 
 **Ubuntu 데스크톱**에서 새 터미널을 열 때마다 다음 명령으로 **같은 컨테이너**에 접속한다. 멈춘 컨테이너는 호스트에서 `docker start jsj-g1-mujoco-official`로 켠다. 새 PC는 먼저 [설치](#install)를 진행한다.
@@ -44,10 +46,10 @@ g1 teleop
 
 ## 깊이 영상을 보고 계단 오르기
 
-**Ubuntu 데스크톱 터미널**에서 다음 한 줄을 실행한다. 이 PC에서 양발의 상단 도달을 확인한 7.5 cm 높이의 4단 계단이다. 실행 중인 시뮬레이션이 있으면 먼저 해당 창을 닫는다.
+**Ubuntu 데스크톱 터미널**에서 다음 한 줄을 실행한다. 이 PC에서 관절 한도 내에서 양발의 상단 도달을 확인한 5 cm 높이의 4단 계단이다. 실행 중인 시뮬레이션이 있으면 먼저 해당 창을 닫는다.
 
 ```bash
-docker exec -it jsj-g1-mujoco-official g1 stairs run --step-height 0.075 --speed 0.50 --viewer --show-depth
+docker exec -it jsj-g1-mujoco-official g1 stairs run --step-height 0.05 --speed 0.50 --viewer --show-depth
 ```
 
 MuJoCo 창은 일시정지 상태에서 열린다. **Space**로 시작하고 **N**으로 20 ms씩 진행한다. 작은 창에는 가장 최근에 정책에 들어간 깊이가 표시된다. 마지막 자세를 확인한 뒤 **Q**로 닫으면 터미널의 `Recording` 경로에 `result.json`, `trajectory.csv`, 관절 상태와 깊이 이력이 남는다. 이 실험은 논문 저자의 계단 정책이 자체 가상 카메라를 읽어 29개 관절을 구동한다. 텔레옵이나 `g1 camera start`를 따로 켤 필요가 없다. [연구실 PC 결과표·원자료](../experiments/2026-12-07-stair-policy/README.md) · [정책과 학습 환경 출처](../../simulation/policy/README.md)
@@ -100,28 +102,23 @@ ROS 2 토픽은 `/g1/lidar/points`(`PointCloud2`, XYZ 단위 m)다. 다른 셸�
 
 <a id="viewer-controls"></a>
 
-## MuJoCo 자체를 열고 조작하기
+## 29축 MuJoCo 창 열고 조작하기
 
-**Ubuntu 터미널**에서 `docker exec -it jsj-g1-mujoco-official bash`로 셸을 연다. **컨테이너 안**에서 `g1-sim viewer`를 실행하면 편집 가능한 동일한 29축 장면이 MuJoCo의 독립 뷰어로 열린다. 이 뷰어는 물리만 진행하므로 모델이 넘어질 수 있다. 빈 뷰어를 열 때는 `python -m mujoco.viewer`를 쓴다. [MuJoCo 공식 뷰어](https://mujoco.readthedocs.io/en/3.2.3/python.html#standalone-app)
+**컨테이너 셸**에서 `g1-sim viewer`를 실행한다. `g1-sim`과 같은 29축 제어기·관절 한계 검사를 거쳐 기립한다. 이미 보행 창이 열려 있으면 그 창을 사용한다. 계단은 `g1-sim viewer --terrain stairs`로 연다.
 
-| 하고 싶은 일 | 뷰어에서 할 일 |
+| 하고 싶은 일 | 조작 방법 |
 | --- | --- |
-| 로봇 둘러보기 · 확대 | 마우스 왼쪽 버튼을 누르고 드래그해 시점을 돌린다. 휠로 확대·축소한다. |
-| 시점 이동 · 로봇에 중심 맞추기 | 오른쪽 드래그로 시점을 이동한다. 몸통을 오른쪽 더블클릭하면 그 지점이 화면 중심이 된다. |
-| 물리 일시정지 · 한 스텝씩 진행 | `Space`로 정지·재개한다. 정지 중 `→`를 누르면 한 스텝 진행한다. |
-| 관절 자세 직접 바꿔 보기 | 정지 중 오른쪽 **Joint** 패널을 열고 무릎 등 관절 슬라이더를 움직인다. 오른쪽 패널은 `Shift+Tab`으로 표시한다. |
-| 처음 자세로 되돌리기 | `Backspace` 또는 **Simulation → Reset**. 현재 모델의 물리 상태가 초기화된다. |
-| 편집한 XML 다시 읽기 | 파일을 저장하고 `Ctrl+L` 또는 **Simulation → Reload**. 새 장면을 초기 상태로 연다. |
-| 전체 단축키 보기 | `F1`로 도움말을 열고 닫는다. |
+| 로봇 둘러보기 · 확대 | 창에서 왼쪽 드래그로 시점을 돌리고 마우스 휠로 확대·축소한다. |
+| 시점 이동 · 로봇에 중심 맞추기 | 오른쪽 드래그로 시점을 옮긴다. 몸통을 오른쪽 더블클릭하면 그 지점이 화면 중심이 된다. |
+| 보행 상태 확인 | 다른 컨테이너 셸에서 `g1-sim status`로 제어기 상태와 관절 한계 검사 결과를 확인한다. |
+| 시작 자세로 돌아가기 | 다른 컨테이너 셸에서 `g1-sim reset`을 실행한다. 제어기가 초기 자세를 다시 검사한다. |
+| XML 변경 적용 | 실행 중인 창을 닫고 변경 사항을 저장한 뒤 같은 명령으로 다시 시작한다. |
 
-위 조작은 `python -m mujoco.viewer`로 연 독립 뷰어 기준이다. [MuJoCo 3.2.3 조작표](https://github.com/google-deepmind/mujoco/blob/3.2.3/simulate/simulate.cc#L130-L177) · [Reset·Reload 키](https://github.com/google-deepmind/mujoco/blob/3.2.3/simulate/simulate.h#L289-L295)
+화면은 매 갱신 시 검사를 통과한 상태를 별도 표시 모델에 복사한다. GUI의 관절·물리 옵션은 표시 모델에만 적용된다. 보행 지령은 `g1 teleop`을 이용한다. MuJoCo 자체의 독립 뷰어는 XML과 엔진 조작을 익히는 도구이며, 프로젝트의 G1 제어기와 관절 한계 판정은 위 실행 경로에서 적용한다. [MuJoCo 공식 뷰어](https://mujoco.readthedocs.io/en/3.2.3/python.html#standalone-app)
 
 ## 개발한 내용 적용하기
 
-Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-unitree-29/scene.xml`**을 연다. 첫 실행 때 생성된 이 파일을 보행 시뮬레이션과 독립 뷰어가 함께 사용한다.
-
-- **장면·로봇 XML**을 수정하면 저장 후 독립 뷰어에서 `Ctrl+L`을 누른다.
-- **29축 보행 중** 장면·제어 코드 변경을 적용하려면 현재 보행 창을 닫고 `g1-sim`을 다시 실행한다. 새 Python 파일도 같은 컨테이너에서 실행할 수 있다. [장애물 추가와 센서값 읽기](development.md#edu29)
+Ubuntu 편집기에서 평지용 **`~/g1-edu-loco-sim/runs/g1-unitree-29/scene.xml`** 또는 같은 폴더의 `stairs.xml`, `ramp.xml`을 연다. 지형이나 제어 코드를 바꾼 뒤 현재 창을 닫고 원래의 `g1-sim` 명령과 지형 옵션으로 다시 실행한다. 새 실행에서 모델과 한계 설정을 다시 읽는다. [장애물 추가와 센서값 읽기](development.md#edu29)
 
 **Unitree RL Gym 원본 12축 예제**는 컨테이너 셸에서 `g1-play`로 실행한다. 원본 `motion.pt`가 평지에서 전진 목표 0.5 m/s를 60초간 적용한다. [공식 예제와 영상](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/README.md#3-sim2sim-mujoco) · [12축 예제 수정 실습](development.md#prepare)
 
@@ -135,6 +132,7 @@ Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-unitree-29/scene.xml`**을 �
 | --- | --- |
 | 시뮬레이터 엔진 | **MuJoCo 3.2.3**. 로드된 물리 엔진과 Python 패키지 모두 `3.2.3` |
 | 기본 모델 | [unitree_mujoco `1eb6642`의 G1 29축 평지 장면·로봇 XML](https://github.com/unitreerobotics/unitree_mujoco/tree/1eb6642e3f3fdfb7fb13a9794fd6a2dd93ea0e7d/unitree_robots/g1). 실험용 복사본에 카메라와 LiDAR 장착점을 추가한다. 손은 고정 고무 모형이다. |
+| G1 EDU 29축 하드웨어 한계 | Unitree 원본과 로봇의 질량·관성·관절·충돌 형상을 대조한다. 각도·속도·구동 토크는 2 ms마다 검사한다. [29축 수치·출처·실기체 검증 범위](hardware-limits.md) |
 | 501 보행 제어기·정책 | [Unitree RL Lab `4960b84`의 C++ `g1_ctrl`, `config.yaml`, `velocity/v0`](https://github.com/unitreerobotics/unitree_rl_lab/tree/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof). C++ ONNX Runtime 1.22.0, CPU 추론 50 Hz. |
 | 통신·센서 | Unitree SDK2 텔레옵·상태 피드백과 ROS 2 Foxy 카메라·LiDAR가 컨테이너 내부 `lo`, DDS 도메인 0에서 동작한다. 센서는 각각 10 Hz를 목표로 발행한다. [PC1·PC2와의 차이, 버전과 토픽](reference.md#communications) |
 | 별도 공식 예제 | Unitree RL Gym 12축 `g1.yaml`, TorchScript `motion.pt` |

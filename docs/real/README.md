@@ -3,6 +3,8 @@
 
 RealSense D435i를 **G1 PC2에 USB로 연결**하고, **Windows 개발 PC에서 SSH를 통해 컬러와 깊이 영상을 본다**. PC2에서 카메라를 켜고 Windows에서 화면을 여는 순서다.
 
+계단 깊이의 단위·보정값·촬영 시각과 기체 IMU·관절 기록의 관계는 [실기체 계단 데이터 흐름](stair-data.md)에서 확인한다.
+
 <a id="pc2"></a>
 <a id="create"></a>
 

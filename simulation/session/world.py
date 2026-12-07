@@ -273,7 +273,10 @@ class World:
         else:
             self.command = (self.policy_speed if self.data.time >= 1.0 else 0.0, 0.0, 0.0)
             target, self.depth = self.robot.observe(self.policy, np.asarray(self.command))
-            self.robot.step(target)
+            if self.robot.step(target) is False:
+                self.outcome = "hardware_limit_exceeded"
+                self.pause()
+                return
             torso = self.robot.torso
         x, y, z = self.data.xpos[torso]
         upright = self.data.xmat[torso, 8]

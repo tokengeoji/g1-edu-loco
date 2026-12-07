@@ -44,7 +44,7 @@ PYDATA
 
 위 중앙값은 장면의 거리 분포를 확인하는 값이다. 단높이는 인접한 두 디딤면의 3차원 점을 바닥 기준으로 변환한 뒤 두 면의 수직 높이 차이에서 구한다. 디딤판 깊이와 폭은 각 축의 경계를 관측했을 때 해석한다. 보행 중 같은 계산을 하려면 프레임마다 대응하는 기체 자세와 카메라 장착 변환, 시각 동기화가 추가로 필요하다. 한 번 정지해서 구한 보정은 그 자세에서 사용한다. [RealSense SDK의 깊이 단위와 역투영](https://dev.realsenseai.com/docs/projection-in-realsense-sdk-2-0/)
 
-**시뮬레이션과 대조할 때** MuJoCo 통합 실험 셸에서 `g1 camera capture`는 관측용 머리 RGB와 원본 깊이 한 쌍을 저장한다. 계단 정책이 한 번 이상 추론한 경우 같은 스냅숏에서 정책 카메라의 전처리 전 깊이(m)와 실제 인코더 입력도 볼 수 있다. 실물 계단의 줄자 실측값에 대응하는 시뮬레이션 자료는 장면 설계값 `depth/scene_truth.json`이다. [MuJoCo 데이터와 파일 확인](../simulation/README.md#camera-inputs) · [Isaac Gym 카메라 캡처](../simulation/isaacgym/README.md)
+**현재 연구실 MuJoCo 컨테이너와 대조할 때** `jsj-g1-mujoco-official`의 `g1 camera capture`는 관측용 전방 RGB, 광축 깊이(m), 촬영 자세와 내부 보정값을 저장한다. `g1 stairs measure <캡처 경로>`가 해당 파일을 읽어 치수를 계산한다. 깊이 정책은 별도 `g1 stairs run` 실행의 `depth_approach.npz`·`depth_last8.npz`에 전처리한 입력 이력을 남긴다. 그 실행에서 실물 줄자값에 대응하는 장면 설계값은 `result.json`의 `course`에 있다. [현재 MuJoCo 데이터 흐름](sim/stair-data.md) · [실기체 데이터 흐름](real/stair-data.md)
 
 <a id="live"></a>
 

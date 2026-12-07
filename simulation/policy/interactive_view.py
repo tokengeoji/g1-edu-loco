@@ -8,6 +8,8 @@ import mujoco
 import mujoco.viewer
 import numpy as np
 
+from simulation.mujoco.viewer_state import ViewerState
+
 
 class DepthWindow:
     """Display the policy input on viewers without set_images (MuJoCo 3.2.3)."""
@@ -67,8 +69,9 @@ class PolicyView:
         self.depth_window = None
 
     def __enter__(self):
+        self.display = ViewerState(self.robot.model, self.robot.data)
         self.handle = mujoco.viewer.launch_passive(
-            self.robot.model, self.robot.data, key_callback=self.keys.put,
+            self.display.model, self.display.data, key_callback=self.keys.put,
             show_left_ui=False, show_right_ui=False,
         )
         with self.handle.lock():
@@ -116,6 +119,8 @@ class PolicyView:
     def draw(self, status):
         if not self.handle.is_running():
             return
+        with self.handle.lock():
+            self.display.update(self.robot.data)
         if not hasattr(self.handle, "set_texts"):
             if self.depth_window is not None:
                 title = "Policy depth | waiting for first sample"
