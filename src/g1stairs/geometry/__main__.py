@@ -11,7 +11,7 @@ from g1stairs.camera.realsense import CameraError
 from g1stairs.session import create_part, dump_line, read_json, read_jsonl, recorded_frame_path, run_path
 
 from . import calibration_points, feasibility, live
-from .projection import camera_rays, deproject, load_calibration
+from .projection import Calibration, camera_rays, deproject, load_calibration
 from .surfaces import MeasurementOptions, measure_surfaces
 from .terminal import format_stairs
 from .terminal_map import format_stair_map
@@ -35,26 +35,34 @@ def _measure(args):
     if depth_manifest.get("encoding") != "Z16" or depth_manifest.get("invalid_depth_code", 0) != 0:
         raise ValueError("expected recorded Z16 depth with invalid code 0")
 
-    calibration_path = args.calibration or depth_path / "calibration.json"
-    if not calibration_path.is_file():
-        raise ValueError("provide an optical-to-gravity calibration with --calibration")
+    simulated = depth_manifest.get("source") in ("mujoco", "mujoco_ros2")
+    dynamic_pose = simulated and depth_manifest.get("calibration_scope") == "per_frame" and not args.calibration
     input_frame = depth_manifest.get("frame_id")
-    calibration, calibration_json = load_calibration(calibration_path, input_frame)
-    rays = camera_rays(depth_manifest["intrinsics"])
+    calibration_json = None
+    if dynamic_pose:
+        target_frame = "world"
+    else:
+        calibration_path = args.calibration or depth_path / "calibration.json"
+        if not calibration_path.is_file():
+            raise ValueError("provide an optical-to-gravity calibration with --calibration")
+        calibration, calibration_json = load_calibration(calibration_path, input_frame)
+        target_frame = calibration.frame_id
+    rays = camera_rays(depth_manifest["intrinsics"], simulated=simulated)
     scale = float(depth_manifest["depth_scale_m"])
     options = MeasurementOptions(args.grid_m, args.height_tolerance_m, args.min_samples)
     metadata = {
         "source": depth_manifest["source"],
         "clock_domain": depth_manifest["clock_domain"],
-        "frame_id": calibration.frame_id,
+        "frame_id": target_frame,
         "coordinate_axes": {"x": "forward", "y": "left", "z": "up"},
         "input_frame_id": input_frame,
-        "calibration_source_frame_check": "matched" if "source_frame" in calibration_json else "unspecified",
-        "deprojection": "librealsense.rs2_deproject_pixel_to_point",
+        "calibration_source_frame_check": "per_frame" if dynamic_pose else
+                                          "matched" if "source_frame" in calibration_json else "unspecified",
+        "deprojection": "rectified_pinhole" if simulated else "librealsense.rs2_deproject_pixel_to_point",
         "surface_estimation": "project_horizontal_surfaces",
         "flight_estimation": "monotonic_treads_with_witnessed_shared_boundaries",
         "calibration": calibration_json,
-        "calibration_scope": "fixed_pose_per_run",
+        "calibration_scope": "per_frame" if dynamic_pose else "fixed_pose_per_run",
         "units": {"distance": "m", "host_rx_monotonic_ns": "ns"},
         "grid_origin_xy_m": [0, 0],
         "surface_options": vars(options),
@@ -65,6 +73,11 @@ def _measure(args):
     with create_part(args.runs_dir, args.run, "geometry", metadata) as output:
         with (output / "stairs.jsonl").open("w", encoding="utf-8") as handle:
             for sample, frame_file in _selected_frames(depth_path, args):
+                if dynamic_pose:
+                    pose = sample["calibration"]
+                    if pose["source_frame"] != input_frame or pose["frame_id"] != target_frame:
+                        raise ValueError("recorded camera pose frame mismatch")
+                    calibration = Calibration.from_mapping(pose)
                 depth = np.load(frame_file, allow_pickle=False)
                 points = deproject(depth, rays, scale, calibration)
                 result = measure_surfaces(points, calibration.translation_m, calibration.ground_z_m, options)
@@ -131,7 +144,7 @@ def main(argv=None):
     measure.add_argument("--calibration", type=Path, help="default: depth/calibration.json in this run")
     frames = measure.add_mutually_exclusive_group()
     frames.add_argument("--frame-number", type=int, help="default: first recorded frame")
-    frames.add_argument("--all-frames", action="store_true", help="reuse the fixed calibration for all frames")
+    frames.add_argument("--all-frames", action="store_true", help="measure every recorded frame using its applicable calibration")
     add_surface_options(measure)
     view = subparsers.add_parser("view", help="show a saved stair measurement in this terminal")
     view.add_argument("--runs-dir", type=Path, default=Path("runs"))

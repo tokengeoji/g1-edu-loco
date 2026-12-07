@@ -1,14 +1,15 @@
 {
   "camera": {
+    "model": "mujoco_rectified_stereo",
     "frame": "front_rgbd_optical",
     "size_px": [
-      320,
-      240
+      640,
+      480
     ],
-    "fx_px": 216.48573063257084,
-    "fy_px": 216.48573063257084,
-    "cx_px": 159.5,
-    "cy_px": 119.5,
+    "fx_px": 432.97146126514167,
+    "fy_px": 432.97146126514167,
+    "cx_px": 319.5,
+    "cy_px": 239.5,
     "translation_world_m": [
       0.05366,
       0.01753,
@@ -33,13 +34,29 @@
     ],
     "depth": "optical-axis metres, NaN for missing pixels",
     "range_m": [
-      0.2,
-      5.0
+      0.3,
+      3.0
+    ],
+    "depth_unit_m": 0.001,
+    "fov_deg": [
+      72.93463742703999,
+      58.0
+    ],
+    "stereo_baseline_m": 0.05,
+    "stream": "both",
+    "source": "MuJoCo rectified stereo visibility, RGB aligned to left depth optics",
+    "unmodeled": [
+      "device calibration",
+      "IR matching and scene reflectance",
+      "optical noise",
+      "exposure and USB latency"
     ]
   },
-  "sim_time_s": 18.07600000000086,
-  "stamp_ns": 1796622290579437976,
-  "sequence": 121,
+  "sim_time_s": 94.32999999996156,
+  "stamp_ns": 1796631575486836628,
+  "sequence": 895,
+  "generation": 0,
+  "target_hz": 30,
   "terrain": "stairs",
   "scene": "/workspace/runs/g1-unitree-29/stairs.xml"
 }

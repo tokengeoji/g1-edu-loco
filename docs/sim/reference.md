@@ -13,8 +13,8 @@
 | --- | --- | --- |
 | 보행 명령 | PC2 → `eth0`의 DDS 도메인 0 → 로봇 내부 `sport` 서비스 | 컨테이너의 PC2 텔레옵 → `lo`의 DDS 도메인 0 → 프로젝트 `sport` 서비스 → MuJoCo. 프로젝트가 속도와 모드 요청을 공식 C++ 제어기의 가상 조종기 입력으로 변환한다. `g1_ctrl`은 `rt/lowstate`를 읽고 `rt/lowcmd`에 관절 목표·게인을 발행한다. [시뮬레이터 서비스](../../simulation/mujoco/official/sdk/loco_service.cpp) |
 | 관절·기체 상태 | 로봇의 HG `rt/lowstate`와 추정기 `rt/odommodestate`를 PC2에서 구독 | 같은 DDS 토픽·메시지 형식으로 29축 각도·속도·구동 토크, IMU, 월드 좌표의 골반 위치·속도를 발행한다. 온도 필드의 0은 모형의 기본값이며 발열 측정에는 사용할 수 없다. |
-| 전방 영상·깊이 | PC2에 USB로 연결한 D435i를 사용한다. 연구실 기체의 별도 전방 RGB 발행기도 있다. Windows 개발 PC는 SSH 중계를 통해 영상을 받는다. [실기체 영상 경로](../real/README.md) | `g1 camera start`로 장면에서 계산한 320×240 컬러·깊이를 Foxy에서 발행한다. `/g1/head/color/image_raw`는 BGR8, `/g1/head/depth/image_rect_raw`는 16UC1(mm)이다. 각각의 `camera_info`와 `/tf`를 함께 제공한다. |
-| LiDAR | 기체에 설치한 센서와 드라이버가 측정·발행한다. | `g1 lidar start`로 `mid360_link`에서 16×360개 광선을 쏴 `/g1/lidar/points`로 XYZ(m)를 발행한다. 카메라·LiDAR는 목표 10 Hz이며, ROS 센서 구독 QoS는 Best Effort다. [센서 모델](../../simulation/mujoco/official/g1_sensors.py) · [ROS 발행기](../../simulation/mujoco/official/ros_sensors.py) |
+| 전방 영상·깊이 | PC2에 USB로 연결한 D435i를 사용한다. 연구실 기체의 별도 전방 RGB 발행기도 있다. Windows 개발 PC는 SSH 중계를 통해 영상을 받는다. [실기체 영상 경로](../real/README.md) | `g1 camera start`로 장면에서 계산한 640×480 컬러·깊이를 Foxy에서 발행한다. `/g1/head/color/image_raw`는 BGR8, `/g1/head/depth/image_rect_raw`는 16UC1(mm)이다. 각각의 `camera_info`와 `/tf`를 함께 제공한다. |
+| LiDAR | 기체에 설치한 센서와 드라이버가 측정·발행한다. | `g1 lidar start`로 `mid360_link`에서 16×360개 광선을 쏴 `/g1/lidar/points`로 XYZ(m)를 발행한다. 카메라는 최대 30 Hz, LiDAR는 최대 10 Hz이며, ROS 센서 구독 QoS는 Best Effort다. [센서 모델](../../simulation/mujoco/official/g1_sensors.py) · [ROS 발행기](../../simulation/mujoco/official/ros_sensors.py) |
 | 개발 PC 연결 | PC1·PC2는 물리 기체 안에 있고, 개발 PC가 PC2에 SSH로 접속한다. [Real 가이드](../real/README.md) | 한 컨테이너 안에서 시뮬레이션 서비스와 PC2 프로그램을 별도 프로세스로 실행한다. 셸은 `docker exec`로 연다. Docker 네트워크는 `none`이고 DDS는 컨테이너 내부에서만 교환된다. |
 
 <a id="walk-ids"></a>
@@ -45,7 +45,7 @@
 
 개발 장면은 `unitree_mujoco`의 `scene_29dof.xml`과 `g1_29dof.xml`에서 만든다. 제조사 원본과 개발 장면을 MuJoCo 3.2.3에서 각각 읽어 질량·관성, 관절 범위·감쇠·마찰손실·아마추어 관성, 액추에이터 한계, 충돌 형상 위치·마찰·접촉 마스크가 일치하는지 확인했다. 첫 기립과 대기 중에는 연구실 실행기가 시뮬레이션의 시작 자세를 유지하면서 모터·IMU 상태를 보낸다. 제조사의 순정 뷰어 예제에서는 조작자가 탄성 지지대를 다룬다. 공개 `Velocity`를 선택하면 지지를 해제하고 정책이 속도 0에서도 작동한다. 이 상태에서는 고정된 위치에 머문다는 보장이 없다. 기본 물리 스텝은 2 ms, 중력은 −9.81 m/s²다. 설치된 로봇 XML·장면 XML·FSM 설정·보행 배포 설정·ONNX 파일 5개의 SHA-256은 고정한 Git 리비전의 원본과 각각 일치했다. [Unitree 모델과 장면](https://github.com/unitreerobotics/unitree_mujoco/tree/1eb6642e3f3fdfb7fb13a9794fd6a2dd93ea0e7d/unitree_robots/g1)
 
-연구실이 추가한 카메라는 핀홀 모델로 RGB와 깊이를 얻고, LiDAR는 장면과 광선의 교점을 구한다. 두 센서의 위치는 29축 URDF에서 가져온다. 렌더링 그룹은 LiDAR에서 로봇 자신을 제외하는 데 쓴다. 실물 센서의 노이즈·반사 강도·시간별 스캔 패턴·개별 보정값은 모델링하지 않았다. [장면과 센서 장착점](../../simulation/mujoco/official/prepare_g1_edu.py)
+전방 카메라는 좌우 영상의 공통 시야와 가림을 검사해 깊이를 계산한다. LiDAR는 각 광선의 첫 교점을 사용한다. 두 센서의 위치는 29축 URDF에서 가져온다. 몸체에 먼저 막힌 LiDAR 광선은 뒤의 지형을 관측하지 못한다. 실물 센서의 노이즈·반사 강도·시간별 스캔 패턴·개별 보정값은 모델링하지 않았다. [장면과 센서 장착점](../../simulation/mujoco/official/prepare_g1_edu.py)
 
 <a id="stair-depth"></a>
 
@@ -57,7 +57,7 @@
 | G1에서 함께 기록 | 카메라와 몸통 사이의 장착 위치·방향, 각 영상 시각에 맞춘 기체 IMU 자세·각속도와 관절 각도·속도. 지지발은 다리 자세와 접촉 추정값을 함께 사용 | 허리 세 축이 움직이면 몸통 카메라도 움직인다. 촬영 순간의 자세로 3차원 점을 중력·지지발 기준에 놓는다. |
 | 영상과 자세에서 계산 | 지지발에서 첫 단 모서리까지의 거리·접근 각도, 인접 디딤면 사이의 높이 차, 보이는 디딤면의 깊이·폭, 발바닥이 모서리 여유를 두고 들어갈 영역 | 오르막과 내리막을 구분하고 다음 발을 놓을 후보를 찾는다. 가려진 모서리나 깊이가 비어 있는 영역은 미확인으로 남긴다. |
 
-현재 `g1 camera start`는 몸통 장착점에서 본 장면의 깊이를 320×240, 목표 10 Hz, 수직 시야각 58°, 유효 범위 0.2~5 m로 렌더링한다. ROS 출력은 `16UC1`(mm)과 `CameraInfo`다. 실제 D435i는 좌우 적외선 영상에서 깊이를 추정하므로 같은 계단에서도 모서리와 가려진 곳의 유효 픽셀이 달라질 수 있다. [가상 카메라 구현](../../simulation/mujoco/official/g1_sensors.py) · [RealSense 깊이 좌표와 단위](https://dev.realsenseai.com/docs/projection-in-realsense-sdk-2-0/) · [RealSense의 스테레오 깊이 결측 설명](https://dev.realsenseai.com/docs/depth-post-processing-for-intel-realsense-depth-camera-d400-series/)
+현재 `g1 camera start`는 몸통 장착점에서 본 장면의 깊이를 640×480, 최대 30 Hz, 수직 시야각 58°, 실험 유효 범위 0.30~3.00 m로 렌더링한다. ROS 출력은 `16UC1`(mm)과 `CameraInfo`다. 범위와 50 mm 기준선으로 인한 기하학적 가림을 적용한다. 실물의 적외선 스테레오 매칭·재질에 따른 결측은 추가 실측 대상이다. [센서별 한계](sensor-limits.md) [가상 카메라 구현](../../simulation/mujoco/official/g1_sensors.py) · [RealSense 깊이 좌표와 단위](https://dev.realsenseai.com/docs/projection-in-realsense-sdk-2-0/) · [RealSense의 스테레오 깊이 결측 설명](https://dev.realsenseai.com/docs/depth-post-processing-for-intel-realsense-depth-camera-d400-series/)
 
 실기체와의 비교는 다음 순서로 진행할 계획이다.
 

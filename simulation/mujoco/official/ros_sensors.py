@@ -40,9 +40,11 @@ def camera_info(header, info):
 
 
 class CameraPublisher:
-    def __init__(self, node):
+    def __init__(self, node, stream):
         self.streams = {}
         for kind, name in IMAGE_NAMES.items():
+            if stream not in ("both", kind):
+                continue
             root = f"{CAMERA_ROOT}/{kind}"
             self.streams[kind] = (
                 node.create_publisher(Image, f"{root}/{name}", qos_profile_sensor_data),
@@ -50,11 +52,14 @@ class CameraPublisher:
             )
 
     def publish(self, arrays, info, stamp):
-        depth = arrays["depth_m"]
-        depth_mm = np.where(np.isfinite(depth), np.rint(depth * 1000), 0).astype("<u2")
-        streams = (("color", arrays["rgb"][:, :, ::-1], "bgr8"), ("depth", depth_mm, "16UC1"))
         transforms = []
-        for kind, pixels, encoding in streams:
+        for kind in self.streams:
+            if kind == "depth":
+                depth = arrays["depth_m"]
+                pixels = np.where(np.isfinite(depth), np.rint(depth * 1000), 0).astype("<u2")
+                encoding = "16UC1"
+            else:
+                pixels, encoding = arrays["rgb"][:, :, ::-1], "bgr8"
             frame = f"g1_head_{kind}_optical_frame"
             header = Header(stamp=stamp, frame_id=frame)
             calibration = camera_info(header, info)
@@ -86,12 +91,12 @@ class LidarPublisher:
 
 
 @contextmanager
-def sensor_publisher(sensor):
+def sensor_publisher(sensor, *, stream="both"):
     rclpy.init(args=[])
     node = None
     try:
         node = rclpy.create_node(f"g1_sim_{sensor}", enable_rosout=False, start_parameter_services=False)
-        publisher = CameraPublisher(node) if sensor == "camera" else LidarPublisher(node)
+        publisher = CameraPublisher(node, stream) if sensor == "camera" else LidarPublisher(node)
         tf = node.create_publisher(TFMessage, "/tf", 10)
 
         def publish(arrays, info, stamp_ns):

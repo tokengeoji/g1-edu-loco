@@ -2,35 +2,62 @@
 # Author: Codex (IIC)
 set -eu
 scripts=/workspace/simulation/mujoco/official
-
+original_dir=$PWD
+cd /workspace
 usage() {
     cat <<'EOF'
-G1 EDU 29축 MuJoCo · 시뮬레이터 컨테이너용 명령
-  g1 teleop [--status]                 PC2 텔레옵 · 시뮬레이션 DDS 도메인 0
-  g1 camera start|view|capture|status  RGB·깊이 발행 · 보기 · 저장 · 상태 확인
-  g1 lidar start|capture|status        점군 발행 · 저장 · 상태 확인
-  g1 stairs run [--viewer --show-depth]   깊이 정책으로 계단 보행 평가 · 결과 저장
-  g1 stairs measure <캡처 경로>          저장한 MuJoCo 깊이로 디딤면과 연속 단 측정
+G1 EDU 29축 MuJoCo · 컨테이너 내부
+  g1 teleop [--status]                 PC2 키보드 조종 · DDS 도메인 0
+  g1 health [eth0]                      관절 상태 · 온도·배터리는 미제공
+  g1 monitor probe|record|inspect|serve   관절과 IMU 조회·기록
+  g1 camera start|view|capture|status    RGB·깊이 발행 · 보기 · 한 프레임 저장
+  g1 camera record --run NAME            시작한 카메라의 깊이와 촬영 자세 기록
+  g1 camera replay --run NAME            기록된 깊이 확인
+  g1 lidar start|capture|status          점군 발행 · 저장 · 상태 확인
+  g1 stairs live [--map]                 현재 깊이로 계단 측정
+  g1 stairs measure|view --run NAME      기록된 깊이로 치수 계산·결과 보기
+  g1 stairs run [--viewer --show-depth]  MuJoCo 계단 연구 정책 실행
 EOF
 }
-
 case ${1:-help} in
     teleop)
         shift
         export G1_TELEOP_TARGET=mujoco
         exec python -m g1_teleop "$@"
         ;;
-    camera|lidar) exec python "$scripts/sensor_module.py" "$@" ;;
+    interfaces) exec ip -br -4 addr ;;
+    health|monitor) exec python "$scripts/operator_commands.py" "$@" ;;
+    camera)
+        case ${2:-help} in
+            start|view|capture|status) exec python "$scripts/sensor_module.py" "$@" ;;
+            record|record-ros) exec python "$scripts/operator_commands.py" "$@" ;;
+            discover|replay|remote) shift; exec python -m g1stairs.camera "$@" ;;
+            help|--help|-h) usage ;;
+            *) usage >&2; exit 2 ;;
+        esac
+        ;;
+    lidar) exec python "$scripts/sensor_module.py" "$@" ;;
     stairs)
-        if [ "${2:-}" = measure ]; then
-            shift 2
-            exec python "$scripts/measure_capture.py" "$@"
-        fi
-        if [ "${2:-}" != run ]; then usage >&2; exit 2; fi
-        shift 2
-        run="/workspace/runs/stair-policy/$(date -u +%Y%m%dT%H%M%S%NZ)"
-        exec python /workspace/simulation/policy/rollout.py \
-            --xml /opt/unitree_mujoco/unitree_robots/g1/g1_29dof.xml --output "$run" "$@"
+        case ${2:-help} in
+            run)
+                cd "$original_dir"
+                shift 2
+                run="/workspace/runs/stair-policy/$(date -u +%Y%m%dT%H%M%S%NZ)"
+                exec python /workspace/simulation/policy/rollout.py \
+                    --xml /opt/unitree_mujoco/unitree_robots/g1/g1_29dof.xml --output "$run" "$@"
+                ;;
+            measure)
+                # Existing frame-directory captures remain readable. Named runs share the PC2 format.
+                case ${3:-} in
+                    ""|-*) shift; exec python -m g1stairs.geometry "$@" ;;
+                    *) cd "$original_dir"; shift 2; exec python "$scripts/measure_capture.py" "$@" ;;
+                esac
+                ;;
+            live) exec python "$scripts/operator_commands.py" "$@" ;;
+            view|assess|calibrate) shift; exec python -m g1stairs.geometry "$@" ;;
+            help|--help|-h) usage ;;
+            *) usage >&2; exit 2 ;;
+        esac
         ;;
     help|--help|-h) usage ;;
     *) usage >&2; exit 2 ;;

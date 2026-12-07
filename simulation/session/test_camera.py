@@ -68,8 +68,8 @@ class TestCamera(unittest.TestCase):
         out = self.root / "after" / "depth"
         policy = info["policy_camera"]
         self.assertEqual(policy["status"], "sampled")
-        np.testing.assert_allclose(policy["frame_sim_times_s"], [0., 0., 0., 0., 0., 0., .04, .14])
-        self.assertAlmostEqual(info["sim_time_s"] - policy["sample_sim_time_s"], .02)
+        np.testing.assert_allclose(policy["frame_sim_times_s"], [0., 0., 0., 0., 0., 0., .034, .134])
+        self.assertAlmostEqual(info["sim_time_s"] - policy["sample_sim_time_s"], .026)
         np.testing.assert_array_equal(np.load(out / "policy_input.npy"), exact)
         raw = np.load(out / "policy_depth_m.npy")
         np.testing.assert_array_equal(raw, world.robot.camera.last_axial_m)

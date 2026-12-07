@@ -426,6 +426,9 @@ def main(argv=None):
                              f"생략하면 기본 {MAX_STRAIGHT_SPEED:.2f} m/s에 선속도 배율 적용 "
                              f"(상한 {MAX_STRAIGHT_SPEED:.2f} m/s)")
     args = parser.parse_args(argv)
+    if mujoco and args.interface == "eth0":
+        # Accept the physical PC2 command while keeping DDS on container loopback.
+        args.interface = "lo"
     if mujoco and (args.interface != "lo" or args.domain != 0):
         parser.error("MuJoCo 연결은 컨테이너 내부 lo, DDS 도메인 0을 사용합니다.")
     if mujoco and args.run_fsm is not None:

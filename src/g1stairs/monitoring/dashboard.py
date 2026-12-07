@@ -44,7 +44,9 @@ class Recording:
 
 
 class Live:
-    def __init__(self, receiver, stale_after):
+    def __init__(self, receiver, stale_after, *, simulated=False):
+        self.simulated = simulated
+        self.source = "mujoco" if simulated else "unitree"
         self.receiver = receiver
         self.stale_after = stale_after
         self.temperatures = Temperatures()
@@ -55,12 +57,12 @@ class Live:
         with self.lock:
             current, _ = self.receiver.snapshot()
             if current is None:
-                return {"source": "unitree", "status": "waiting", "sample": None}
+                return {"source": self.source, "status": "waiting", "sample": None}
             received_ns, message = current
-            sample = serialize(message, received_ns, self.temperatures)
+            sample = serialize(message, received_ns, self.temperatures, simulated=self.simulated)
         age = (time.monotonic_ns() - received_ns) / 1_000_000_000
         return {
-            "source": "unitree",
+            "source": self.source,
             "status": "stale" if age > self.stale_after else "live",
             "age_s": age,
             "sample": sample,

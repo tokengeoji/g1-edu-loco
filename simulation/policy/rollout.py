@@ -29,6 +29,7 @@ sys.path.insert(0, str(HERE.parents[1]))
 from terrain_scene import add_terrain, add_terrain_arguments, terrain_options
 from simulation.mujoco.g1_hardware import G1JointLimits, G1LimitAudit, G1StepCheckpoint
 from simulation.monitoring.sim_state import SimStateRecorder
+from simulation.policy.stair_depth import HeadDepth
 
 DEFAULT_XML = HERE.parent / "vendor/unitree_mujoco/unitree_robots/g1/g1_29dof.xml"
 # Inference joint order from project-instinct/instinct_onboard, G1_29Dof_TorsoBase.
@@ -115,51 +116,6 @@ class StairPolicy:
         return self.prev
 
 
-class HeadDepth:
-    def __init__(self, cfg):
-        p = cfg["pattern_cfg"]
-        w, h = p["width"], p["height"]
-        # Isaac camera axes in world convention: X forward, Y left, Z up.
-        row, col = np.mgrid[:h, :w]
-        ry = (0.5 - (col + 0.5) / w) * p["horizontal_aperture"] / p["focal_length"]
-        rz = (0.5 - (row + 0.5) / h) * p["vertical_aperture"] / p["focal_length"]
-        vec = np.stack([np.ones_like(ry), ry, rz], axis=-1).reshape(-1, 3)
-        self.shape = h, w
-        self.directions = vec / np.linalg.norm(vec, axis=1, keepdims=True)
-        self.geomids = np.empty(w * h, np.int32)
-        self.dist = np.empty(w * h)
-        self.last_axial_m = None
-        self.offset = np.array(cfg["offset"]["pos"])
-        quat = np.array(cfg["offset"]["rot"])
-        self.rotation = np.zeros(9)
-        mujoco.mju_quat2Mat(self.rotation, quat / np.linalg.norm(quat))
-        self.rotation = self.rotation.reshape(3, 3)
-        self.min_distance = cfg["min_distance"]
-        self.depth_range = cfg["noise_pipeline"]["depth_normalization"]["depth_range"]
-        gaussian = np.exp(-0.5 * np.arange(-1, 2, dtype=float)**2)
-        self.kernel = gaussian / gaussian.sum()
-
-    def capture(self, model, data, torso):
-        rotation = data.xmat[torso].reshape(3, 3)
-        origin = data.xpos[torso] + rotation @ self.offset
-        world_vec = self.directions @ (rotation @ self.rotation).T
-        mujoco.mj_multiRay(model, data, origin, world_vec.ravel(), None, 1, torso,
-                           self.geomids, self.dist, len(self.dist), 8.0)
-        axial = self.dist * self.directions[:, 0]
-        invalid = self.dist < self.min_distance  # Includes MuJoCo's -1 for a missed ray.
-        self.last_axial_m = axial.reshape(self.shape).astype(np.float32)
-        self.last_axial_m.reshape(-1)[invalid] = np.nan
-        axial[invalid] = self.depth_range[1]
-        image = axial.reshape(self.shape)[18:, 16:-16]
-        # Match the released 3x3 sigma=1 blur with reflected borders.
-        for axis in (0, 1):
-            pads = [(0, 0), (0, 0)]
-            pads[axis] = (1, 1)
-            windows = np.lib.stride_tricks.sliding_window_view(np.pad(image, pads, mode="reflect"), 3, axis=axis)
-            image = windows @ self.kernel
-        return np.clip(image / self.depth_range[1], 0, 1).astype(np.float32)
-
-
 class VirtualG1:
     def __init__(self, xml, terrain, cfg, terrain_settings, configure_scene=None):
         # MuJoCo 3.2.3 loads into the instance. Newer bindings return a new spec.
@@ -221,7 +177,7 @@ class VirtualG1:
         gravity = -data.xmat[self.torso].reshape(3, 3)[2]
         depth = self.camera.capture(model, data, self.torso)
         action = policy.action(angular_linear[:3], gravity, cmd, data.qpos[self.qidx] * SIGNS - self.default,
-                               data.qvel[self.vidx] * SIGNS, depth, float(data.time))
+                               data.qvel[self.vidx] * SIGNS, depth, self.camera.sample_time_s)
         return (self.default + self.action_scale * action) * SIGNS, depth
 
     def step(self, target):
@@ -247,6 +203,10 @@ class VirtualG1:
                 self.limit_stop_time = float(data.time)
                 self.checkpoint.restore(data)
                 return False
+            if self.camera.exposure_due(float(data.time)):
+                # mj_step leaves link transforms at the pre-integration pose.
+                mujoco.mj_fwdPosition(model, data)
+                self.camera.update(model, data, self.torso)
         mujoco.mj_forward(model, data)
         return True
 
@@ -283,10 +243,11 @@ def tread_contacts(robot, tread_ids):
     return hits
 
 
-def save_depth(output, name, policy, sample_time, torso_xyz, speed):
+def save_depth(output, name, policy, sample_time, torso_xyz, speed, raw_axial_m):
     frames = policy.last_encoder_input[0]
     np.savez_compressed(output / f"depth_{name}.npz", frames=frames, sim_time_s=sample_time,
                         torso_xyz_m=torso_xyz, cmd_vx_m_s=speed, frame_times_s=policy.last_frame_times_s,
+                        latest_raw_axial_m=raw_axial_m, latest_exposure_s=policy.last_frame_times_s[-1],
                         frame_offsets_s=policy.last_frame_times_s - sample_time)
     gray = (255 * frames).round().astype(np.uint8)
     montage = np.concatenate([np.concatenate(row, axis=1) for row in (gray[:4], gray[4:])], axis=0)
@@ -326,7 +287,7 @@ def run(args, trace):
             speed = args.speed if tick * 0.02 >= 1.0 else 0.0
             target, depth = robot.observe(policy, np.array([speed, 0, 0]))
             if args.output:
-                last_sample = (float(data.time), data.xpos[robot.torso].copy(), speed)
+                last_sample = (float(data.time), data.xpos[robot.torso].copy(), speed, robot.camera.last_axial_m)
                 approach_x = robot.truth.get("start_x_m", .85) - .20
                 if not approach_saved and last_sample[1][0] >= approach_x:
                     save_depth(args.output, "approach", policy, *last_sample)
@@ -342,9 +303,12 @@ def run(args, trace):
                     first_touches.setdefault(number, {}).setdefault(foot, round(float(data.time), 3))
             if trace and data.time > sample_time:
                 trace.writerow((f"{data.time:.3f}", x, y, z, upright, speed, float(depth.min()),
-                                float(depth.max()), *[t == data.time for t in last_contact]))
+                                float(depth.max()), *[t == data.time for t in last_contact],
+                                f"{robot.camera.last_inference_time_s:.3f}",
+                                f"{sample_time - robot.camera.last_inference_time_s:.3f}",
+                                np.isfinite(robot.camera.last_axial_m).sum()))
             if view:
-                view.show_sample(depth, sample_time)
+                view.show_sample(depth, robot.camera.last_inference_time_s)
             if not within_limits:
                 result = "hardware_limit_exceeded"
                 if recorder:
@@ -376,7 +340,7 @@ def run(args, trace):
     limits_report["last_accepted_sim_time_s"] = float(data.time)
     return {"outcome": result, "terrain": args.terrain,
             "hardware_qualified_landing": result == "landing_reached" and limits_report["state_within_limits"],
-            "hardware_limits": limits_report,
+            "hardware_limits": limits_report, "policy_depth_sensor": robot.camera.report(),
             "session_opened_utc": opened_utc, "mujoco_version": mujoco.__version__,
             "onnxruntime_version": ort.__version__,
             "speed_m_s": args.speed, "sim_time_s": round(data.time, 3),
@@ -414,7 +378,8 @@ def main():
         trace = csv.writer(file) if file else None
         if trace:
             trace.writerow(("sim_time_s", "torso_x_m", "torso_y_m", "torso_z_m", "torso_up_z", "cmd_vx_m_s",
-                            "depth_norm_min", "depth_norm_max", "left_landing_contact", "right_landing_contact"))
+                            "depth_norm_min", "depth_norm_max", "left_landing_contact", "right_landing_contact",
+                            "depth_exposure_s", "depth_age_at_inference_s", "depth_valid_pixels"))
         result = run(args, trace)
     report = json.dumps(result, indent=2, ensure_ascii=False)
     if args.output:

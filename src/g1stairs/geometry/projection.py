@@ -68,8 +68,8 @@ def _sdk_rays(width, height, intrinsics, model, coefficients):
     return rays
 
 
-def camera_rays(intrinsics):
-    """Compute reusable optical rays with librealsense for every recorded depth source."""
+def camera_rays(intrinsics, *, simulated=False):
+    """Deproject physical camera calibration through librealsense and virtual rectified images as pinhole rays."""
     width, height = int(intrinsics["width"]), int(intrinsics["height"])
     fx, fy, cx, cy = (float(intrinsics[key]) for key in ("fx", "fy", "cx", "cy"))
     if width < 2 or height < 2 or fx <= 0 or fy <= 0 or not np.all(np.isfinite((fx, fy, cx, cy))):
@@ -84,6 +84,11 @@ def camera_rays(intrinsics):
         coefficients = np.zeros(5)
     elif coefficients.shape != (5,):
         raise ValueError("%s requires five distortion coefficients" % model)
+    if simulated:
+        if model != "none":
+            raise ValueError("a simulated rectified depth stream requires pinhole intrinsics")
+        v, u = np.indices((height, width), dtype=np.float32)
+        return np.stack(((u - cx) / fx, (v - cy) / fy, np.ones_like(u)), axis=-1)
     return _sdk_rays(width, height, (fx, fy, cx, cy), model, coefficients)
 
 

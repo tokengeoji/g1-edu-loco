@@ -58,6 +58,8 @@ class HardwareBoundedStepTest(unittest.TestCase):
                                "torque_joint_substeps": 0}
         robot.limit_stop_time = None
         robot.checkpoint = rollout.G1StepCheckpoint(robot.model)
+        robot.camera = Mock()
+        robot.camera.exposure_due.return_value = False
         self.robot = robot
 
     def test_clips_target_and_limits_each_substep_to_motor_ctrlrange(self):
@@ -108,3 +110,58 @@ class HardwareBoundedStepTest(unittest.TestCase):
             np.testing.assert_array_equal(robot.data.ctrl, [0.])
             self.assertFalse(robot.data.xfrc_applied.any())
             np.testing.assert_array_equal(gui_data.qpos, robot.data.qpos)
+
+
+class StairDepthTest(unittest.TestCase):
+    def make_camera(self, wall_x, occluder=False):
+        camera = rollout.HeadDepth({
+            "pattern_cfg": {"width": 64, "height": 36, "focal_length": 1.0,
+                            "horizontal_aperture": 1.9829685, "vertical_aperture": 1.1152440},
+            "offset": {"pos": [0., 0., 0.], "rot": [1., 0., 0., 0.]},
+            "min_distance": .1, "update_period": .02,
+            "noise_pipeline": {"depth_normalization": {"depth_range": [0., 2.5]}},
+        })
+        # Column 32 crosses y=-0.00775 at x=.5 from the left eye. The ray
+        # to the same wall point from the right eye crosses y=-0.033 there.
+        block = '<geom type="box" pos=".5 -.033 0" size=".002 .003 .15"/>' if occluder else ""
+        model = mujoco.MjModel.from_xml_string(f"""
+            <mujoco><worldbody><body name="torso"><freejoint/>
+              <geom type="sphere" size=".01"/></body>
+              <geom type="box" pos="{wall_x + .01} 0 0" size=".01 6 6"/>{block}
+            </worldbody></mujoco>""")
+        data = mujoco.MjData(model)
+        mujoco.mj_forward(model, data)
+        return camera, model, data
+
+    def test_stereo_overlap_quantization_and_vga_field(self):
+        camera, model, data = self.make_camera(1.0134)
+        camera.capture(model, data, 1)
+        self.assertAlmostEqual(camera.last_axial_m[18, 32], 1.013)
+        self.assertTrue(np.isnan(camera.last_axial_m[18, 0]))
+        camera, model, data = self.make_camera(1.0134, occluder=True)
+        camera.capture(model, data, 1)
+        self.assertTrue(np.isnan(camera.last_axial_m[18, 32]))
+
+    def test_axial_window_and_separate_encoder_saturation(self):
+        for wall in [.29, 3.001]:
+            camera, model, data = self.make_camera(wall)
+            inputs = camera.capture(model, data, 1)
+            self.assertTrue(np.isnan(camera.last_axial_m).all())
+            np.testing.assert_array_equal(inputs, np.ones((18, 32), np.float32))
+        camera, model, data = self.make_camera(2.9)
+        inputs = camera.capture(model, data, 1)
+        self.assertAlmostEqual(float(camera.last_axial_m[18, 32]), 2.9, places=5)
+        self.assertEqual(inputs[9, 16], 1.)
+
+    def test_30hz_exposures_are_held_for_50hz_inference(self):
+        camera, model, data = self.make_camera(1.)
+        actual = []
+        for tick in range(61):
+            data.time = tick * .002
+            camera.update(model, data, 1)
+            if tick % 10 == 0:
+                camera.capture(model, data, 1)
+                actual.append(camera.last_inference_time_s)
+        np.testing.assert_allclose(actual, [0., 0., .034, .034, .068, .1, .1])
+        self.assertEqual(camera.report()["frames_captured"], 4)
+        self.assertEqual(camera.report()["inferences_reusing_previous_exposure"], 3)

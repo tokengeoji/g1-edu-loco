@@ -49,19 +49,19 @@ def probe(args):
     receiver = Receiver(capacity=1)
     with subscribe(args.nic, args.domain, receiver):
         received_ns, message = wait_for_first(receiver, args.timeout_s)
-        sample = serialize(message, received_ns)
+        sample = serialize(message, received_ns, simulated=args.simulated)
     print(json.dumps({"topic": TOPIC, "profile": ROBOT_PROFILE, "sample": sample}, allow_nan=False))
 
 
 def record(args):
     metadata = {
-        "source": "unitree",
+        "source": "mujoco" if args.simulated else "unitree",
         "clock_domain": "host_monotonic_ns",
         "profile": ROBOT_PROFILE,
         "dds_topic": TOPIC,
         "dds_domain": args.domain,
         "duration_requested_s": args.seconds,
-        "temperature_period_s": TEMPERATURE_PERIOD_S,
+        "temperature_period_s": None if args.simulated else TEMPERATURE_PERIOD_S,
     }
     temperatures = Temperatures()
     receiver = Receiver()
@@ -81,7 +81,7 @@ def record(args):
             with (path / "samples.jsonl").open("w", encoding="utf-8") as stream:
                 while sample is not None and sample[0] < end_ns:
                     received_ns, message = sample
-                    dump_line(stream, serialize(message, received_ns, temperatures))
+                    dump_line(stream, serialize(message, received_ns, temperatures, simulated=args.simulated))
                     if trace is not None:
                         trace.drain()
                     count += 1
@@ -128,11 +128,12 @@ def dashboard(args):
 
     receiver = Receiver(capacity=0)
     with subscribe(args.nic, args.domain, receiver):
-        serve(Live(receiver, args.stale_after_s), args.bind, args.port)
+        serve(Live(receiver, args.stale_after_s, simulated=args.simulated), args.bind, args.port)
 
 
 def parser():
     config = argparse.ArgumentParser(prog="g1 monitor", description=__doc__)
+    config.set_defaults(simulated=False)
     action = config.add_subparsers(dest="action", required=True)
 
     for name, command in (
@@ -160,15 +161,20 @@ def parser():
     return config
 
 
-def main():
+def main(argv=None, *, simulated=False):
     config = parser()
-    args = config.parse_args()
+    args = config.parse_args(argv)
+    args.simulated = simulated
     if args.action == "serve" and args.run is not None:
         if args.nic is not None or args.domain is not None:
             config.error("--nic and --domain only apply to live monitoring")
     elif args.action in ("probe", "record", "serve"):
         if args.domain is None:
             args.domain = 0
+        if simulated:
+            if args.nic not in (None, "lo", "eth0") or args.domain != 0:
+                config.error("MuJoCo uses the internal loopback interface and DDS domain 0")
+            args.nic = "lo"
         if args.domain < 0:
             config.error("--domain must be nonnegative")
     try:

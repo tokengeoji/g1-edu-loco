@@ -1,7 +1,7 @@
 <!-- Author: Codex (IIC) -->
 # Sim · MuJoCo에서 G1 EDU 29축 개발하기
 
-계단을 보고 오르는 실험은 [계단 정책 실행](#stairs)에서 시작한다. 키보드로 Unitree 보행기를 조종하려면 아래 절차를 따른다.
+기본 장면은 G1 EDU 앞 **15 cm 계단 4단**이다. 실제 PC2처럼 터미널에서 조종하거나 센서를 켜려면 아래의 `g1-sim`으로 시작한다. 논문에서 공개한 정책으로 계단을 오르는 실험은 [계단 정책 실행](#stairs)에서 시작한다.
 
 전방 카메라의 한 픽셀이 단높이로 바뀌는 예와, 깊이 영상 8장이 관절 동작으로 이어지는 과정은 별도로 볼 수 있다. [계단 데이터 수신·처리와 저장 파일](stair-data.md)
 
@@ -20,6 +20,22 @@ g1-sim
 ```
 
 시작하면 공식 제어기 `g1_ctrl`이 `Passive → FixStand`로 전환하고 실행기가 기체를 시작 자세에서 지지한다. `g1-sim status`에 `native_state=FixStand`, `waiting_for_walk=true`가 표시되면 조종 대기 상태다. 텔레옵, 카메라, LiDAR는 처음에 꺼져 있다. 필요한 기능을 아래 명령으로 하나씩 켠다. 다른 셸에서 `g1-sim status`를 실행하면 세 모듈이 켜져 있는지 확인할 수 있다. 센서와 조종기는 컨테이너 내부에서 통신한다. 실기체 PC2의 USB·ROS 2 환경은 [Real 가이드](../real/README.md)에서 다룬다.
+
+### PC2와 같은 명령 사용하기
+
+아래 명령은 **실제 PC2의 G1 컨테이너**와 **MuJoCo 컨테이너**에서 같은 이름으로 입력한다. 시뮬레이션에서만 먼저 한 셸의 `g1-sim`으로 가상 로봇을 켠다. 각 발행기와 텔레옵은 별도 셸에 열어 둔다.
+
+| 하려는 일 | 각 컨테이너에서 입력 |
+| --- | --- |
+| 기체 보행 서비스 상태 조회 | `g1 teleop --status` |
+| 키보드로 속도와 모드 요청 | `g1 teleop` |
+| 전방 카메라 켜기 | `g1 camera start` |
+| 이름을 정해 깊이 기록 | `g1 camera record --run stairs-01 --seconds 10`. 심에서는 깊이를 발행 중인 카메라에서 받고, PC2의 이 명령은 D435i를 직접 사용한다. |
+| 저장한 기록 재생 | `g1 camera replay --run stairs-01` |
+| 기록한 계단 측정 | `g1 stairs measure --run stairs-01` 후 `g1 stairs view --run stairs-01 --map`. 심은 프레임에 저장한 카메라 자세를 사용한다. 실기체는 기체 자세에 맞춘 광학 좌표계 보정이 필요하다. |
+| 기체 상태 확인 | `g1 health eth0`. 실기체에서 온도·전압을 읽고, 시뮬레이션에서는 해당 센서값을 이용할 수 없다고 표시한다. |
+
+실험 이름 `stairs-01`은 새 기록마다 바꾼다. 실기체에서 USB 발행기를 사용하면서 동시에 기록할 때는 ROS 기록 경로를 사용한다. 실기체 명령은 PC2의 유선망, 시뮬레이션 명령은 한 컨테이너의 루프백으로 연결한다. 기본 DDS 도메인은 둘 다 0이다. [실제 G1에서 실행하는 순서](../real/README.md)
 
 ## 걸으려면 텔레옵 켜기
 
@@ -46,7 +62,9 @@ g1 teleop
 
 ## 깊이 영상을 보고 계단 오르기
 
-**Ubuntu 데스크톱 터미널**에서 다음 한 줄을 실행한다. 이 PC에서 관절 한도 내에서 양발의 상단 도달을 확인한 5 cm 높이의 4단 계단이다. 실행 중인 시뮬레이션이 있으면 먼저 해당 창을 닫는다.
+**누가 발을 움직이는가.** `g1 teleop`은 PC2에서 작성한 속도·모드 조종기다. `g1 stairs measure`는 깊이 영상으로 계단 치수를 계산한다. 계단 실험의 관절 목표는 **`g1 stairs run`이 불러온 Hiking in the Wild 저자의 학습 정책**에서 나온다. 연구실 MuJoCo 코드는 가상 깊이와 몸 상태를 읽고, 공개 신경망 두 개를 실행해 29개 목표각을 얻고, 관절 한계 안에서 PD 토크를 적용한다. 계단의 설계 높이와 발 접촉은 결과 판정에만 사용한다. 연구실 실기체에는 이 정책을 D435i와 연결해 모터를 구동하는 실행 경로가 아직 없다. [정책 실행 코드](../../simulation/policy/rollout.py) · [저자 논문](https://arxiv.org/abs/2601.07718) · [공개 가중치와 해시](../../simulation/policy/prepare.py)
+
+**Ubuntu 데스크톱 터미널**에서 다음 한 줄을 실행한다. 5 cm 높이의 4단 계단에서 공개 정책을 실행하는 예다. 실행 중인 시뮬레이션이 있으면 먼저 해당 창을 닫는다.
 
 ```bash
 docker exec -it jsj-g1-mujoco-official g1 stairs run --step-height 0.05 --speed 0.50 --viewer --show-depth
@@ -54,16 +72,15 @@ docker exec -it jsj-g1-mujoco-official g1 stairs run --step-height 0.05 --speed 
 
 MuJoCo 창은 일시정지 상태에서 열린다. **Space**로 시작하고 **N**으로 20 ms씩 진행한다. 작은 창에는 가장 최근에 정책에 들어간 깊이가 표시된다. 마지막 자세를 확인한 뒤 **Q**로 닫으면 터미널의 `Recording` 경로에 `result.json`, `trajectory.csv`, 관절 상태와 깊이 이력이 남는다. 이 실험은 논문 저자의 계단 정책이 자체 가상 카메라를 읽어 29개 관절을 구동한다. 텔레옵이나 `g1 camera start`를 따로 켤 필요가 없다. [연구실 PC 결과표·원자료](../experiments/2026-12-07-stair-policy/README.md) · [정책과 학습 환경 출처](../../simulation/policy/README.md)
 
-**같은 컨테이너 셸**에서 다음 명령으로 기본 15 cm 계단과 12° 경사로를 창 없이 각각 평가한다. `--steps`, `--step-height`, `--step-depth`로 계단 치수를, `--approach-m`으로 출발 원점에서 첫 모서리까지의 거리를 지정한다. 매번 새 기록 디렉터리를 만든다.
+**같은 컨테이너 셸**에서 다음 명령으로 15 cm 계단을 창 없이 평가한다. `--steps`, `--step-height`, `--step-depth`로 계단 치수를, `--approach-m`으로 출발 원점에서 첫 모서리까지의 거리를 지정한다. 매번 새 기록 디렉터리를 만든다.
 
 ```bash
 g1 stairs run --terrain stairs --steps 4 --step-height 0.15 --step-depth 0.35 --approach-m 0.85 --speed 0.50
-g1 stairs run --terrain ramp --slope-deg 12 --speed 0.50
 ```
 
 ### 같은 지형에서 텔레옵과 전방 카메라 시험하기
 
-**컨테이너 셸**에서 `g1-sim --terrain stairs`를 시작한다. 기본 계단은 전방 0.85 m에서 시작하고 폭 1.30 m, 단높이 0.15 m, 디딤 깊이 0.35 m, 총 4단이다. 상단에는 길이 1 m의 평탄면이 있다. 경사로는 `g1-sim --terrain ramp`, 평지는 `g1-sim`으로 연다. 장면을 바꿀 때는 현재 보행 창을 닫고 다시 시작한다. 각 XML은 `runs/g1-unitree-29/` 아래 `stairs.xml`, `ramp.xml`, `scene.xml`로 따로 보관한다.
+**컨테이너 셸**에서 `g1-sim --terrain stairs`를 시작한다. 기본 계단은 전방 0.85 m에서 시작하고 폭 1.30 m, 단높이 0.15 m, 디딤 깊이 0.35 m, 총 4단이다. 상단에는 길이 1 m의 평탄면이 있다. 이 장면은 기본 `g1-sim`과 같다. 편집용 파일은 `runs/g1-unitree-29/stairs.xml`이다.
 
 **다른 컨테이너 셸**에서 `g1 camera start`를 실행한다. **새 셸**에서 아래 두 줄로 현재 자세에서 본 한 프레임의 깊이를 저장하고 단높이·폭을 계산한다. `stair_flight_count`는 여러 단의 모서리가 연속으로 확인된 계단열 수다. 자세를 바꾸려면 별도 셸의 `g1 teleop`에서 `8 → Enter`로 501 보행을 선택한다. 이 경로의 Unitree 속도 정책은 몸 상태와 속도 명령을 입력받는다.
 
@@ -88,7 +105,7 @@ g1 camera start
 g1 camera view
 ```
 
-카메라 실행 중에는 ROS 2에서 `/g1/head/color/image_raw`(BGR8)와 `/g1/head/depth/image_rect_raw`(16UC1, mm), 각 영상의 `camera_info`를 구독할 수 있다. 보기 창을 닫아도 카메라는 계속 측정한다. 현재 프레임은 다른 셸에서 `g1 camera capture`로 저장한다. 카메라만 끄려면 시작한 셸에서 `Ctrl+C`를 누른다. [계단 보행에 필요한 데이터와 D435i 재현 계획](reference.md#stair-depth)
+카메라 실행 중에는 ROS 2에서 `/g1/head/color/image_raw`(BGR8)와 `/g1/head/depth/image_rect_raw`(16UC1, mm), 각 영상의 `camera_info`를 구독할 수 있다. 보기 창을 닫아도 카메라는 계속 측정한다. 현재 프레임은 다른 셸에서 `g1 camera capture`로 저장한다. 카메라만 끄려면 시작한 셸에서 `Ctrl+C`를 누른다. [시야·거리·가림·주기와 실측이 필요한 항목](sensor-limits.md)
 
 ## LiDAR 켜기
 
@@ -118,7 +135,7 @@ ROS 2 토픽은 `/g1/lidar/points`(`PointCloud2`, XYZ 단위 m)다. 다른 셸�
 
 ## 개발한 내용 적용하기
 
-Ubuntu 편집기에서 평지용 **`~/g1-edu-loco-sim/runs/g1-unitree-29/scene.xml`** 또는 같은 폴더의 `stairs.xml`, `ramp.xml`을 연다. 지형이나 제어 코드를 바꾼 뒤 현재 창을 닫고 원래의 `g1-sim` 명령과 지형 옵션으로 다시 실행한다. 새 실행에서 모델과 한계 설정을 다시 읽는다. [장애물 추가와 센서값 읽기](development.md#edu29)
+Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-unitree-29/stairs.xml`**을 연다. 지형이나 제어 코드를 바꾼 뒤 현재 창을 닫고 원래의 `g1-sim` 명령과 지형 옵션으로 다시 실행한다. 새 실행에서 모델과 한계 설정을 다시 읽는다. [장애물 추가와 센서값 읽기](development.md#edu29)
 
 **Unitree RL Gym 원본 12축 예제**는 컨테이너 셸에서 `g1-play`로 실행한다. 원본 `motion.pt`가 평지에서 전진 목표 0.5 m/s를 60초간 적용한다. [공식 예제와 영상](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/README.md#3-sim2sim-mujoco) · [12축 예제 수정 실습](development.md#prepare)
 
@@ -134,7 +151,7 @@ Ubuntu 편집기에서 평지용 **`~/g1-edu-loco-sim/runs/g1-unitree-29/scene.x
 | 기본 모델 | [unitree_mujoco `1eb6642`의 G1 29축 평지 장면·로봇 XML](https://github.com/unitreerobotics/unitree_mujoco/tree/1eb6642e3f3fdfb7fb13a9794fd6a2dd93ea0e7d/unitree_robots/g1). 실험용 복사본에 카메라와 LiDAR 장착점을 추가한다. 손은 고정 고무 모형이다. |
 | G1 EDU 29축 하드웨어 한계 | Unitree 원본과 로봇의 질량·관성·관절·충돌 형상을 대조한다. 각도·속도·구동 토크는 2 ms마다 검사한다. [29축 수치·출처·실기체 검증 범위](hardware-limits.md) |
 | 501 보행 제어기·정책 | [Unitree RL Lab `4960b84`의 C++ `g1_ctrl`, `config.yaml`, `velocity/v0`](https://github.com/unitreerobotics/unitree_rl_lab/tree/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/deploy/robots/g1_29dof). C++ ONNX Runtime 1.22.0, CPU 추론 50 Hz. |
-| 통신·센서 | Unitree SDK2 텔레옵·상태 피드백과 ROS 2 Foxy 카메라·LiDAR가 컨테이너 내부 `lo`, DDS 도메인 0에서 동작한다. 센서는 각각 10 Hz를 목표로 발행한다. [PC1·PC2와의 차이, 버전과 토픽](reference.md#communications) |
+| 통신·센서 | Unitree SDK2 텔레옵·상태 피드백과 ROS 2 Foxy 카메라·LiDAR가 컨테이너 내부 `lo`, DDS 도메인 0에서 동작한다. 카메라는 640×480 최대 30 Hz, LiDAR는 최대 10 Hz다. 렌더링 부하와 시뮬레이션 속도에 따라 실제 수신률이 낮아진다. [PC1·PC2와의 차이, 버전과 토픽](reference.md#communications) |
 | 별도 공식 예제 | Unitree RL Gym 12축 `g1.yaml`, TorchScript `motion.pt` |
 | 컨테이너 | 이미지 `g1-jsj:unitree-rl-mujoco`, Ubuntu 20.04.6 LTS x86-64, Python 3.8.10 |
 | 계단 보행·수치 계산 | Python ONNX Runtime 1.17.3, NumPy 1.24.4, Pillow 10.4.0, PyYAML 6.0.2. 계단 정책과 깊이 인코더는 [저자 배포 파일과 해시](../../simulation/policy/prepare.py)로 확인한다. 12축 공식 예제는 PyTorch `2.3.1+cu121`을 사용한다. |

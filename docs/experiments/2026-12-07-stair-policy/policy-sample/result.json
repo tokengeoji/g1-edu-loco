@@ -17,23 +17,74 @@
       "joint": null
     },
     "command_clips": {
-      "position_joint_updates": 110,
-      "target_rate_joint_updates": 5,
+      "position_joint_updates": 93,
+      "target_rate_joint_updates": 10,
       "torque_joint_substeps": 0
     },
     "rejected_substep_time_s": null,
-    "last_accepted_sim_time_s": 5.799999999999583
+    "last_accepted_sim_time_s": 5.09999999999966
   },
-  "session_opened_utc": "2026-12-07T08:00:41.081036+00:00",
+  "policy_depth_sensor": {
+    "model": "mujoco_geometric_stereo_on_policy_rays",
+    "reference_profile_px": [
+      640,
+      480
+    ],
+    "physical_working_axial_range_m": [
+      0.3,
+      3.0
+    ],
+    "depth_unit_m": 0.001,
+    "stereo_baseline_m": 0.05,
+    "nominal_vga_eye_fov_deg": [
+      75.0,
+      62.0
+    ],
+    "policy_grid_px": [
+      64,
+      36
+    ],
+    "policy_grid_fov_deg": [
+      89.51,
+      58.29
+    ],
+    "mount_parent": "torso_link",
+    "nominal_mount_xyz_m": [
+      0.0487988662332928,
+      0.01,
+      0.4378029937970051
+    ],
+    "nominal_mount_quat_wxyz": [
+      0.9135367613482678,
+      0.004363309284746571,
+      0.4067366430758002,
+      0.0
+    ],
+    "encoder_saturation_m": 2.5,
+    "capture_hz": 30,
+    "inference_hz": 50.0,
+    "frames_captured": 154,
+    "inferences_reusing_previous_exposure": 102,
+    "last_consumed_frame_time_s": 5.067999999999664,
+    "assumed_transport_latency_s": 0.0,
+    "unmodeled": [
+      "device_specific_calibration",
+      "texture_and_reflectance",
+      "stereo_matching_noise",
+      "exposure_and_usb_latency",
+      "frame_drops"
+    ]
+  },
+  "session_opened_utc": "2026-12-07T08:17:59.622257+00:00",
   "mujoco_version": "3.2.3",
   "onnxruntime_version": "1.17.3",
   "speed_m_s": 0.5,
-  "sim_time_s": 5.8,
-  "max_progress_x_m": 2.58,
+  "sim_time_s": 5.1,
+  "max_progress_x_m": 2.765,
   "last_torso_xyz_m": [
-    2.576095093836798,
-    -0.05890596506363021,
-    1.0274475111379109
+    2.761127749444366,
+    -0.019784094098779428,
+    1.0283168779154688
   ],
   "left_right_landing_contacts_seen": [
     true,
@@ -42,19 +93,19 @@
   "first_tread_top_contact_s": {
     "1": {
       "left": 2.6,
-      "right": 2.98
+      "right": 2.96
     },
     "2": {
-      "left": 3.26,
-      "right": 3.6
+      "left": 3.18,
+      "right": 3.46
     },
     "3": {
-      "left": 3.86,
-      "right": 4.18
+      "right": 3.44,
+      "left": 3.7
     },
     "4": {
-      "left": 4.46,
-      "right": 4.78
+      "right": 3.92,
+      "left": 4.14
     }
   },
   "course": {

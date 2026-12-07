@@ -344,22 +344,30 @@ def handle_request(server, walker, model_path, scene_info):
             result = walker.status()
         elif action == "reset":
             walker.reset()
+            scene_info["generation"] += 1
+            walker.last_capture_ns = None
             result = walker.status()
         elif action == "lowstate":
             result = walker.lowstate()
         elif action == "pose":
             d = walker.data
-            result = {"model": str(model_path), "scene_info": scene_info, "time_s": d.time,
+            result = {"model": str(model_path), "scene_info": scene_info, "generation": scene_info["generation"], "time_s": d.time,
                       "stamp_ns": walker.epoch_ns + round(d.time * 1e9),
                       "qpos": d.qpos.tolist(),
                       "mocap_pos": d.mocap_pos.tolist(), "mocap_quat": d.mocap_quat.tolist()}
         elif action == "capture":
-            from sensor_module import is_running
+            from sensor_module import LIDAR_RATE_HZ, frame_due, request as sensor_request
             from g1_sensors import capture
-            for sensor in ("camera", "lidar"):
-                if not is_running(sensor, str(model_path)):
-                    raise RuntimeError(f"동기 캡처에는 두 센서가 필요합니다. 별도 터미널에서 g1 {sensor} start를 실행하세요.")
-            result = str(capture(walker.model, walker.data, CAPTURE_DIR, scene_info=scene_info))
+            statuses = [sensor_request(sensor, model_path, b"S", scene_info["generation"]) for sensor in ("camera", "lidar")]
+            if not all(status.get("fresh") for status in statuses):
+                raise RuntimeError("동기 캡처에는 현재 장면에서 측정한 카메라와 LiDAR 프레임이 필요합니다.")
+            stamp_ns = walker.epoch_ns + round(walker.data.time * 1e9)
+            if not frame_due(stamp_ns, getattr(walker, "last_capture_ns", None), LIDAR_RATE_HZ):
+                raise RuntimeError("다음 10 Hz 측정 시각을 기다리세요.")
+            meta = dict(scene_info, stamp_ns=stamp_ns)
+            result = str(capture(walker.model, walker.data, CAPTURE_DIR, scene_info=meta,
+                                 camera_stream=statuses[0]["profile"]["stream"]))
+            walker.last_capture_ns = stamp_ns
         elif action == "status":
             from sensor_module import is_running
             result = walker.status()
@@ -383,7 +391,7 @@ def serve(scene, headless, terrain):
     from sport_process import sport_process
     from viewer_state import ViewerState
 
-    scene_info = {"terrain": terrain, "scene": str(scene.resolve())}
+    scene_info = {"terrain": terrain, "scene": str(scene.resolve()), "generation": 0}
     with control_socket() as server, tempfile.TemporaryDirectory(prefix="g1-mujoco-model-") as tmp:
         try:
             server.bind(SOCKET)
@@ -441,7 +449,7 @@ def main():
     parser = argparse.ArgumentParser(prog="g1-sim", description=__doc__)
     parser.add_argument("action", nargs="?", default="serve", choices=("serve", "viewer", "limits", "reset", "capture", "status"))
     source = parser.add_mutually_exclusive_group()
-    source.add_argument("--terrain", choices=TERRAINS, help="실험 장면 선택 (기본값 flat)")
+    source.add_argument("--terrain", choices=TERRAINS, help="실험 장면 선택 (기본값 stairs)")
     source.add_argument("--scene", type=Path, help="편집한 MuJoCo XML 경로")
     parser.add_argument("--headless", action="store_true", help="시뮬레이터를 뷰어 없이 실행")
     args = parser.parse_args()
@@ -454,7 +462,7 @@ def main():
         print(result if isinstance(result, str) else json.dumps(result))
         return
     if args.scene is None:
-        terrain = args.terrain or "flat"
+        terrain = args.terrain or "stairs"
         scene = ensure_scene(terrain)
     else:
         terrain = "custom"

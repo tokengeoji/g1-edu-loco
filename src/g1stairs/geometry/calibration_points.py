@@ -88,7 +88,9 @@ def run(args):
     scale = float(meta["depth_scale_m"])
     if not np.isfinite(scale) or scale <= 0:
         raise ValueError("depth_scale_m must be finite and positive")
-    pixels, optical, surveyed, fit = _read_points(args.points, raw, camera_rays(intr), scale)
+    simulated = meta.get("source") in ("mujoco", "mujoco_ros2")
+    rays = camera_rays(intr, simulated=simulated)
+    pixels, optical, surveyed, fit = _read_points(args.points, raw, rays, scale)
     rotation, translation = _fit_transform(optical[fit], surveyed[fit])
     predicted = optical @ rotation.T + translation
     errors = np.linalg.norm(predicted - surveyed, axis=1)

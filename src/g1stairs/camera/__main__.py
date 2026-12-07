@@ -34,6 +34,11 @@ def _record(args):
     calibration = read_json(args.calibration) if args.calibration else None
     ros_stream = args.command == "record-ros"
     metadata = _metadata("realsense_ros2" if ros_stream else "realsense", "host_monotonic_ns")
+    if ros_stream and getattr(args, "simulated_ros", False):
+        metadata["source"] = "mujoco_ros2"
+        if (args.depth_topic == f"{publish.CAMERA_ROOT}/depth/{publish.IMAGE_NAMES['depth']}"
+                and args.depth_scale_m != 0.001):
+            raise ValueError("the MuJoCo head depth publisher uses 0.001 m per 16UC1 unit")
     with create_part(args.runs_dir, args.run, "depth", metadata) as path:
         if calibration is not None:
             write_json(path / "calibration.json", calibration)
@@ -122,7 +127,7 @@ def _replay(args):
         "min_depth_m": None if minimum is None else minimum * scale,
         "max_depth_m": None if maximum is None else maximum * scale,
         "empty_polls": metadata.get("empty_polls", 0) if device_sequence else None,
-        "calibration_available": (path / "calibration.json").is_file(),
+        "calibration_available": metadata.get("calibration_scope") == "per_frame" or (path / "calibration.json").is_file(),
     }
 
 
@@ -142,7 +147,7 @@ def _positive(raw):
     return value
 
 
-def main(argv=None):
+def main(argv=None, *, simulated_ros=False):
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["remote"]:
         from . import remote
@@ -200,6 +205,7 @@ def main(argv=None):
     ros_record.set_defaults(action=_record)
     replay.set_defaults(action=_replay)
     args = parser.parse_args(argv)
+    args.simulated_ros = simulated_ros
     try:
         result = args.action(args)
         if result is not None:

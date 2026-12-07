@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from g1_sensors import CAMERA_MODEL, DEPTH_ENCODING
+from g1_sensors import CAMERA_MODEL, DEPTH_ENCODING, LEGACY_CAMERA_MODEL
 from g1stairs.geometry.projection import Calibration
 from g1stairs.geometry.surfaces import MeasurementOptions, measure_surfaces
 
@@ -17,10 +17,10 @@ def measure(directory):
         raise ValueError("expected a MuJoCo frame.json object")
     camera = meta.get("camera")
     # Older simulator captures identify the virtual camera by its optical frame and encoding.
-    if not isinstance(camera, dict) or camera.get("model", CAMERA_MODEL) != CAMERA_MODEL or (
+    if not isinstance(camera, dict) or camera.get("model", LEGACY_CAMERA_MODEL) not in (CAMERA_MODEL, LEGACY_CAMERA_MODEL) or (
         camera.get("frame") != "front_rgbd_optical" or camera.get("depth") != DEPTH_ENCODING
     ):
-        raise ValueError("expected a MuJoCo front_rgbd_optical ideal pinhole capture in metres")
+        raise ValueError("expected a MuJoCo front_rgbd_optical depth capture in metres")
     sample_time = float(meta["sim_time_s"])
     if not np.isfinite(sample_time) or sample_time < 0:
         raise ValueError("invalid simulation time")
@@ -45,7 +45,7 @@ def measure(directory):
     result = measure_surfaces(points, calibration.translation_m, ground, MeasurementOptions())
     fields = ("surface_id", "z_m", "riser_height_m", "riser_status", "tread_depth_m", "width_m", "dimension_status")
     return {
-        "capture": str(directory), "camera_model": CAMERA_MODEL, "frame_id": calibration.frame_id,
+        "capture": str(directory), "camera_model": camera.get("model", LEGACY_CAMERA_MODEL), "frame_id": calibration.frame_id,
         "sim_time_s": sample_time, "terrain": meta.get("terrain"), "scene": meta.get("scene"),
         "status": result["status"], "valid_depth_sample_count": result["valid_depth_sample_count"],
         "ground_reference_m": ground, "ground_observed": result["ground_observed"],

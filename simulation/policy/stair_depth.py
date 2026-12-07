@@ -1,0 +1,129 @@
+# Author: Codex (IIC)
+"""Sample geometric stereo depth on the angular grid of the released stair policy."""
+import math
+
+import mujoco
+import numpy as np
+
+from simulation.mujoco.depth_profile import (
+    CAMERA_RANGE_M, DEPTH_UNIT_M, DEPTH_VGA_HFOV_DEG, DEPTH_VGA_VFOV_DEG,
+    STEREO_BASELINE_M, quantize_depth_m,
+)
+
+CAPTURE_HZ = 30  # Default PC2 USB publisher, depth 640x480 in src/g1_camera.
+
+
+class HeadDepth:
+    def __init__(self, cfg):
+        p = cfg["pattern_cfg"]
+        w, h = p["width"], p["height"]
+        # Isaac camera axes: X forward, Y left, Z up.
+        row, col = np.mgrid[:h, :w]
+        tan_h = 0.5 * p["horizontal_aperture"] / p["focal_length"]
+        tan_v = 0.5 * p["vertical_aperture"] / p["focal_length"]
+        ry = (1 - 2 * (col + 0.5) / w) * tan_h
+        rz = (1 - 2 * (row + 0.5) / h) * tan_v
+        vec = np.stack([np.ones_like(ry), ry, rz], axis=-1).reshape(-1, 3)
+        self.shape = h, w
+        self.directions = vec / np.linalg.norm(vec, axis=1, keepdims=True)
+        self.fov_deg = np.degrees(2 * np.arctan([tan_h, tan_v]))
+        self.eye_tangents = np.tan(np.radians([DEPTH_VGA_HFOV_DEG, DEPTH_VGA_VFOV_DEG]) / 2)
+        self.left_visible = np.all(np.abs(vec[:, 1:]) <= self.eye_tangents, axis=1)
+        # mj_multiRay uses its cutoff to cull bodies; individual returns are still checked by axial depth.
+        self.ray_cutoff = CAMERA_RANGE_M[1] * math.sqrt(1 + np.dot(self.eye_tangents, self.eye_tangents))
+        self.geomids = np.empty(w * h, np.int32)
+        self.dist = np.empty(w * h)
+        self.offset = np.array(cfg["offset"]["pos"])
+        self.quat = np.array(cfg["offset"]["rot"])
+        self.rotation = np.zeros(9)
+        mujoco.mju_quat2Mat(self.rotation, self.quat / np.linalg.norm(self.quat))
+        self.rotation = self.rotation.reshape(3, 3)
+        self.min_ray_distance = cfg["min_distance"]
+        self.policy_period = cfg["update_period"]
+        self.depth_range = cfg["noise_pipeline"]["depth_normalization"]["depth_range"]
+        gaussian = np.exp(-0.5 * np.arange(-1, 2, dtype=float)**2)
+        self.kernel = gaussian / gaussian.sum()
+        self.frames_captured = 0
+        self.sample_time_s = None
+        self.latest_raw = None
+        self.latest_input = None
+        self.last_axial_m = None
+        self.last_inference_time_s = None
+        self.held_inferences = 0
+
+    def exposure_due(self, time_s):
+        # At 2 ms integration, nominal t=1/30 s is first available at t=.034.
+        return time_s + 1e-10 >= self.frames_captured / CAPTURE_HZ
+
+    def update(self, model, data, torso):
+        """Capture only from an accepted physics pose at an exposure boundary."""
+        if not self.exposure_due(float(data.time)):
+            return
+        torso_rotation = data.xmat[torso].reshape(3, 3)
+        camera_rotation = torso_rotation @ self.rotation
+        origin = data.xpos[torso] + torso_rotation @ self.offset
+        world_vec = self.directions @ camera_rotation.T
+        n = len(self.dist)
+        mujoco.mj_multiRay(model, data, origin, world_vec.ravel(), None, 1, torso,
+                           self.geomids, self.dist, n, self.ray_cutoff)
+        axial = self.dist * self.directions[:, 0]
+        candidates = (self.left_visible & (self.geomids >= 0) & (self.dist >= self.min_ray_distance)
+                      & (axial >= CAMERA_RANGE_M[0]) & (axial <= CAMERA_RANGE_M[1]))
+        # In the parallel right eye a left-eye hit is shifted towards +Y.
+        right_hit = self.directions * self.dist[:, None]
+        right_hit[:, 1] += STEREO_BASELINE_M
+        in_right_fov = np.all(np.abs(right_hit[:, 1:]) <= right_hit[:, :1] * self.eye_tangents, axis=1)
+        indices = np.flatnonzero(candidates & in_right_fov)
+        raw = np.full(n, np.nan)
+        if indices.size:
+            right_dist = np.linalg.norm(right_hit[indices], axis=1)
+            right_vectors = right_hit[indices] / right_dist[:, None]
+            right_ids = np.empty(len(indices), np.int32)
+            actual = np.empty(len(indices))
+            right_origin = origin - STEREO_BASELINE_M * camera_rotation[:, 1]
+            rays = np.ascontiguousarray(right_vectors @ camera_rotation.T)
+            mujoco.mj_multiRay(model, data, right_origin, rays.ravel(), None, 1, torso,
+                               right_ids, actual, len(indices), self.ray_cutoff)
+            # Only accept the same 3D point, rejecting a foreground occluder in the right view.
+            overlap = (right_ids >= 0) & (np.abs(actual - right_dist) <= 1e-5)
+            visible = indices[overlap]
+            raw[visible] = axial[visible]
+        self.latest_raw = quantize_depth_m(raw.reshape(self.shape))
+        self.latest_input = self.preprocess(self.latest_raw)
+        self.sample_time_s = float(data.time)
+        self.frames_captured += 1
+
+    def preprocess(self, raw):
+        # Saturate the range available to the encoder before mixing pixels across an edge.
+        far = self.depth_range[1]
+        image = np.minimum(np.nan_to_num(raw[18:, 16:-16], nan=far), far)
+        for axis in (0, 1):
+            pads = [(0, 0), (0, 0)]
+            pads[axis] = (1, 1)
+            windows = np.lib.stride_tricks.sliding_window_view(np.pad(image, pads, mode="reflect"), 3, axis=axis)
+            image = windows @ self.kernel
+        return np.clip(image / far, 0, 1).astype(np.float32)
+
+    def capture(self, model, data, torso):
+        self.update(model, data, torso)
+        if self.last_inference_time_s == self.sample_time_s:
+            self.held_inferences += 1
+        self.last_inference_time_s = self.sample_time_s
+        # Keep the raw frame consumed by the actor available to the session camera export.
+        self.last_axial_m = self.latest_raw
+        return self.latest_input
+
+    def report(self):
+        return {
+            "model": "mujoco_geometric_stereo_on_policy_rays", "reference_profile_px": [640, 480],
+            "physical_working_axial_range_m": list(CAMERA_RANGE_M), "depth_unit_m": DEPTH_UNIT_M,
+            "stereo_baseline_m": STEREO_BASELINE_M, "nominal_vga_eye_fov_deg": [DEPTH_VGA_HFOV_DEG, DEPTH_VGA_VFOV_DEG],
+            "policy_grid_px": list(self.shape[::-1]), "policy_grid_fov_deg": self.fov_deg.tolist(),
+            "mount_parent": "torso_link", "nominal_mount_xyz_m": self.offset.tolist(),
+            "nominal_mount_quat_wxyz": self.quat.tolist(), "encoder_saturation_m": self.depth_range[1],
+            "capture_hz": CAPTURE_HZ, "inference_hz": 1 / self.policy_period,
+            "frames_captured": self.frames_captured, "inferences_reusing_previous_exposure": self.held_inferences,
+            "last_consumed_frame_time_s": self.last_inference_time_s, "assumed_transport_latency_s": 0.0,
+            "unmodeled": ["device_specific_calibration", "texture_and_reflectance", "stereo_matching_noise",
+                          "exposure_and_usb_latency", "frame_drops"],
+        }

@@ -60,29 +60,32 @@ class Temperatures:
         self.received_ns = received_ns
 
 
-def serialize(message, received_ns, temperatures=None):
+def serialize(message, received_ns, temperatures=None, *, simulated=False):
     mode_pr = message.mode_pr
     imu = message.imu_state
     if len(message.motor_state) < len(JOINT_NAMES):
         raise ValueError("G1 EDU monitoring requires all 29 body motor slots in LowState")
     if temperatures is None:
         temperatures = Temperatures()
-    temperatures.update(message, received_ns)
+    if not simulated:
+        temperatures.update(message, received_ns)
     joints = []
     for index in range(len(JOINT_NAMES)):
         motor = message.motor_state[index]
-        casing, winding = temperatures.motors[index]
+        casing, winding = (None, None) if simulated else temperatures.motors[index]
         joints.append({
             "index": index,
             "name": joint_name(index, mode_pr),
             "q_rad": number(motor.q),
             "dq_rad_s": number(motor.dq),
-            "tau_est_nm": number(motor.tau_est),
+            ("sim_actuator_torque_nm" if simulated else "tau_est_nm"): number(motor.tau_est),
             "temperature_casing_c": casing,
             "temperature_winding_c": winding,
-            "motorstate": getattr(motor, "motorstate", None),
+            "motorstate": None if simulated else getattr(motor, "motorstate", None),
         })
     return {
+        **({"source": "mujoco", "sim_time_s": message.tick / 1000, "bms": None,
+            "motor_bus_voltage_v": None} if simulated else {}),
         "host_rx_monotonic_ns": received_ns,
         "temperature_host_rx_monotonic_ns": temperatures.received_ns,
         "tick": message.tick,
