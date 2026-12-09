@@ -1,0 +1,157 @@
+{
+  "runs": 167,
+  "tread_frame_pairs": 2731,
+  "defined_going": 1992,
+  "geometry": {
+    "z_m": {
+      "estimates": 2462,
+      "comparable": 2462
+    },
+    "width_m": {
+      "estimates": 167,
+      "comparable": 167
+    },
+    "riser_height_m": {
+      "estimates": 22,
+      "comparable": 22
+    },
+    "front_edge_x_m": {
+      "estimates": 32,
+      "comparable": 32
+    },
+    "tread_depth_m": {
+      "estimates": 3,
+      "comparable": 0
+    }
+  },
+  "first_riser_contact_normals_checked": 296,
+  "frames": 739,
+  "event_counts": {
+    "initial": 167,
+    "approach": 167,
+    "first_loaded_riser": 167,
+    "first_loaded_tread": 71,
+    "last_accepted": 167
+  },
+  "same_pose_and_time_prior_capture": [
+    {
+      "run_id": "M0-stairs05-v050-r1",
+      "event": "initial",
+      "time_s": 0.0,
+      "depth_file_identical": true,
+      "mask_different_pixels": 0,
+      "jointly_valid_pixels": 276724,
+      "changed_valid_pixels": 0,
+      "max_difference_m": 0.0
+    },
+    {
+      "run_id": "M0-stairs05-v050-r1",
+      "event": "approach",
+      "time_s": 2.327999999999965,
+      "depth_file_identical": false,
+      "mask_different_pixels": 0,
+      "jointly_valid_pixels": 272176,
+      "changed_valid_pixels": 418,
+      "max_difference_m": 0.0010001659393310547
+    },
+    {
+      "run_id": "M0-stairs05-v050-r1",
+      "event": "last_accepted",
+      "time_s": 5.09999999999966,
+      "depth_file_identical": false,
+      "mask_different_pixels": 0,
+      "jointly_valid_pixels": 247261,
+      "changed_valid_pixels": 836,
+      "max_difference_m": 0.0010001659393310547
+    },
+    {
+      "run_id": "M0-stairs15-v050-r1",
+      "event": "initial",
+      "time_s": 0.0,
+      "depth_file_identical": true,
+      "mask_different_pixels": 0,
+      "jointly_valid_pixels": 282485,
+      "changed_valid_pixels": 0,
+      "max_difference_m": 0.0
+    },
+    {
+      "run_id": "M0-stairs15-v050-r1",
+      "event": "approach",
+      "time_s": 2.303999999999968,
+      "depth_file_identical": false,
+      "mask_different_pixels": 1,
+      "jointly_valid_pixels": 287538,
+      "changed_valid_pixels": 229,
+      "max_difference_m": 0.0010001659393310547
+    },
+    {
+      "run_id": "M0-stairs15-v050-r1",
+      "event": "last_accepted",
+      "time_s": 2.9439999999998974,
+      "depth_file_identical": false,
+      "mask_different_pixels": 0,
+      "jointly_valid_pixels": 290243,
+      "changed_valid_pixels": 79,
+      "max_difference_m": 0.0010001659393310547
+    }
+  ],
+  "replay": {
+    "context": "new offline replay on SIM development CPU, sequential order, no warmup",
+    "wall_start_utc_ns": 1796828486956501769,
+    "wall_end_utc_ns": 1796828492468528462,
+    "clock": "perf_counter_ns",
+    "clock_resolution_s": 1e-09,
+    "cpu": "Intel(R) Core(TM) i9-14900K",
+    "model_sha256": {
+      "exported/actor.onnx": "81b1af17d36ac1191e2654c35fb902d89c1efd96eea612c0a27d77c1edb5b61a",
+      "exported/0-depth_encoder.onnx": "6da9f70e7f1cb3b37f02cac73fa16f6698afd427d9e44d833d345277a33b5b69",
+      "params/env.yaml": "a024428440bbb4d5324e18fb0b24fbcca743e08210f960657d8f82055103c69e"
+    },
+    "provider": [
+      "CPUExecutionProvider"
+    ],
+    "record_utc_anchor": "wall clock is separate from monotonic timestamps",
+    "ort": "1.17.3",
+    "intra_op_threads": 1,
+    "inter_op_threads": 1,
+    "original_outputs_equal": true,
+    "timings": {
+      "encoder": {
+        "n": 28964,
+        "min_us": 52.795,
+        "median_us": 61.696,
+        "p95_us": 72.61639999999997,
+        "p99_us": 136.34176999999977,
+        "max_us": 558.715,
+        "exceeding_20ms": 0
+      },
+      "assembly": {
+        "n": 28964,
+        "min_us": 2.085,
+        "median_us": 2.759,
+        "p95_us": 3.59,
+        "p99_us": 6.680959999999992,
+        "max_us": 25.849,
+        "exceeding_20ms": 0
+      },
+      "actor": {
+        "n": 28964,
+        "min_us": 39.467,
+        "median_us": 48.951,
+        "p95_us": 57.62324999999999,
+        "p99_us": 94.2672199999999,
+        "max_us": 400.892,
+        "exceeding_20ms": 0
+      },
+      "total": {
+        "n": 28964,
+        "min_us": 94.964,
+        "median_us": 113.522,
+        "p95_us": 132.734,
+        "p99_us": 235.7665599999998,
+        "max_us": 893.326,
+        "exceeding_20ms": 0
+      }
+    }
+  }
+}

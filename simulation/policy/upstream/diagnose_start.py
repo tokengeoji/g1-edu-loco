@@ -41,6 +41,7 @@ def main():
     parser.add_argument("--case", required=True, choices=["author", "stairs", "stairs-reset-target"])
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--data", type=Path, default=Path("/data"))
+    parser.add_argument("--full-trace", action="store_true", help="capture camera, inference and solver signals")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
     model = args.data / CHECKPOINT
@@ -51,6 +52,11 @@ def main():
         if digest != expected:
             raise ValueError(f"Released file digest mismatch: {name}")
         assets[name] = digest
+
+    full = None
+    if args.full_trace:
+        from simulation.policy.upstream.native_trace import NativeTrace
+        full = NativeTrace(args.output)
 
     case = args.case
     logs = defaultdict(list)
@@ -91,7 +97,13 @@ def main():
     def capture_rollout(env, policy, num_steps):
         meta["obs_segments"] = env._vec_env.get_obs_segments()
         def capture(obs):
-            action = policy(obs)
+            if full:
+                full.policy_start()
+            try:
+                action = policy(obs)
+            finally:
+                if full:
+                    full.active = False
             logs["policy_time_s"].append(float(env.unwrapped.sim.wp_data.time.numpy().ravel()[0]))
             logs["policy_observation"].append(obs[0].detach().cpu().numpy().copy())
             logs["raw_action"].append(action[0].detach().cpu().numpy().copy())
@@ -128,6 +140,8 @@ def main():
             label = "before" if phase == "before_physics" else "after"
             logs[label + "_link_xyz_m"].append(self.probe.xpos[self.links])
             logs[label + "_link_quat_wxyz"].append(self.probe.xquat[self.links])
+            if full:
+                full.physics(self, sim, phase)
             if phase == "after_physics":
                 d = sim.wp_data
                 logs["post_time_s"].append(float(d.time.numpy().ravel()[0]))
@@ -156,6 +170,8 @@ def main():
                     lag[actuator.target_ids.detach().cpu().numpy()] = max(0, valid)
             logs["delayed_source_physics_step"].append(len(logs["candidate_start_s"]) - lag[self.command_cols])
             logs["candidate_start_s"].append(stamp["time_s"])
+            if full:
+                full.command(self, sim, q, v)
             super().check_commands(sim, q, v, stamp)
 
     limits = Path(__file__).resolve().parents[3] / "docs/experiments/2026-12-07-paper-original/edu29-limits.json"
@@ -165,12 +181,16 @@ def main():
     meta["argv"] = argv
     try:
         with ExitStack() as stack:
+            if full:
+                full.install(stack)
             for obj, key, replacement in ((play, "load_env_cfg", config), (InstinctRlEnv, "_reset_idx", reset),
                                           (play, "_run_headless_rollout", capture_rollout),
                                           (audit_play, "PlayAudit", TraceAudit), (sys, "argv", argv)):
                 stack.enter_context(patch.object(obj, key, replacement))
             return audit_play.main()
     finally:
+        if full:
+            full.save()
         (args.output / "diagnostic.json").write_text(json.dumps(meta, indent=2, allow_nan=False) + "\n")
         np.savez_compressed(args.output / "trace.npz", episode_id=args.output.name,
                             **{k: np.asarray(v) for k, v in logs.items()})

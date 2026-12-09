@@ -1,7 +1,7 @@
 <!-- Author: ChatGPT (IIC, 2026-12-09) -->
 # Hiking in the Wild — 학습 전 SIM 검증 TODO / Agent 실행 계약
 
-검토 기준: jsj 커밋 ac0482e83f2c6d48833bf92d028d11b842b11dcb, 2026-12-07 실험 기록. 2026-12-09 실행 증거를 아래에 연결했다. 완료 표시는 검증한 범위에 적용한다.
+검토 기준: jsj 커밋 ac0482e83f2c6d48833bf92d028d11b842b11dcb, 2026-12-07 실험 기록. 2026-12-09 실행 증거와 12월 9~10일 후속 수집본을 아래에 연결했다. 완료 표시는 검증한 범위에 적용한다.
 
 ## 0. 연구 목적과 절대 규칙
 
@@ -27,11 +27,11 @@
 - [x] 가상 카메라에서 15/30/45/60 cm 수평면 관측, 계단 경계·치수 미확인. 일부 Depth 이력 및 10 Hz 상태 기록.
 - [x] A0. [모델 파일 감사](../experiments/2026-12-09-hiking-reproduction/model-audit.md), [환경 비교](../experiments/2026-12-09-hiking-reproduction/paper-vs-lab.md), [29축·기체 제약표](../experiments/2026-12-09-hiking-reproduction/hardware-capability.csv). 미확인 실기체 제약을 UNKNOWN으로 기록.
 - [x] A1. [이력·축·단위·매핑 검증](../experiments/2026-12-09-hiking-reproduction/inference.md), [원본 ONNX 255회 재실행](../experiments/2026-12-09-hiking-reproduction/a1-original.json).
-- [x] A2. [매 노출·추론·물리 후보 기록 및 회귀시험](../experiments/2026-12-09-hiking-reproduction/recording.md). 5/15 cm 로그 on/off 비교, 0스텝·거부 후보 검증.
+- [x] A2. [매 노출·추론·물리 후보 기록 및 회귀시험](../experiments/2026-12-09-hiking-reproduction/recording.md). 5/15 cm 로그 on/off 비교, 0스텝·거부 후보 검증. [후속 전수 감사](../experiments/2026-12-09-hiking-data-collection/lab-audit.md)에서 167회 × 80개 NPZ 필드, 132회 거부 및 복원 확인. [전체 데이터·ZIP·재현 경로](../experiments/2026-12-09-hiking-data-collection/README.md).
 - [x] A3. [18조건 3회씩 대조](../experiments/2026-12-09-hiking-reproduction/m0-comparison.csv). [사전등록한 M0~M5](../experiments/2026-12-09-hiking-reproduction/preregistration.md) 중 실행 가능 조건 167회, M3 기존 실행 42건 참조. [조건별 결과와 BLOCKED 항목](../experiments/2026-12-09-hiking-reproduction/conditions.csv).
-- [ ] M4의 연구실 신발–계단 실측 마찰·카메라 장착 오차·실물 깊이 오차 분포 시험. 해당 범위는 UNKNOWN으로 세 항목 모두 BLOCKED.
-- [ ] A4. [저자 타일에서 정면 상승 시험 수행](../experiments/2026-12-09-hiking-reproduction/native/README.md). 원본 무릎 지연 목표에서 0스텝, reset 목표 진단에서 4스텝 후 발목 roll 요청 초과. 계단 보행 재현 BLOCKED.
-- [x] A5. [167회·28,964개 입력 원본 재생](../experiments/2026-12-09-hiking-reproduction/matrix-replay.json), [640×480 별도 6프레임 측정](../experiments/2026-12-09-hiking-reproduction/front-depth.md). 관측 불충분 치수는 null.
+- [ ] M4의 연구실 신발–계단 실측 마찰·카메라 장착 오차·실물 깊이 오차 분포 시험. 해당 범위는 UNKNOWN으로 세 항목 모두 BLOCKED. [기존 현장 기록별 확인 범위](../experiments/2026-12-09-hiking-data-collection/field-evidence.md).
+- [ ] A4. [저자 타일에서 정면 상승 시험 수행](../experiments/2026-12-09-hiking-reproduction/native/README.md). 원본 무릎 지연 목표에서 0스텝, reset 목표 진단에서 4스텝 후 발목 roll 요청 초과. 계단 보행 재현 BLOCKED. [저자 센서·PT·물리 후보 후속 계측](../experiments/2026-12-09-hiking-data-collection/native/README.md).
+- [x] A5. [167회·28,964개 입력 원본 재생](../experiments/2026-12-09-hiking-reproduction/matrix-replay.json), [640×480 별도 6프레임 측정](../experiments/2026-12-09-hiking-reproduction/front-depth.md). 후속 수집에서 [167회 전체의 독립 VGA RGB·깊이 739장](../experiments/2026-12-09-hiking-data-collection/front-coverage.csv), [28,964회 CPU 추론 시각과 출력 재검증](../experiments/2026-12-09-hiking-data-collection/front-timing-summary.json) 확보. 관측 불충분 치수는 null.
 - [x] A6. [132회 제한 정지와 단일 요인 대조](../experiments/2026-12-09-hiking-reproduction/failure-analysis.md), [SIM 연구 결과 보고서](../experiments/2026-12-09-hiking-reproduction/README.md), [후속 학습 설계](../experiments/2026-12-09-hiking-reproduction/training-design.md).
 - [ ] GATE A. [학습 전 결과 제출](../experiments/2026-12-09-hiking-reproduction/README.md). 제한과 UNKNOWN 항목을 포함해 사용자 검토·승인 대기.
 - [ ] B. A6000 SSH/Docker, Unitree RL Lab + Isaac Lab 계단 상승 학습 (후속).

@@ -1,0 +1,90 @@
+{
+  "schema": "lab-data-audit-v1",
+  "unique_episodes": 167,
+  "referenced_trials": 42,
+  "npz_fields": 80,
+  "invalid_episodes": 0,
+  "trials_csv_rows": 209,
+  "outcome_counts": {
+    "landing_reached": 34,
+    "hardware_limit_exceeded": 132,
+    "landing_stabilized": 1
+  },
+  "stage_counts": {
+    "M0": 54,
+    "M1": 50,
+    "M2": 50,
+    "M4": 7,
+    "M5": 6
+  },
+  "totals": {
+    "frames": 17419,
+    "inferences": 28964,
+    "candidate_steps": 288926,
+    "accepted_steps": 288794,
+    "rejected_candidates": 132,
+    "recorded_violations": 134,
+    "position_violations": 109,
+    "velocity_violations": 25,
+    "actual_torque_violations": 0,
+    "sensor_reused_inferences": 11589,
+    "raw_valid_pixels": 28477072,
+    "raw_invalid_pixels": 11656304,
+    "contact_rows": 1402534,
+    "foot_terrain_contact_points": 1387739,
+    "loaded_top_points": 1322944,
+    "contact_intervals": 3725,
+    "trajectory_rows": 28952,
+    "sdk_state_samples": 5989,
+    "position_command_clips": 10913,
+    "rate_command_clips": 2764,
+    "torque_command_clips": 15,
+    "verified_files": 2637
+  },
+  "original_vga_views": 6,
+  "original_vga_episodes": 2,
+  "vga_files_sha256_checked": 25,
+  "matrix_files_sha256_checked": 3019,
+  "matrix_bytes_sha256_checked": 1172727749,
+  "min_valid_depth_m": 0.33899998664855957,
+  "max_valid_depth_m": 3.0,
+  "inventory_entry_format": "SHA256 of sorted relative paths, each SHA256 + two spaces + path + LF",
+  "historical_trials_sha256": "f49a9f8a8bef798879b5ca55ac3b58206440a91f52087a44af55a147860fc523",
+  "historical_raw_files_gz_sha256": "90b8f9fe87279307073a6b857e52e386a75740219e0bb51f56765eae1665cb55",
+  "historical_vga_hashlist_sha256": "73448c00645bcf512df0be3d215d7f8b5bfc6414c3455515da33b4c7605ca67f",
+  "recorded_source_commit": "8a12a1c888da77665f4ca657b90c8d6d0d8a3a02",
+  "recorded_source_files_sha256_verified": {
+    "simulation/policy/rollout.py": "cba92461baa40b8023efc941db6f700d3c390cdd827eb9e59fac40fd256c6c5c",
+    "simulation/policy/episode_trace.py": "50b7f898e9fc9be388b62c6e01171e5b1c28ef1d2f9d52b024f97836f7c6beb3",
+    "simulation/policy/physics_trace.py": "a03a692a91d12d55bafec7d8bbfb12b2feab4e7451fc356f4b9ef00c8dd91036",
+    "simulation/policy/stair_depth.py": "9c915067112257b216825aa0451a423452c46819aa1aaf2773c459c8fd7c27e1",
+    "simulation/mujoco/g1_hardware.py": "600996a6f9723426900b01236710aefb7bfd2154a9adc9e02efad083af2018e4",
+    "simulation/mujoco/g1_model_check.py": "8a1753f055be4e12564d4ac0122078501f36c8a0a10276146402533aa287a447",
+    "simulation/mujoco/depth_profile.py": "08fb5d72404571c6030c6647d1f1ef323b179dc98dc5fe8901b9a2c6cc0abec0",
+    "simulation/mujoco/terrain_scene.py": "18a87d4e33509ad8e1f683ad70af2a40e691ab5e8c043144593f011c3248bec7"
+  },
+  "logging_parity": [
+    {
+      "on": "05-on",
+      "off": "05-off",
+      "outcome": "landing_reached",
+      "identical_files": {
+        "trajectory.csv": "6027c51f1b053a3600b4e211bf53e99532283f9bc36b699d6ce363b6ab3cea6c",
+        "state/samples.jsonl": "e173bd9c3c503425e121c57239e3e251a5e2864613ae66469d93ea6dad7988fa",
+        "depth_approach.npz": "c8c67da54c08bc42b233bb435eac0ca76f549ac1e0fef1004712b8e5cf89381f",
+        "depth_last8.npz": "5cc044bb57627e3c9984caa41de9897af68aa6fddabc30234b3ef4b28a5d82b2"
+      }
+    },
+    {
+      "on": "15-on",
+      "off": "15-off",
+      "outcome": "hardware_limit_exceeded",
+      "identical_files": {
+        "trajectory.csv": "3dc0fe2d5d9c52fac8dc4f9b0fb7264ce5f736b4149306b161bd381d4a4eec12",
+        "state/samples.jsonl": "48896c2fd733f2269e82bc1383d2e6e0ab7b5537b58798e6457ebce7a873f306",
+        "depth_approach.npz": "f372f9bf30f48529f13ccb62519b2ce98fa6b892757e99031c84ff86771afcf0",
+        "depth_last8.npz": "0f4e7563083662e31756124cdbbeef3b8de10ff5bb22b3f587f21c792c886630"
+      }
+    }
+  ]
+}
