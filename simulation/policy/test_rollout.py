@@ -85,6 +85,21 @@ class HardwareBoundedStepTest(unittest.TestCase):
         self.assertFalse(report["state_within_limits"])
         self.assertEqual(report["velocity_rad_s"]["joint"], "hinge")
 
+    def test_rejected_candidate_is_rolled_back_if_recorder_fails(self):
+        robot = self.robot
+        robot.data.qvel[0] = .99
+        robot.data.qfrc_applied[0] = 100.
+        robot.trace = Mock()
+        robot.trace.policy_rows = {"inference_id": [0]}
+        robot.trace_command = np.zeros(3)
+        robot.trace.physics.finish.side_effect = OSError("unavailable recorder")
+        with self.assertRaises(OSError):
+            robot.step(np.array([.2]))
+        self.assertAlmostEqual(robot.limit_stop_time, .002)
+        self.assertEqual(robot.data.time, 0.)
+        np.testing.assert_array_equal(robot.data.qpos, [.2])
+        np.testing.assert_array_equal(robot.data.qvel, [.99])
+
     def test_nonfinite_pd_effort_is_never_written_to_controls(self):
         robot = self.robot
         robot.kp[:] = np.nan

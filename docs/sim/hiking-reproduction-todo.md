@@ -1,7 +1,7 @@
 <!-- Author: ChatGPT (IIC, 2026-12-09) -->
 # Hiking in the Wild — 학습 전 SIM 검증 TODO / Agent 실행 계약
 
-검토 기준: jsj 커밋 ac0482e83f2c6d48833bf92d028d11b842b11dcb, 2026-12-07 실험 기록. 이 문서는 신규 실험 결과가 아닌 작업 지침이다. 완료는 실제 실행 증거로만 표시한다.
+검토 기준: jsj 커밋 ac0482e83f2c6d48833bf92d028d11b842b11dcb, 2026-12-07 실험 기록. 2026-12-09 실행 증거를 아래에 연결했다. 완료 표시는 검증한 범위에 적용한다.
 
 ## 0. 연구 목적과 절대 규칙
 
@@ -25,14 +25,15 @@
 - [x] 18개 계단 조건: 1개 성공, 17개 관절각/각속도 한계 정지. 15 cm에서 속도·접근 거리 변화 포함. 반복 성공률 아님.
 - [x] 저자 InstinctMJ Play의 PT 로드 및 첫 행동 계산. 첫 물리 스텝 전 정지(accepted_physics_steps=0, perlin_rough에서 시작). 원본 계단 재현 성공 아님.
 - [x] 가상 카메라에서 15/30/45/60 cm 수평면 관측, 계단 경계·치수 미확인. 일부 Depth 이력 및 10 Hz 상태 기록.
-- [ ] A0. 논문/모델/환경/하드웨어 근거 고정 및 차이표.
-- [ ] A1. 입력·출력·초기화·좌표·관절 매핑·물리 제어 회귀 검증.
-- [ ] A2. 매 촬영/추론/물리 스텝 기록 기능 검증.
-- [ ] A3. 기존 18조건 재현 및 반복·다양한 계단 조건 시험.
-- [ ] A4. 저자 원본 환경의 실제 계단 코스 재현(한계 충돌 시 BLOCKED).
-- [ ] A5. Depth 가시성·형상 추정 및 동일 입력 추론 비교 확대.
-- [ ] A6. 원인 분리 시험, 논문 대비 비교 및 학습 설계안.
-- [ ] GATE A. 학습 전 결과 검토 및 사용자 승인.
+- [x] A0. [모델 파일 감사](../experiments/2026-12-09-hiking-reproduction/model-audit.md), [환경 비교](../experiments/2026-12-09-hiking-reproduction/paper-vs-lab.md), [29축·기체 제약표](../experiments/2026-12-09-hiking-reproduction/hardware-capability.csv). 미확인 실기체 제약을 UNKNOWN으로 기록.
+- [x] A1. [이력·축·단위·매핑 검증](../experiments/2026-12-09-hiking-reproduction/inference.md), [원본 ONNX 255회 재실행](../experiments/2026-12-09-hiking-reproduction/a1-original.json).
+- [x] A2. [매 노출·추론·물리 후보 기록 및 회귀시험](../experiments/2026-12-09-hiking-reproduction/recording.md). 5/15 cm 로그 on/off 비교, 0스텝·거부 후보 검증.
+- [x] A3. [18조건 3회씩 대조](../experiments/2026-12-09-hiking-reproduction/m0-comparison.csv). [사전등록한 M0~M5](../experiments/2026-12-09-hiking-reproduction/preregistration.md) 중 실행 가능 조건 167회, M3 기존 실행 42건 참조. [조건별 결과와 BLOCKED 항목](../experiments/2026-12-09-hiking-reproduction/conditions.csv).
+- [ ] M4의 연구실 신발–계단 실측 마찰·카메라 장착 오차·실물 깊이 오차 분포 시험. 해당 범위는 UNKNOWN으로 세 항목 모두 BLOCKED.
+- [ ] A4. [저자 타일에서 정면 상승 시험 수행](../experiments/2026-12-09-hiking-reproduction/native/README.md). 원본 무릎 지연 목표에서 0스텝, reset 목표 진단에서 4스텝 후 발목 roll 요청 초과. 계단 보행 재현 BLOCKED.
+- [x] A5. [167회·28,964개 입력 원본 재생](../experiments/2026-12-09-hiking-reproduction/matrix-replay.json), [640×480 별도 6프레임 측정](../experiments/2026-12-09-hiking-reproduction/front-depth.md). 관측 불충분 치수는 null.
+- [x] A6. [132회 제한 정지와 단일 요인 대조](../experiments/2026-12-09-hiking-reproduction/failure-analysis.md), [SIM 연구 결과 보고서](../experiments/2026-12-09-hiking-reproduction/README.md), [후속 학습 설계](../experiments/2026-12-09-hiking-reproduction/training-design.md).
+- [ ] GATE A. [학습 전 결과 제출](../experiments/2026-12-09-hiking-reproduction/README.md). 제한과 UNKNOWN 항목을 포함해 사용자 검토·승인 대기.
 - [ ] B. A6000 SSH/Docker, Unitree RL Lab + Isaac Lab 계단 상승 학습 (후속).
 - [ ] C. 자체 정책 MuJoCo Sim-to-Sim 및 전환 검증 (후속).
 - [ ] GATE C. Sim-to-Sim 합격 및 사용자 승인.
@@ -114,11 +115,11 @@ g1 stairs run --terrain stairs --steps 4 --step-height 0.15 --step-depth 0.35 --
 
 ## 6. A4/A5 — 저자 원본 재현 및 Depth 분석
 
-- [ ] [paper-original.md](paper-original.md) 기준 저자 InstinctMJ 원본 체크포인트로 명시적으로 계단 tile/초기 위치를 선택. 원본 play 설정과 달라지면 diff 기록. 0초 중단을 해결하지 못하면 계단 성능을 주장하지 않는다. 연구실 하드웨어 범위와 원본 환경이 충돌하면 제한 유지 및 BLOCKED. 다른 PT/ONNX 간 결과를 동일 가중치 비교라고 부르지 않는다.
-- [ ] 원본 논문/공개 코드의 센서 설정, 로봇 모델, 제어기, 계단 지형 및 평가 조건을 가능한 범위에서 비교. 논문 성공률은 실제 공개 정책·동일 시험 조건·판정 기준이 일치할 때만 직접 비교.
-- [ ] A3의 성공/실패 및 다양한 환경에서 전체 관측을 저장하고 같은 tensor를 저자 ONNX와 연구실 ONNX에 재생하여 encoder/actor 출력의 오차를 비교한다. 추론 일치와 물리 보행 일치를 분리.
-- [ ] 정책용 Depth의 유효 픽셀 비율, 계단 모서리 가시성, invalid→상한 대체 영향, 근거리 사각지대, 8장 frame age, 접근/첫발/실패 시각을 분석한다. 640×480 전방 RGB-D 측정은 별도 수행해 known ground truth와 계단 높이·going·폭·edge·height map 오차/검출률을 비교한다. 불충분 관측은 null, 정답으로 채우지 않는다. 현재 Actor에는 계단 치수/Height Map을 추가하지 않는다.
-- [ ] 실제 D435i와의 비교는 기존 실측 자료만 사용. 센서 실측 보정·지연·노이즈 등이 없으면 UNKNOWN으로 남기고 REAL 검증 완료라고 쓰지 않는다.
+- [x] [저자 정면 계단 타일을 지정하고 원본·reset 진단 비교 완료, 등반 BLOCKED](../experiments/2026-12-09-hiking-reproduction/native/README.md). [paper-original.md](paper-original.md) 기준 저자 InstinctMJ 원본 체크포인트로 명시적으로 계단 tile/초기 위치를 선택. 원본 play 설정과 달라지면 diff 기록. 0초 중단을 해결하지 못하면 계단 성능을 주장하지 않는다. 연구실 하드웨어 범위와 원본 환경이 충돌하면 제한 유지 및 BLOCKED. 다른 PT/ONNX 간 결과를 동일 가중치 비교라고 부르지 않는다.
+- [x] [환경 비교표](../experiments/2026-12-09-hiking-reproduction/paper-vs-lab.md). 원본 논문/공개 코드의 센서 설정, 로봇 모델, 제어기, 계단 지형 및 평가 조건을 가능한 범위에서 비교. 논문 성공률은 실제 공개 정책·동일 시험 조건·판정 기준이 일치할 때만 직접 비교.
+- [x] [전체 167개 궤적 재생 결과](../experiments/2026-12-09-hiking-reproduction/matrix-replay.json). A3의 성공/실패 및 다양한 환경에서 전체 관측을 저장하고 같은 tensor를 저자 ONNX와 연구실 ONNX에 재생하여 encoder/actor 출력의 오차를 비교한다. 추론 일치와 물리 보행 일치를 분리.
+- [x] [정책 가시성](../experiments/2026-12-09-hiking-reproduction/depth-visibility.csv)과 [독립 VGA 추정치·오차](../experiments/2026-12-09-hiking-reproduction/front-depth.md). 정책용 Depth의 유효 픽셀 비율, 계단 모서리 가시성, invalid→상한 대체 영향, 근거리 사각지대, 8장 frame age, 접근/첫발/실패 시각을 분석한다. 640×480 전방 RGB-D 측정은 별도 수행해 known ground truth와 계단 높이·going·폭·edge·height map 오차/검출률을 비교한다. 불충분 관측은 null, 정답으로 채우지 않는다. 현재 Actor에는 계단 치수/Height Map을 추가하지 않는다.
+- [x] [기존 실측 자료의 확인 범위와 UNKNOWN 항목](../experiments/2026-12-09-hiking-reproduction/hardware-audit.md). 실제 D435i와의 비교는 기존 실측 자료만 사용. 센서 실측 보정·지연·노이즈 등이 없으면 UNKNOWN으로 남기고 REAL 검증 완료라고 쓰지 않는다.
 
 ## 7. A6 — 원인 분석과 최종 보고서
 

@@ -222,11 +222,14 @@ class VirtualG1:
             mujoco.mj_step(model, data)
             accepted = self.audit.observe(self.limits, data.qpos[self.qidx], data.qvel[self.vidx],
                                           data.qfrc_actuator[self.vidx])
-            if trace is not None:
-                trace.physics.finish(self, effort, applied_effort, accepted, inference_id)
+            try:
+                if trace is not None:
+                    trace.physics.finish(self, effort, applied_effort, accepted, inference_id)
+            finally:
+                if not accepted:
+                    self.limit_stop_time = float(data.time)
+                    self.checkpoint.restore(data)
             if not accepted:
-                self.limit_stop_time = float(data.time)
-                self.checkpoint.restore(data)
                 return False
             if self.camera.exposure_due(float(data.time)):
                 # mj_step leaves link transforms at the pre-integration pose.
@@ -398,6 +401,8 @@ def run(args, trace, policy=None):
                       landing_hold_required_s=hold_s)
     if getattr(robot, "trace", None) is not None:
         report["trace_status"] = robot.trace.finish(report)
+        if report["trace_status"] == "INVALID":
+            report.update(simulated_outcome=result, outcome="invalid", hardware_qualified_landing=False)
     return report
 
 

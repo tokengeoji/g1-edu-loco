@@ -29,3 +29,21 @@ python simulation/policy/reproduction_matrix.py --stage all --output "$RUN_ROOT/
 ```
 
 이 작업에서는 기존 연구실 이미지 `g1-jsj:unitree-rl-mujoco` (sha256:cb4decd603231f252a0c325b4408cd879fc264bfe007125a4a3398763daf6511)의 별도 `--network none` 컨테이너를 사용했다. 기존 폴더의 추적 소스와 해시 확인된 모델을 컨테이너 레이어에 복사했다. 설치된 Ubuntu 20.04, Python 3.8.10, MuJoCo 3.2.3, ONNX Runtime 1.17.3 CPU, NumPy 1.24.4를 사용했다. 행렬의 실험 코드 커밋은 `8a12a1c888da77665f4ca657b90c8d6d0d8a3a02`다. 스케줄러의 설계 SHA는 사전등록 문서와 각 기록에서 대조할 수 있다. 전체 결과를 내려받은 브랜치에서 위 재현 명령을 실행할 수 있다. [모델 감사](model-audit.md) · [행렬 실행 코드](../../../simulation/policy/reproduction_matrix.py)
+
+**GitHub의 실제 수치 표본.** 두 파일에는 마지막 추론의 원시 영상 8장과 전처리 영상 8장, 전체 768/128/896/29 텐서, 명령 및 마지막 물리 후보가 함께 들어 있다. 5 cm 파일의 `accepted`는 참이고 15 cm 파일은 거짓이다. 전체 원자료 6개 압축 파일을 다시 열어 3,019개 구성 파일의 크기와 SHA-256을 인덱스와 대조했다. [5 cm 표본](samples/M0-05-final.npz) · [15 cm 표본](samples/M0-15-final.npz) · [표본 추출 코드](export_sample.py)
+
+**SIM 컨테이너 내부**, 아래 예시는 액추에이터 이름으로 잘못된 열 선택을 피하고, 첫 위반 후보와 작동 중이던 목표를 같은 시각의 기록으로 읽는다.
+
+```bash
+python - <<'PY'
+import numpy as np
+path = "docs/experiments/2026-12-09-hiking-reproduction/samples/M0-15-final.npz"
+with np.load(path, allow_pickle=False) as sample:
+    j = list(sample["joint_names"]).index("left_knee_joint")
+    print(sample["run_id"], sample["time_s"], sample["time_post_s"], sample["accepted"])
+    print(sample["frame_id"], sample["actor_input"].shape, sample["action"][j])
+    print(sample["applied_target_rad"][j], sample["dq_post_rad_s"][j])
+PY
+```
+
+마지막 코드 검토에서는 한도 초과 직후 기록기가 예외를 내는 경우에도 원상복구되도록 `finally`로 복원을 보장했다. 이 경로를 포함한 16개 회귀시험을 통과했다. 수정 후 5 cm와 15 cm를 각각 다시 실행해 기존 A2의 모든 수치 배열, 궤적, 상태 로그가 일치함을 확인했다. 이 두 회귀 실행은 행렬 167회의 분모와 별도다. [재검증 결과](rollback-regression.json)

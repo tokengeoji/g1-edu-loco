@@ -28,3 +28,14 @@ python simulation/policy/upstream/check_paper_onnx.py runs/instinctlab-original/
 python simulation/policy/upstream/replay_trace.py runs/instinctlab-original/onnxer.py \
   /path/to/episode-directories
 ```
+
+## 기록한 모든 입력을 원본에 재생한 결과
+
+별도 원본 환경의 초기화 진단 후 연구실 167개 실행의 28,964개 기록을 전부 대조했다. M0/M1/M2/M4/M5 순으로 9,282 / 8,326 / 8,841 / 1,570 / 945회다. M3는 이미 검사한 M0 실행 42개를 참조한다. 접두어와 동일 조건의 반복·시드를 기준으로 42개 조건군에서 encoder 출력, actor 입력 및 행동의 최대 절대차는 각각 0이었다. A2 검사에 쓴 성공·제한 정지 두 실행의 403개 기록은 별도로 비교했다. [행렬 전체 및 조건별 오차](matrix-replay.json) · [A2 재생](a2-replay.json)
+
+시뮬레이션 분석 컨테이너 `jsj-hiking-20261209-lab`의 `/tmp/hiking`에서 실행한 명령이다.
+
+```bash
+OPENBLAS_NUM_THREADS=1 python simulation/policy/upstream/replay_trace.py \
+  runs/instinctlab-original/onnxer.py runs/matrix-1209
+```

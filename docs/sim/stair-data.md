@@ -86,3 +86,5 @@ print("종료 판정, 시각(s)", result["outcome"], result["sim_time_s"])
 print("단별 첫 발 접촉(s)", result["first_tread_top_contact_s"])
 PY
 ```
+
+**2026년 12월 9일 전체 기록.** SIM 실행기에 `--full-trace`와 새 `--output` 경로를 주면 모든 노출, 추론, 물리 적분 후보를 연결할 수 있다. 실행기 기본 기록은 위 표와 같다. [전체 필드·재현 명령](../experiments/2026-12-09-hiking-reproduction/recording.md) · [물리 스텝·발 접촉 자료 해석](../experiments/2026-12-09-hiking-reproduction/physics-data.md)

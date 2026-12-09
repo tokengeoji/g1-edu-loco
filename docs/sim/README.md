@@ -80,6 +80,13 @@ MuJoCo 창은 일시정지 상태에서 열린다. **Space**로 시작하고 **N
 g1 stairs run --terrain stairs --steps 4 --step-height 0.15 --step-depth 0.35 --approach-m 0.85 --speed 0.50
 ```
 
+**매 추론·물리 스텝을 기록하는 실험**은 시뮬레이션 컨테이너에서 아래처럼 실행한다. 출력 폴더 이름은 실행마다 바꾼다. 거부된 마지막 후보와 마지막 수락 상태를 별도 행으로 확인할 수 있다. [기록 형식·무결성 검사](../experiments/2026-12-09-hiking-reproduction/recording.md) · [전체 실험 보고서](../experiments/2026-12-09-hiking-reproduction/README.md)
+
+```bash
+g1 stairs run --full-trace --step-height 0.15 --output runs/stair-policy/trace-15cm-01
+python simulation/policy/check_episode.py runs/stair-policy/trace-15cm-01
+```
+
 ### 같은 지형에서 텔레옵과 전방 카메라 시험하기
 
 **컨테이너 셸**에서 `g1-sim --terrain stairs`를 시작한다. 기본 계단은 전방 0.85 m에서 시작하고 폭 1.30 m, 단높이 0.15 m, 디딤 깊이 0.35 m, 총 4단이다. 상단에는 길이 1 m의 평탄면이 있다. 이 장면은 기본 `g1-sim`과 같다. 편집용 파일은 `runs/g1-unitree-29/stairs.xml`이다.
@@ -145,7 +152,7 @@ Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-unitree-29/stairs.xml`**을 
 
 ## 시뮬레이터 버전과 실행 환경
 
-호스트 구성은 2026년 12월 3일, 계단 정책과 새 컨테이너의 런타임은 12월 7일에 확인했다. [버전 재확인 명령](reference.md#version-check) · [Dockerfile](../../simulation/mujoco/official/Dockerfile)
+호스트 구성은 2026년 12월 3일에 확인했다. 12월 9일 계단 재현에서는 기존 12월 7일 이미지의 독립 컨테이너에서 MuJoCo 3.2.3, ONNX Runtime 1.17.3 CPU, Python 3.8.10, NumPy 1.24.4를 다시 확인했다. [버전 재확인 명령](reference.md#version-check) · [Dockerfile](../../simulation/mujoco/official/Dockerfile)
 
 | 항목 | 확인한 버전·구성 |
 | --- | --- |
