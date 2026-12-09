@@ -79,6 +79,7 @@ class StairPolicy:
         self.prev = np.zeros(29, np.float32)
         self.histories = {}
         self.depth_history = deque(maxlen=37)
+        self.delay_ticks = 0
         self.last_encoder_input = None
         self.last_frame_times_s = None
         terms = self.cfg["observations"]["policy"]
@@ -87,7 +88,7 @@ class StairPolicy:
             self.histories[name] = deque(maxlen=terms[name]["history_length"])
 
     def depth_frames(self):
-        return np.stack([self.depth_history[i][1] for i in DEPTH_HISTORY_INDICES])
+        return np.stack([self.depth_history[i - self.delay_ticks][1] for i in DEPTH_HISTORY_INDICES])
 
     def action(self, angular, gravity, cmd, q_rel, dq, depth, sample_time_s):
         sample = (sample_time_s, depth)
@@ -111,13 +112,14 @@ class StairPolicy:
         self.prev = self.actor.run(None, {self.actor.get_inputs()[0].name: actor_input})[0][0]
         if not np.isfinite(self.prev).all():
             raise ValueError("Non-finite policy action")
+        self.last_actor_input = actor_input
         self.last_encoder_input = frames
-        self.last_frame_times_s = np.array([self.depth_history[i][0] for i in DEPTH_HISTORY_INDICES])
+        self.last_frame_times_s = np.array([self.depth_history[i - self.delay_ticks][0] for i in DEPTH_HISTORY_INDICES])
         return self.prev
 
 
 class VirtualG1:
-    def __init__(self, xml, terrain, cfg, terrain_settings, configure_scene=None):
+    def __init__(self, xml, terrain, cfg, terrain_settings, configure_scene=None, initial_y_m=0., initial_knee_offset_rad=0.):
         # MuJoCo 3.2.3 loads into the instance. Newer bindings return a new spec.
         spec = mujoco.MjSpec()
         loaded = spec.from_file(str(Path(xml).resolve()))
@@ -156,6 +158,9 @@ class VirtualG1:
         self.default = np.array([resolve(robot["init_state"]["joint_pos"], name, 0.) for name in JOINTS])
         self.action_scale = np.array([resolve(cfg["actions"]["joint_pos"]["scale"], name) for name in JOINTS])
         data.qpos[self.qidx] = self.default * SIGNS
+        data.qpos[1] += initial_y_m
+        for name in ("left_knee_joint", "right_knee_joint"):
+            data.qpos[self.qidx[JOINTS.index(name)]] += initial_knee_offset_rad
         mujoco.mj_forward(model, data)
         # Set the training torso spawn height on the pelvis-root MJCF.
         data.qpos[2] += robot["init_state"]["pos"][2] - data.xpos[self.torso, 2]
@@ -168,6 +173,7 @@ class VirtualG1:
         self.limit_stop_time = None
         self.checkpoint = G1StepCheckpoint(model)
         self.camera = HeadDepth(cfg["scene"]["camera"])
+        self.recent_raw = deque(maxlen=2)
 
     def observe(self, policy, cmd):
         model, data = self.model, self.data
@@ -176,8 +182,17 @@ class VirtualG1:
         mujoco.mj_objectVelocity(model, data, mujoco.mjtObj.mjOBJ_XBODY, self.torso, angular_linear, 1)
         gravity = -data.xmat[self.torso].reshape(3, 3)[2]
         depth = self.camera.capture(model, data, self.torso)
-        action = policy.action(angular_linear[:3], gravity, cmd, data.qpos[self.qidx] * SIGNS - self.default,
-                               data.qvel[self.vidx] * SIGNS, depth, self.camera.sample_time_s)
+        body = (angular_linear[:3], gravity, cmd, data.qpos[self.qidx] * SIGNS - self.default,
+                data.qvel[self.vidx] * SIGNS)
+        previous = policy.prev
+        action = policy.action(*body, depth, self.camera.sample_time_s)
+        if getattr(policy, "delay_ticks", 0) == 1:
+            self.recent_raw.append((self.camera.sample_time_s, self.camera.latest_raw, depth))
+            t, raw, depth = self.recent_raw[0]
+            self.camera.last_axial_m = raw
+        if getattr(self, "trace", None) is not None:
+            self.trace.inference((*body, previous), float(data.time), policy)
+            self.trace_command = cmd
         return (self.default + self.action_scale * action) * SIGNS, depth
 
     def step(self, target):
@@ -189,17 +204,27 @@ class VirtualG1:
         applied_target = self.limits.limit_position_commands(target, self.previous_target, period)
         self.command_clips["position_joint_updates"] += int(np.count_nonzero(np.abs(target - position_target) > 1e-10))
         self.command_clips["target_rate_joint_updates"] += int(np.count_nonzero(np.abs(position_target - applied_target) > 1e-10))
+        trace = getattr(self, "trace", None)
+        if trace is not None:
+            inference_id = len(trace.policy_rows["inference_id"]) - 1
+            trace.command(target, position_target, applied_target, self.previous_target,
+                          self.trace_command, float(data.time), inference_id)
         self.previous_target = applied_target
         for _ in range(round(period / model.opt.timestep)):
             velocity = data.qvel[self.vidx]
             effort = self.kp * (applied_target - data.qpos[self.qidx]) - self.kd * velocity
             applied_effort = np.clip(self.limits.limit_effort(effort, velocity), self.ctrl_lower, self.ctrl_upper)
             self.command_clips["torque_joint_substeps"] += int(np.count_nonzero(np.abs(effort - applied_effort) > 1e-10))
+            if trace is not None:
+                trace.physics.begin(self)
             self.checkpoint.save(data)
             data.ctrl[self.motor] = applied_effort
             mujoco.mj_step(model, data)
-            if not self.audit.observe(self.limits, data.qpos[self.qidx], data.qvel[self.vidx],
-                                      data.qfrc_actuator[self.vidx]):
+            accepted = self.audit.observe(self.limits, data.qpos[self.qidx], data.qvel[self.vidx],
+                                          data.qfrc_actuator[self.vidx])
+            if trace is not None:
+                trace.physics.finish(self, effort, applied_effort, accepted, inference_id)
+            if not accepted:
                 self.limit_stop_time = float(data.time)
                 self.checkpoint.restore(data)
                 return False
@@ -258,7 +283,17 @@ def run(args, trace, policy=None):
     opened_utc = datetime.now(timezone.utc).isoformat()
     if policy is None:
         policy = StairPolicy(args.checkpoint)
-    robot = VirtualG1(args.xml, args.terrain, policy.cfg, args.terrain_settings)
+    robot = VirtualG1(args.xml, args.terrain, policy.cfg, args.terrain_settings,
+                      initial_y_m=getattr(args, "initial_y_m", 0.),
+                      initial_knee_offset_rad=getattr(args, "initial_knee_offset_rad", 0.))
+    policy.delay_ticks = getattr(args, "depth_delay_ticks", 0)
+    if getattr(args, "full_trace", False):
+        from simulation.policy.episode_trace import EpisodeTrace
+        robot.trace = EpisodeTrace(args, robot, policy, JOINTS, SIGNS, opened_utc)
+        robot.camera.on_frame = robot.trace.frame
+    hold_s = getattr(args, "landing_hold_s", 0.)
+    landing_time = None
+    settled_s = 0.
     data = robot.data
     if args.viewer:
         from interactive_view import PolicyView
@@ -285,7 +320,7 @@ def run(args, trace, policy=None):
                 break
             start = time.monotonic()
             sample_time = float(data.time)
-            speed = args.speed if tick * 0.02 >= 1.0 else 0.0
+            speed = args.speed if tick * 0.02 >= 1.0 and landing_time is None else 0.0
             target, depth = robot.observe(policy, np.array([speed, 0, 0]))
             if args.output:
                 last_sample = (float(data.time), data.xpos[robot.torso].copy(), speed, robot.camera.last_axial_m)
@@ -305,8 +340,8 @@ def run(args, trace, policy=None):
             if trace and data.time > sample_time:
                 trace.writerow((f"{data.time:.3f}", x, y, z, upright, speed, float(depth.min()),
                                 float(depth.max()), *[t == data.time for t in last_contact],
-                                f"{robot.camera.last_inference_time_s:.3f}",
-                                f"{sample_time - robot.camera.last_inference_time_s:.3f}",
+                                f"{policy.last_frame_times_s[-1]:.3f}",
+                                f"{sample_time - policy.last_frame_times_s[-1]:.3f}",
                                 np.isfinite(robot.camera.last_axial_m).sum()))
             if view:
                 view.show_sample(depth, robot.camera.last_inference_time_s)
@@ -326,9 +361,19 @@ def run(args, trace, policy=None):
                           abs(y) < truth["width_m"] / 2 and upright > .8 and
                           z > truth["landing_z_m"] + .5 and data.time - min(last_contact) < .5)
                 stable_time = stable_time + .02 if on_top else 0.
-                if stable_time >= .25:
-                    result = "landing_reached"
-                    break
+                if stable_time >= .25 and landing_time is None:
+                    landing_time = float(data.time)
+                    if hold_s == 0.:
+                        result = "landing_reached"
+                        break
+                if landing_time is not None and data.time > landing_time:
+                    twist = np.empty(6)
+                    mujoco.mj_objectVelocity(robot.model, data, mujoco.mjtObj.mjOBJ_XBODY, robot.torso, twist, 0)
+                    stopped = on_top and len(robot.landing_feet()) == 2 and np.linalg.norm(twist[3:5]) <= .10
+                    settled_s = settled_s + .02 if stopped else 0.
+                    if settled_s + 1e-12 >= hold_s:
+                        result = "landing_stabilized"
+                        break
             if view:
                 time.sleep(max(0, .02 - (time.monotonic() - start)))
         if view and result not in ("viewer_closed", "cancelled_before_start"):
@@ -339,8 +384,8 @@ def run(args, trace, policy=None):
     limits_report["command_clips"] = robot.command_clips
     limits_report["rejected_substep_time_s"] = robot.limit_stop_time
     limits_report["last_accepted_sim_time_s"] = float(data.time)
-    return {"outcome": result, "terrain": args.terrain,
-            "hardware_qualified_landing": result == "landing_reached" and limits_report["state_within_limits"],
+    report = {"outcome": result, "terrain": args.terrain,
+            "hardware_qualified_landing": result in ("landing_reached", "landing_stabilized") and limits_report["state_within_limits"],
             "hardware_limits": limits_report, "policy_depth_sensor": robot.camera.report(),
             "session_opened_utc": opened_utc, "mujoco_version": mujoco.__version__,
             "onnxruntime_version": ort.__version__,
@@ -348,6 +393,12 @@ def run(args, trace, policy=None):
             "max_progress_x_m": round(max_x - start_x, 3), "last_torso_xyz_m": data.xpos[robot.torso].tolist(),
             "left_right_landing_contacts_seen": [math.isfinite(t) for t in last_contact],
             "first_tread_top_contact_s": dict(sorted(first_touches.items())), "course": robot.truth}
+    if hold_s:
+        report.update(landing_first_reached_s=landing_time, continuous_stopped_s=settled_s,
+                      landing_hold_required_s=hold_s)
+    if getattr(robot, "trace", None) is not None:
+        report["trace_status"] = robot.trace.finish(report)
+    return report
 
 
 def main():
@@ -358,6 +409,13 @@ def main():
     parser.add_argument("--xml", type=Path, default=DEFAULT_XML)
     parser.add_argument("--checkpoint", type=Path, default=DEFAULT_MODEL)
     parser.add_argument("--output", type=Path, help="new run directory for trajectory.csv and result.json")
+    parser.add_argument("--full-trace", action="store_true", help="record every exposure, inference and candidate step")
+    parser.add_argument("--source-commit", help="source revision for archived runs")
+    parser.add_argument("--seed", type=int, help="ID of the seeded initial condition supplied by the matrix")
+    parser.add_argument("--initial-y-m", type=float, default=0., help="lateral spawn offset, within ±0.10 m")
+    parser.add_argument("--initial-knee-offset-rad", type=float, default=0., help="paired knee reset sensitivity")
+    parser.add_argument("--depth-delay-ticks", type=int, choices=(0, 1), default=0)
+    parser.add_argument("--landing-hold-s", type=float, default=0., help="command stop after reaching the top")
     parser.add_argument("--viewer", action="store_true", help="open paused MuJoCo window; Space play/pause, N step, Q close")
     parser.add_argument("--show-depth", action="store_true", help="show the most recent 32x18 policy input in the viewer")
     add_terrain_arguments(parser)
@@ -366,6 +424,11 @@ def main():
         args.terrain_settings = terrain_options(args)
     except ValueError as exc:
         parser.error(str(exc))
+    if args.full_trace and not args.output:
+        parser.error("--full-trace requires --output")
+    if not (abs(args.initial_y_m) <= .10 and abs(args.initial_knee_offset_rad) <= .15
+            and math.isfinite(args.landing_hold_s) and args.landing_hold_s >= 0):
+        parser.error("initial pose or landing hold outside the diagnostic range")
     if args.show_depth and not args.viewer:
         parser.error("--show-depth requires --viewer")
     if not (math.isfinite(args.seconds) and args.seconds > 0 and math.isfinite(args.speed) and args.speed >= 0):
@@ -381,7 +444,13 @@ def main():
             trace.writerow(("sim_time_s", "torso_x_m", "torso_y_m", "torso_z_m", "torso_up_z", "cmd_vx_m_s",
                             "depth_norm_min", "depth_norm_max", "left_landing_contact", "right_landing_contact",
                             "depth_exposure_s", "depth_age_at_inference_s", "depth_valid_pixels"))
-        result = run(args, trace)
+        try:
+            result = run(args, trace)
+        except Exception as exc:
+            if args.full_trace:
+                (args.output / "result.json").write_text(json.dumps(dict(outcome="invalid", trace_status="INVALID",
+                    error_type=type(exc).__name__, reason=str(exc), run_id=args.output.name)) + "\n")
+            raise
     report = json.dumps(result, indent=2, ensure_ascii=False)
     if args.output:
         (args.output / "result.json").write_text(report + "\n")

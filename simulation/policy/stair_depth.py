@@ -50,6 +50,7 @@ class HeadDepth:
         self.last_axial_m = None
         self.last_inference_time_s = None
         self.held_inferences = 0
+        self.on_frame = None
 
     def exposure_due(self, time_s):
         # At 2 ms integration, nominal t=1/30 s is first available at t=.034.
@@ -92,6 +93,8 @@ class HeadDepth:
         self.latest_input = self.preprocess(self.latest_raw)
         self.sample_time_s = float(data.time)
         self.frames_captured += 1
+        if self.on_frame is not None:
+            self.on_frame(self, origin, camera_rotation)
 
     def preprocess(self, raw):
         # Saturate the range available to the encoder before mixing pixels across an edge.
