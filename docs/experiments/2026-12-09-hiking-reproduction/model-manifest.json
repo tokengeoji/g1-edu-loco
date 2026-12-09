@@ -1,0 +1,867 @@
+{
+  "base_commit": "bf58af9ba56dd2c85095b999b52a227c21ba23b7",
+  "inspection_versions": {
+    "python": "3.10.22",
+    "onnx": "1.23.2",
+    "torch": "2.5.1+cu121",
+    "numpy": "2.2.6"
+  },
+  "command": [
+    "/home/jsj/miniconda3/envs/g1-rpl-matched-mujoco/bin/python",
+    "docs/experiments/2026-12-09-hiking-reproduction/audit_models.py",
+    "/tmp/hiking-model-a0-verified.zip",
+    "/home/jsj/g1-edu-loco-sim/runs/instinctmj-author/assets/parkour",
+    "/tmp/instinctlab-a0",
+    "/home/jsj/g1-edu-loco-sim/runs/instinctmj-author/source/InstinctMJ",
+    "/tmp/hiking-a0-g1_29dof.xml",
+    "--lab-container",
+    "jsj-hiking-20261209-lab"
+  ],
+  "runtime": {
+    "lab_container": "jsj-hiking-20261209-lab",
+    "lab_image": "sha256:cb4decd603231f252a0c325b4408cd879fc264bfe007125a4a3398763daf6511",
+    "lab_versions": [
+      "3.8.10",
+      "3.2.3",
+      "1.17.3",
+      "1.24.4"
+    ],
+    "lab_version_keys": [
+      "python",
+      "mujoco",
+      "onnxruntime",
+      "numpy"
+    ],
+    "instinctmj_image_tag": "g1-jsj:instinctmj-6edbc19",
+    "instinctmj_image_id": "sha256:c7416b212fa7ce74a398aade888eb05c97a640a33cde16b8bc7771333a5a1819",
+    "native_versions_evidence": "../2026-12-07-paper-original/native-play.json"
+  },
+  "zip": {
+    "sha256": "bbba90bdb77bbab19e74cbe9f556ea0b9330ea9d125ad8271d431aa0e37a6609",
+    "bytes": 11905690,
+    "source": "https://drive.google.com/u/0/uc?id=10tQylYHdKLVDVnmVHrygLB70neHnPdoF&export=download&confirm=t",
+    "license": "UNKNOWN (assets)",
+    "members": {
+      "data&model/README.md": {
+        "sha256": "ef5f61f763d5fa16f4a6f9598086b5ed624863a8f6ee151ef2439af13efb51ce",
+        "bytes": 2276
+      },
+      "data&model/parkour_motion_reference/parkour_motion_without_run_retargetted.npz": {
+        "sha256": "7cfb7c1dcaa6f2a55a13c4849be9e17b4c960ce4015c500ac0ddfb9d77f4ba5b",
+        "bytes": 2737714,
+        "arrays": {
+          "framerate": {
+            "shape": [],
+            "dtype": "float64"
+          },
+          "joint_names": {
+            "shape": [
+              29
+            ],
+            "dtype": "<U26"
+          },
+          "joint_pos": {
+            "shape": [
+              18982,
+              29
+            ],
+            "dtype": "float32"
+          },
+          "base_pos_w": {
+            "shape": [
+              18982,
+              3
+            ],
+            "dtype": "float32"
+          },
+          "base_quat_w": {
+            "shape": [
+              18982,
+              4
+            ],
+            "dtype": "float32"
+          }
+        },
+        "framerate": 50.0,
+        "joint_names": [
+          "left_hip_pitch_joint",
+          "left_hip_roll_joint",
+          "left_hip_yaw_joint",
+          "left_knee_joint",
+          "left_ankle_pitch_joint",
+          "left_ankle_roll_joint",
+          "right_hip_pitch_joint",
+          "right_hip_roll_joint",
+          "right_hip_yaw_joint",
+          "right_knee_joint",
+          "right_ankle_pitch_joint",
+          "right_ankle_roll_joint",
+          "waist_yaw_joint",
+          "waist_roll_joint",
+          "waist_pitch_joint",
+          "left_shoulder_pitch_joint",
+          "left_shoulder_roll_joint",
+          "left_shoulder_yaw_joint",
+          "left_elbow_joint",
+          "left_wrist_roll_joint",
+          "left_wrist_pitch_joint",
+          "left_wrist_yaw_joint",
+          "right_shoulder_pitch_joint",
+          "right_shoulder_roll_joint",
+          "right_shoulder_yaw_joint",
+          "right_elbow_joint",
+          "right_wrist_roll_joint",
+          "right_wrist_pitch_joint",
+          "right_wrist_yaw_joint"
+        ]
+      },
+      "data&model/parkour_motion_reference/parkour_motion_without_run.yaml": {
+        "sha256": "f79e5bbc9207976e1610459ab3727a9e1da6d5c0c6cc75793dcec34b81cb7679",
+        "bytes": 61
+      },
+      "data&model/checkpoints/stand_onboard/exported/0-depth_encoder.onnx": {
+        "sha256": "d0ff357afe47065d9c64e5f465e51ac704a5dccd729890b1eb49fc10887c01d2",
+        "bytes": 2774502,
+        "graph": {
+          "input": [
+            {
+              "name": "input",
+              "dtype": "FLOAT",
+              "shape": [
+                1,
+                8,
+                18,
+                32
+              ]
+            }
+          ],
+          "output": [
+            {
+              "name": "output",
+              "dtype": "FLOAT",
+              "shape": [
+                1,
+                128
+              ]
+            }
+          ],
+          "opset": {
+            "ai.onnx": 18,
+            "pkg.onnxscript.torch_lib.common": 1
+          },
+          "nodes": [
+            "Conv",
+            "Relu",
+            "Constant",
+            "Cast",
+            "Reshape",
+            "Transpose",
+            "Gemm",
+            "Relu",
+            "Transpose",
+            "Gemm",
+            "Relu",
+            "Transpose",
+            "Gemm",
+            "Relu"
+          ],
+          "weights": {
+            "conv.conv.0.weight": [
+              4,
+              8,
+              3,
+              3
+            ],
+            "conv.conv.0.bias": [
+              4
+            ],
+            "head.model.0.weight": [
+              256,
+              2304
+            ],
+            "head.model.0.bias": [
+              256
+            ],
+            "head.model.2.weight": [
+              256,
+              256
+            ],
+            "head.model.2.bias": [
+              256
+            ],
+            "head.model.4.weight": [
+              128,
+              256
+            ],
+            "head.model.4.bias": [
+              128
+            ]
+          }
+        }
+      },
+      "data&model/checkpoints/stand_onboard/exported/actor.onnx": {
+        "sha256": "270b1333583acbd8d8009b162d09c17db29dfa7fc8fc91bae9aa076ca5c9f14d",
+        "bytes": 2509847,
+        "graph": {
+          "input": [
+            {
+              "name": "input",
+              "dtype": "FLOAT",
+              "shape": [
+                1,
+                896
+              ]
+            }
+          ],
+          "output": [
+            {
+              "name": "output",
+              "dtype": "FLOAT",
+              "shape": [
+                1,
+                29
+              ]
+            }
+          ],
+          "opset": {
+            "ai.onnx": 11
+          },
+          "nodes": [
+            "Gemm",
+            "Elu",
+            "Gemm",
+            "Elu",
+            "Gemm",
+            "Elu",
+            "Gemm"
+          ],
+          "weights": {
+            "0.weight": [
+              512,
+              896
+            ],
+            "0.bias": [
+              512
+            ],
+            "2.weight": [
+              256,
+              512
+            ],
+            "2.bias": [
+              256
+            ],
+            "4.weight": [
+              128,
+              256
+            ],
+            "4.bias": [
+              128
+            ],
+            "6.weight": [
+              29,
+              128
+            ],
+            "6.bias": [
+              29
+            ]
+          }
+        }
+      },
+      "data&model/checkpoints/stand_onboard/params/agent.yaml": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "data&model/checkpoints/stand_onboard/params/env.yaml": {
+        "sha256": "a024428440bbb4d5324e18fb0b24fbcca743e08210f960657d8f82055103c69e",
+        "bytes": 23649
+      },
+      "data&model/checkpoints/parkour_onboard_preview_stair/exported/0-depth_encoder.onnx": {
+        "sha256": "6da9f70e7f1cb3b37f02cac73fa16f6698afd427d9e44d833d345277a33b5b69",
+        "bytes": 2774502,
+        "graph": {
+          "input": [
+            {
+              "name": "input",
+              "dtype": "FLOAT",
+              "shape": [
+                1,
+                8,
+                18,
+                32
+              ]
+            }
+          ],
+          "output": [
+            {
+              "name": "output",
+              "dtype": "FLOAT",
+              "shape": [
+                1,
+                128
+              ]
+            }
+          ],
+          "opset": {
+            "ai.onnx": 18,
+            "pkg.onnxscript.torch_lib.common": 1
+          },
+          "nodes": [
+            "Conv",
+            "Relu",
+            "Constant",
+            "Cast",
+            "Reshape",
+            "Transpose",
+            "Gemm",
+            "Relu",
+            "Transpose",
+            "Gemm",
+            "Relu",
+            "Transpose",
+            "Gemm",
+            "Relu"
+          ],
+          "weights": {
+            "conv.conv.0.weight": [
+              4,
+              8,
+              3,
+              3
+            ],
+            "conv.conv.0.bias": [
+              4
+            ],
+            "head.model.0.weight": [
+              256,
+              2304
+            ],
+            "head.model.0.bias": [
+              256
+            ],
+            "head.model.2.weight": [
+              256,
+              256
+            ],
+            "head.model.2.bias": [
+              256
+            ],
+            "head.model.4.weight": [
+              128,
+              256
+            ],
+            "head.model.4.bias": [
+              128
+            ]
+          }
+        }
+      },
+      "data&model/checkpoints/parkour_onboard_preview_stair/exported/actor.onnx": {
+        "sha256": "81b1af17d36ac1191e2654c35fb902d89c1efd96eea612c0a27d77c1edb5b61a",
+        "bytes": 2509847,
+        "graph": {
+          "input": [
+            {
+              "name": "input",
+              "dtype": "FLOAT",
+              "shape": [
+                1,
+                896
+              ]
+            }
+          ],
+          "output": [
+            {
+              "name": "output",
+              "dtype": "FLOAT",
+              "shape": [
+                1,
+                29
+              ]
+            }
+          ],
+          "opset": {
+            "ai.onnx": 11
+          },
+          "nodes": [
+            "Gemm",
+            "Elu",
+            "Gemm",
+            "Elu",
+            "Gemm",
+            "Elu",
+            "Gemm"
+          ],
+          "weights": {
+            "0.weight": [
+              512,
+              896
+            ],
+            "0.bias": [
+              512
+            ],
+            "2.weight": [
+              256,
+              512
+            ],
+            "2.bias": [
+              256
+            ],
+            "4.weight": [
+              128,
+              256
+            ],
+            "4.bias": [
+              128
+            ],
+            "6.weight": [
+              29,
+              128
+            ],
+            "6.bias": [
+              29
+            ]
+          }
+        }
+      },
+      "data&model/checkpoints/parkour_onboard_preview_stair/params/agent.yaml": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "data&model/checkpoints/parkour_onboard_preview_stair/params/env.yaml": {
+        "sha256": "a024428440bbb4d5324e18fb0b24fbcca743e08210f960657d8f82055103c69e",
+        "bytes": 23649
+      }
+    }
+  },
+  "mj_drive": {
+    "model_57000.pt": {
+      "sha256": "ecc8adc5beb2c1a3a7acf1b6640fa2759dd8227f49773d31fdc2fc53e0136fd7",
+      "bytes": 57801983,
+      "source": "https://drive.google.com/file/d/1Gf6veI_4m7SzgcVugd6QdD_-HNwqRnAw/view",
+      "license": "UNKNOWN (assets)"
+    },
+    "params/agent.yaml": {
+      "sha256": "222f7d6588bceb6283f53a21492ec4fb7aa705bf63e979738fb24f6e3104031b",
+      "bytes": 2910,
+      "source": "https://drive.google.com/file/d/1HulfWJoIrRqaiKIW1TVqIrOjsoRQNEqn/view",
+      "license": "UNKNOWN (assets)"
+    },
+    "params/env.yaml": {
+      "sha256": "e732479c9440d02862ece8ceace7b4db6f6082eda38888c7c50850ab71befec1",
+      "bytes": 83653,
+      "source": "https://drive.google.com/file/d/1Nz249SzT6oC_EPCpL0VRFFfUQ9ueyqtq/view",
+      "license": "UNKNOWN (assets)"
+    },
+    "parkour_motion_reference/parkour_motion_without_run.yaml": {
+      "sha256": "f79e5bbc9207976e1610459ab3727a9e1da6d5c0c6cc75793dcec34b81cb7679",
+      "bytes": 61,
+      "source": "https://drive.google.com/file/d/1vpPJh92TxMR6XQcplJz_ltkJfnKfAWaf/view",
+      "license": "UNKNOWN (assets)"
+    },
+    "parkour_motion_reference/parkour_motion_without_run_retargetted.npz": {
+      "sha256": "7cfb7c1dcaa6f2a55a13c4849be9e17b4c960ce4015c500ac0ddfb9d77f4ba5b",
+      "bytes": 2737714,
+      "source": "https://drive.google.com/file/d/1WKmb-gZz5syDaWXz2btrlo5l5a9Neak1/view",
+      "license": "UNKNOWN (assets)"
+    }
+  },
+  "pt_content": {
+    "keys": [
+      "model_state_dict",
+      "optimizer_state_dict",
+      "discriminator",
+      "discriminator_optimizer",
+      "policy_normalizer_state_dict",
+      "critic_normalizer_state_dict",
+      "iter",
+      "infos"
+    ],
+    "iteration": 57000,
+    "model": {
+      "std": [
+        29
+      ],
+      "actor.gate.0.weight": [
+        4,
+        896
+      ],
+      "actor.gate.0.bias": [
+        4
+      ],
+      "actor.experts.0.0.weight": [
+        256,
+        896
+      ],
+      "actor.experts.0.0.bias": [
+        256
+      ],
+      "actor.experts.0.2.weight": [
+        128,
+        256
+      ],
+      "actor.experts.0.2.bias": [
+        128
+      ],
+      "actor.experts.0.4.weight": [
+        64,
+        128
+      ],
+      "actor.experts.0.4.bias": [
+        64
+      ],
+      "actor.experts.0.6.weight": [
+        29,
+        64
+      ],
+      "actor.experts.0.6.bias": [
+        29
+      ],
+      "actor.experts.1.0.weight": [
+        256,
+        896
+      ],
+      "actor.experts.1.0.bias": [
+        256
+      ],
+      "actor.experts.1.2.weight": [
+        128,
+        256
+      ],
+      "actor.experts.1.2.bias": [
+        128
+      ],
+      "actor.experts.1.4.weight": [
+        64,
+        128
+      ],
+      "actor.experts.1.4.bias": [
+        64
+      ],
+      "actor.experts.1.6.weight": [
+        29,
+        64
+      ],
+      "actor.experts.1.6.bias": [
+        29
+      ],
+      "actor.experts.2.0.weight": [
+        256,
+        896
+      ],
+      "actor.experts.2.0.bias": [
+        256
+      ],
+      "actor.experts.2.2.weight": [
+        128,
+        256
+      ],
+      "actor.experts.2.2.bias": [
+        128
+      ],
+      "actor.experts.2.4.weight": [
+        64,
+        128
+      ],
+      "actor.experts.2.4.bias": [
+        64
+      ],
+      "actor.experts.2.6.weight": [
+        29,
+        64
+      ],
+      "actor.experts.2.6.bias": [
+        29
+      ],
+      "actor.experts.3.0.weight": [
+        256,
+        896
+      ],
+      "actor.experts.3.0.bias": [
+        256
+      ],
+      "actor.experts.3.2.weight": [
+        128,
+        256
+      ],
+      "actor.experts.3.2.bias": [
+        128
+      ],
+      "actor.experts.3.4.weight": [
+        64,
+        128
+      ],
+      "actor.experts.3.4.bias": [
+        64
+      ],
+      "actor.experts.3.6.weight": [
+        29,
+        64
+      ],
+      "actor.experts.3.6.bias": [
+        29
+      ],
+      "critic.gate.0.weight": [
+        4,
+        920
+      ],
+      "critic.gate.0.bias": [
+        4
+      ],
+      "critic.experts.0.0.weight": [
+        256,
+        920
+      ],
+      "critic.experts.0.0.bias": [
+        256
+      ],
+      "critic.experts.0.2.weight": [
+        128,
+        256
+      ],
+      "critic.experts.0.2.bias": [
+        128
+      ],
+      "critic.experts.0.4.weight": [
+        64,
+        128
+      ],
+      "critic.experts.0.4.bias": [
+        64
+      ],
+      "critic.experts.0.6.weight": [
+        1,
+        64
+      ],
+      "critic.experts.0.6.bias": [
+        1
+      ],
+      "critic.experts.1.0.weight": [
+        256,
+        920
+      ],
+      "critic.experts.1.0.bias": [
+        256
+      ],
+      "critic.experts.1.2.weight": [
+        128,
+        256
+      ],
+      "critic.experts.1.2.bias": [
+        128
+      ],
+      "critic.experts.1.4.weight": [
+        64,
+        128
+      ],
+      "critic.experts.1.4.bias": [
+        64
+      ],
+      "critic.experts.1.6.weight": [
+        1,
+        64
+      ],
+      "critic.experts.1.6.bias": [
+        1
+      ],
+      "critic.experts.2.0.weight": [
+        256,
+        920
+      ],
+      "critic.experts.2.0.bias": [
+        256
+      ],
+      "critic.experts.2.2.weight": [
+        128,
+        256
+      ],
+      "critic.experts.2.2.bias": [
+        128
+      ],
+      "critic.experts.2.4.weight": [
+        64,
+        128
+      ],
+      "critic.experts.2.4.bias": [
+        64
+      ],
+      "critic.experts.2.6.weight": [
+        1,
+        64
+      ],
+      "critic.experts.2.6.bias": [
+        1
+      ],
+      "critic.experts.3.0.weight": [
+        256,
+        920
+      ],
+      "critic.experts.3.0.bias": [
+        256
+      ],
+      "critic.experts.3.2.weight": [
+        128,
+        256
+      ],
+      "critic.experts.3.2.bias": [
+        128
+      ],
+      "critic.experts.3.4.weight": [
+        64,
+        128
+      ],
+      "critic.experts.3.4.bias": [
+        64
+      ],
+      "critic.experts.3.6.weight": [
+        1,
+        64
+      ],
+      "critic.experts.3.6.bias": [
+        1
+      ],
+      "encoders._parallel_blocks.depth_encoder.conv.conv.0.weight": [
+        4,
+        8,
+        3,
+        3
+      ],
+      "encoders._parallel_blocks.depth_encoder.conv.conv.0.bias": [
+        4
+      ],
+      "encoders._parallel_blocks.depth_encoder.head.model.0.weight": [
+        256,
+        2304
+      ],
+      "encoders._parallel_blocks.depth_encoder.head.model.0.bias": [
+        256
+      ],
+      "encoders._parallel_blocks.depth_encoder.head.model.2.weight": [
+        256,
+        256
+      ],
+      "encoders._parallel_blocks.depth_encoder.head.model.2.bias": [
+        256
+      ],
+      "encoders._parallel_blocks.depth_encoder.head.model.4.weight": [
+        128,
+        256
+      ],
+      "encoders._parallel_blocks.depth_encoder.head.model.4.bias": [
+        128
+      ],
+      "critic_encoders._parallel_blocks.depth_encoder.conv.conv.0.weight": [
+        4,
+        8,
+        3,
+        3
+      ],
+      "critic_encoders._parallel_blocks.depth_encoder.conv.conv.0.bias": [
+        4
+      ],
+      "critic_encoders._parallel_blocks.depth_encoder.head.model.0.weight": [
+        256,
+        2304
+      ],
+      "critic_encoders._parallel_blocks.depth_encoder.head.model.0.bias": [
+        256
+      ],
+      "critic_encoders._parallel_blocks.depth_encoder.head.model.2.weight": [
+        256,
+        256
+      ],
+      "critic_encoders._parallel_blocks.depth_encoder.head.model.2.bias": [
+        256
+      ],
+      "critic_encoders._parallel_blocks.depth_encoder.head.model.4.weight": [
+        128,
+        256
+      ],
+      "critic_encoders._parallel_blocks.depth_encoder.head.model.4.bias": [
+        128
+      ]
+    },
+    "discriminator": {
+      "model.model.0.weight": [
+        1024,
+        670
+      ],
+      "model.model.0.bias": [
+        1024
+      ],
+      "model.model.2.weight": [
+        512,
+        1024
+      ],
+      "model.model.2.bias": [
+        512
+      ],
+      "model.model.4.weight": [
+        1,
+        512
+      ],
+      "model.model.4.bias": [
+        1
+      ]
+    },
+    "normalizer_shapes": {
+      "policy_normalizer_state_dict": {
+        "_mean": [
+          1,
+          5376
+        ],
+        "_var": [
+          1,
+          5376
+        ],
+        "_std": [
+          1,
+          5376
+        ],
+        "count": []
+      },
+      "critic_normalizer_state_dict": {
+        "_mean": [
+          1,
+          5400
+        ],
+        "_var": [
+          1,
+          5400
+        ],
+        "_std": [
+          1,
+          5400
+        ],
+        "count": []
+      }
+    },
+    "optimizer_state_entries": 85,
+    "discriminator_optimizer_state_entries": 6
+  },
+  "source_files": {
+    "source/instinctlab/instinctlab/tasks/parkour/scripts/onnxer.py": {
+      "source": "https://github.com/project-instinct/InstinctLab/blob/de6b92f01eb155d51f30e8ed1ea7aecd2eb1f057/source/instinctlab/instinctlab/tasks/parkour/scripts/onnxer.py",
+      "license": "CC BY-NC 4.0",
+      "sha256": "111d8777abaaf6df4aff9bab41f939998107b0d6443d7278cadcf79b60cbd15c",
+      "bytes": 1382
+    },
+    "source/instinctlab/instinctlab/tasks/parkour/urdf/g1_29dof_torsoBase_popsicle_with_shoe.urdf": {
+      "source": "https://github.com/project-instinct/InstinctLab/blob/de6b92f01eb155d51f30e8ed1ea7aecd2eb1f057/source/instinctlab/instinctlab/tasks/parkour/urdf/g1_29dof_torsoBase_popsicle_with_shoe.urdf",
+      "license": "CC BY-NC 4.0 repository",
+      "sha256": "ef88a3094280b966624f60f7179aa59b7b2536fc282cf9fefa0c71c75a0a40fb",
+      "bytes": 40729
+    },
+    "src/instinct_mj/tasks/parkour/mjcf/g1_29dof_torsoBase_popsicle_with_shoe.xml": {
+      "source": "https://github.com/project-instinct/InstinctMJ/blob/6edbc19d4e386ba42ec8a0f8c705ec4a2f983ffb/src/instinct_mj/tasks/parkour/mjcf/g1_29dof_torsoBase_popsicle_with_shoe.xml",
+      "license": "CC BY-NC 4.0 repository",
+      "sha256": "71f25e3e24c9c943c5baed5aab21f5efa677e35538d93deb50ad8de2dffb7b65",
+      "bytes": 26676
+    },
+    "g1_29dof.xml": {
+      "source": "https://github.com/unitreerobotics/unitree_mujoco/blob/1eb6642e3f3fdfb7fb13a9794fd6a2dd93ea0e7d/unitree_robots/g1/g1_29dof.xml",
+      "license": "BSD-3-Clause repository",
+      "sha256": "423e28bd718b19f7a65cda539b6f794ddbb268b4b9bdbd85f4bd982b30729617",
+      "bytes": 36170
+    }
+  }
+}

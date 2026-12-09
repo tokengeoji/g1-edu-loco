@@ -1,0 +1,48 @@
+{
+  "onnxruntime": "1.17.3",
+  "loader_sha256": "111d8777abaaf6df4aff9bab41f939998107b0d6443d7278cadcf79b60cbd15c",
+  "model_sha256": {
+    "exported/actor.onnx": "81b1af17d36ac1191e2654c35fb902d89c1efd96eea612c0a27d77c1edb5b61a",
+    "exported/0-depth_encoder.onnx": "6da9f70e7f1cb3b37f02cac73fa16f6698afd427d9e44d833d345277a33b5b69",
+    "params/env.yaml": "a024428440bbb4d5324e18fb0b24fbcca743e08210f960657d8f82055103c69e"
+  },
+  "atol": 1e-05,
+  "rtol": 0,
+  "observations": 403,
+  "conditions": {
+    "05-on": {
+      "episodes": 1,
+      "observations": 255,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "15-on": {
+      "episodes": 1,
+      "observations": 148,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    }
+  },
+  "episodes": [
+    {
+      "run_id": "05-on",
+      "outcome": "landing_reached",
+      "observations": 255,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "15-on",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 148,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    }
+  ]
+}
