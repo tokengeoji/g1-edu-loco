@@ -43,9 +43,44 @@ A6000 두 장이 장착된 학습 서버에서 **호스트 GPU 1, PCI `00000000:
 )
 ```
 
-`git clone`은 마지막 `docker run`의 시작 명령이다. 새로 만든 `jsj-g1-stair-a6000-1` **안에서** `jsj` 브랜치를 `/workspace/g1-edu-loco`에 받고, 첫 체크아웃의 커밋을 기록한 뒤 Unitree CLI·자산·공개 정책을 준비한다. SSH 터미널에 `G1 workspace ready at …`가 뜨면 이미 작업 컨테이너 내부다. 전체 과정의 옵티마이저 갱신은 0회다. [컨테이너 시작 코드](open_workspace.sh) · [의존성·자산 준비 코드](prepare.sh)
+`git clone`은 마지막 `docker run`의 시작 명령이다. 새로 만든 `jsj-g1-stair-a6000-1` **안에서** `jsj` 브랜치를 `/workspace/g1-edu-loco`에 받고, 첫 체크아웃의 커밋을 기록한 뒤 Unitree CLI·자산·공개 정책과 Codex CLI를 컨테이너 안에 설치한다. SSH 터미널에 `G1 workspace ready at …`가 뜨면 이미 작업 컨테이너 내부다. 전체 과정의 옵티마이저 갱신은 0회다. [컨테이너 시작 코드](open_workspace.sh) · [의존성·자산 준비 코드](prepare.sh)
 
 이미 생성된 컨테이너가 있으면 아래 3절의 재접속 명령을 사용한다. 동명 이미지가 다른 ID를 가리키면 위 블록은 태그를 보존하고 멈춘다. 처음 받은 프로젝트 커밋과 준비 완료 여부는 컨테이너 안에 기록하므로 재시작 시 같은 환경을 연다.
+
+## Codex를 컨테이너 안에서 사용하기
+
+SSH 터미널에서 `Extracting`이 보이면 Docker가 이미지 레이어를 풀고 있다. 명령이 이어서 GPU 확인, 작업 컨테이너 생성, Git 복제와 설치를 수행한다. **`G1 workspace ready at …`가 출력되어 컨테이너의 Bash 프롬프트가 열린 뒤** 아래 명령을 입력한다. 현재 브랜치의 설치 스크립트는 OpenAI 공식 Linux 릴리스 0.175.0을 내려받고 설치기 SHA-256을 확인한다. CLI 경로는 `/usr/local/bin/codex`다. [설치 코드](install_codex.sh) · [공식 릴리스](https://github.com/openai/codex/releases/tag/rust-v0.175.0)
+
+**작업 컨테이너 내부**에서 실행한다. 이미 이전 커밋으로 생성한 컨테이너에서 `codex`가 없으면 아래 조건문이 공식 설치기를 실행한다. 설치 경로와 인증 정보는 같은 컨테이너를 정지·재시작해도 보존된다.
+
+```bash
+if ! command -v codex >/dev/null; then
+  (
+    set -eu
+    installer=$(mktemp)
+    trap 'rm -f "$installer"' EXIT
+    wget -q -O "$installer" https://github.com/openai/codex/releases/download/rust-v0.175.0/install.sh
+    printf '%s  %s\n' a1b306ce2341477eb7d1394055936020e2e1e2889ef02381b2265b57b37b991d "$installer" | sha256sum --check
+    CODEX_INSTALL_DIR=/usr/local/bin CODEX_NON_INTERACTIVE=1 sh "$installer" --release 0.175.0
+  )
+fi
+codex --version
+```
+
+**같은 컨테이너 내부**에서 처음 한 번 로그인한다. 명령이 표시하는 주소를 본인 PC의 브라우저에서 열고 일회용 코드를 입력한다. 장치 코드 로그인이 꺼져 있으면 개인 ChatGPT 보안 설정 또는 조직 워크스페이스의 권한 설정에서 허용해야 한다. [공식 SSH 장치 로그인 안내](https://developers.openai.com/codex/auth/#login-on-headless-devices)
+
+```bash
+codex login --device-auth
+codex login status
+cd /workspace/g1-edu-loco
+codex
+```
+
+개발 PC의 일회용 Ubuntu amd64 컨테이너에서 설치를 두 번 실행해 `codex-cli 0.175.0`과 장치 로그인 명령 제공을 확인했다. 같은 Docker 보안 옵션에서 Codex 내부 Linux 샌드박스로 셸 명령을 시험하자 `bwrap: No permissions to create a new namespace`로 중단됐다. A6000에서도 이 오류가 나면 기존 Docker 격리를 사용하는 실행 방식을 선택할 수 있다. **신뢰하는 저장소에서, 작업 컨테이너 안에서만** 다음 명령을 쓴다. 이 모드에서는 컨테이너 내부의 파일과 허용된 네트워크에 접근할 수 있다. `on-request`에서는 Codex가 승인을 요청할 수 있으며 명령마다 확인창이 뜨는 것은 아니다. [OpenAI의 컨테이너 격리 안내](https://developers.openai.com/codex/agent-approvals-security/)
+
+```bash
+codex --sandbox danger-full-access --ask-for-approval on-request
+```
 
 ## 2. GPU·정책·Unitree 자산 확인
 
