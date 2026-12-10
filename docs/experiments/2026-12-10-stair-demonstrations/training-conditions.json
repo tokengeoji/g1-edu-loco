@@ -1,0 +1,1504 @@
+{
+  "imitation": {
+    "seed": 31001,
+    "source_commit": "3f1cb5136a7f8998f3efef844d6513def68ce425",
+    "source_files_sha256": {
+      "stair_imitation.py": "6aa8c1c4902201d39fda976db4fff20726e134d82c3f15fbbf0b1c74c55683f3",
+      "stair_demonstrations.py": "224f9a4eeda212afe2d7596835879c185b4965228a50c35b54741b4079379162"
+    },
+    "checkpoint_sha256": "d8dd73b32c990193241fd0e92c9a36a3135abc490864a79693d97d6223fb4769",
+    "source_checkpoint": "/workspace/runs/isaac-stair-ppo-parallel.vtvuuAhq/training/checkpoint-0014.pt",
+    "planned_epochs": 120,
+    "updater": "supervised_raw_action_huber",
+    "action_std_for_later_ppo": 0.01831563888873418,
+    "train_pairs": 3102,
+    "validation_pairs": 65,
+    "argv": [
+      "simulation/isaaclab/stair_imitation.py",
+      "--checkpoint",
+      "/workspace/runs/isaac-stair-ppo-parallel.vtvuuAhq/training/checkpoint-0014.pt",
+      "--isaac-session",
+      "/workspace/runs/isaac-stair-verified.sFUT346m/episodes",
+      "--isaac-session",
+      "/workspace/runs/isaac-stair-sampled.Va0IKjEm/episodes",
+      "--isaac-session",
+      "/workspace/runs/isaac-stair-launch.TTTh4jXB/episodes",
+      "--mujoco-input",
+      "docs/experiments/2026-12-09-hiking-reproduction/samples/M0-05-final.npz",
+      "--mujoco-input",
+      "/workspace/runs/mujoco-stair-targeted.Tp6cSafr/episodes",
+      "--output",
+      "/workspace/runs/isaac-stair-imitation-mujoco.aUZhSwT7/training"
+    ],
+    "optimizer": "Adam",
+    "learning_rate": 0.0003,
+    "batch_size": 128,
+    "huber_beta": 0.2,
+    "gradient_norm_limit": 1.0,
+    "selected_epoch": 115,
+    "failed_episode_tail_excluded_s": 0.3,
+    "source_manifest_sha256": "12aecfa1a0db7b41a21b5da2516ab0570f23aff1c0e7d6446a33918b44ff6d9f"
+  },
+  "training_depth_hz": 30,
+  "policy_hz": 50,
+  "physics_hz": 500,
+  "isaac_lab": "2.3.0",
+  "public_teacher_file_hashes": {
+    "exported/actor.onnx": "81b1af17d36ac1191e2654c35fb902d89c1efd96eea612c0a27d77c1edb5b61a",
+    "exported/0-depth_encoder.onnx": "6da9f70e7f1cb3b37f02cac73fa16f6698afd427d9e44d833d345277a33b5b69",
+    "params/env.yaml": "a024428440bbb4d5324e18fb0b24fbcca743e08210f960657d8f82055103c69e"
+  },
+  "first_ppo": {
+    "started_utc": "2026-12-10T11:27:33.032055+00:00",
+    "source_commit": "3f1cb5136a7f8998f3efef844d6513def68ce425",
+    "source_sha256": {
+      "simulation/isaaclab/stair_collect.py": "c9b417f72b619d2b3722979030a321729ccba55cf2b8b7c8d99e412ef555c6b1",
+      "simulation/isaaclab/stair_terminal_video.py": "64efa295b476b5f7925acecb3eb3fab750a4f3ff344beaf31649a48e198ad305",
+      "simulation/isaaclab/stair_policy.py": "8bb552c2259dd313cb2cec7c1c4ee46f8d76812550c8ba037b546c919e4a50d5",
+      "simulation/isaaclab/stair_vector_depth.py": "6db79b28289d62d004daf509c71fad0377cd4e882464b9cebd12af0c7169c5ca",
+      "simulation/isaaclab/stair_smoke.py": "6bd43e359af50cee414cc5463a69b098146dbd4e287b4ccd895c595f80320a82",
+      "simulation/isaaclab/stair_imitation.py": "6aa8c1c4902201d39fda976db4fff20726e134d82c3f15fbbf0b1c74c55683f3",
+      "simulation/isaaclab/stair_train.py": "a13f6d8e2580a417dbb82e2918529367fc9367fa813f9fcf3349dc775c198c7e",
+      "simulation/isaaclab/stair_unitree_teacher.py": "b9312770a8b0f58f625b1dc20601d71c77305f3ddcb281b631a172cb887b750e",
+      "simulation/isaaclab/stair_vector_env.py": "95d556ecf12598ac992bd62741bbdf0effa94485957337e64b5e2f58fa3a9308",
+      "simulation/isaaclab/stair_course.py": "454ca6a3e037ddbd8cc315db385e0289c1a653620c484dd9d337ddbea686774d",
+      "simulation/isaaclab/stair_env.py": "c282c632815a0189bcb666cc5f94393140e32aa558ddff7e8e9a79ce721e3a8b",
+      "simulation/isaaclab/stair_startup_probe.py": "b2a96717279c020063eff008ffa6e5ccaf2dc7083eb11652bfd0b54a4ee861db",
+      "simulation/isaaclab/stair_vector_collect.py": "aac41756df8034185450158401eaa99741049ffb7fb345dd7fbcf10cb65cb568",
+      "simulation/isaaclab/stair_live.py": "430d459957e29c17b181ee3fff8742c717958b39a788ff77764080eacdf88cde",
+      "simulation/isaaclab/stair_demonstrations.py": "224f9a4eeda212afe2d7596835879c185b4965228a50c35b54741b4079379162",
+      "simulation/isaaclab/stair_visualize.py": "88d2eaa5c2dc09815af52c3ebad63c4fbf85e030ec4cc8c12534c520e663b8d6",
+      "simulation/policy/training_prep/stair_network.py": "6ae4dd20ffa57d9a1a7f225a6b3500a294e6d9a7768fefc91a30303e922e4b3a",
+      "simulation/policy/training_prep/ppo_rollout.py": "08f81d0abbf9d5b12389b4d6acef3579961724bd05d1affcca369704265abefd"
+    },
+    "isaac_sim": "5.1.0-rc.19+release.26219.9c81211b.gl",
+    "torch": "2.7.0+cu128",
+    "seed": 31001,
+    "public_weight_initialization": false,
+    "amp": false,
+    "physical_envs": 20,
+    "benchmark": false,
+    "slot_policy_steps": null,
+    "env_yaml_sha256": "a024428440bbb4d5324e18fb0b24fbcca743e08210f960657d8f82055103c69e",
+    "hyperparameters": {
+      "gamma": 1.0,
+      "gae_lambda": 0.95,
+      "learning_rate": 0.0003,
+      "clip": 0.2,
+      "epochs": 5,
+      "minibatches": 4,
+      "target_kl": 0.01,
+      "max_ppo_attempts": 6,
+      "ppo_backtrack_factor": 0.25,
+      "entropy_coefficient": 0.006,
+      "initial_std": [
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997,
+        0.018315639346837997
+      ]
+    },
+    "argv": [
+      "simulation/isaaclab/stair_train.py",
+      "--headless",
+      "--enable_cameras",
+      "--device",
+      "cuda:0",
+      "--num-envs",
+      "20",
+      "--updates",
+      "3",
+      "--initial-checkpoint",
+      "/workspace/runs/isaac-stair-imitation-mujoco.aUZhSwT7/training/checkpoint-imitation.pt",
+      "--live-port",
+      "8765",
+      "--output",
+      "/workspace/runs/isaac-stair-mujoco-ppo.OQoF1mIg/training"
+    ],
+    "manifest_sha256": "5bae6904cc95c9eb0ef178774a85b0327353e407a002ad1998eb16c1cad08d45",
+    "gpu": {
+      "model": "NVIDIA RTX A6000",
+      "pci_bus": "00000000:67:00.0",
+      "device": "cuda:0",
+      "driver": "580.178.04",
+      "memory_mib": 49140
+    },
+    "initial_checkpoint": {
+      "path": "/workspace/runs/isaac-stair-imitation-mujoco.aUZhSwT7/training/checkpoint-imitation.pt",
+      "sha256": "db2b17bf69ea84784014ebffdffe6905f23dfb3a67a2dd863b3a23f5bd52a3d4",
+      "status": "imitation_recorded",
+      "ppo_updates": 0,
+      "optimizer_steps": 0,
+      "transitions": 0,
+      "imitation_optimizer_steps": 3000,
+      "selected_epoch": 115
+    },
+    "course_assignment": [
+      {
+        "slot": 0,
+        "kind": "up",
+        "riser_height_m": 0.05,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 1,
+        "kind": "down",
+        "riser_height_m": 0.05,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 2,
+        "kind": "continuous",
+        "riser_height_m": 0.05,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 3,
+        "kind": "up",
+        "riser_height_m": 0.065,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 4,
+        "kind": "down",
+        "riser_height_m": 0.065,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 5,
+        "kind": "continuous",
+        "riser_height_m": 0.065,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 6,
+        "kind": "up",
+        "riser_height_m": 0.1,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 7,
+        "kind": "down",
+        "riser_height_m": 0.1,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 8,
+        "kind": "continuous",
+        "riser_height_m": 0.1,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 9,
+        "kind": "up",
+        "riser_height_m": 0.15,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 10,
+        "kind": "down",
+        "riser_height_m": 0.15,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 11,
+        "kind": "continuous",
+        "riser_height_m": 0.15,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 12,
+        "kind": "up",
+        "riser_height_m": 0.05,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 13,
+        "kind": "down",
+        "riser_height_m": 0.05,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 14,
+        "kind": "up",
+        "riser_height_m": 0.065,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 15,
+        "kind": "down",
+        "riser_height_m": 0.065,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 16,
+        "kind": "up",
+        "riser_height_m": 0.1,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 17,
+        "kind": "down",
+        "riser_height_m": 0.1,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 18,
+        "kind": "up",
+        "riser_height_m": 0.15,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 19,
+        "kind": "down",
+        "riser_height_m": 0.15,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      }
+    ],
+    "course_settings": {
+      "up": {
+        "command_start_s": 1.0,
+        "speed_m_s": 0.5,
+        "horizon_s": 12.0,
+        "reward_weights": {
+          "approach": 0.25,
+          "support": 2.0,
+          "platform": 0.25,
+          "side_impulse_bws": -0.25,
+          "loaded_slip_m": -0.5,
+          "over_bodyweight_s": -0.5,
+          "clip_s": -0.5,
+          "joint_risk_s": -0.2,
+          "support_ankle_risk_s": -0.2,
+          "time_s": -0.02,
+          "finish": 4.0,
+          "unfinished": -3.0,
+          "hazard": -0.5
+        },
+        "physics_dt_s": 0.002,
+        "policy_dt_s": 0.02,
+        "support_min_bodyweight_fraction": 0.1,
+        "support_min_s": 0.04,
+        "support_max_tangential_speed_m_s": 0.2,
+        "finish_hold_s": 1.0,
+        "finish_bilateral_contact_hz": 500,
+        "finish_body_check_hz": 50
+      },
+      "down": {
+        "command_start_s": 1.0,
+        "speed_m_s": 0.5,
+        "horizon_s": 12.0,
+        "reward_weights": {
+          "approach": 0.25,
+          "support": 2.0,
+          "platform": 0.25,
+          "side_impulse_bws": -0.25,
+          "loaded_slip_m": -0.5,
+          "over_bodyweight_s": -0.5,
+          "clip_s": -0.5,
+          "joint_risk_s": -0.2,
+          "support_ankle_risk_s": -0.2,
+          "time_s": -0.02,
+          "finish": 4.0,
+          "unfinished": -3.0,
+          "hazard": -0.5
+        },
+        "physics_dt_s": 0.002,
+        "policy_dt_s": 0.02,
+        "support_min_bodyweight_fraction": 0.1,
+        "support_min_s": 0.04,
+        "support_max_tangential_speed_m_s": 0.2,
+        "finish_hold_s": 1.0,
+        "finish_bilateral_contact_hz": 500,
+        "finish_body_check_hz": 50
+      },
+      "continuous": {
+        "command_start_s": 1.0,
+        "speed_m_s": 0.5,
+        "horizon_s": 24.0,
+        "reward_weights": {
+          "approach": 0.25,
+          "support": 1.0,
+          "platform": 0.25,
+          "side_impulse_bws": -0.25,
+          "loaded_slip_m": -0.5,
+          "over_bodyweight_s": -0.5,
+          "clip_s": -0.5,
+          "joint_risk_s": -0.2,
+          "support_ankle_risk_s": -0.2,
+          "time_s": -0.02,
+          "finish": 4.0,
+          "unfinished": -3.0,
+          "hazard": -0.5
+        },
+        "physics_dt_s": 0.002,
+        "policy_dt_s": 0.02,
+        "support_min_bodyweight_fraction": 0.1,
+        "support_min_s": 0.04,
+        "support_max_tangential_speed_m_s": 0.2,
+        "finish_hold_s": 1.0,
+        "finish_bilateral_contact_hz": 500,
+        "finish_body_check_hz": 500
+      }
+    },
+    "accepted_updates": [
+      {
+        "ppo_updates": 1,
+        "transitions": 1592,
+        "optimizer_steps": 5,
+        "post_update_exact_kl": 0.00947836134582758,
+        "learning_rate": 1.171875e-06,
+        "episode_outcomes": {
+          "hardware_limit_exceeded": 17,
+          "course_exit": 1,
+          "fall": 2
+        }
+      },
+      {
+        "ppo_updates": 2,
+        "transitions": 3262,
+        "optimizer_steps": 12,
+        "post_update_exact_kl": 0.009396437555551529,
+        "learning_rate": 1.171875e-06,
+        "episode_outcomes": {
+          "hardware_limit_exceeded": 19,
+          "fall": 1
+        }
+      },
+      {
+        "ppo_updates": 3,
+        "transitions": 4921,
+        "optimizer_steps": 21,
+        "post_update_exact_kl": 0.009572154842317104,
+        "learning_rate": 1.171875e-06,
+        "episode_outcomes": {
+          "hardware_limit_exceeded": 18,
+          "fall": 1,
+          "course_exit": 1
+        }
+      }
+    ]
+  },
+  "bridge": {
+    "started_utc": "2026-12-10T11:38:54.762025+00:00",
+    "source_commit": "3f1cb5136a7f8998f3efef844d6513def68ce425",
+    "source_sha256": {
+      "simulation/isaaclab/stair_collect.py": "c9b417f72b619d2b3722979030a321729ccba55cf2b8b7c8d99e412ef555c6b1",
+      "simulation/isaaclab/stair_terminal_video.py": "64efa295b476b5f7925acecb3eb3fab750a4f3ff344beaf31649a48e198ad305",
+      "simulation/isaaclab/stair_policy.py": "8bb552c2259dd313cb2cec7c1c4ee46f8d76812550c8ba037b546c919e4a50d5",
+      "simulation/isaaclab/stair_vector_depth.py": "6db79b28289d62d004daf509c71fad0377cd4e882464b9cebd12af0c7169c5ca",
+      "simulation/isaaclab/stair_smoke.py": "6bd43e359af50cee414cc5463a69b098146dbd4e287b4ccd895c595f80320a82",
+      "simulation/isaaclab/stair_imitation.py": "6aa8c1c4902201d39fda976db4fff20726e134d82c3f15fbbf0b1c74c55683f3",
+      "simulation/isaaclab/stair_train.py": "a13f6d8e2580a417dbb82e2918529367fc9367fa813f9fcf3349dc775c198c7e",
+      "simulation/isaaclab/stair_unitree_teacher.py": "b9312770a8b0f58f625b1dc20601d71c77305f3ddcb281b631a172cb887b750e",
+      "simulation/isaaclab/stair_vector_env.py": "95d556ecf12598ac992bd62741bbdf0effa94485957337e64b5e2f58fa3a9308",
+      "simulation/isaaclab/stair_course.py": "40af88a91c7f7c51bec868b6898009e5592520a616f0ec445bcb070992743446",
+      "simulation/isaaclab/stair_env.py": "c282c632815a0189bcb666cc5f94393140e32aa558ddff7e8e9a79ce721e3a8b",
+      "simulation/isaaclab/stair_startup_probe.py": "b2a96717279c020063eff008ffa6e5ccaf2dc7083eb11652bfd0b54a4ee861db",
+      "simulation/isaaclab/stair_vector_collect.py": "aac41756df8034185450158401eaa99741049ffb7fb345dd7fbcf10cb65cb568",
+      "simulation/isaaclab/stair_live.py": "430d459957e29c17b181ee3fff8742c717958b39a788ff77764080eacdf88cde",
+      "simulation/isaaclab/stair_demonstrations.py": "224f9a4eeda212afe2d7596835879c185b4965228a50c35b54741b4079379162",
+      "simulation/isaaclab/stair_visualize.py": "88d2eaa5c2dc09815af52c3ebad63c4fbf85e030ec4cc8c12534c520e663b8d6",
+      "simulation/policy/training_prep/stair_network.py": "6ae4dd20ffa57d9a1a7f225a6b3500a294e6d9a7768fefc91a30303e922e4b3a",
+      "simulation/policy/training_prep/ppo_rollout.py": "08f81d0abbf9d5b12389b4d6acef3579961724bd05d1affcca369704265abefd"
+    },
+    "isaac_sim": "5.1.0-rc.19+release.26219.9c81211b.gl",
+    "torch": "2.7.0+cu128",
+    "seed": 31001,
+    "public_weight_initialization": false,
+    "amp": false,
+    "physical_envs": 20,
+    "benchmark": false,
+    "slot_policy_steps": null,
+    "env_yaml_sha256": "a024428440bbb4d5324e18fb0b24fbcca743e08210f960657d8f82055103c69e",
+    "hyperparameters": {
+      "gamma": 1.0,
+      "gae_lambda": 0.95,
+      "learning_rate": 1.171875e-06,
+      "clip": 0.2,
+      "epochs": 5,
+      "minibatches": 4,
+      "target_kl": 0.01,
+      "max_ppo_attempts": 6,
+      "ppo_backtrack_factor": 0.25,
+      "entropy_coefficient": 0.006,
+      "initial_std": [
+        0.018315516412258148,
+        0.01831555925309658,
+        0.018315568566322327,
+        0.018315663561224937,
+        0.018315613269805908,
+        0.018315577879548073,
+        0.01831582561135292,
+        0.018315672874450684,
+        0.018315669149160385,
+        0.01831558533012867,
+        0.018315549939870834,
+        0.018315672874450684,
+        0.018315516412258148,
+        0.018315870314836502,
+        0.018315913155674934,
+        0.018315613269805908,
+        0.018315766006708145,
+        0.01831580512225628,
+        0.018315816298127174,
+        0.01831553503870964,
+        0.01831592619419098,
+        0.018315861001610756,
+        0.018315905705094337,
+        0.01831570826470852,
+        0.0183157529681921,
+        0.01831558533012867,
+        0.018315821886062622,
+        0.018315594643354416,
+        0.018315883353352547
+      ]
+    },
+    "argv": [
+      "simulation/isaaclab/stair_train.py",
+      "--headless",
+      "--enable_cameras",
+      "--device",
+      "cuda:0",
+      "--num-envs",
+      "20",
+      "--updates",
+      "4",
+      "--initial-checkpoint",
+      "/workspace/runs/isaac-stair-mujoco-ppo.OQoF1mIg/training/checkpoint-0003.pt",
+      "--live-port",
+      "8765",
+      "--output",
+      "/workspace/runs/isaac-stair-continue.pcz7boeB/bridge"
+    ],
+    "manifest_sha256": "beca8689f7708fb08e379e8fc66ae499aa01243a4219528a9b3730439def257d",
+    "gpu": {
+      "model": "NVIDIA RTX A6000",
+      "pci_bus": "00000000:67:00.0",
+      "device": "cuda:0",
+      "driver": "580.178.04",
+      "memory_mib": 49140
+    },
+    "initial_checkpoint": {
+      "path": "/workspace/runs/isaac-stair-mujoco-ppo.OQoF1mIg/training/checkpoint-0003.pt",
+      "sha256": "7f75817e94402024ca67a8bbbd4a562db30b97f4b61cc551620aea9e96371e02",
+      "status": "training",
+      "ppo_updates": 3,
+      "optimizer_steps": 21,
+      "transitions": 4921
+    },
+    "course_assignment": [
+      {
+        "slot": 0,
+        "kind": "up",
+        "riser_height_m": 0.05,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 1,
+        "kind": "down",
+        "riser_height_m": 0.05,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 2,
+        "kind": "continuous",
+        "riser_height_m": 0.05,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 3,
+        "kind": "up",
+        "riser_height_m": 0.065,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 4,
+        "kind": "down",
+        "riser_height_m": 0.065,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 5,
+        "kind": "continuous",
+        "riser_height_m": 0.065,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 6,
+        "kind": "up",
+        "riser_height_m": 0.1,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 7,
+        "kind": "down",
+        "riser_height_m": 0.1,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 8,
+        "kind": "continuous",
+        "riser_height_m": 0.1,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 9,
+        "kind": "up",
+        "riser_height_m": 0.15,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 10,
+        "kind": "down",
+        "riser_height_m": 0.15,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 11,
+        "kind": "continuous",
+        "riser_height_m": 0.15,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 12,
+        "kind": "up",
+        "riser_height_m": 0.05,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 13,
+        "kind": "down",
+        "riser_height_m": 0.05,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 14,
+        "kind": "up",
+        "riser_height_m": 0.065,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 15,
+        "kind": "down",
+        "riser_height_m": 0.065,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 16,
+        "kind": "up",
+        "riser_height_m": 0.1,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 17,
+        "kind": "down",
+        "riser_height_m": 0.1,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 18,
+        "kind": "up",
+        "riser_height_m": 0.15,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 19,
+        "kind": "down",
+        "riser_height_m": 0.15,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      }
+    ],
+    "course_settings": {
+      "up": {
+        "command_start_s": 1.0,
+        "speed_m_s": 0.5,
+        "horizon_s": 12.0,
+        "reward_weights": {
+          "approach": 0.25,
+          "support": 2.0,
+          "platform": 0.25,
+          "side_impulse_bws": -0.25,
+          "loaded_slip_m": -0.5,
+          "over_bodyweight_s": -0.5,
+          "clip_s": -0.5,
+          "joint_risk_s": -0.2,
+          "support_ankle_risk_s": -0.2,
+          "time_s": -0.02,
+          "finish": 4.0,
+          "unfinished": -3.0,
+          "hazard": -0.5
+        },
+        "physics_dt_s": 0.002,
+        "policy_dt_s": 0.02,
+        "support_min_bodyweight_fraction": 0.1,
+        "support_min_s": 0.04,
+        "support_max_tangential_speed_m_s": 0.2,
+        "finish_hold_s": 1.0,
+        "finish_bilateral_contact_hz": 500,
+        "finish_body_check_hz": 500.0,
+        "finish_min_bodyweight_fraction_per_foot": 0.1,
+        "finish_max_root_speed_m_s": 0.1
+      },
+      "down": {
+        "command_start_s": 1.0,
+        "speed_m_s": 0.5,
+        "horizon_s": 12.0,
+        "reward_weights": {
+          "approach": 0.25,
+          "support": 2.0,
+          "platform": 0.25,
+          "side_impulse_bws": -0.25,
+          "loaded_slip_m": -0.5,
+          "over_bodyweight_s": -0.5,
+          "clip_s": -0.5,
+          "joint_risk_s": -0.2,
+          "support_ankle_risk_s": -0.2,
+          "time_s": -0.02,
+          "finish": 4.0,
+          "unfinished": -3.0,
+          "hazard": -0.5
+        },
+        "physics_dt_s": 0.002,
+        "policy_dt_s": 0.02,
+        "support_min_bodyweight_fraction": 0.1,
+        "support_min_s": 0.04,
+        "support_max_tangential_speed_m_s": 0.2,
+        "finish_hold_s": 1.0,
+        "finish_bilateral_contact_hz": 500,
+        "finish_body_check_hz": 500.0,
+        "finish_min_bodyweight_fraction_per_foot": 0.1,
+        "finish_max_root_speed_m_s": 0.1
+      },
+      "continuous": {
+        "command_start_s": 1.0,
+        "speed_m_s": 0.5,
+        "horizon_s": 24.0,
+        "reward_weights": {
+          "approach": 0.25,
+          "support": 1.0,
+          "platform": 0.25,
+          "side_impulse_bws": -0.25,
+          "loaded_slip_m": -0.5,
+          "over_bodyweight_s": -0.5,
+          "clip_s": -0.5,
+          "joint_risk_s": -0.2,
+          "support_ankle_risk_s": -0.2,
+          "time_s": -0.02,
+          "finish": 4.0,
+          "unfinished": -3.0,
+          "hazard": -0.5
+        },
+        "physics_dt_s": 0.002,
+        "policy_dt_s": 0.02,
+        "support_min_bodyweight_fraction": 0.1,
+        "support_min_s": 0.04,
+        "support_max_tangential_speed_m_s": 0.2,
+        "finish_hold_s": 1.0,
+        "finish_bilateral_contact_hz": 500,
+        "finish_body_check_hz": 500.0,
+        "finish_min_bodyweight_fraction_per_foot": 0.1,
+        "finish_max_root_speed_m_s": 0.1
+      }
+    },
+    "accepted_updates": [
+      {
+        "ppo_updates": 1,
+        "transitions": 1528,
+        "optimizer_steps": 10,
+        "post_update_exact_kl": 0.00898683350533247,
+        "learning_rate": 1.171875e-06,
+        "episode_outcomes": {
+          "hardware_limit_exceeded": 18,
+          "course_exit": 2
+        }
+      },
+      {
+        "ppo_updates": 2,
+        "transitions": 2978,
+        "optimizer_steps": 30,
+        "post_update_exact_kl": 0.004417305812239647,
+        "learning_rate": 2.9296875e-07,
+        "episode_outcomes": {
+          "hardware_limit_exceeded": 20
+        }
+      },
+      {
+        "ppo_updates": 3,
+        "transitions": 4585,
+        "optimizer_steps": 50,
+        "post_update_exact_kl": 0.004024448338896036,
+        "learning_rate": 2.9296875e-07,
+        "episode_outcomes": {
+          "hardware_limit_exceeded": 18,
+          "course_exit": 1,
+          "fall": 1
+        }
+      },
+      {
+        "ppo_updates": 4,
+        "transitions": 6122,
+        "optimizer_steps": 70,
+        "post_update_exact_kl": 0.0039034211076796055,
+        "learning_rate": 2.9296875e-07,
+        "episode_outcomes": {
+          "hardware_limit_exceeded": 19,
+          "course_exit": 1
+        }
+      }
+    ]
+  },
+  "continuing_ppo": {
+    "started_utc": "2026-12-10T11:42:34.717047+00:00",
+    "source_commit": "3f1cb5136a7f8998f3efef844d6513def68ce425",
+    "source_sha256": {
+      "simulation/isaaclab/stair_collect.py": "c9b417f72b619d2b3722979030a321729ccba55cf2b8b7c8d99e412ef555c6b1",
+      "simulation/isaaclab/stair_terminal_video.py": "64efa295b476b5f7925acecb3eb3fab750a4f3ff344beaf31649a48e198ad305",
+      "simulation/isaaclab/stair_policy.py": "8bb552c2259dd313cb2cec7c1c4ee46f8d76812550c8ba037b546c919e4a50d5",
+      "simulation/isaaclab/stair_vector_depth.py": "6db79b28289d62d004daf509c71fad0377cd4e882464b9cebd12af0c7169c5ca",
+      "simulation/isaaclab/stair_dagger.py": "0b41ccfe233f070b2e3e58e0c7c92db6bf98d4032a8b0efe0e487d41ffdb8faa",
+      "simulation/isaaclab/stair_smoke.py": "6bd43e359af50cee414cc5463a69b098146dbd4e287b4ccd895c595f80320a82",
+      "simulation/isaaclab/stair_imitation.py": "6aa8c1c4902201d39fda976db4fff20726e134d82c3f15fbbf0b1c74c55683f3",
+      "simulation/isaaclab/stair_train.py": "c4d449051db9130102ba2bf161105f97c3b6b18ecb966c11752ef1f995af8c83",
+      "simulation/isaaclab/stair_unitree_teacher.py": "b9312770a8b0f58f625b1dc20601d71c77305f3ddcb281b631a172cb887b750e",
+      "simulation/isaaclab/stair_vector_env.py": "95d556ecf12598ac992bd62741bbdf0effa94485957337e64b5e2f58fa3a9308",
+      "simulation/isaaclab/stair_course.py": "40af88a91c7f7c51bec868b6898009e5592520a616f0ec445bcb070992743446",
+      "simulation/isaaclab/stair_env.py": "c282c632815a0189bcb666cc5f94393140e32aa558ddff7e8e9a79ce721e3a8b",
+      "simulation/isaaclab/stair_startup_probe.py": "b2a96717279c020063eff008ffa6e5ccaf2dc7083eb11652bfd0b54a4ee861db",
+      "simulation/isaaclab/stair_vector_collect.py": "91ea637051ee466069e54082e17a78679d53509dd1d239802440adc9b12cdf59",
+      "simulation/isaaclab/stair_live.py": "430d459957e29c17b181ee3fff8742c717958b39a788ff77764080eacdf88cde",
+      "simulation/isaaclab/stair_demonstrations.py": "224f9a4eeda212afe2d7596835879c185b4965228a50c35b54741b4079379162",
+      "simulation/isaaclab/stair_visualize.py": "88d2eaa5c2dc09815af52c3ebad63c4fbf85e030ec4cc8c12534c520e663b8d6",
+      "simulation/policy/training_prep/stair_network.py": "6ae4dd20ffa57d9a1a7f225a6b3500a294e6d9a7768fefc91a30303e922e4b3a",
+      "simulation/policy/training_prep/ppo_rollout.py": "08f81d0abbf9d5b12389b4d6acef3579961724bd05d1affcca369704265abefd"
+    },
+    "isaac_sim": "5.1.0-rc.19+release.26219.9c81211b.gl",
+    "torch": "2.7.0+cu128",
+    "seed": 31001,
+    "public_weight_initialization": false,
+    "amp": false,
+    "physical_envs": 20,
+    "continual": {
+      "num_envs": 20,
+      "seed": 31001,
+      "eval_every": 5,
+      "approach_teacher": true,
+      "reset_profile": "release",
+      "env_yaml_sha256": "a024428440bbb4d5324e18fb0b24fbcca743e08210f960657d8f82055103c69e"
+    },
+    "benchmark": false,
+    "slot_policy_steps": null,
+    "env_yaml_sha256": "a024428440bbb4d5324e18fb0b24fbcca743e08210f960657d8f82055103c69e",
+    "hyperparameters": {
+      "gamma": 1.0,
+      "gae_lambda": 0.95,
+      "learning_rate": 2.9296875e-07,
+      "clip": 0.2,
+      "epochs": 5,
+      "minibatches": 4,
+      "target_kl": 0.01,
+      "max_ppo_attempts": 6,
+      "ppo_backtrack_factor": 0.25,
+      "entropy_coefficient": 0.006,
+      "initial_std": [
+        0.01831553503870964,
+        0.018315620720386505,
+        0.018315743654966354,
+        0.018315568566322327,
+        0.018315695226192474,
+        0.018315639346837997,
+        0.01831572689116001,
+        0.018315669149160385,
+        0.0183158740401268,
+        0.018315808847546577,
+        0.018315542489290237,
+        0.018315594643354416,
+        0.018315549939870834,
+        0.018315887078642845,
+        0.018316088244318962,
+        0.01831555925309658,
+        0.018315879628062248,
+        0.018315639346837997,
+        0.018315821886062622,
+        0.018315695226192474,
+        0.018316078931093216,
+        0.018316032364964485,
+        0.018316058441996574,
+        0.01831594854593277,
+        0.018315840512514114,
+        0.018315577879548073,
+        0.018315887078642845,
+        0.018315603956580162,
+        0.01831585168838501
+      ]
+    },
+    "argv": [
+      "simulation/isaaclab/stair_train.py",
+      "--headless",
+      "--enable_cameras",
+      "--device",
+      "cuda:0",
+      "--num-envs",
+      "20",
+      "--until-complete",
+      "--eval-every",
+      "5",
+      "--approach-teacher",
+      "--live-port",
+      "8765",
+      "--output",
+      "/workspace/runs/isaac-stair-continue.pcz7boeB/training",
+      "--initial-checkpoint",
+      "/workspace/runs/isaac-stair-continue.pcz7boeB/bridge/checkpoint-0004.pt"
+    ],
+    "manifest_sha256": "0bc6c3f5552a3a4b8e331729122ac7bca0848dfcce095c01abcbd1d5684f0798",
+    "gpu": {
+      "model": "NVIDIA RTX A6000",
+      "pci_bus": "00000000:67:00.0",
+      "device": "cuda:0",
+      "driver": "580.178.04",
+      "memory_mib": 49140
+    },
+    "initial_checkpoint": {
+      "path": "/workspace/runs/isaac-stair-continue.pcz7boeB/bridge/checkpoint-0004.pt",
+      "sha256": "a15eab3a234bce31b5c8e6704bfda69114b419b97b226e5e2e739c27c6061c97",
+      "status": "training",
+      "ppo_updates": 4,
+      "optimizer_steps": 70,
+      "transitions": 6122
+    },
+    "course_assignment": [
+      {
+        "slot": 0,
+        "kind": "up",
+        "riser_height_m": 0.05,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 1,
+        "kind": "down",
+        "riser_height_m": 0.05,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 2,
+        "kind": "continuous",
+        "riser_height_m": 0.05,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 3,
+        "kind": "up",
+        "riser_height_m": 0.065,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 4,
+        "kind": "down",
+        "riser_height_m": 0.065,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 5,
+        "kind": "continuous",
+        "riser_height_m": 0.065,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 6,
+        "kind": "up",
+        "riser_height_m": 0.1,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 7,
+        "kind": "down",
+        "riser_height_m": 0.1,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 8,
+        "kind": "continuous",
+        "riser_height_m": 0.1,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 9,
+        "kind": "up",
+        "riser_height_m": 0.15,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 10,
+        "kind": "down",
+        "riser_height_m": 0.15,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 11,
+        "kind": "continuous",
+        "riser_height_m": 0.15,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 12,
+        "kind": "up",
+        "riser_height_m": 0.05,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 13,
+        "kind": "down",
+        "riser_height_m": 0.05,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 14,
+        "kind": "up",
+        "riser_height_m": 0.065,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 15,
+        "kind": "down",
+        "riser_height_m": 0.065,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 16,
+        "kind": "up",
+        "riser_height_m": 0.1,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 17,
+        "kind": "down",
+        "riser_height_m": 0.1,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 18,
+        "kind": "up",
+        "riser_height_m": 0.15,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      },
+      {
+        "slot": 19,
+        "kind": "down",
+        "riser_height_m": 0.15,
+        "going_m": 0.35,
+        "width_m": 1.3,
+        "step_count": 4
+      }
+    ],
+    "course_settings": {
+      "up": {
+        "command_start_s": 1.0,
+        "speed_m_s": 0.5,
+        "horizon_s": 12.0,
+        "reward_weights": {
+          "approach": 0.25,
+          "support": 2.0,
+          "platform": 0.25,
+          "side_impulse_bws": -0.25,
+          "loaded_slip_m": -0.5,
+          "over_bodyweight_s": -0.5,
+          "clip_s": -0.5,
+          "joint_risk_s": -0.2,
+          "support_ankle_risk_s": -0.2,
+          "time_s": -0.02,
+          "finish": 4.0,
+          "unfinished": -3.0,
+          "hazard": -0.5
+        },
+        "physics_dt_s": 0.002,
+        "policy_dt_s": 0.02,
+        "support_min_bodyweight_fraction": 0.1,
+        "support_min_s": 0.04,
+        "support_max_tangential_speed_m_s": 0.2,
+        "finish_hold_s": 1.0,
+        "finish_bilateral_contact_hz": 500,
+        "finish_body_check_hz": 500.0,
+        "finish_min_bodyweight_fraction_per_foot": 0.1,
+        "finish_max_root_speed_m_s": 0.1
+      },
+      "down": {
+        "command_start_s": 1.0,
+        "speed_m_s": 0.5,
+        "horizon_s": 12.0,
+        "reward_weights": {
+          "approach": 0.25,
+          "support": 2.0,
+          "platform": 0.25,
+          "side_impulse_bws": -0.25,
+          "loaded_slip_m": -0.5,
+          "over_bodyweight_s": -0.5,
+          "clip_s": -0.5,
+          "joint_risk_s": -0.2,
+          "support_ankle_risk_s": -0.2,
+          "time_s": -0.02,
+          "finish": 4.0,
+          "unfinished": -3.0,
+          "hazard": -0.5
+        },
+        "physics_dt_s": 0.002,
+        "policy_dt_s": 0.02,
+        "support_min_bodyweight_fraction": 0.1,
+        "support_min_s": 0.04,
+        "support_max_tangential_speed_m_s": 0.2,
+        "finish_hold_s": 1.0,
+        "finish_bilateral_contact_hz": 500,
+        "finish_body_check_hz": 500.0,
+        "finish_min_bodyweight_fraction_per_foot": 0.1,
+        "finish_max_root_speed_m_s": 0.1
+      },
+      "continuous": {
+        "command_start_s": 1.0,
+        "speed_m_s": 0.5,
+        "horizon_s": 24.0,
+        "reward_weights": {
+          "approach": 0.25,
+          "support": 1.0,
+          "platform": 0.25,
+          "side_impulse_bws": -0.25,
+          "loaded_slip_m": -0.5,
+          "over_bodyweight_s": -0.5,
+          "clip_s": -0.5,
+          "joint_risk_s": -0.2,
+          "support_ankle_risk_s": -0.2,
+          "time_s": -0.02,
+          "finish": 4.0,
+          "unfinished": -3.0,
+          "hazard": -0.5
+        },
+        "physics_dt_s": 0.002,
+        "policy_dt_s": 0.02,
+        "support_min_bodyweight_fraction": 0.1,
+        "support_min_s": 0.04,
+        "support_max_tangential_speed_m_s": 0.2,
+        "finish_hold_s": 1.0,
+        "finish_bilateral_contact_hz": 500,
+        "finish_body_check_hz": 500.0,
+        "finish_min_bodyweight_fraction_per_foot": 0.1,
+        "finish_max_root_speed_m_s": 0.1
+      }
+    },
+    "approach_teacher": "frozen labels on student pre-riser observations, never used in evaluation",
+    "accepted_updates": [
+      {
+        "ppo_updates": 1,
+        "transitions": 1534,
+        "optimizer_steps": 20,
+        "post_update_exact_kl": 0.002983303274959326,
+        "learning_rate": 7.32421875e-08,
+        "episode_outcomes": {
+          "hardware_limit_exceeded": 20
+        },
+        "teacher_approach_rows": 1532
+      },
+      {
+        "ppo_updates": 2,
+        "transitions": 3236,
+        "optimizer_steps": 40,
+        "post_update_exact_kl": 0.00495548453181982,
+        "learning_rate": 7.32421875e-08,
+        "episode_outcomes": {
+          "fall": 5,
+          "hardware_limit_exceeded": 15
+        },
+        "teacher_approach_rows": 1690
+      },
+      {
+        "ppo_updates": 3,
+        "transitions": 4944,
+        "optimizer_steps": 60,
+        "post_update_exact_kl": 0.003837664844468236,
+        "learning_rate": 7.32421875e-08,
+        "episode_outcomes": {
+          "hardware_limit_exceeded": 19,
+          "course_exit": 1
+        },
+        "teacher_approach_rows": 1688
+      },
+      {
+        "ppo_updates": 4,
+        "transitions": 6381,
+        "optimizer_steps": 80,
+        "post_update_exact_kl": 0.0045715211890637875,
+        "learning_rate": 7.32421875e-08,
+        "episode_outcomes": {
+          "hardware_limit_exceeded": 20
+        },
+        "teacher_approach_rows": 1437
+      },
+      {
+        "ppo_updates": 5,
+        "transitions": 8001,
+        "optimizer_steps": 100,
+        "post_update_exact_kl": 0.0030179116874933243,
+        "learning_rate": 7.32421875e-08,
+        "episode_outcomes": {
+          "hardware_limit_exceeded": 20
+        },
+        "teacher_approach_rows": 1620
+      },
+      {
+        "ppo_updates": 6,
+        "transitions": 9715,
+        "optimizer_steps": 120,
+        "post_update_exact_kl": 0.0035785201471298933,
+        "learning_rate": 7.32421875e-08,
+        "episode_outcomes": {
+          "hardware_limit_exceeded": 18,
+          "fall": 2
+        },
+        "teacher_approach_rows": 1666
+      },
+      {
+        "ppo_updates": 7,
+        "transitions": 11458,
+        "optimizer_steps": 140,
+        "post_update_exact_kl": 0.0021994728595018387,
+        "learning_rate": 7.32421875e-08,
+        "episode_outcomes": {
+          "hardware_limit_exceeded": 17,
+          "fall": 2,
+          "course_exit": 1
+        },
+        "teacher_approach_rows": 1699
+      },
+      {
+        "ppo_updates": 8,
+        "transitions": 13088,
+        "optimizer_steps": 160,
+        "post_update_exact_kl": 0.0030043059960007668,
+        "learning_rate": 7.32421875e-08,
+        "episode_outcomes": {
+          "hardware_limit_exceeded": 20
+        },
+        "teacher_approach_rows": 1613
+      },
+      {
+        "ppo_updates": 9,
+        "transitions": 14854,
+        "optimizer_steps": 180,
+        "post_update_exact_kl": 0.0038129088934510946,
+        "learning_rate": 7.32421875e-08,
+        "episode_outcomes": {
+          "hardware_limit_exceeded": 19,
+          "fall": 1
+        },
+        "teacher_approach_rows": 1714
+      },
+      {
+        "ppo_updates": 10,
+        "transitions": 16507,
+        "optimizer_steps": 200,
+        "post_update_exact_kl": 0.0027722760569304228,
+        "learning_rate": 7.32421875e-08,
+        "episode_outcomes": {
+          "hardware_limit_exceeded": 18,
+          "course_exit": 2
+        },
+        "teacher_approach_rows": 1621
+      }
+    ]
+  },
+  "fresh_mujoco_demonstrations": {
+    "source_commit": "3f1cb5136a7f8998f3efef844d6513def68ce425",
+    "source_hashes_local": {
+      "rollout.py": "d1eb63a0e364e28795f71059ac30e899fb02883fce2f9b8ad7b426fa5d8e3650",
+      "episode_trace.py": "ec8d62de119f75126b68e90713ee8d0dcf08a1237d92bfd6d708db72352cff08",
+      "physics_trace.py": "0db293307f652334b1ee20ecbcb30b35ee6027835826f16cba8fab76dd804999",
+      "stair_depth.py": "45561a650437ccc6306856ec910702844a939f03adc8e478483fc8bf14fa9c9a",
+      "descent.py": "fb9c78f1bf047f23bb535e9f41eae6e0f3344e11d2419c5d75121388c99d347b",
+      "g1_hardware.py": "600996a6f9723426900b01236710aefb7bfd2154a9adc9e02efad083af2018e4",
+      "g1_model_check.py": "8a1753f055be4e12564d4ac0122078501f36c8a0a10276146402533aa287a447",
+      "depth_profile.py": "08fb5d72404571c6030c6647d1f1ef323b179dc98dc5fe8901b9a2c6cc0abec0",
+      "terrain_scene.py": "9168fc70d741c9d69e9645b1e540bd1d4e8e98a60d8c53e9067f9208ae53e72d"
+    },
+    "source_files_differing_from_continuous_receipt": [
+      "rollout.py"
+    ],
+    "python": "3.11.13",
+    "archived_python": "3.8.10",
+    "mujoco": "3.2.3",
+    "onnxruntime": "1.17.3",
+    "numpy": "1.24.4",
+    "model_sha256": {
+      "exported/actor.onnx": "81b1af17d36ac1191e2654c35fb902d89c1efd96eea612c0a27d77c1edb5b61a",
+      "exported/0-depth_encoder.onnx": "6da9f70e7f1cb3b37f02cac73fa16f6698afd427d9e44d833d345277a33b5b69",
+      "params/env.yaml": "a024428440bbb4d5324e18fb0b24fbcca743e08210f960657d8f82055103c69e"
+    },
+    "mjcf_sha256": "423e28bd718b19f7a65cda539b6f794ddbb268b4b9bdbd85f4bd982b30729617",
+    "urdf_sha256": "f055210bb33df3513a639573c6886ebd18f52fc70b507ef18930b51efb82cf2e",
+    "cli": [
+      {
+        "argv": [
+          "/isaac-sim/kit/python/bin/python3",
+          "/workspace/runs/mujoco-stair-targeted.Tp6cSafr/source/simulation/policy/rollout.py",
+          "--terrain",
+          "stairs_up_down",
+          "--steps",
+          "4",
+          "--step-height",
+          ".05",
+          "--step-depth",
+          ".35",
+          "--approach-m",
+          ".85",
+          "--speed",
+          ".5",
+          "--landing-hold-s",
+          "1",
+          "--initial-knee-offset-rad",
+          "0",
+          "--depth-delay-ticks",
+          "0",
+          "--seed",
+          "1001",
+          "--initial-y-m",
+          "0.05933019359199407",
+          "--seconds",
+          "24",
+          "--full-trace",
+          "--source-commit",
+          "3f1cb5136a7f8998f3efef844d6513def68ce425",
+          "--xml",
+          "/workspace/runs/mujoco-stair-targeted.Tp6cSafr/unitree_mujoco/unitree_robots/g1/g1_29dof.xml",
+          "--checkpoint",
+          "/workspace/stair-model",
+          "--output",
+          "/workspace/runs/mujoco-stair-targeted.Tp6cSafr/episodes/continuous-h050-g350-s1001"
+        ],
+        "cwd": "/workspace/runs/mujoco-stair-targeted.Tp6cSafr/source",
+        "runtime": "CPUExecutionProvider"
+      },
+      {
+        "argv": [
+          "/isaac-sim/kit/python/bin/python3",
+          "/workspace/runs/mujoco-stair-targeted.Tp6cSafr/source/simulation/policy/rollout.py",
+          "--terrain",
+          "stairs_down",
+          "--steps",
+          "4",
+          "--step-height",
+          ".05",
+          "--step-depth",
+          ".35",
+          "--approach-m",
+          ".85",
+          "--speed",
+          ".5",
+          "--landing-hold-s",
+          "1",
+          "--initial-knee-offset-rad",
+          "0",
+          "--depth-delay-ticks",
+          "0",
+          "--seed",
+          "1000",
+          "--initial-y-m",
+          ".0554713285401128",
+          "--seconds",
+          "12",
+          "--full-trace",
+          "--source-commit",
+          "3f1cb5136a7f8998f3efef844d6513def68ce425",
+          "--xml",
+          "/workspace/runs/mujoco-stair-targeted.Tp6cSafr/unitree_mujoco/unitree_robots/g1/g1_29dof.xml",
+          "--checkpoint",
+          "/workspace/stair-model",
+          "--output",
+          "/workspace/runs/mujoco-stair-targeted.Tp6cSafr/episodes/down-h050-s1000"
+        ],
+        "cwd": "/workspace/runs/mujoco-stair-targeted.Tp6cSafr/source",
+        "runtime": "CPUExecutionProvider"
+      },
+      {
+        "argv": [
+          "/isaac-sim/kit/python/bin/python3",
+          "/workspace/runs/mujoco-stair-targeted.Tp6cSafr/source/simulation/policy/rollout.py",
+          "--terrain",
+          "stairs",
+          "--steps",
+          "4",
+          "--step-height",
+          ".05",
+          "--step-depth",
+          ".35",
+          "--approach-m",
+          ".85",
+          "--speed",
+          ".5",
+          "--landing-hold-s",
+          "1",
+          "--initial-knee-offset-rad",
+          "0",
+          "--depth-delay-ticks",
+          "0",
+          "--seed",
+          "1000",
+          "--initial-y-m",
+          "0.0554713285401128",
+          "--seconds",
+          "12",
+          "--full-trace",
+          "--source-commit",
+          "3f1cb5136a7f8998f3efef844d6513def68ce425",
+          "--xml",
+          "/workspace/runs/mujoco-stair-targeted.Tp6cSafr/unitree_mujoco/unitree_robots/g1/g1_29dof.xml",
+          "--checkpoint",
+          "/workspace/stair-model",
+          "--output",
+          "/workspace/runs/mujoco-stair-targeted.Tp6cSafr/episodes/hold-h050-s1000"
+        ],
+        "cwd": "/workspace/runs/mujoco-stair-targeted.Tp6cSafr/source",
+        "runtime": "CPUExecutionProvider"
+      }
+    ]
+  }
+}
