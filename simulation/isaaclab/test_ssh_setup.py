@@ -4,7 +4,9 @@
 import json
 import os
 from pathlib import Path
+import pty
 import re
+from select import select
 import shutil
 import subprocess
 import sys
@@ -97,7 +99,8 @@ class SshSetupTest(unittest.TestCase):
         (self.temp / "dockerenv").touch()
         for name in ("open_workspace.sh", "workspace_gpu.sh"):
             (sdk / name).write_text(sandbox((HERE / name).read_text()))
-        (sdk / "prepare.sh").write_text('echo prepared >> "$TEST_FOLDER/prepare-calls"\n')
+        (sdk / "prepare.sh").write_text('[[ ! -f "$TEST_FOLDER/offline" ]] || exit 19\n'
+                                        'echo prepared >> "$TEST_FOLDER/prepare-calls"\n')
         git = ["git", "-C", str(remote)]
         subprocess.run(git + ["init", "-q", "-b", "jsj"], env=self.env, check=True)
         subprocess.run(git + ["add", "."], env=self.env, check=True)
@@ -128,6 +131,25 @@ class SshSetupTest(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 self.assertNotEqual(start(invalid).returncode, 0)
                 self.assertFalse((self.temp / "prepare-calls").exists())
+        offline = self.temp / "offline"
+        offline.touch()
+        failed = start(inventory)
+        self.assertEqual(failed.returncode, 19)
+        self.assertIn("setup incomplete", failed.stderr)
+        master, slave = pty.openpty()
+        try:
+            shell = subprocess.run(["/bin/bash", "-ec", sandbox(work[-1])], cwd=workspace,
+                                   env=dict(env, TEST_GPU_ROWS=inventory), stdin=slave, stdout=slave,
+                                   stderr=subprocess.PIPE, text=True, timeout=15)
+            self.assertEqual(shell.returncode, 0, shell.stderr)
+            self.assertIn("setup incomplete", shell.stderr)
+            self.assertTrue(select([master], [], [], 1)[0], "Interactive setup did not enter the recovery shell")
+            self.assertIn("shell ready:", os.read(master, 4096).decode())
+        finally:
+            os.close(slave)
+            os.close(master)
+        self.assertFalse((workspace / ".jsj-g1-prepared-commit").exists())
+        offline.unlink()
         for _ in range(2):
             r = start(inventory)
             self.assertEqual(r.returncode, 0, r.stderr)

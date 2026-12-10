@@ -20,9 +20,17 @@ if [[ "$rev" != "$G1_SOURCE_COMMIT" ]]; then
     exit 2
 fi
 if [[ ! -f "$ready" || $(cat "$ready") != "$rev" ]]; then
-    bash simulation/isaaclab/prepare.sh
-    printf '%s\n' "$rev" > "$ready.tmp"
-    mv "$ready.tmp" "$ready"
+    if bash simulation/isaaclab/prepare.sh; then
+        printf '%s\n' "$rev" > "$ready.tmp"
+        mv "$ready.tmp" "$ready"
+    else
+        status=$?
+        echo "G1 workspace setup incomplete (exit $status). Retry inside this container: exec bash simulation/isaaclab/open_workspace.sh" >&2
+        if [[ -t 0 && -t 1 ]]; then
+            exec bash -i
+        fi
+        exit "$status"
+    fi
 fi
 printf 'G1 workspace ready at %s on %s\n' "$rev" "$actual_gpu"
 exec bash -i
