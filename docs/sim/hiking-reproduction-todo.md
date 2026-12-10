@@ -43,7 +43,7 @@
 - [x] [카메라 가림 오류 수정 및 정면 상승·하강 짝 비교](../experiments/2026-12-10-stair-descent/optics-comparison/README.md). 교정한 센서로 기본 하강 56/90, 확장 하강 118/240 완주를 측정했다. [교정된 기록의 무결성](../experiments/2026-12-10-stair-descent/data-integrity/README.md) · [교정 후 보상 검산](../experiments/2026-12-10-stair-rl-prep/policy-comparison/reward/scalar-optics/README.md).
 - [x] 중간 reset 없는 정면 상승→상부 평탄면→하강→하단 1초 정지 50회, 16회 완주·34회 실패·무효 0회. [조건별 결과·원자료·모델 재생](../experiments/2026-12-10-continuous-stairs/README.md) · [연속 코스 보상 재생](../experiments/2026-12-10-continuous-stairs/reward/README.md).
 - [x] 저자 원본과 단일 reset 변경 조건의 첫 거부를 다시 계측하고, M4에 쓸 수 있는 자료를 재점검했다. A4 완주와 M4 실측은 위의 미완료 항목으로 유지한다. [독립 원본 재검증](../experiments/2026-12-10-native-recheck/README.md).
-- [x] A6000의 현재 SSH 터미널에서 GPU 1 전용 컨테이너를 생성하고 컨테이너 안에서 자동으로 복제·설치하는 명령, UUID 확인·29축 자산 점검·실제 MuJoCo 입력 재생 CLI를 작성했다. 서버 준비 실행은 사용자가 담당한다. [서버 호스트 체크아웃 없는 실행 안내](../../simulation/isaaclab/README.md).
+- [x] A6000의 현재 SSH 터미널에서 GPU 1 전용 컨테이너 하나를 생성하고 그 안에서 복제·GPU 확인·설치를 수행하는 명령, UUID 확인·29축 자산 점검·실제 MuJoCo 입력 재생 CLI를 작성했다. 서버 준비 실행은 사용자가 담당한다. [서버 호스트 체크아웃 없는 실행 안내](../../simulation/isaaclab/README.md).
 - [ ] B. 결과 검토와 사용자 승인 후 A6000 SSH/Docker, Unitree RL Lab + Isaac Lab에서 상승·하강 공동 학습.
 - [ ] C. 자체 정책 MuJoCo Sim-to-Sim 및 전환 검증 (후속).
 - [ ] GATE C. Sim-to-Sim 합격 및 사용자 승인.

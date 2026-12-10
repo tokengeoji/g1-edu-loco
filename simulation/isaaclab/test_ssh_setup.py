@@ -15,10 +15,8 @@ import unittest
 HERE = Path(__file__).resolve().parent
 IMAGE = "jsj-g1-isaaclab:2.3.0"
 NAME = "jsj-g1-stair-a6000-1"
-CUDA = "nvidia/cuda:12.8.1-base-ubuntu22.04"
 GPU = "GPU-01234567-abcd-abcd-abcd-0123456789ab"
 BUS = "00000000:67:00.0"
-IMAGE_ID = "sha256:" + "1" * 64
 URL = "https://github.com/tokengeoji/g1-edu-loco.git"
 
 
@@ -27,33 +25,8 @@ def fake_docker(args):
     mode = os.environ["TEST_MODE"]
     with log.open("a") as stream:
         stream.write(json.dumps(args) + "\n")
-    tagged = log.with_name("tagged")
-    if args[:2] == ["container", "inspect"]:
-        return 0 if mode == "occupied" else 1
-    if args[0] == "run":
-        if CUDA in args:
-            if mode == "wrong_gpu" or f"--id={BUS}" not in args:
-                return 6
-            print(GPU)
-            return 0
-        if IMAGE in args:
-            return 125 if mode == "occupied" else 0
-    if args[0] == "pull":
-        return 0
-    if args[:2] == ["image", "tag"]:
-        tagged.touch()
-        return 0
-    if args[:2] == ["image", "inspect"]:
-        if args[-1] == IMAGE and mode not in {"reuse", "foreign"} and not tagged.exists():
-            return 1
-        fmt = " ".join(args[:-1])
-        fields = []
-        if ".Id" in fmt:
-            fields.append("different" if args[-1] == IMAGE and mode == "foreign" else IMAGE_ID)
-        if ".Config.Volumes" in fmt:
-            fields.append("1" if mode == "volumes" else "0")
-        print(" ".join(fields))
-        return 0
+    if args[0] == "run" and IMAGE in args:
+        return 125 if mode == "occupied" else 0
     raise ValueError(f"Unexpected Docker command: {args}")
 
 
@@ -80,7 +53,6 @@ class SshSetupTest(unittest.TestCase):
         calls = self.temp / "calls.jsonl"
         records = [] if not calls.exists() else [json.loads(line) for line in calls.read_text().splitlines()]
         calls.unlink(missing_ok=True)
-        (self.temp / "tagged").unlink(missing_ok=True)
         return result, records
 
     def work_command(self, mode="fresh"):
@@ -91,34 +63,24 @@ class SshSetupTest(unittest.TestCase):
 
     def test_documented_setup(self):
         work, calls = self.work_command()
-        probe, = (args for args in calls if args[0] == "run" and CUDA in args)
-        self.assertEqual(probe[probe.index("--gpus") + 1], "device=1")
+        self.assertEqual(calls, [work])
         self.assertEqual(work[work.index("--name") + 1], NAME)
-        self.assertEqual(work[work.index("--gpus") + 1], f"device={GPU}")
-        self.assertIn(f"G1_EXPECTED_GPU_UUID={GPU}", work)
+        self.assertEqual(work[work.index("--gpus") + 1], "device=1")
+        self.assertIn("NVIDIA_VISIBLE_DEVICES=1", work)
+        self.assertFalse(any(arg.startswith("G1_EXPECTED_GPU_UUID=") for arg in work))
+        self.assertIn("--pull=never", work)
+        self.assertNotIn("--rm", work)
         self.assertEqual(work[work.index("--workdir") + 1], "/workspace")
-        self.assertIn(f"--id={BUS}", probe)
         self.assertIn("git clone ", work[-1])
         self.assertIn("open_workspace.sh", work[-1])
         self.assertFalse((self.temp / "g1-edu-loco").exists())
-        for args in (probe, work):
-            self.assertTrue(args[args.index("--name") + 1].startswith("jsj-"))
-            self.assertNotIn("--privileged", args)
-            self.assertNotIn("--mount", args)
-            self.assertNotIn("-v", args)
-        self.assertEqual([c[-1] for c in calls if c[:2] == ["image", "tag"]], [IMAGE])
-        _, reuse_calls = self.work_command("reuse")
-        self.assertFalse(any(c[:2] == ["image", "tag"] for c in reuse_calls))
+        for flag in ("--privileged", "--mount", "-v", "--volume"):
+            self.assertNotIn(flag, work)
 
-    def test_refused_conditions(self):
-        for mode in ("occupied", "foreign", "volumes", "wrong_gpu"):
-            with self.subTest(mode=mode):
-                result, calls = self.run_recipe(mode)
-                self.assertNotEqual(result.returncode, 0)
-                if mode != "occupied":
-                    self.assertFalse(any(c[0] == "run" and IMAGE in c for c in calls))
-                if mode == "foreign":
-                    self.assertFalse(any(c[:2] == ["image", "tag"] for c in calls))
+    def test_existing_container_is_preserved(self):
+        result, calls = self.run_recipe("occupied")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(any(c[0] in {"rm", "stop", "start", "restart", "rename", "exec"} for c in calls))
 
     def test_initial_clone_and_restart(self):
         work, _ = self.work_command()
@@ -133,7 +95,8 @@ class SshSetupTest(unittest.TestCase):
             return text.replace("/workspace/", str(workspace) + "/").replace("/.dockerenv", str(self.temp / "dockerenv"))
 
         (self.temp / "dockerenv").touch()
-        (sdk / "open_workspace.sh").write_text(sandbox((HERE / "open_workspace.sh").read_text()))
+        for name in ("open_workspace.sh", "workspace_gpu.sh"):
+            (sdk / name).write_text(sandbox((HERE / name).read_text()))
         (sdk / "prepare.sh").write_text('echo prepared >> "$TEST_FOLDER/prepare-calls"\n')
         git = ["git", "-C", str(remote)]
         subprocess.run(git + ["init", "-q", "-b", "jsj"], env=self.env, check=True)
@@ -145,25 +108,38 @@ class SshSetupTest(unittest.TestCase):
         # Only isolate GPU output and the final interactive shell. Clone, pinning and
         # first-run preparation use the same shell snippets that run in the container.
         for name, script in {
-            "nvidia-smi": f"echo '{GPU}, NVIDIA RTX A6000, {BUS}'",
+            "nvidia-smi": 'printf "%s\\n" "$TEST_GPU_ROWS"',
             "bash": 'if [ "$1" = "-i" ]; then echo "shell ready: $G1_SOURCE_COMMIT"; else exec /bin/bash "$@"; fi',
         }.items():
             path = self.bin / name
             path.write_text("#!/bin/sh\n" + script + "\n")
             path.chmod(0o755)
-        env = dict(self.env, G1_EXPECTED_GPU_UUID=GPU, GIT_CONFIG_COUNT="1",
-                   GIT_CONFIG_KEY_0=f"url.{remote.as_uri()}.insteadOf", GIT_CONFIG_VALUE_0=URL)
+        env = dict(self.env, GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0=f"url.{remote.as_uri()}.insteadOf",
+                   GIT_CONFIG_VALUE_0=URL)
+        env.pop("G1_EXPECTED_GPU_UUID", None)
+        inventory = f"{GPU}, NVIDIA RTX A6000, {BUS}"
+
+        def start(rows):
+            return subprocess.run(["/bin/bash", "-ec", sandbox(work[-1])], env=dict(env, TEST_GPU_ROWS=rows),
+                                  cwd=workspace, capture_output=True, text=True, timeout=15)
+
+        for invalid in ("", inventory.replace(GPU, "GPU-invalid"), inventory.replace(BUS, "00000000:19:00.0"),
+                        inventory.replace("RTX A6000", "RTX 6000 Ada"), inventory + "\n" + inventory):
+            with self.subTest(invalid=invalid):
+                self.assertNotEqual(start(invalid).returncode, 0)
+                self.assertFalse((self.temp / "prepare-calls").exists())
         for _ in range(2):
-            r = subprocess.run(["/bin/bash", "-ec", sandbox(work[-1])], env=env, cwd=workspace,
-                               capture_output=True, text=True, timeout=15)
+            r = start(inventory)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertIn(expected, r.stdout)
+        self.assertEqual((workspace / ".jsj-g1-gpu-uuid").read_text().strip(), GPU)
+        different_gpu = inventory.replace(GPU, "GPU-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")
+        self.assertNotEqual(start(different_gpu).returncode, 0)
         self.assertEqual((self.temp / "prepare-calls").read_text().splitlines(), ["prepared"])
         self.assertEqual((workspace / ".jsj-g1-source-commit").read_text().strip(), expected)
         subprocess.run(["git", "-C", str(workspace / "g1-edu-loco"), *commit,
                         "changed checkout", "--allow-empty"], env=env, check=True)
-        drift = subprocess.run(["/bin/bash", "-ec", sandbox(work[-1])], env=env, cwd=workspace,
-                               capture_output=True, text=True, timeout=15)
+        drift = start(inventory)
         self.assertNotEqual(drift.returncode, 0)
         self.assertEqual((self.temp / "prepare-calls").read_text().splitlines(), ["prepared"])
 

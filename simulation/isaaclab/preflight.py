@@ -29,8 +29,8 @@ def verify_gpu(expected_uuid, smi, count, cuda_name):
     uuid, name, bus, driver, memory_mib = rows[0]
     if not re.fullmatch(r"GPU-[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", expected_uuid):
         raise ValueError("Supply the full UUID obtained from the index-1-only inventory")
-    if uuid != expected_uuid or name.strip() != "NVIDIA RTX A6000" or cuda_name != name.strip():
-        raise ValueError(f"GPU identity mismatch: NVML {uuid} {name}, CUDA {cuda_name}")
+    if uuid != expected_uuid or name.strip() != "NVIDIA RTX A6000" or bus != "00000000:67:00.0" or cuda_name != name.strip():
+        raise ValueError(f"GPU identity mismatch: NVML {uuid} {name} at {bus}, CUDA {cuda_name}")
     return dict(uuid=uuid, model=name, pci_bus=bus, driver=driver, memory_mib=int(memory_mib), device="cuda:0")
 
 
@@ -67,7 +67,7 @@ def replay(model_dir, device):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--gpu-uuid", required=True)
+    parser.add_argument("--gpu-uuid", default=os.getenv("G1_EXPECTED_GPU_UUID"), help="Default: GPU UUID recorded at startup")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -80,7 +80,8 @@ def main():
             query = "uuid,name,pci.bus_id,driver_version,memory.total"
             smi = subprocess.check_output(["nvidia-smi", "--query-gpu=" + query, "--format=csv,noheader,nounits"], text=True)
             count = torch.cuda.device_count()
-            record["gpu"] = verify_gpu(args.gpu_uuid, smi, count, torch.cuda.get_device_name(0) if count == 1 else "")
+            expected_uuid = args.gpu_uuid or Path("/workspace/.jsj-g1-gpu-uuid").read_text().strip()
+            record["gpu"] = verify_gpu(expected_uuid, smi, count, torch.cuda.get_device_name(0) if count == 1 else "")
             record["packages"] = {k: metadata.version(k) for k in ("isaaclab", "unitree_rl_lab", "torch", "onnx", "rsl-rl-lib")}
             record["isaaclab_release"] = Path("/workspace/isaaclab/VERSION").read_text().strip()
             if record["isaaclab_release"] != "2.3.0" or record["packages"]["rsl-rl-lib"] != "3.0.1":

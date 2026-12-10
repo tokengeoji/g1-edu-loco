@@ -4,11 +4,7 @@
 set -eu -o pipefail
 test -f /.dockerenv
 cd /workspace/g1-edu-loco
-actual_gpu=$(nvidia-smi --query-gpu=uuid,name,pci.bus_id --format=csv,noheader)
-if [[ "$actual_gpu" != "${G1_EXPECTED_GPU_UUID:?}, NVIDIA RTX A6000, 00000000:67:00.0" ]]; then
-    echo "Unexpected GPU inventory: $actual_gpu" >&2
-    exit 2
-fi
+source simulation/isaaclab/workspace_gpu.sh
 
 pin=/workspace/.jsj-g1-source-commit
 ready=/workspace/.jsj-g1-prepared-commit
