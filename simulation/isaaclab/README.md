@@ -33,6 +33,12 @@ docker pull --platform linux/amd64 "$base" &&
   test "$(docker image inspect --format '{{.Id}}' jsj-g1-isaaclab:2.3.0)" = "$(docker image inspect --format '{{.Id}}' "$base")"
 ```
 
+### G1 모델을 받다가 SSH 프롬프트로 돌아온 경우
+
+`Successfully installed … unitree_rl_lab` 다음에 `prepare_usd.py`에서 `[Errno -3] Temporary failure in name resolution`가 나오면 이름 조회 단계에서 USD 다운로드가 중단된 것이다. 현재 SSH 호스트에서 `docker start -ai jsj-g1-stair-a6000-1`로 같은 컨테이너를 재시작한다. 초기 버전이 같은 오류로 다시 종료되면 처음 고정한 커밋에 대체 다운로드 경로가 없으므로 아래 복구 절차를 사용한다. [종료된 기존 컨테이너의 모델 캐시 복구 명령](recover_usd.md)
+
+현재 준비기는 Unitree의 Hugging Face 배포처에서 네트워크 오류가 발생하면 Unitree 공식 GitHub LFS 배포처를 시도한다. 두 출처에서 받은 USD 4개 파일을 각각 기존 SHA-256과 대조했다. 유효한 캐시는 재사용하고 해시 불일치에서는 중단한다. 이 버전을 사용하는 대화형 컨테이너에서는 다른 설치 실패 시에도 `G1 workspace setup incomplete` 문구와 함께 복구 셸이 열린다. 원인을 해결한 후 **그 셸 안에서** `exec bash simulation/isaaclab/open_workspace.sh`로 다시 시도한다. [고정 리비전과 파일별 SHA-256](prepare_usd.py) · [Unitree 공식 GitHub 배포](https://github.com/unitreerobotics/unitree_model/tree/b6a8942b0803b6c137e58cef12beb4b03e4a2fa7/G1/29dof/usd/g1_29dof_rev_1_0)
+
 ## Codex를 컨테이너 안에서 사용하기
 
 SSH 터미널에서 `Extracting`이 보이면 Docker가 이미지 레이어를 풀고 있다. 이미지 준비를 마친 후 1절의 작업 컨테이너에서 Git 복제·GPU 확인·설치를 진행한다. **`G1 workspace ready at …`가 출력되어 컨테이너의 Bash 프롬프트가 열린 뒤** 아래 명령을 입력한다. 현재 브랜치의 설치 스크립트는 OpenAI 공식 Linux 릴리스 0.175.0을 내려받고 설치기 SHA-256을 확인한다. CLI 경로는 `/usr/local/bin/codex`다. [설치 코드](install_codex.sh) · [공식 릴리스](https://github.com/openai/codex/releases/tag/rust-v0.175.0)
@@ -70,7 +76,7 @@ codex --sandbox danger-full-access --ask-for-approval on-request
 
 ## 2. GPU·정책·Unitree 자산 확인
 
-**작업 컨테이너 내부**에서 실행한다. 설치 중 네트워크 오류로 첫 시작이 중단되면 3절의 재시작 명령으로 다시 시도할 수 있다.
+**작업 컨테이너 내부**에서 실행한다. `G1 workspace ready at …`가 출력된 후 진행한다.
 
 ```bash
 set -e
