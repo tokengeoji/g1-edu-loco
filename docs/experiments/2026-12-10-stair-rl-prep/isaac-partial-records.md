@@ -3,6 +3,8 @@
 
 실행 ID는 `isaac-stair-continue.pcz7boeB`이다. 기존 A6000 컨테이너의 단일 GPU(호스트 1번, PCI `00000000:67:00.0`, 컨테이너 `cuda:0`)에서 Isaac Sim 5.1과 Isaac Lab 2.3을 사용했다. 기준 소스는 `3f1cb5136a7f8998f3efef844d6513def68ce425`이다. PPO는 이전 MuJoCo·Isaac 행동 시범으로 학습한 학생의 Actor, Critic, 탐색 분산, Adam 상태를 이어받았다. 고정 교사는 Hiking in the Wild Stair 공개 정책이다.
 
+후속 시험에서는 기존 완주 정책을 각각 80회 다시 평가했다. PPO의 최종 완료 판정도 12개 조건의 기본·변경 계단에서 768회를 모두 평가하도록 갱신했다. [후속 재현 시험과 전체 시행 기록](isaac-stair-reliability.md)
+
 ## 지형과 갱신
 
 | 설정 | 값 |
