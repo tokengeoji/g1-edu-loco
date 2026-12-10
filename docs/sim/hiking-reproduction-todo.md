@@ -5,7 +5,7 @@
 
 ## 0. 연구 목적과 절대 규칙
 
-기존 평지·경사 보행을 유지하면서 G1 EDU 29축, 기본 D435i와 신체 상태만으로 계단 상승 정책을 추가한다. 먼저 공개 Hiking in the Wild 정책을 검증하고 입력·출력·환경·실패 원인을 분석한다. 정면 진행, 좌우 교대 보행, 팔·허리 사용, 손 제어 제외. MID360/LiDAR, SLAM, 센서 융합, 계단 하강, 독립 평지·경사 재학습은 범위 밖이다.
+기존 공개 정책 재현(A0~A6)의 측정 대상은 계단 상승이다. 후속 학습은 사용자 요청에 따라 G1 EDU 29축, 기본 D435i와 신체 상태로 정면 상승·하강을 함께 수행하는 단일 정책을 목표로 한다. 정면 진행, 좌우 교대 보행, 팔·허리 사용, 손 제어 제외. MID360/LiDAR, SLAM, 센서 융합, 독립 평지·경사 재학습은 범위 밖이다.
 
 - [AGENTS.md](../../AGENTS.md)를 우선 준수한다. 현 단계는 **SIM 전용**이다. PC2 SSH/ROS/DDS 접속, 실제 로봇 센서 신규 수집, 모터 제어, 펌웨어·호스트 변경 금지. 기존 실측 기록은 읽기만 한다. 자체 계단 정책의 Isaac Lab → MuJoCo Sim-to-Sim 합격 및 사용자 승인 후에만 REAL 단계를 별도로 시작한다.
 - 기존 FSM 501 텔레옵, 실기체 운영 환경, 모니터링, 기존 실험 및 공개 가중치는 보존한다. 기존 개발 PC MuJoCo 컨테이너와 저자 원본 InstinctMJ 환경을 분리한다. 타인의 이미지·컨테이너·파일에 손대지 않는다. jsj 브랜치만 작업한다. main 직접 반영 금지.
@@ -36,10 +36,12 @@
 - [x] 학습 준비 추가 검증. [40회 단높이 실험·접촉 원인·207회 보상 재생](../experiments/2026-12-10-stair-rl-prep/README.md), [PyTorch 이식 및 MuJoCo 폐루프](../experiments/2026-12-10-stair-rl-prep/preflight/README.md), [첫 PPO 설계](../experiments/2026-12-10-stair-rl-prep/pilot-design.md). A6000의 Isaac 무학습 환경 시험은 대기.
 - [x] 5.0·5.5·6.0 cm의 기존 출발 시드에서 상단 1초 정지까지 새로 30회 기록. 도달 9·7·2회, 정지 성공 7·7·0회(각 10회). [원자료·짝 대조](../experiments/2026-12-10-stair-rl-prep/landing-hold/README.md), [물리 스텝 하중·상단 이탈](../experiments/2026-12-10-stair-rl-prep/landing-load/README.md), [237개 기록의 할인 보상 검산](../experiments/2026-12-10-stair-rl-prep/discount-audit/README.md), [파일럿 착수 전 연구 판단](../experiments/2026-12-10-stair-rl-prep/research-review.md).
 - [ ] GATE A. [학습 전 결과 제출](../experiments/2026-12-09-hiking-reproduction/README.md). 제한과 UNKNOWN 항목을 포함해 사용자 검토·승인 대기.
-- [ ] B. A6000 SSH/Docker, Unitree RL Lab + Isaac Lab 계단 상승 학습 (후속).
+- [x] [정면 상승·하강 공동 PPO 설계](../experiments/2026-12-10-stair-rl-prep/bidirectional-pilot.md). 방향·높이 혼합, 하강 시작 상태·센서 가시성·착지·완주 판정을 설계했다.
+- [ ] 하강 지형과 판정 구현, 공개 정책의 하강 기준선 및 연속 코스 점검.
+- [ ] B. 결과 검토와 사용자 승인 후 A6000 SSH/Docker, Unitree RL Lab + Isaac Lab에서 상승·하강 공동 학습.
 - [ ] C. 자체 정책 MuJoCo Sim-to-Sim 및 전환 검증 (후속).
 - [ ] GATE C. Sim-to-Sim 합격 및 사용자 승인.
-- [ ] D. REAL 적용, 상승 성공 이후 하강 연구 (범위 밖).
+- [ ] D. REAL 적용은 양방향 Sim-to-Sim 검증 및 별도 사용자 승인 이후.
 
 기존 증거: [18조건 CSV](../experiments/2026-12-07-stair-policy/trials.csv), [결과 보고서](../experiments/2026-12-07-stair-policy/README.md), [ONNX 비교](../experiments/2026-12-07-paper-original/onnx-check.json), [원본 초기화 중단](../experiments/2026-12-07-paper-original/native-play.json), [기존 데이터 흐름](stair-data.md).
 
@@ -131,12 +133,12 @@ g1 stairs run --terrain stairs --steps 4 --step-height 0.15 --step-depth 0.35 --
 - docs/experiments/<실제날짜>-hiking-reproduction/README.md: 환경·명령·조건·결과·근거·차이·실패 분석·미해결 항목.
 - trials.csv: 모든 run의 ID/seed/조건/결과/실패종류/진행거리/시간/접촉/제한 및 clip 횟수/로그 위치. 조건별 성공 n/N, INVALID/BLOCKED 분모 별도, 평균·분산 또는 적절한 분포 및 신뢰구간. 독립 반복이 아닌 경우 명시.
 - model-audit.md, paper-vs-lab.md, hardware-capability.csv, 대표 입력/출력 그래프, raw artifact index/해시, 재현 명령. 기존 코드 변경의 테스트 결과와 diff.
-- training-design.md: **실행하지 말고** 이후 A6000 SSH Docker / Unitree RL Lab + Isaac Lab에서 쓸 설계 제안. 호환 체크포인트 및 공개 AMP 참조 모션 검토, Actor/critic 입력과 29축 action/PD, PPO rollout 생성, 보상/종료/커리큘럼/도메인 랜덤화/holdout, 학습→MuJoCo export 계약을 명시. MuJoCo 기록은 분석·환경 설계·선택적 모방학습 근거이지 그대로 on-policy PPO 데이터가 아니다. 평지·경사 독립 학습 금지, 계단 접근/상단 안정화만 포함. 논문 구조·가중치 호환성이 불명확하면 대안과 근거를 보고한다.
+- training-design.md: **실행하지 말고** 이후 A6000 SSH Docker / Unitree RL Lab + Isaac Lab에서 쓸 설계 제안. 호환 체크포인트 및 공개 AMP 참조 모션 검토, Actor/critic 입력과 29축 action/PD, PPO rollout 생성, 보상/종료/커리큘럼/도메인 랜덤화/holdout, 학습→MuJoCo export 계약을 명시. MuJoCo 기록은 분석·환경 설계·선택적 모방학습 근거이지 그대로 on-policy PPO 데이터가 아니다. 평지·경사 독립 학습 금지. 후속 공동 설계에는 상승·하강 접근, 단별 지지 전환과 지정 도착면 정지를 포함. 논문 구조·가중치 호환성이 불명확하면 대안과 근거를 보고한다.
 
 ## 8. GATE A / 후속 GATE C
 
 GATE A: 위 A0~A6 각각 실제 증거 및 재현 명령, 비교표, 실패 원인 및 한계, 전체 입력/출력 기록 검증, 반복 시험 결과, 학습 계획을 제출. 아직 해소되지 않은 BLOCKED/UNKNOWN 항목은 명시. 학습 시작 여부는 사용자 승인. 모든 계단을 성공해야 학습할 수 있다는 뜻은 아니다. 기준선의 실패 자체가 학습 근거가 될 수 있지만 이식·기록 오류를 정책 실패로 혼동하면 안 된다.
 
-후속 C: Isaac Lab에서 학습한 정책을 고정해 MuJoCo에서 같은 Observation/Action/export·물리·하드웨어 한계·다양한 holdout 계단·계단 접근/상단 안정화·제어권 전환을 검증. 성공률/안정성/안전 기준을 실험 전에 사용자와 확정한다. 원본 정책 재현이 자체 정책 Sim-to-Sim 완료를 뜻하지 않는다. GATE C에서 불합격·핵심 미검증이면 REAL 금지. 통과 및 사용자 승인 후에도 실기체 적용은 별도 안전 절차와 숙련자 감독, 제어권 충돌 방지 및 실제 동작 전 확인이 필수다.
+후속 C: Isaac Lab에서 학습한 정책을 고정해 MuJoCo에서 같은 Observation/Action/export·물리·하드웨어 한계·다양한 holdout 계단·양방향 접근/도착면 안정화·연속 코스·제어권 전환을 검증. 성공률/안정성/안전 기준을 실험 전에 사용자와 확정한다. 원본 정책 재현이 자체 정책 Sim-to-Sim 완료를 뜻하지 않는다. GATE C에서 불합격·핵심 미검증이면 REAL 금지. 통과 및 사용자 승인 후에도 실기체 적용은 별도 안전 절차와 숙련자 감독, 제어권 충돌 방지 및 실제 동작 전 확인이 필수다.
 
 마지막으로 이 TODO를 실제 실행 증거 링크로 갱신하고 GitHub jsj에 커밋한다. 하지 않은 실험은 체크하지 않는다. 학습이나 REAL 단계로 자동 진행하지 않는다.
