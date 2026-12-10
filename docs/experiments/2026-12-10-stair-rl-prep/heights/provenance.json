@@ -1,0 +1,50 @@
+{
+  "guarded_source_commit": "fa6ead312385fdff79f52fb56406321aef8ac6f5",
+  "source_sha256": {
+    "simulation/policy/rollout.py": "da37e3a56fee3514e08d5ef48755815008145e0ddcc72ac2d0ccd4280895cb97",
+    "simulation/policy/episode_trace.py": "50b7f898e9fc9be388b62c6e01171e5b1c28ef1d2f9d52b024f97836f7c6beb3",
+    "simulation/policy/physics_trace.py": "a03a692a91d12d55bafec7d8bbfb12b2feab4e7451fc356f4b9ef00c8dd91036",
+    "simulation/policy/stair_depth.py": "9c915067112257b216825aa0451a423452c46819aa1aaf2773c459c8fd7c27e1",
+    "simulation/mujoco/g1_hardware.py": "600996a6f9723426900b01236710aefb7bfd2154a9adc9e02efad083af2018e4",
+    "simulation/mujoco/g1_model_check.py": "8a1753f055be4e12564d4ac0122078501f36c8a0a10276146402533aa287a447",
+    "simulation/mujoco/depth_profile.py": "08fb5d72404571c6030c6647d1f1ef323b179dc98dc5fe8901b9a2c6cc0abec0",
+    "simulation/mujoco/terrain_scene.py": "18a87d4e33509ad8e1f683ad70af2a40e691ab5e8c043144593f011c3248bec7",
+    "simulation/policy/prepare.py": "851ef25c5b41d234eafc6d345f9a313baf3840829beb04e183ce6e92cb6eb817",
+    "simulation/policy/check_episode.py": "aa0962366b42ef71c39b4fedf25ad5951e2431922ddde35b6d04634f218673be",
+    "simulation/policy/reproduction_matrix.py": "d887f53c4c292aa11a49845f4f98b22283d1a1ec36f8792ae655e54519be7808"
+  },
+  "model_sha256": {
+    "exported/actor.onnx": "81b1af17d36ac1191e2654c35fb902d89c1efd96eea612c0a27d77c1edb5b61a",
+    "exported/0-depth_encoder.onnx": "6da9f70e7f1cb3b37f02cac73fa16f6698afd427d9e44d833d345277a33b5b69",
+    "params/env.yaml": "a024428440bbb4d5324e18fb0b24fbcca743e08210f960657d8f82055103c69e"
+  },
+  "xml_sha256": "423e28bd718b19f7a65cda539b6f794ddbb268b4b9bdbd85f4bd982b30729617",
+  "urdf_sha256": "f055210bb33df3513a639573c6886ebd18f52fc70b507ef18930b51efb82cf2e",
+  "container": "jsj-hiking-20261209-lab",
+  "image_sha256": "sha256:cb4decd603231f252a0c325b4408cd879fc264bfe007125a4a3398763daf6511",
+  "network_mode": "none",
+  "versions": {
+    "python": "3.8.10",
+    "mujoco": "3.2.3",
+    "numpy": "1.24.4",
+    "onnxruntime": "1.17.3",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "machine": "x86_64"
+  },
+  "plan_sha256": "988815e644fbecb4c25933aa8c6c3c3d1834d6d6eb45b0f09f63b5d5fcb34de0",
+  "guarded_working_dir": "/tmp/hiking/rlprep-source-1210",
+  "raw_in_container": "/tmp/hiking/runs/height-prep-1210",
+  "original_run_count": 40,
+  "replay_count": 2,
+  "validation_command_per_episode": "height/_records/<run_id>.json or bridge/_records/<run_id>.json",
+  "procedural_event": "First bridge comparison compared the contacts.csv bytes before excluding distinct episode_id fields. The trajectories, contacts and original executions were retained. Validation resumed against the same bridge data after checking both IDs, then compared every other contact field exactly.",
+  "planned_method_sha256": {
+    "analyze.py": "b420548c5ab775c8272b5ba9caccdf0e1b8a1242d6913ae84b81e0376ee4ee1b",
+    "plan.json": "988815e644fbecb4c25933aa8c6c3c3d1834d6d6eb45b0f09f63b5d5fcb34de0",
+    "plan.sha256": "a67c920de0b43ad549b709a03b8a592324cb5387a8d25768d3861da768dfaf94",
+    "protocol.md": "5d359fde93d6980f72a8bd4e974205e1e8ed569463a35fff7deab9430f96ce50",
+    "run_heights.py": "7d51f09094bc582526b1b3b7dee8d9a43cfaa21a710052c8ac24a73afa43a822"
+  }
+}

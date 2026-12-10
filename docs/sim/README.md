@@ -156,6 +156,7 @@ Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-unitree-29/stairs.xml`**을 
 
 | 항목 | 확인한 버전·구성 |
 | --- | --- |
+| 계단 학습 준비 검증 (2026-12-10) | 기존 MuJoCo 3.2.3, ORT 1.17.3 CPU에서 추가 계단 폐루프 실행. 개발 PC 이식 검증은 Python 3.10.22, PyTorch 2.5.1+cu121, RTX 3080. 목표 A6000의 Isaac Lab 2.3.0 / Isaac Sim 5.1.0 구동은 미검증. [검증 결과·재현 명령](../experiments/2026-12-10-stair-rl-prep/preflight/README.md) |
 | 시뮬레이터 엔진 | **MuJoCo 3.2.3**. 로드된 물리 엔진과 Python 패키지 모두 `3.2.3` |
 | 논문 저자 MuJoCo 재생 | 별도 GPU 이미지 `g1-jsj:instinctmj-6edbc19`. 저자 잠금 파일 기준 MuJoCo·MuJoCo Warp 3.11.0, NVIDIA Warp 1.14.0, PyTorch 2.10.0, mjlab 1.6.0, instinct-rl 1.0.2. [실행 명령·사용한 체크포인트·검증 결과](paper-original.md) |
 | 기본 모델 | [unitree_mujoco `1eb6642`의 G1 29축 평지 장면·로봇 XML](https://github.com/unitreerobotics/unitree_mujoco/tree/1eb6642e3f3fdfb7fb13a9794fd6a2dd93ea0e7d/unitree_robots/g1). 실험용 복사본에 카메라와 LiDAR 장착점을 추가한다. 손은 고정 고무 모형이다. |

@@ -33,6 +33,7 @@
 - [ ] A4. [저자 타일에서 정면 상승 시험 수행](../experiments/2026-12-09-hiking-reproduction/native/README.md). 원본 무릎 지연 목표에서 0스텝, reset 목표 진단에서 4스텝 후 발목 roll 요청 초과. 계단 보행 재현 BLOCKED. [저자 센서·PT·물리 후보 후속 계측](../experiments/2026-12-09-hiking-data-collection/native/README.md).
 - [x] A5. [167회·28,964개 입력 원본 재생](../experiments/2026-12-09-hiking-reproduction/matrix-replay.json), [640×480 별도 6프레임 측정](../experiments/2026-12-09-hiking-reproduction/front-depth.md). 후속 수집에서 [167회 전체의 독립 VGA RGB·깊이 739장](../experiments/2026-12-09-hiking-data-collection/front-coverage.csv), [28,964회 CPU 추론 시각과 출력 재검증](../experiments/2026-12-09-hiking-data-collection/front-timing-summary.json) 확보. 관측 불충분 치수는 null.
 - [x] A6. [132회 제한 정지와 단일 요인 대조](../experiments/2026-12-09-hiking-reproduction/failure-analysis.md), [SIM 연구 결과 보고서](../experiments/2026-12-09-hiking-reproduction/README.md), [후속 학습 설계](../experiments/2026-12-09-hiking-reproduction/training-design.md).
+- [x] 학습 준비 추가 검증. [40회 단높이 실험·접촉 원인·207회 보상 재생](../experiments/2026-12-10-stair-rl-prep/README.md), [PyTorch 이식 및 MuJoCo 폐루프](../experiments/2026-12-10-stair-rl-prep/preflight/README.md), [첫 PPO 설계](../experiments/2026-12-10-stair-rl-prep/pilot-design.md). A6000의 Isaac 무학습 환경 시험은 대기.
 - [ ] GATE A. [학습 전 결과 제출](../experiments/2026-12-09-hiking-reproduction/README.md). 제한과 UNKNOWN 항목을 포함해 사용자 검토·승인 대기.
 - [ ] B. A6000 SSH/Docker, Unitree RL Lab + Isaac Lab 계단 상승 학습 (후속).
 - [ ] C. 자체 정책 MuJoCo Sim-to-Sim 및 전환 검증 (후속).

@@ -1,0 +1,110 @@
+{
+  "registration_time": "2026-12-10T16:05:04.231981+09:00",
+  "question": "Fixed mean policy: sensitivity to independent per-joint Gaussian exploration before the first update",
+  "base_commit": "fa6ead312385fdff79f52fb56406321aef8ac6f5",
+  "bridge": {
+    "spawn_seed": 1000,
+    "sigma": 0.0,
+    "predicate": "same outcome and exact arrays for depth, policy, commands, physics, compared by keys except dataset identifiers; stop before noisy runs on mismatch"
+  },
+  "sigmas": [
+    0.05,
+    0.15
+  ],
+  "baseline": "retained M1 5cm same ten spawn seeds with sigma=0",
+  "innovation": "separate numpy.random.Generator(PCG64(seed)) per trial, standard_normal(29).astype(float32), shared innovation prefix by spawn seed across sigma",
+  "sample": "raw action float32(mean + sigma * epsilon), previous sampled raw action returned in next body observation, all 50 Hz ticks including first second",
+  "log_probability": "diagonal independent Normal(mean,sigma), summed over 29 joint dimensions on sampled RAW actions, sigma zero excluded",
+  "n_learning_updates": 0,
+  "terrain": {
+    "height_m": 0.05,
+    "steps": 4,
+    "going_m": 0.35,
+    "width_m": 1.3,
+    "approach_m": 0.85
+  },
+  "control": {
+    "speed_m_s": 0.5,
+    "initial_stand_s": 1.0,
+    "limit_s": 12,
+    "physics_dt_s": 0.002,
+    "policy_dt_s": 0.02,
+    "depth_delay_ticks": 0,
+    "initial_knee_offset_rad": 0,
+    "hold_s": 0
+  },
+  "fixed_inputs": {
+    "stair_actor_sha": "81b1af17d36ac1191e2654c35fb902d89c1efd96eea612c0a27d77c1edb5b61a",
+    "stair_encoder_sha": "6da9f70e7f1cb3b37f02cac73fa16f6698afd427d9e44d833d345277a33b5b69",
+    "xml_sha": "423e28bd718b19f7a65cda539b6f794ddbb268b4b9bdbd85f4bd982b30729617"
+  },
+  "evaluation": [
+    "n_success, n_guard, n_invalid; separately guard before and after first loaded tread",
+    "position/rate clip joint commands / all 29\u00d7inferences; torque clip joint substeps / all 29\u00d7candidate substeps",
+    "runwise first guard joints/fields, last accepted time, sampled-vs-mean RMS, raw old log probability; within-seed outcomes",
+    "One noise sequence per initial offset and ten seeds per sigma; fixed stage and 5cm only; full baseline controls reused"
+  ],
+  "held_out": "No future holdout accessed. Current 33000..33009 innovation seeds and 1000..1009 declared diagnostic-only for later stage.",
+  "runs": [
+    {
+      "baseline_id": "M1-h050-s1000",
+      "spawn_seed": 1000,
+      "initial_y_m": 0.0554713285401128,
+      "innovation_seed": 33000
+    },
+    {
+      "baseline_id": "M1-h050-s1001",
+      "spawn_seed": 1001,
+      "initial_y_m": 0.05933019359199407,
+      "innovation_seed": 33001
+    },
+    {
+      "baseline_id": "M1-h050-s1002",
+      "spawn_seed": 1002,
+      "initial_y_m": 0.004189681404381765,
+      "innovation_seed": 33002
+    },
+    {
+      "baseline_id": "M1-h050-s1003",
+      "spawn_seed": 1003,
+      "initial_y_m": -0.0005317158120393406,
+      "innovation_seed": 33003
+    },
+    {
+      "baseline_id": "M1-h050-s1004",
+      "spawn_seed": 1004,
+      "initial_y_m": -0.015775018771979996,
+      "innovation_seed": 33004
+    },
+    {
+      "baseline_id": "M1-h050-s1005",
+      "spawn_seed": 1005,
+      "initial_y_m": -0.003377920702798076,
+      "innovation_seed": 33005
+    },
+    {
+      "baseline_id": "M1-h050-s1006",
+      "spawn_seed": 1006,
+      "initial_y_m": -0.03067600867771461,
+      "innovation_seed": 33006
+    },
+    {
+      "baseline_id": "M1-h050-s1007",
+      "spawn_seed": 1007,
+      "initial_y_m": 0.07118787770304358,
+      "innovation_seed": 33007
+    },
+    {
+      "baseline_id": "M1-h050-s1008",
+      "spawn_seed": 1008,
+      "initial_y_m": 0.00396476531371126,
+      "innovation_seed": 33008
+    },
+    {
+      "baseline_id": "M1-h050-s1009",
+      "spawn_seed": 1009,
+      "initial_y_m": -0.0639615163029697,
+      "innovation_seed": 33009
+    }
+  ]
+}

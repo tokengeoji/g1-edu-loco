@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "status": "PASS",
+  "device": "cuda",
+  "batch": 64,
+  "fp32_tf32": false,
+  "python": "3.10.22",
+  "torch": "2.5.1+cu121",
+  "onnx": "1.23.2",
+  "numpy": "2.2.6",
+  "cuda": "12.1",
+  "hardware": "NVIDIA GeForce RTX 3080",
+  "episodes": 167,
+  "outcomes": {
+    "landing_reached": 34,
+    "hardware_limit_exceeded": 132,
+    "landing_stabilized": 1
+  },
+  "inferences": 28964,
+  "resets_checked": 167,
+  "mean_policy_parameters": 1316289,
+  "updates": 0,
+  "abs_tol": 1e-05,
+  "relative_tol": 0,
+  "map_abs_tol_rad": 1e-10,
+  "max_abs": {
+    "target_mapping_rad": 0,
+    "embedding": 2.562999725341797e-06,
+    "actor_input": 2.562999725341797e-06,
+    "action": 3.814697265625e-06
+  },
+  "worst": {
+    "embedding": {
+      "run_id": "M1-h120-s1002",
+      "inference_id": 22,
+      "component": 56
+    },
+    "actor_input": {
+      "run_id": "M1-h120-s1002",
+      "inference_id": 22,
+      "component": 824
+    },
+    "action": {
+      "run_id": "M1-h100-s1006",
+      "inference_id": 148,
+      "component": 23
+    }
+  },
+  "inference_rows_exceeding_tolerance": {
+    "embedding": 0,
+    "actor_input": 0,
+    "action": 0
+  },
+  "run_ids": "all recorded LAB matrix runs",
+  "input_files_digest": "d712cc455493d94c23d1071165282fffc34dec8547921acc12c12607601109c4",
+  "release_sha256": {
+    "exported/actor.onnx": "81b1af17d36ac1191e2654c35fb902d89c1efd96eea612c0a27d77c1edb5b61a",
+    "exported/0-depth_encoder.onnx": "6da9f70e7f1cb3b37f02cac73fa16f6698afd427d9e44d833d345277a33b5b69",
+    "params/env.yaml": "a024428440bbb4d5324e18fb0b24fbcca743e08210f960657d8f82055103c69e"
+  },
+  "hardware_table_sha256": "7b0f15d58f6f7abfca7eb4451f320dea7bedca36710bc0e7a854e1123972e71c"
+}
