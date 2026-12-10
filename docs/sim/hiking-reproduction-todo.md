@@ -44,8 +44,9 @@
 - [x] 중간 reset 없는 정면 상승→상부 평탄면→하강→하단 1초 정지 50회, 16회 완주·34회 실패·무효 0회. [조건별 결과·원자료·모델 재생](../experiments/2026-12-10-continuous-stairs/README.md) · [연속 코스 보상 재생](../experiments/2026-12-10-continuous-stairs/reward/README.md).
 - [x] 저자 원본과 단일 reset 변경 조건의 첫 거부를 다시 계측하고, M4에 쓸 수 있는 자료를 재점검했다. A4 완주와 M4 실측은 위의 미완료 항목으로 유지한다. [독립 원본 재검증](../experiments/2026-12-10-native-recheck/README.md).
 - [x] A6000 GPU 1 전용 컨테이너에서 작업 셸 진입. 사용자 실행 로그에서 PCI 주소, Unitree RL Lab 설치, USD 레이어 4개·계단 체크포인트 검증, Codex CLI 버전을 확인했다. [서버 실행 기록·명령](../../simulation/isaaclab/README.md).
-- [ ] A6000의 GPU에서 보존된 정책 입력을 재생하고 PhysX에서 29축 자산을 읽은 결과를 확인한다. 확인할 파일은 `runtime.json`과 `asset.json`이다. [컨테이너 내부 점검 명령](../../simulation/isaaclab/README.md).
-- [ ] B. 결과 검토와 사용자 승인 후 A6000 SSH/Docker, Unitree RL Lab + Isaac Lab에서 상승·하강 공동 학습.
+- [x] A6000 GPU에서 보존된 MuJoCo 입력 재생(`RUNTIME_AND_REFERENCE_VERIFIED`)과 PhysX 29축 자산 점검(`ASSET_INVENTORIED`)을 확인했다. [점검 결과 위치](../experiments/2026-12-10-isaaclab-ppo/README.md).
+- [x] Isaac Lab 양방향 파일럿에서 20개 환경 병렬 PPO 14회, 14,921개 전이를 수집했다. 280개 에피소드 모두 하드웨어 한계로 종료됐다. [실행 로그](../experiments/2026-12-10-isaaclab-ppo/progress.jsonl).
+- [ ] B. [학습 설계](../experiments/2026-12-10-stair-rl-prep/policy-comparison/README.md)의 동일 예산·다중 시드 후보 비교와 평가. 다음 학습은 사용자 승인 후 진행한다.
 - [ ] C. 자체 정책 MuJoCo Sim-to-Sim 및 전환 검증 (후속).
 - [ ] GATE C. Sim-to-Sim 합격 및 사용자 승인.
 - [ ] D. REAL 적용은 양방향 Sim-to-Sim 검증 및 별도 사용자 승인 이후.

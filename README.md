@@ -3,11 +3,12 @@
 
 **Hiking in the Wild** 저자들이 공개한 환경을 그대로 사용하려면 [논문 원본 실행 안내](docs/sim/paper-original.md)에서 시작한다. 저자 코드·모델과 중력·노이즈·지연 설정, 이 PC에서 확인한 범위를 함께 기록했다.
 
-| 실행할 곳 | 사용할 프로그램과 동작 | 안내 |
+| 영역 | 실행 위치와 역할 | 문서·기록 |
 | --- | --- | --- |
-| 실제 G1 EDU · PC2 | `g1 teleop`이 기체 내장 보행기에 속도·모드를 요청한다. `g1 camera start`로 USB D435i를 켜고 Windows에서 영상을 본다. | [실기체 접속·조종·카메라](docs/real/README.md) |
-| 개발 PC · 연구실 MuJoCo | `g1-sim`으로 G1 EDU와 계단을 띄운다. 같은 컨테이너의 다른 셸에서 `g1 teleop`과 센서를 켠다. | [시뮬레이터 실행](docs/sim/README.md#operator) · [장면·코드 수정](docs/sim/development.md) · [환경 버전](docs/sim/README.md#sim-versions) |
-| 개발 PC · 연구실 계단 정책 실험 | `g1 stairs run`이 저자의 공개 가중치를 연구실 29축 모델과 스테레오 깊이 모델에 연결한다. | [계단 실험 명령](docs/sim/README.md#stairs) · [깊이 입력과 관절 제어](docs/sim/stair-data.md) |
+| 강화학습 | A6000 서버 GPU 1번, `jsj-g1-stair-a6000-1` 컨테이너. Isaac Lab 계단 환경과 PyTorch PPO를 실행한다. 코드 작업본은 컨테이너의 `/workspace/g1-stair-isaac`, 학습 로그와 체크포인트는 `/workspace/runs/`에 있다. | [서버 환경](simulation/isaaclab/README.md) · [20개 환경 병렬 PPO 실행 기록](docs/experiments/2026-12-10-isaaclab-ppo/README.md) |
+| MuJoCo 시뮬레이션 | Linux 개발 PC. `g1-sim`으로 가상 기체를 조종하고, `g1 stairs run`으로 공개 정책의 깊이·관절·행동·접촉과 성공·실패를 기록한다. 대용량 원자료는 이 PC의 `/home/jsj/g1-hiking-verification/runs/`에 있다. | [운영](docs/sim/README.md#operator) · [환경 버전](docs/sim/README.md#sim-versions) · [계단 실험](docs/sim/README.md#stairs) · [센서·제어](docs/sim/stair-data.md) · [원자료 색인](docs/experiments/2026-12-09-hiking-data-collection/dataset.md) · [상승·하강 연속 코스](docs/experiments/2026-12-10-continuous-stairs/README.md) |
+| 개발 PC | Linux에서 코드 편집, 원자료 분석과 브라우저 열람을 한다. Windows 수신 절차는 PC2의 USB 카메라 영상을 외부 PC에서 볼 때 사용한다. | [SIM 개발·코드 수정](docs/sim/development.md) · [Linux 개발 환경](docs/development-pc.md) · [Windows 영상 수신](docs/windows-development-pc.md) |
+| 실기체 G1 EDU | 기체 PC2의 `jsj-g1-tools`에서 `g1 teleop`으로 내장 보행기를 조종하고 `g1 camera start`로 USB D435i를 켠다. 실기체에서 확인한 보행 범위는 FSM 501 평지 텔레옵이다. | [실기체 운영](docs/real/README.md) · [FSM 501 현장 기록](docs/teleop-802-501-comparison.md) |
 
 **확인한 결과.** 12월 7일 실기체에서는 FSM 501에서 키보드 전진·후진·정지를 관찰했다. 같은 날 연구실 MuJoCo에서는 5 cm 계단 4단을 5.10초에 올랐고, 시험한 7.5~15 cm의 17개 조건은 관절 한계에서 멈췄다. 실기체에서 논문 정책을 사용한 계단 등반은 아직 시험하지 않았다. [실기체 보행 기록](docs/teleop-802-501-comparison.md) · [연구실 시뮬레이션 18개 조건과 화면](docs/experiments/2026-12-07-stair-policy/README.md)
 
