@@ -89,8 +89,9 @@ def main():
                 record[key] = subprocess.check_output(["git", "-C", str(folder), "rev-parse", "HEAD"], text=True).strip()
                 if subprocess.check_output(["git", "-C", str(folder), "status", "--porcelain", "--untracked-files=no"]):
                     raise ValueError(f"Tracked source differs from {record[key]} in {folder}")
-            if record["project_commit"] != os.environ["G1_SOURCE_COMMIT"]:
-                raise ValueError("Project revision differs from the revision supplied at container creation")
+            expected_commit = os.getenv("G1_SOURCE_COMMIT") or Path("/workspace/.jsj-g1-source-commit").read_text().strip()
+            if record["project_commit"] != expected_commit:
+                raise ValueError("Project revision differs from the initially selected revision")
             if record["unitree_commit"] != UNITREE_COMMIT:
                 raise ValueError("Unitree revision mismatch")
             for name, expected in LAYERS.items():

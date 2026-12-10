@@ -3,51 +3,53 @@
 
 A6000 두 장이 장착된 학습 서버에서 **호스트 GPU 1, PCI `00000000:67:00.0`**을 사용한다. 사용자가 제공한 2026-12-10 16:31:23의 `nvidia-smi` 출력에서 이 카드는 RTX A6000, VRAM 49,140 MiB, 드라이버 580.178.04였다. GPU 0의 PCI 주소는 `00000000:19:00.0`이었다. 화면의 CUDA 13.0은 호스트 드라이버가 지원하는 최대 버전이다. 컨테이너에서는 할당된 카드 한 장이 `cuda:0`으로 보인다. [NVIDIA 드라이버와 CUDA 버전](https://docs.nvidia.com/datacenter/tesla/drivers/latest/cuda-toolkit-driver-and-architecture-matrix.html) · [Docker GPU 지정 방식](https://docs.docker.com/engine/containers/gpu/)
 
-서버에는 프로젝트 체크아웃, 사용자 설정 파일, 로그 디렉터리, 마운트, Docker 볼륨을 만들지 않는다. Docker 데몬은 서버의 자체 저장소에 이미지와 컨테이너 쓰기 레이어를 기록한다. 소스·CLI·자산·캐시·결과는 이 레이어에 들어간다. 같은 컨테이너를 중지·재시작하면 보존되며 컨테이너를 삭제하면 그 안의 결과도 사라진다. 서버에 Docker Engine, NVIDIA Container Toolkit, SSH를 통한 Docker 접근 권한이 이미 있는 환경을 사용한다. [Docker over SSH](https://docs.docker.com/engine/security/protect-access/) · [NVIDIA 컨테이너 안내](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/install_container.html)
+호스트의 작업 디렉터리와 홈에 소스·설정·로그를 만들지 않는 구성이다. Docker 데몬은 자체 저장소에 이미지와 컨테이너 쓰기 레이어를 기록한다. 프로젝트와 CLI, 자산과 체크포인트는 컨테이너 내부에 둔다.
 
-## 1. 작업 컨테이너 생성
+## 1. 현재 SSH 터미널에서 생성
 
-서버에는 기존 CUDA 12.8.1 base와 PyTorch 2.9.1 CUDA 12.8 runtime 이미지가 있다. CUDA 이미지를 GPU 식별에 재사용한다. 학습 환경은 이 프로젝트가 사용하는 Isaac Sim·Isaac Lab·RSL-RL 조합이 들어 있는 공식 Isaac Lab 이미지를 기반으로 만든다. 기존 두 이미지의 태그와 내용은 보존한다.
-
-| Docker 객체 | 이름 | 용도 |
-|---|---|---|
-| 기존 이미지 | `nvidia/cuda:12.8.1-base-ubuntu22.04` | `--pull=never`로 로컬 이미지를 열어 GPU 1의 UUID·모델·PCI 주소 확인 |
-| 일회용 컨테이너 | `jsj-g1-stair-gpu1-probe` | GPU 식별 후 `--rm`으로 종료 |
-| 새 이미지 | `jsj-g1-isaaclab:2.3.0` | 고정 NVIDIA amd64 manifest에서 빌드. Docker 데몬 내장 빌더가 표준입력으로 Dockerfile을 받음 |
-| 작업 컨테이너 | `jsj-g1-stair-a6000-1` | 정책·자산·CLI 설치, 향후 학습과 체크포인트 보관 |
-
-**개발 PC**에서 실행한다. 아래 `ssh://user@training-server`를 개발 PC에서 접속 가능한 실제 계정·주소로 바꾼다. 개발 PC에는 Git, Bash, Buildx를 포함한 Docker CLI가 필요하다. 프로젝트가 이미 있다면 이 생성 스크립트가 반영된 `jsj` 체크아웃을 사용한다.
+**A6000 학습 서버에 이미 SSH 접속한 Bash 터미널**에서 아래 블록을 한 번 실행한다. 기존 CUDA 이미지는 GPU 1번의 PCI 주소와 UUID 확인에 쓴다. Isaac Lab 공식 amd64 이미지는 고정 digest로 받아 프로젝트 이름 `jsj-g1-isaaclab:2.3.0`을 붙인다. 셸 변수는 이 블록 안에서만 쓴다. NVIDIA 이미지 사용 조건에 동의한 경우 실행한다. [NVIDIA 컨테이너 사용 조건](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/install_container.html)
 
 ```bash
-git clone --branch jsj --single-branch https://github.com/tokengeoji/g1-edu-loco.git
-cd g1-edu-loco
+(
+  set -eu
+  jsj_base='nvcr.io/nvidia/isaac-lab@sha256:f1eae1f847cc77e00738d919138d78dde9a12589da9a83b4909555a4abeddb20'
+  jsj_image='jsj-g1-isaaclab:2.3.0'
+  docker pull --platform linux/amd64 "$jsj_base"
+  if ! docker image inspect "$jsj_image" >/dev/null 2>&1; then
+    docker image tag "$jsj_base" "$jsj_image"
+  fi
+  if [[ $(docker image inspect --format '{{.Id}} {{len .Config.Volumes}}' "$jsj_image") != "$(docker image inspect --format '{{.Id}}' "$jsj_base") 0" ]]; then
+    echo "기존 $jsj_image 태그의 이미지 ID 또는 자동 볼륨을 확인하세요." >&2
+    exit 1
+  fi
+
+  jsj_cuda='nvidia/cuda:12.8.1-base-ubuntu22.04'
+  test "$(docker image inspect --format '{{len .Config.Volumes}}' "$jsj_cuda")" = 0
+  jsj_gpu=$(docker run --rm --name jsj-g1-stair-gpu1-probe --pull=never --network none \
+    --gpus device=1 -e NVIDIA_VISIBLE_DEVICES=1 -e NVIDIA_DRIVER_CAPABILITIES=utility \
+    --security-opt=no-new-privileges:true --entrypoint nvidia-smi "$jsj_cuda" \
+    --id=00000000:67:00.0 --query-gpu=uuid --format=csv,noheader)
+  [[ "$jsj_gpu" =~ ^GPU-[[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}$ ]]
+
+  docker run -it --name jsj-g1-stair-a6000-1 --pull=never --platform linux/amd64 \
+    --gpus "device=$jsj_gpu" -e "NVIDIA_VISIBLE_DEVICES=$jsj_gpu" -e "G1_EXPECTED_GPU_UUID=$jsj_gpu" \
+    -e NVIDIA_DRIVER_CAPABILITIES=compute,graphics,utility -e ACCEPT_EULA=Y \
+    --ipc=private --shm-size=2g --network bridge --security-opt=no-new-privileges:true \
+    --label org.iic.purpose=g1-stair-sim --workdir /workspace --entrypoint /bin/bash "$jsj_image" -ec '
+      if [[ ! -d g1-edu-loco/.git ]]; then
+        git clone --depth=1 --single-branch --branch jsj https://github.com/tokengeoji/g1-edu-loco.git g1-edu-loco
+      fi
+      exec bash g1-edu-loco/simulation/isaaclab/open_workspace.sh'
+)
 ```
 
-**개발 PC의 저장소 루트**에서 NVIDIA 이미지 사용 조건을 확인하고 동의한 경우 실행한다. 서버 쪽에서 필요한 동작은 SSH를 통해 전달되는 Docker 명령이다. 소스는 컨테이너 안에서 개발 PC의 커밋 SHA로 받는다. 컨테이너 이름은 `jsj-g1-stair-a6000-1`이다. 준비 중 다운로드가 중단된 경우 아래의 컨테이너 내부 설치 명령에서 이어간다. [시작 스크립트](start_container.sh) · [NVIDIA 이미지 및 EULA 안내](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/install_container.html)
+`git clone`은 마지막 `docker run`의 시작 명령이다. 새로 만든 `jsj-g1-stair-a6000-1` **안에서** `jsj` 브랜치를 `/workspace/g1-edu-loco`에 받고, 첫 체크아웃의 커밋을 기록한 뒤 Unitree CLI·자산·공개 정책을 준비한다. SSH 터미널에 `G1 workspace ready at …`가 뜨면 이미 작업 컨테이너 내부다. 전체 과정의 옵티마이저 갱신은 0회다. [컨테이너 시작 코드](open_workspace.sh) · [의존성·자산 준비 코드](prepare.sh)
 
-```bash
-export DOCKER_HOST=ssh://user@training-server
-ACCEPT_EULA=Y bash simulation/isaaclab/start_container.sh "$DOCKER_HOST"
-docker inspect --format 'image={{.Config.Image}} gpu={{json .HostConfig.DeviceRequests}} mounts={{json .Mounts}} ipc={{.HostConfig.IpcMode}} network={{.HostConfig.NetworkMode}} privileged={{.HostConfig.Privileged}}' jsj-g1-stair-a6000-1
-docker exec -it jsj-g1-stair-a6000-1 bash
-```
-
-inspect 결과는 `image=jsj-g1-isaaclab:2.3.0`, `DeviceIDs`에 확인된 UUID 한 개, `mounts=[]`, `ipc=private`, `network=bridge`, `privileged=false`다. 생성 옵션은 `--gpus device=<UUID>`, `NVIDIA_VISIBLE_DEVICES=<UUID>`, `NVIDIA_DRIVER_CAPABILITIES=compute,graphics,utility`, `--shm-size=2g`, `--security-opt=no-new-privileges:true`다. 학습 프로세스는 전용 IPC 네임스페이스를 사용하며 네트워크는 Docker 기본 브리지에 연결한다. 프로젝트 파일·GPU 점검·Python·학습 로그 작업은 컨테이너 안에서 실행한다. [전체 Docker 옵션](start_container.sh)
-
-**이미 SSH 접속한 학습 서버 터미널**에서 컨테이너 생성 전에 GPU 전달만 직접 확인하려면 아래 명령을 실행한다. 별도 파일을 준비할 필요가 없다. 한 줄에 `GPU-…`, `NVIDIA RTX A6000`, `00000000:67:00.0`이 나오면 된다. 생성 스크립트도 동일한 검사를 자동 수행한다.
-
-```bash
-docker run --rm --name jsj-g1-stair-gpu1-probe --pull=never --gpus device=1 \
-  -e NVIDIA_VISIBLE_DEVICES=1 -e NVIDIA_DRIVER_CAPABILITIES=utility \
-  --network none --security-opt=no-new-privileges:true --entrypoint nvidia-smi \
-  nvidia/cuda:12.8.1-base-ubuntu22.04 --query-gpu=uuid,name,pci.bus_id --format=csv,noheader
-```
-
-GPU 전달, 주소 대조 또는 내장 빌더 확인에 실패하면 스크립트가 중단된다. 동명 작업 컨테이너가 있으면 현재 상태를 점검한 뒤 `docker start jsj-g1-stair-a6000-1`, `docker exec -it jsj-g1-stair-a6000-1 bash`로 재접속한다. `jsj-g1-isaaclab:2.3.0` 태그가 이미 있으면 스크립트는 기록된 기반 이미지 참조와 자동 볼륨 수를 검사한 뒤 재사용한다. [Docker 내장 빌더](https://docs.docker.com/build/builders/drivers/docker/) · [표준입력 빌드](https://docs.docker.com/build/building/context/#empty-context)
+이미 생성된 컨테이너가 있으면 아래 3절의 재접속 명령을 사용한다. 동명 이미지가 다른 ID를 가리키면 위 블록은 태그를 보존하고 멈춘다. 처음 받은 프로젝트 커밋과 준비 완료 여부는 컨테이너 안에 기록하므로 재시작 시 같은 환경을 연다.
 
 ## 2. GPU·정책·Unitree 자산 확인
 
-**작업 컨테이너 내부**에서 실행한다. 시작 스크립트는 이미 `prepare.sh`를 실행한다. 의존성이나 자산 다운로드를 재시도할 때는 체크아웃에서 `bash simulation/isaaclab/prepare.sh`를 실행한다. 체크아웃 전 네트워크 오류로 중단된 경우 컨테이너 내부에서 `git -C /workspace/g1-edu-loco fetch --depth=1 https://github.com/tokengeoji/g1-edu-loco.git "$G1_SOURCE_COMMIT"`과 `git -C /workspace/g1-edu-loco checkout --detach "$G1_SOURCE_COMMIT"` 순으로 복구한다.
+**작업 컨테이너 내부**에서 실행한다. 설치 중 네트워크 오류로 첫 시작이 중단되면 3절의 재시작 명령으로 다시 시도할 수 있다.
 
 ```bash
 set -e
@@ -66,13 +68,18 @@ cat "$session_dir/runtime.json" "$session_dir/asset.json"
 
 첫 JSON의 기대 상태는 `RUNTIME_AND_REFERENCE_VERIFIED`다. UUID와 단일 GPU, 실제 라이브러리 버전, 소스 리비전, USD·ONNX 해시, 개발 PC에서 보존한 실제 실패 직전 입력의 GPU 재생 오차를 기록한다. 두 번째 JSON의 `ASSET_INVENTORIED`는 PhysX에서 G1의 실제 29개 축·링크·게인·한계를 읽었다는 뜻이다. 이 명령들의 옵티마이저 갱신 횟수는 0이다. 서버 결과는 사용자가 실행한 JSON에서 확인한다. [GPU·정책 검사](preflight.py) · [자산 검사](../../docs/experiments/2026-12-10-stair-rl-prep/preflight/isaac_asset_probe.py)
 
-**개발 PC**에서 서버의 Docker 관리·결과 회수가 필요할 때 쓴다. 새 터미널이면 같은 `DOCKER_HOST`를 설정한다. 보관할 디렉터리의 실제 경로는 위 `session_dir` 값으로 대체한다. 아래의 `./g1-stair-evidence`는 개발 PC 경로다.
+## 3. 종료와 재접속
+
+**작업 컨테이너 내부**에서 `exit`하면 최초 대화형 셸이 끝나고 컨테이너가 정지한다. 소스·로그·체크포인트는 이 컨테이너의 쓰기 레이어에 남는다. **같은 서버 SSH 터미널**에서 정지된 컨테이너를 다시 열 때에는 다음 명령을 사용한다.
 
 ```bash
-docker cp jsj-g1-stair-a6000-1:/workspace/stair-check.XXXXXXXX ./g1-stair-evidence
-docker stop jsj-g1-stair-a6000-1
-docker start jsj-g1-stair-a6000-1
-docker exec -it jsj-g1-stair-a6000-1 bash
+docker start -ai jsj-g1-stair-a6000-1
+```
+
+별도 SSH 터미널에서 이미 실행 중인 컨테이너에 들어갈 때에는 `docker exec -it -w /workspace/g1-edu-loco jsj-g1-stair-a6000-1 bash`를 사용한다. 호스트 터미널에서 생성 옵션을 확인하는 명령은 다음과 같다. 출력에서 GPU UUID 한 개, `mounts=[]`, `ipc=private`, `network=bridge`, `privileged=false`를 확인한다.
+
+```bash
+docker inspect --format 'image={{.Config.Image}} gpu={{json .HostConfig.DeviceRequests}} mounts={{json .Mounts}} ipc={{.HostConfig.IpcMode}} network={{.HostConfig.NetworkMode}} privileged={{.HostConfig.Privileged}}' jsj-g1-stair-a6000-1
 ```
 
 ## 재현에 사용한 버전과 입력
@@ -86,7 +93,7 @@ docker exec -it jsj-g1-stair-a6000-1 bash
 | 기준 정책 | 저자 Stair ONNX 두 개와 환경 YAML을 원본 ZIP과 개별 파일 SHA로 검증한다. 본체·깊이 입력과 29축 행동을 보존한다. [다운로더](../policy/prepare.py) · [공개 모델 분석](../../docs/experiments/2026-12-09-hiking-reproduction/model-audit.md) |
 | 실측 재생 입력 | 교정된 MuJoCo `down-h150-s1000`, 153번 추론, 3.060 s, 깊이 프레임 70·73·76·79·82·85·88·91. 원본 `runs/stair-optics-scalar-1210/down/down-h150-s1000/policy_steps.npz` SHA-256 `40896518d7322051350b7f9ad2e9f8de3a480c1a91d4599937b3c89076ff9ca3`. 마지막 행의 신체·깊이 이력, 특징, 행동, 프레임 ID·시각을 추출했다. 개발 PC의 PyTorch 2.5.1+cu121에서 CPU 및 RTX 3080으로 재생한 최대 행동 오차는 각각 1.1921×10⁻⁶, 7.1526×10⁻⁷. 고정 기준은 절대오차 10⁻⁵. [입력 NPZ](mujoco-reference.npz) |
 
-개발 PC에서 `python3 -m unittest simulation.isaaclab.test_start_container -v`를 실행했다. Docker 응답을 대체한 13개 시나리오에서 새 이미지 생성·기존 이미지 재사용, GPU·PCI 불일치, 이름 충돌, 외부 빌더와 마운트 등에서의 중단을 확인했다. 실제 A6000 장치 할당은 서버의 `docker inspect`와 `runtime.json`으로 확인한다. 새 Gaussian 로그확률 함수는 기존 탐색 MuJoCo 20회에서 수집한 원시 샘플 4,801개 모두에서 재계산한 확률비의 최대 `|ρ−1|`이 2.85×10⁻¹⁴ 미만이었다. [생성 명령 시험](test_start_container.py) · [탐색 기록](../../docs/experiments/2026-12-10-stair-rl-prep/exploration/README.md)
+직접 SSH 생성 명령은 `python3 -m unittest simulation.isaaclab.test_ssh_setup -v`의 3개 시험을 통과했다. 문서의 명령을 그대로 읽어 옵션을 검사하고, 작은 Git 저장소를 실제로 복제해 재시작 때 커밋이 유지되고 설치가 한 번만 수행되는지 확인했다. 별도로 개발 PC의 임시 CPU Docker 컨테이너에서 같은 `git clone` 명령으로 GitHub의 `jsj` 브랜치도 복제했다. 실제 서버의 장치 할당은 사용자가 `docker inspect`와 `runtime.json`에서 확인한다. 새 Gaussian 로그확률 함수는 기존 탐색 MuJoCo 20회에서 수집한 원시 샘플 4,801개 모두에서 재계산한 확률비의 최대 `|ρ−1|`이 2.85×10⁻¹⁴ 미만이었다. [SSH 명령 시험](test_ssh_setup.py) · [탐색 기록](../../docs/experiments/2026-12-10-stair-rl-prep/exploration/README.md)
 
 ## 학습 구현과 승인 상태
 
