@@ -1,6 +1,8 @@
 <!-- Author: Codex (IIC) -->
 # Sim · MuJoCo에서 G1 EDU 29축 개발하기
 
+현재 계단 정책의 가상 D435i는 MuJoCo 3.2.3의 단일 광선 교차를 이용한다. 센서 계산을 교정한 현재 기준 성능과 과거 배치 광선 실험은 [짝지은 시뮬레이션 결과](../experiments/2026-12-10-stair-descent/optics-comparison/README.md)와 [카메라·관절·행동·상태 감사](../experiments/2026-12-10-stair-descent/data-integrity/README.md)에서 각각 확인한다.
+
 **논문 저자의 원본 환경부터 실행하려면 [Hiking in the Wild 원본 실행 안내](paper-original.md)를 따른다.** 저자 배포본의 설정과 연구실에서 검증한 조건을 그 페이지에서 확인할 수 있다.
 
 이 페이지는 **연구실 MuJoCo 3.2.3 컨테이너**의 사용법이다. PC2 명령을 연습할 때는 `g1-sim`, 깊이를 이용해 29축 계단 정책을 평가할 때는 `g1 stairs run`을 실행한다. [계단 정책 명령](#stairs) · [센서 입력에서 관절 목표까지](stair-data.md) · [18개 조건의 보행 결과](../experiments/2026-12-07-stair-policy/README.md)

@@ -168,6 +168,27 @@ class StairDepthTest(unittest.TestCase):
         self.assertAlmostEqual(float(camera.last_axial_m[18, 32]), 2.9, places=5)
         self.assertEqual(inputs[9, 16], 1.)
 
+    def test_slanted_ray_hits_wide_tread_near_its_front(self):
+        camera, _, _ = self.make_camera(1.)
+        model = mujoco.MjModel.from_xml_string("""
+            <mujoco><worldbody><body name="torso" pos="0 0 1" euler="0 45 0">
+              <freejoint/><geom type="sphere" size=".01"/></body>
+              <geom name="tread" type="box" pos="1 0 .05" size=".2 .65 .05"/>
+            </worldbody></mujoco>""")
+        data = mujoco.MjData(model)
+        mujoco.mj_forward(model, data)
+        torso = model.body("torso").id
+        row, col = 18, 32
+        index = row * camera.shape[1] + col
+        optical = camera.directions[index]
+        direction = data.xmat[torso].reshape(3, 3) @ optical
+        distance = (.1 - data.xpos[torso, 2]) / direction[2]
+        point = data.xpos[torso] + distance * direction
+        self.assertTrue(.8 < point[0] < 1.0 and abs(point[1]) < .65)
+        camera.capture(model, data, torso)
+        self.assertEqual(camera.geomids[index], model.geom("tread").id)
+        self.assertAlmostEqual(camera.last_axial_m[row, col], round(distance * optical[0], 3))
+
     def test_30hz_exposures_are_held_for_50hz_inference(self):
         camera, model, data = self.make_camera(1.)
         actual = []

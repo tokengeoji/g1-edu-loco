@@ -1,0 +1,2439 @@
+{
+  "onnxruntime": "1.17.3",
+  "loader_sha256": "111d8777abaaf6df4aff9bab41f939998107b0d6443d7278cadcf79b60cbd15c",
+  "model_sha256": {
+    "exported/actor.onnx": "81b1af17d36ac1191e2654c35fb902d89c1efd96eea612c0a27d77c1edb5b61a",
+    "exported/0-depth_encoder.onnx": "6da9f70e7f1cb3b37f02cac73fa16f6698afd427d9e44d833d345277a33b5b69",
+    "params/env.yaml": "a024428440bbb4d5324e18fb0b24fbcca743e08210f960657d8f82055103c69e"
+  },
+  "atol": 1e-05,
+  "rtol": 0,
+  "observations": 62328,
+  "conditions": {
+    "exp-approach110-h050": {
+      "episodes": 10,
+      "observations": 3609,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "exp-approach110-h100": {
+      "episodes": 10,
+      "observations": 1919,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "exp-approach110-h150": {
+      "episodes": 10,
+      "observations": 1798,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "exp-approach60-h050": {
+      "episodes": 10,
+      "observations": 3273,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "exp-approach60-h100": {
+      "episodes": 10,
+      "observations": 1019,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "exp-going25-h050": {
+      "episodes": 10,
+      "observations": 2640,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "exp-going25-h100": {
+      "episodes": 10,
+      "observations": 2956,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "exp-going25-h150": {
+      "episodes": 10,
+      "observations": 1943,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "exp-going30-h050": {
+      "episodes": 10,
+      "observations": 3327,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "exp-going30-h100": {
+      "episodes": 10,
+      "observations": 2603,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "exp-going30-h150": {
+      "episodes": 10,
+      "observations": 3232,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "exp-speed35-h050": {
+      "episodes": 10,
+      "observations": 3755,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "exp-speed35-h100": {
+      "episodes": 10,
+      "observations": 3795,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "exp-speed35-h150": {
+      "episodes": 10,
+      "observations": 1291,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "exp-speed65-h050": {
+      "episodes": 10,
+      "observations": 3276,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "exp-speed65-h100": {
+      "episodes": 10,
+      "observations": 3337,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "exp-speed65-h150": {
+      "episodes": 10,
+      "observations": 1445,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "exp-steps2-h050": {
+      "episodes": 10,
+      "observations": 2843,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "exp-steps2-h100": {
+      "episodes": 10,
+      "observations": 1642,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "exp-steps2-h150": {
+      "episodes": 10,
+      "observations": 1262,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "exp-steps6-h050": {
+      "episodes": 10,
+      "observations": 4085,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "exp-steps6-h100": {
+      "episodes": 10,
+      "observations": 1511,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "exp-steps6-h150": {
+      "episodes": 10,
+      "observations": 1548,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "descent-a055": {
+      "episodes": 1,
+      "observations": 316,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "descent-a065": {
+      "episodes": 1,
+      "observations": 329,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "descent-a075": {
+      "episodes": 1,
+      "observations": 332,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "descent-a095": {
+      "episodes": 1,
+      "observations": 362,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "descent-a105": {
+      "episodes": 1,
+      "observations": 361,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "descent-a115": {
+      "episodes": 1,
+      "observations": 369,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "ascent-a055": {
+      "episodes": 1,
+      "observations": 352,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "ascent-a065": {
+      "episodes": 1,
+      "observations": 375,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "ascent-a075": {
+      "episodes": 1,
+      "observations": 317,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "ascent-a095": {
+      "episodes": 1,
+      "observations": 388,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "ascent-a105": {
+      "episodes": 1,
+      "observations": 408,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    "ascent-a115": {
+      "episodes": 1,
+      "observations": 310,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    }
+  },
+  "episodes": [
+    {
+      "run_id": "exp-approach110-h050-s1000",
+      "outcome": "landing_stabilized",
+      "observations": 359,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h050-s1001",
+      "outcome": "landing_stabilized",
+      "observations": 359,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h050-s1002",
+      "outcome": "landing_stabilized",
+      "observations": 358,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h050-s1003",
+      "outcome": "landing_stabilized",
+      "observations": 358,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h050-s1004",
+      "outcome": "landing_stabilized",
+      "observations": 362,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h050-s1005",
+      "outcome": "landing_stabilized",
+      "observations": 371,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h050-s1006",
+      "outcome": "landing_stabilized",
+      "observations": 361,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h050-s1007",
+      "outcome": "landing_stabilized",
+      "observations": 361,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h050-s1008",
+      "outcome": "landing_stabilized",
+      "observations": 358,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h050-s1009",
+      "outcome": "landing_stabilized",
+      "observations": 362,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h100-s1000",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 198,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h100-s1001",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 198,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h100-s1002",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 199,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h100-s1003",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 199,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h100-s1004",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 201,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h100-s1005",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 175,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h100-s1006",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 176,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h100-s1007",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 197,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h100-s1008",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 200,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h100-s1009",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 176,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h150-s1000",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 174,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h150-s1001",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 175,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h150-s1002",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 178,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h150-s1003",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 178,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h150-s1004",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 178,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h150-s1005",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 178,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h150-s1006",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 179,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h150-s1007",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 201,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h150-s1008",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 178,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach110-h150-s1009",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 179,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach60-h050-s1000",
+      "outcome": "landing_stabilized",
+      "observations": 326,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach60-h050-s1001",
+      "outcome": "landing_stabilized",
+      "observations": 327,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach60-h050-s1002",
+      "outcome": "landing_stabilized",
+      "observations": 329,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach60-h050-s1003",
+      "outcome": "landing_stabilized",
+      "observations": 327,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach60-h050-s1004",
+      "outcome": "landing_stabilized",
+      "observations": 328,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach60-h050-s1005",
+      "outcome": "landing_stabilized",
+      "observations": 326,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach60-h050-s1006",
+      "outcome": "landing_stabilized",
+      "observations": 329,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach60-h050-s1007",
+      "outcome": "landing_stabilized",
+      "observations": 326,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach60-h050-s1008",
+      "outcome": "landing_stabilized",
+      "observations": 327,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach60-h050-s1009",
+      "outcome": "landing_stabilized",
+      "observations": 328,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach60-h100-s1000",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 102,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach60-h100-s1001",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 102,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach60-h100-s1002",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 102,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach60-h100-s1003",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 102,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach60-h100-s1004",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 102,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach60-h100-s1005",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 102,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach60-h100-s1006",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 102,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach60-h100-s1007",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 101,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach60-h100-s1008",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 102,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-approach60-h100-s1009",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 102,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h050-s1000",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 201,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h050-s1001",
+      "outcome": "landing_stabilized",
+      "observations": 324,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h050-s1002",
+      "outcome": "landing_stabilized",
+      "observations": 321,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h050-s1003",
+      "outcome": "course_exit",
+      "observations": 214,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h050-s1004",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 202,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h050-s1005",
+      "outcome": "course_exit",
+      "observations": 217,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h050-s1006",
+      "outcome": "landing_stabilized",
+      "observations": 320,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h050-s1007",
+      "outcome": "landing_stabilized",
+      "observations": 319,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h050-s1008",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 203,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h050-s1009",
+      "outcome": "landing_stabilized",
+      "observations": 319,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h100-s1000",
+      "outcome": "landing_stabilized",
+      "observations": 336,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h100-s1001",
+      "outcome": "landing_stabilized",
+      "observations": 335,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h100-s1002",
+      "outcome": "landing_stabilized",
+      "observations": 339,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h100-s1003",
+      "outcome": "landing_stabilized",
+      "observations": 340,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h100-s1004",
+      "outcome": "landing_stabilized",
+      "observations": 338,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h100-s1005",
+      "outcome": "landing_stabilized",
+      "observations": 341,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h100-s1006",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 127,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h100-s1007",
+      "outcome": "landing_stabilized",
+      "observations": 335,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h100-s1008",
+      "outcome": "landing_stabilized",
+      "observations": 338,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h100-s1009",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 127,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h150-s1000",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 190,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h150-s1001",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 190,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h150-s1002",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 192,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h150-s1003",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 192,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h150-s1004",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 192,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h150-s1005",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 192,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h150-s1006",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 193,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h150-s1007",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 189,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h150-s1008",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 192,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going25-h150-s1009",
+      "outcome": "course_exit",
+      "observations": 221,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h050-s1000",
+      "outcome": "landing_stabilized",
+      "observations": 331,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h050-s1001",
+      "outcome": "landing_stabilized",
+      "observations": 333,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h050-s1002",
+      "outcome": "landing_stabilized",
+      "observations": 333,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h050-s1003",
+      "outcome": "landing_stabilized",
+      "observations": 334,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h050-s1004",
+      "outcome": "landing_stabilized",
+      "observations": 333,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h050-s1005",
+      "outcome": "landing_stabilized",
+      "observations": 332,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h050-s1006",
+      "outcome": "landing_stabilized",
+      "observations": 333,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h050-s1007",
+      "outcome": "landing_stabilized",
+      "observations": 332,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h050-s1008",
+      "outcome": "landing_stabilized",
+      "observations": 333,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h050-s1009",
+      "outcome": "landing_stabilized",
+      "observations": 333,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h100-s1000",
+      "outcome": "landing_stabilized",
+      "observations": 349,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h100-s1001",
+      "outcome": "landing_stabilized",
+      "observations": 349,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h100-s1002",
+      "outcome": "landing_stabilized",
+      "observations": 350,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h100-s1003",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 127,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h100-s1004",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 127,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h100-s1005",
+      "outcome": "landing_stabilized",
+      "observations": 349,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h100-s1006",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 127,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h100-s1007",
+      "outcome": "landing_stabilized",
+      "observations": 349,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h100-s1008",
+      "outcome": "landing_stabilized",
+      "observations": 349,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h100-s1009",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 127,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h150-s1000",
+      "outcome": "landing_stabilized",
+      "observations": 354,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h150-s1001",
+      "outcome": "landing_stabilized",
+      "observations": 352,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h150-s1002",
+      "outcome": "landing_stabilized",
+      "observations": 354,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h150-s1003",
+      "outcome": "landing_stabilized",
+      "observations": 355,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h150-s1004",
+      "outcome": "landing_stabilized",
+      "observations": 356,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h150-s1005",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 198,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h150-s1006",
+      "outcome": "landing_stabilized",
+      "observations": 356,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h150-s1007",
+      "outcome": "landing_stabilized",
+      "observations": 352,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h150-s1008",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 199,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-going30-h150-s1009",
+      "outcome": "landing_stabilized",
+      "observations": 356,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h050-s1000",
+      "outcome": "landing_stabilized",
+      "observations": 373,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h050-s1001",
+      "outcome": "landing_stabilized",
+      "observations": 376,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h050-s1002",
+      "outcome": "landing_stabilized",
+      "observations": 373,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h050-s1003",
+      "outcome": "landing_stabilized",
+      "observations": 386,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h050-s1004",
+      "outcome": "landing_stabilized",
+      "observations": 374,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h050-s1005",
+      "outcome": "landing_stabilized",
+      "observations": 373,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h050-s1006",
+      "outcome": "landing_stabilized",
+      "observations": 377,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h050-s1007",
+      "outcome": "landing_stabilized",
+      "observations": 376,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h050-s1008",
+      "outcome": "landing_stabilized",
+      "observations": 374,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h050-s1009",
+      "outcome": "landing_stabilized",
+      "observations": 373,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h100-s1000",
+      "outcome": "landing_stabilized",
+      "observations": 377,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h100-s1001",
+      "outcome": "landing_stabilized",
+      "observations": 375,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h100-s1002",
+      "outcome": "landing_stabilized",
+      "observations": 380,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h100-s1003",
+      "outcome": "landing_stabilized",
+      "observations": 380,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h100-s1004",
+      "outcome": "landing_stabilized",
+      "observations": 380,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h100-s1005",
+      "outcome": "landing_stabilized",
+      "observations": 381,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h100-s1006",
+      "outcome": "landing_stabilized",
+      "observations": 381,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h100-s1007",
+      "outcome": "landing_stabilized",
+      "observations": 373,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h100-s1008",
+      "outcome": "landing_stabilized",
+      "observations": 381,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h100-s1009",
+      "outcome": "landing_stabilized",
+      "observations": 387,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h150-s1000",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 128,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h150-s1001",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 128,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h150-s1002",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 129,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h150-s1003",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 129,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h150-s1004",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 130,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h150-s1005",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 130,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h150-s1006",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 130,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h150-s1007",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 127,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h150-s1008",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 130,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed35-h150-s1009",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 130,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h050-s1000",
+      "outcome": "landing_stabilized",
+      "observations": 329,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h050-s1001",
+      "outcome": "landing_stabilized",
+      "observations": 328,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h050-s1002",
+      "outcome": "landing_stabilized",
+      "observations": 327,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h050-s1003",
+      "outcome": "landing_stabilized",
+      "observations": 327,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h050-s1004",
+      "outcome": "landing_stabilized",
+      "observations": 326,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h050-s1005",
+      "outcome": "landing_stabilized",
+      "observations": 327,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h050-s1006",
+      "outcome": "landing_stabilized",
+      "observations": 329,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h050-s1007",
+      "outcome": "landing_stabilized",
+      "observations": 328,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h050-s1008",
+      "outcome": "landing_stabilized",
+      "observations": 328,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h050-s1009",
+      "outcome": "landing_stabilized",
+      "observations": 327,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h100-s1000",
+      "outcome": "landing_stabilized",
+      "observations": 332,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h100-s1001",
+      "outcome": "landing_stabilized",
+      "observations": 331,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h100-s1002",
+      "outcome": "landing_stabilized",
+      "observations": 335,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h100-s1003",
+      "outcome": "landing_stabilized",
+      "observations": 335,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h100-s1004",
+      "outcome": "landing_stabilized",
+      "observations": 335,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h100-s1005",
+      "outcome": "landing_stabilized",
+      "observations": 335,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h100-s1006",
+      "outcome": "landing_stabilized",
+      "observations": 335,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h100-s1007",
+      "outcome": "landing_stabilized",
+      "observations": 331,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h100-s1008",
+      "outcome": "landing_stabilized",
+      "observations": 335,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h100-s1009",
+      "outcome": "landing_stabilized",
+      "observations": 333,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h150-s1000",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 143,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h150-s1001",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 143,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h150-s1002",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 145,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h150-s1003",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 145,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h150-s1004",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 145,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h150-s1005",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 145,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h150-s1006",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 146,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h150-s1007",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 142,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h150-s1008",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 145,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-speed65-h150-s1009",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 146,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h050-s1000",
+      "outcome": "landing_stabilized",
+      "observations": 285,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h050-s1001",
+      "outcome": "landing_stabilized",
+      "observations": 285,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h050-s1002",
+      "outcome": "landing_stabilized",
+      "observations": 284,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h050-s1003",
+      "outcome": "landing_stabilized",
+      "observations": 284,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h050-s1004",
+      "outcome": "landing_stabilized",
+      "observations": 284,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h050-s1005",
+      "outcome": "landing_stabilized",
+      "observations": 284,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h050-s1006",
+      "outcome": "landing_stabilized",
+      "observations": 284,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h050-s1007",
+      "outcome": "landing_stabilized",
+      "observations": 284,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h050-s1008",
+      "outcome": "landing_stabilized",
+      "observations": 285,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h050-s1009",
+      "outcome": "landing_stabilized",
+      "observations": 284,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h100-s1000",
+      "outcome": "course_exit",
+      "observations": 151,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h100-s1001",
+      "outcome": "course_exit",
+      "observations": 149,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h100-s1002",
+      "outcome": "course_exit",
+      "observations": 151,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h100-s1003",
+      "outcome": "course_exit",
+      "observations": 150,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h100-s1004",
+      "outcome": "course_exit",
+      "observations": 150,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h100-s1005",
+      "outcome": "course_exit",
+      "observations": 151,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h100-s1006",
+      "outcome": "course_exit",
+      "observations": 150,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h100-s1007",
+      "outcome": "landing_stabilized",
+      "observations": 290,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h100-s1008",
+      "outcome": "course_exit",
+      "observations": 150,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h100-s1009",
+      "outcome": "course_exit",
+      "observations": 150,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h150-s1000",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 126,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h150-s1001",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 126,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h150-s1002",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 127,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h150-s1003",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 127,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h150-s1004",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 126,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h150-s1005",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 126,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h150-s1006",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 126,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h150-s1007",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 125,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h150-s1008",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 126,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps2-h150-s1009",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 127,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h050-s1000",
+      "outcome": "landing_stabilized",
+      "observations": 407,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h050-s1001",
+      "outcome": "landing_stabilized",
+      "observations": 408,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h050-s1002",
+      "outcome": "landing_stabilized",
+      "observations": 409,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h050-s1003",
+      "outcome": "landing_stabilized",
+      "observations": 409,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h050-s1004",
+      "outcome": "landing_stabilized",
+      "observations": 410,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h050-s1005",
+      "outcome": "landing_stabilized",
+      "observations": 409,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h050-s1006",
+      "outcome": "landing_stabilized",
+      "observations": 409,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h050-s1007",
+      "outcome": "landing_stabilized",
+      "observations": 408,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h050-s1008",
+      "outcome": "landing_stabilized",
+      "observations": 408,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h050-s1009",
+      "outcome": "landing_stabilized",
+      "observations": 408,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h100-s1000",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 152,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h100-s1001",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 152,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h100-s1002",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 154,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h100-s1003",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 155,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h100-s1004",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 155,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h100-s1005",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 155,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h100-s1006",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 156,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h100-s1007",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 151,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h100-s1008",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 154,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h100-s1009",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 127,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h150-s1000",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 153,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h150-s1001",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 154,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h150-s1002",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 155,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h150-s1003",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 155,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h150-s1004",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 155,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h150-s1005",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 155,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h150-s1006",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 156,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h150-s1007",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 153,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h150-s1008",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 155,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "exp-steps6-h150-s1009",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 157,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "descent-a055",
+      "outcome": "landing_stabilized",
+      "observations": 316,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "descent-a065",
+      "outcome": "landing_stabilized",
+      "observations": 329,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "descent-a075",
+      "outcome": "landing_stabilized",
+      "observations": 332,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "descent-a095",
+      "outcome": "landing_stabilized",
+      "observations": 362,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "descent-a105",
+      "outcome": "landing_stabilized",
+      "observations": 361,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "descent-a115",
+      "outcome": "landing_stabilized",
+      "observations": 369,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "ascent-a055",
+      "outcome": "landing_stabilized",
+      "observations": 352,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "ascent-a065",
+      "outcome": "landing_stabilized",
+      "observations": 375,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "ascent-a075",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 317,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "ascent-a095",
+      "outcome": "landing_stabilized",
+      "observations": 388,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "ascent-a105",
+      "outcome": "landing_stabilized",
+      "observations": 408,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    },
+    {
+      "run_id": "ascent-a115",
+      "outcome": "hardware_limit_exceeded",
+      "observations": 310,
+      "compared": true,
+      "embedding_max_abs": 0.0,
+      "actor_input_max_abs": 0.0,
+      "action_max_abs": 0.0
+    }
+  ]
+}

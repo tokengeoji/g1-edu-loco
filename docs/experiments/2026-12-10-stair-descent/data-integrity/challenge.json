@@ -1,0 +1,63 @@
+{
+  "diagnostic_only": true,
+  "source_episode": "down-h050-s1000",
+  "cases": [
+    {
+      "file": "depth_frames.npz",
+      "field": "raw_axial_m",
+      "indices": [
+        0,
+        7,
+        14
+      ],
+      "before": 2.989000082015991,
+      "after": 2.991000175476074,
+      "digest_changed": true,
+      "rejected_after_rehash": true,
+      "check": "audit.py.verify_geometry",
+      "assertion": "assert error < .505, (geom[\"name\"], error)"
+    },
+    {
+      "file": "physics_steps.npz",
+      "field": "q_post_rad",
+      "indices": [
+        80,
+        12
+      ],
+      "before": -0.31810363177981077,
+      "after": -0.30810363177981076,
+      "digest_changed": true,
+      "rejected_after_rehash": true,
+      "check": "check_episode.py.validate",
+      "assertion": "equal(f[\"q_pre_rad\"][1:], f[\"q_post_rad\"][:-1])"
+    },
+    {
+      "file": "policy_steps.npz",
+      "field": "action",
+      "indices": [
+        -1,
+        3
+      ],
+      "before": 0.19748270511627197,
+      "after": 0.24748270213603973,
+      "digest_changed": true,
+      "rejected_after_rehash": true,
+      "check": "check_episode.py.validate",
+      "assertion": "equal(c[\"mapped_target_rad\"], target)"
+    },
+    {
+      "file": "state/samples.jsonl",
+      "field": "q_rad",
+      "indices": [
+        1,
+        0
+      ],
+      "before": -0.2775472646966189,
+      "after": -0.2675472646966189,
+      "digest_changed": true,
+      "rejected_after_rehash": true,
+      "check": "audit.py.verify_state",
+      "assertion": "equal([by_name[name][key] for name in names], values)"
+    }
+  ]
+}

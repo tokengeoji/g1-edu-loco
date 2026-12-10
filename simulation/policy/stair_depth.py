@@ -1,7 +1,5 @@
 # Author: Codex (IIC)
 """Sample geometric stereo depth on the angular grid of the released stair policy."""
-import math
-
 import mujoco
 import numpy as np
 
@@ -29,10 +27,8 @@ class HeadDepth:
         self.fov_deg = np.degrees(2 * np.arctan([tan_h, tan_v]))
         self.eye_tangents = np.tan(np.radians([DEPTH_VGA_HFOV_DEG, DEPTH_VGA_VFOV_DEG]) / 2)
         self.left_visible = np.all(np.abs(vec[:, 1:]) <= self.eye_tangents, axis=1)
-        # mj_multiRay uses its cutoff to cull bodies; individual returns are still checked by axial depth.
-        self.ray_cutoff = CAMERA_RANGE_M[1] * math.sqrt(1 + np.dot(self.eye_tangents, self.eye_tangents))
-        self.geomids = np.empty(w * h, np.int32)
-        self.dist = np.empty(w * h)
+        self.geomids = np.full(w * h, -1, np.int32)
+        self.dist = np.full(w * h, -1.)
         self.offset = np.array(cfg["offset"]["pos"])
         self.quat = np.array(cfg["offset"]["rot"])
         self.rotation = np.zeros(9)
@@ -56,6 +52,15 @@ class HeadDepth:
         # At 2 ms integration, nominal t=1/30 s is first available at t=.034.
         return time_s + 1e-10 >= self.frames_captured / CAPTURE_HZ
 
+    @staticmethod
+    def _ray_hits(model, data, origin, directions, torso):
+        # The batched broad phase in MuJoCo 3.2.3 can skip a nearer occluding geom.
+        ids = np.empty(len(directions), np.int32)
+        distances = np.empty(len(directions))
+        for i, direction in enumerate(directions):
+            distances[i] = mujoco.mj_ray(model, data, origin, direction, None, True, torso, ids[i:i+1])
+        return ids, distances
+
     def update(self, model, data, torso):
         """Capture only from an accepted physics pose at an exposure boundary."""
         if not self.exposure_due(float(data.time)):
@@ -64,9 +69,9 @@ class HeadDepth:
         camera_rotation = torso_rotation @ self.rotation
         origin = data.xpos[torso] + torso_rotation @ self.offset
         world_vec = self.directions @ camera_rotation.T
+        self.geomids[self.left_visible], self.dist[self.left_visible] = self._ray_hits(
+            model, data, origin, world_vec[self.left_visible], torso)
         n = len(self.dist)
-        mujoco.mj_multiRay(model, data, origin, world_vec.ravel(), None, 1, torso,
-                           self.geomids, self.dist, n, self.ray_cutoff)
         axial = self.dist * self.directions[:, 0]
         candidates = (self.left_visible & (self.geomids >= 0) & (self.dist >= self.min_ray_distance)
                       & (axial >= CAMERA_RANGE_M[0]) & (axial <= CAMERA_RANGE_M[1]))
@@ -79,12 +84,9 @@ class HeadDepth:
         if indices.size:
             right_dist = np.linalg.norm(right_hit[indices], axis=1)
             right_vectors = right_hit[indices] / right_dist[:, None]
-            right_ids = np.empty(len(indices), np.int32)
-            actual = np.empty(len(indices))
             right_origin = origin - STEREO_BASELINE_M * camera_rotation[:, 1]
             rays = np.ascontiguousarray(right_vectors @ camera_rotation.T)
-            mujoco.mj_multiRay(model, data, right_origin, rays.ravel(), None, 1, torso,
-                               right_ids, actual, len(indices), self.ray_cutoff)
+            right_ids, actual = self._ray_hits(model, data, right_origin, rays, torso)
             # Only accept the same 3D point, rejecting a foreground occluder in the right view.
             overlap = (right_ids >= 0) & (np.abs(actual - right_dist) <= 1e-5)
             visible = indices[overlap]
@@ -119,6 +121,7 @@ class HeadDepth:
     def report(self):
         return {
             "model": "mujoco_geometric_stereo_on_policy_rays", "reference_profile_px": [640, 480],
+            "ray_query": "mj_ray",
             "physical_working_axial_range_m": list(CAMERA_RANGE_M), "depth_unit_m": DEPTH_UNIT_M,
             "stereo_baseline_m": STEREO_BASELINE_M, "nominal_vga_eye_fov_deg": [DEPTH_VGA_HFOV_DEG, DEPTH_VGA_VFOV_DEG],
             "policy_grid_px": list(self.shape[::-1]), "policy_grid_fov_deg": self.fov_deg.tolist(),

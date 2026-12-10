@@ -47,5 +47,8 @@ class RecordingTest(unittest.TestCase):
     def test_one_tick_delay_does_not_change_capture_times(self):
         with TemporaryDirectory() as temp:
             path = Path(temp) / "delay"
-            self.simulate(path, .14, True, delay=1)
+            result = self.simulate(path, .14, True, delay=1)
             self.assertEqual(validate(path)["frames"], 5)
+            manifest = json.loads((path / "manifest.json").read_text())
+            self.assertEqual(manifest["camera"], result["policy_depth_sensor"])
+            self.assertEqual(manifest["camera"]["frames_captured"], manifest["frames"])

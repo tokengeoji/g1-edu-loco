@@ -1,0 +1,115 @@
+{
+  "status": "PASS",
+  "optimizer_updates": 0,
+  "model": "public Stair deterministic baseline",
+  "export_sha256": "e93db63427ad6e2708904c477df9e867893e22a5da5cd01f1f290c81b59e17a5",
+  "package_sha256": "27ceba71fe3e9ee487d5f89b222505b409457b02bc84671631c41e3f3dbc5426",
+  "package_bytes": 9883091,
+  "package_files": {
+    "exported/actor.onnx": "81b1af17d36ac1191e2654c35fb902d89c1efd96eea612c0a27d77c1edb5b61a",
+    "exported/0-depth_encoder.onnx": "6da9f70e7f1cb3b37f02cac73fa16f6698afd427d9e44d833d345277a33b5b69",
+    "params/env.yaml": "a024428440bbb4d5324e18fb0b24fbcca743e08210f960657d8f82055103c69e",
+    "stair_mean.onnx": "e93db63427ad6e2708904c477df9e867893e22a5da5cd01f1f290c81b59e17a5",
+    "sim-control.json": "ec4fd50332bdcfae71767db9e51a90f000c3f148cc139856f2749c9305cc556d",
+    "README.md": "01905c5643a323f829695bde3c520cb61c42f4afffb18e0aa2ceeff069e8cd6b",
+    "sha256.json": "afdd0ff7ff1fe9d33dfddf56b9bf40feddc2b5c9f3695f59e8b3eac45c2814bd"
+  },
+  "ort": "1.23.2",
+  "provider": [
+    "CPUExecutionProvider"
+  ],
+  "abs_tolerance": 1e-05,
+  "relative_tolerance": 0,
+  "cohorts": {
+    "up_original": {
+      "episodes": 167,
+      "inferences": 28964,
+      "max_abs_action": 9.5367431640625e-07,
+      "max_abs_target_rad": 5.221810011057926e-07
+    },
+    "up_heights": {
+      "episodes": 40,
+      "inferences": 6835,
+      "max_abs_action": 7.152557373046875e-07,
+      "max_abs_target_rad": 3.9163575071832213e-07
+    },
+    "up_stop": {
+      "episodes": 30,
+      "inferences": 8799,
+      "max_abs_action": 7.152557373046875e-07,
+      "max_abs_target_rad": 3.916357504962775e-07
+    },
+    "down_heights": {
+      "episodes": 90,
+      "inferences": 20448,
+      "max_abs_action": 7.152557373046875e-07,
+      "max_abs_target_rad": 3.136949400239786e-07
+    },
+    "down_delay": {
+      "episodes": 20,
+      "inferences": 4783,
+      "max_abs_action": 7.152557373046875e-07,
+      "max_abs_target_rad": 3.136949400239786e-07
+    },
+    "down_expanded": {
+      "episodes": 240,
+      "inferences": 52840,
+      "max_abs_action": 9.5367431640625e-07,
+      "max_abs_target_rad": 3.659774299169527e-07
+    },
+    "up_approach": {
+      "episodes": 7,
+      "inferences": 1772,
+      "max_abs_action": 7.152557373046875e-07,
+      "max_abs_target_rad": 3.136949401350009e-07
+    },
+    "down_approach": {
+      "episodes": 7,
+      "inferences": 2528,
+      "max_abs_action": 7.152557373046875e-07,
+      "max_abs_target_rad": 3.136949400239786e-07
+    },
+    "corrected_down_heights": {
+      "episodes": 90,
+      "inferences": 24144,
+      "max_abs_action": 9.5367431640625e-07,
+      "max_abs_target_rad": 3.3441683466861605e-07
+    },
+    "corrected_down_60": {
+      "episodes": 10,
+      "inferences": 1003,
+      "max_abs_action": 7.152557373046875e-07,
+      "max_abs_target_rad": 2.6141244990895984e-07
+    },
+    "corrected_up_arrival": {
+      "episodes": 30,
+      "inferences": 7807,
+      "max_abs_action": 7.152557373046875e-07,
+      "max_abs_target_rad": 3.136949400239786e-07
+    },
+    "corrected_up_stop": {
+      "episodes": 10,
+      "inferences": 3842,
+      "max_abs_action": 6.556510925292969e-07,
+      "max_abs_target_rad": 2.2991157355711778e-07
+    },
+    "corrected_down_factors": {
+      "episodes": 230,
+      "inferences": 58109,
+      "max_abs_action": 9.5367431640625e-07,
+      "max_abs_target_rad": 3.65977430027975e-07
+    },
+    "corrected_approach_up": {
+      "episodes": 6,
+      "inferences": 2150,
+      "max_abs_action": 7.152557373046875e-07,
+      "max_abs_target_rad": 3.263631256356092e-07
+    },
+    "corrected_approach_down": {
+      "episodes": 6,
+      "inferences": 2069,
+      "max_abs_action": 5.066394805908203e-07,
+      "max_abs_target_rad": 2.2220058251698482e-07
+    }
+  }
+}

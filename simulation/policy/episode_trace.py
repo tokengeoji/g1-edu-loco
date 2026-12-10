@@ -137,6 +137,7 @@ class EpisodeTrace:
             if len(times):
                 checks.append(np.all(np.diff(times) > 0))
         self.meta.update(status="COMPLETE" if all(checks) else "INVALID", outcome=result["outcome"],
+                         camera=result["policy_depth_sensor"],
                          inferences=n, frames=len(self.frames_by_time), candidate_steps=len(ok),
                          accepted_steps=int(ok.sum()), result_sim_time_s=result["sim_time_s"])
         write_json(self.output / "manifest.json", self.meta)

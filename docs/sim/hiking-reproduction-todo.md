@@ -5,7 +5,7 @@
 
 ## 0. 연구 목적과 절대 규칙
 
-기존 공개 정책 재현(A0~A6)의 측정 대상은 계단 상승이다. 후속 학습은 사용자 요청에 따라 G1 EDU 29축, 기본 D435i와 신체 상태로 정면 상승·하강을 함께 수행하는 단일 정책을 목표로 한다. 정면 진행, 좌우 교대 보행, 팔·허리 사용, 손 제어 제외. MID360/LiDAR, SLAM, 센서 융합, 독립 평지·경사 재학습은 범위 밖이다.
+기존 공개 정책 재현(A0~A6)의 측정 대상은 계단 상승이다. 후속 학습은 사용자 요청에 따라 G1 EDU 29축, 기본 D435i와 신체 상태로 정면 상승·하강을 함께 수행하는 보행을 목표로 한다. 단일 정책과 방향별 전문 정책·전환기 구성을 같은 조건에서 비교한다. 정면 진행, 좌우 교대 보행, 팔·허리 사용, 손 제어 제외. MID360/LiDAR, SLAM, 센서 융합, 독립 평지·경사 재학습은 범위 밖이다.
 
 - [AGENTS.md](../../AGENTS.md)를 우선 준수한다. 현 단계는 **SIM 전용**이다. PC2 SSH/ROS/DDS 접속, 실제 로봇 센서 신규 수집, 모터 제어, 펌웨어·호스트 변경 금지. 기존 실측 기록은 읽기만 한다. 자체 계단 정책의 Isaac Lab → MuJoCo Sim-to-Sim 합격 및 사용자 승인 후에만 REAL 단계를 별도로 시작한다.
 - 기존 FSM 501 텔레옵, 실기체 운영 환경, 모니터링, 기존 실험 및 공개 가중치는 보존한다. 기존 개발 PC MuJoCo 컨테이너와 저자 원본 InstinctMJ 환경을 분리한다. 타인의 이미지·컨테이너·파일에 손대지 않는다. jsj 브랜치만 작업한다. main 직접 반영 금지.
@@ -38,6 +38,9 @@
 - [ ] GATE A. [학습 전 결과 제출](../experiments/2026-12-09-hiking-reproduction/README.md). 제한과 UNKNOWN 항목을 포함해 사용자 검토·승인 대기.
 - [x] [정면 상승·하강 공동 PPO 설계](../experiments/2026-12-10-stair-rl-prep/bidirectional-pilot.md). 방향·높이 혼합, 하강 시작 상태·센서 가시성·착지·완주 판정을 설계했다.
 - [x] 단독 정면 하강 지형·순차 지지·코스 이탈·하단 정지를 구현하고 공개 정책으로 9개 단높이 × 10회 측정. 완주 29, 발목 각도 한계 54, 코스 이탈 6, 순서 미충족 1, 무효 0. [실험·CSV·원자료](../experiments/2026-12-10-stair-descent/README.md) · [첫 모서리 깊이](../experiments/2026-12-10-stair-descent/vision/README.md) · [힘 분해 재생](../experiments/2026-12-10-stair-descent/dynamics/README.md) · [20회 지연 대조](../experiments/2026-12-10-stair-descent/delay/README.md).
+- [x] [하강 240회 단일요인 짝대조](../experiments/2026-12-10-stair-descent/expanded/README.md), [선행발 사건 분리·접근거리 대조](../experiments/2026-12-10-stair-rl-prep/lead-foot/README.md), [센서·관절·행동·상태 및 기록 출처 감사](../experiments/2026-12-10-stair-descent/data-integrity/README.md). 이전 카메라 경로로 생성한 기록의 검산과 광선 간 불일치 범위를 구별한다.
+- [x] [현재 SIM 정책 재export와 구조 선정 설계](../experiments/2026-12-10-stair-rl-prep/policy-comparison/README.md), [양방향 보상 수치 검산](../experiments/2026-12-10-stair-rl-prep/policy-comparison/reward/README.md). 자체 학습 정책 간 성능 우승자는 미선정이다.
+- [x] [카메라 가림 오류 수정 및 정면 상승·하강 짝 비교](../experiments/2026-12-10-stair-descent/optics-comparison/README.md). 교정한 센서로 기본 하강 56/90, 확장 하강 118/240 완주를 측정했다. [교정된 기록의 무결성](../experiments/2026-12-10-stair-descent/data-integrity/README.md) · [교정 후 보상 검산](../experiments/2026-12-10-stair-rl-prep/policy-comparison/reward/scalar-optics/README.md).
 - [ ] 중간 reset 없이 상승→상부 평탄면→하강하는 연속 코스 구현·점검.
 - [ ] B. 결과 검토와 사용자 승인 후 A6000 SSH/Docker, Unitree RL Lab + Isaac Lab에서 상승·하강 공동 학습.
 - [ ] C. 자체 정책 MuJoCo Sim-to-Sim 및 전환 검증 (후속).
