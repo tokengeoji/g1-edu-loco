@@ -170,7 +170,7 @@ Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-unitree-29/stairs.xml`**을 
 | --- | --- |
 | 계단 학습 준비 검증 (2026-12-10) | 기존 MuJoCo 3.2.3, ORT 1.17.3 CPU에서 추가 계단 폐루프 실행. 개발 PC 이식 검증은 Python 3.10.22, PyTorch 2.5.1+cu121, RTX 3080. 목표 A6000의 Isaac Lab 2.3.0 / Isaac Sim 5.1.0 구동은 미검증. [검증 결과·재현 명령](../experiments/2026-12-10-stair-rl-prep/preflight/README.md) |
 | 시뮬레이터 엔진 | **MuJoCo 3.2.3**. 로드된 물리 엔진과 Python 패키지 모두 `3.2.3` |
-| 연속 상승·하강 및 서버 준비 (2026-12-10) | 개발 PC의 MuJoCo 3.2.3·ORT 1.17.3에서 공개 Stair로 50회, 완주 16회. 학습 서버 구성은 고정 NGC Isaac Lab 2.3.0 amd64 이미지·Unitree RL Lab, A6000 호스트 #1만 컨테이너 `cuda:0`으로 사용한다. 서버에서의 실제 준비·구동은 사용자 실행 대상이다. [SIM 결과·명령](../experiments/2026-12-10-continuous-stairs/README.md) · [서버 Docker 명령과 버전 확인](../../simulation/isaaclab/README.md) |
+| 연속 상승·하강 및 서버 준비 (2026-12-10) | 개발 PC MuJoCo 3.2.3·ORT 1.17.3에서 50회 중 16회 완주. 사용자 제공 서버 출력에서 A6000 #1은 PCI `00000000:67:00.0`, 드라이버 580.178.04였다. 기존 CUDA 12.8.1 이미지로 이 카드의 UUID를 확인하도록 구성했다. 새 이미지 `jsj-g1-isaaclab:2.3.0`, 작업 컨테이너 `jsj-g1-stair-a6000-1`, 내부 장치 `cuda:0`. 서버 실제 구동은 사용자 실행 대상이다. [SIM 결과](../experiments/2026-12-10-continuous-stairs/README.md) · [서버 Docker 명령과 버전 확인](../../simulation/isaaclab/README.md) |
 | 논문 저자 MuJoCo 재생 | 별도 GPU 이미지 `g1-jsj:instinctmj-6edbc19`. 저자 잠금 파일 기준 MuJoCo·MuJoCo Warp 3.11.0, NVIDIA Warp 1.14.0, PyTorch 2.10.0, mjlab 1.6.0, instinct-rl 1.0.2. [실행 명령·사용한 체크포인트·검증 결과](paper-original.md) |
 | 기본 모델 | [unitree_mujoco `1eb6642`의 G1 29축 평지 장면·로봇 XML](https://github.com/unitreerobotics/unitree_mujoco/tree/1eb6642e3f3fdfb7fb13a9794fd6a2dd93ea0e7d/unitree_robots/g1). 실험용 복사본에 카메라와 LiDAR 장착점을 추가한다. 손은 고정 고무 모형이다. |
 | G1 EDU 29축 하드웨어 한계 | Unitree 원본과 로봇의 질량·관성·관절·충돌 형상을 대조한다. 각도·속도·구동 토크는 2 ms마다 검사한다. [29축 수치·출처·실기체 검증 범위](hardware-limits.md) |
