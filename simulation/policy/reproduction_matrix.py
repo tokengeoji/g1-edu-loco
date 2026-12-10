@@ -84,8 +84,8 @@ def write_json(path, value):
         f.write("\n")
 
 
-def rollout_command(row, folder, args):
-    command = [sys.executable, str(POLICY / "rollout.py"), "--terrain", "stairs", "--steps", str(row.steps),
+def rollout_command(row, folder, args, terrain="stairs"):
+    command = [sys.executable, str(POLICY / "rollout.py"), "--terrain", terrain, "--steps", str(row.steps),
             "--step-height", str(row.height), "--step-depth", str(row.going), "--approach-m", str(row.approach),
             "--speed", str(row.speed), "--seconds", "12", "--seed", str(row.seed), "--initial-y-m", str(row.y),
             "--initial-knee-offset-rad", str(row.knee), "--depth-delay-ticks", str(row.delay),
@@ -96,7 +96,7 @@ def rollout_command(row, folder, args):
     return command
 
 
-def run_stage(rows, args, plan_id):
+def run_stage(rows, args, plan_id, terrain="stairs"):
     stage = rows[0].stage
     stage_dir = args.output / stage
     stage_dir.mkdir(parents=True, exist_ok=False)
@@ -118,7 +118,7 @@ def run_stage(rows, args, plan_id):
                           reused_run_id=row.reference)
         else:
             folder = (stage_dir / row.run_id).resolve()
-            command = rollout_command(row, folder, args)
+            command = rollout_command(row, folder, args, terrain)
             validate = [sys.executable, str(POLICY / "check_episode.py"), str(folder)]
             record.update(command=command, validation_command=validate, path=str(folder))
             execution = {"OMP_NUM_THREADS":"1", "OPENBLAS_NUM_THREADS":"1", "MKL_NUM_THREADS":"1"}
@@ -129,8 +129,10 @@ def run_stage(rows, args, plan_id):
                                        env={**os.environ, **execution})
                 data = json.loads((folder / "result.json").read_text())
                 outcome = data["outcome"]
-                if outcome not in ("fall", "hardware_limit_exceeded", "time_limit",
-                                   "landing_reached", "landing_stabilized"):
+                supported = {"fall", "hardware_limit_exceeded", "time_limit", "landing_reached", "landing_stabilized"}
+                if terrain == "stairs_down":
+                    supported.update({"incomplete_descent", "course_exit"})
+                if outcome not in supported:
                     raise ValueError(f"Unexpected rollout outcome {outcome}")
                 record.update(status="VALID", outcome=outcome)
             except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:

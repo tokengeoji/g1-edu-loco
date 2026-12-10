@@ -4,6 +4,7 @@
 import math
 
 TERRAINS = ("flat", "stairs", "ramp")
+POLICY_TERRAINS = (*TERRAINS, "stairs_down")
 
 
 def add_terrain_arguments(parser):
@@ -18,8 +19,8 @@ def add_terrain_arguments(parser):
 def approach_distance(terrain, approach_m):
     if approach_m is None:
         return 0.85
-    if terrain not in ("stairs", "ramp"):
-        raise ValueError("--approach-m requires --terrain stairs or ramp")
+    if terrain not in ("stairs", "stairs_down", "ramp"):
+        raise ValueError("--approach-m requires a stair or ramp course")
     if not math.isfinite(approach_m) or approach_m <= 0:
         raise ValueError("--approach-m must be finite and positive")
     return approach_m
@@ -30,7 +31,7 @@ def terrain_options(args):
     options = {key: getattr(args, key) for key in (*stair_keys, "slope_deg") if getattr(args, key) is not None}
     for key, value in options.items():
         needed = "stairs" if key in stair_keys else "ramp"
-        if args.terrain != needed:
+        if args.terrain != needed and not (args.terrain == "stairs_down" and key in stair_keys):
             raise ValueError(f"--{key.replace('_', '-')} requires --terrain {needed}")
         if not math.isfinite(value) or value <= 0:
             raise ValueError(f"--{key.replace('_', '-')} must be finite and positive")
@@ -43,6 +44,8 @@ def terrain_options(args):
 
 def course_boxes(terrain, *, step_height=0.15, step_depth=0.35, steps=4, slope_deg=12.0, approach_m=None):
     """Return named box attributes and metric ground truth for a course along world +X."""
+    if terrain == "stairs_down":
+        return descent_boxes(step_height, step_depth, steps, approach_distance(terrain, approach_m))
     if terrain not in TERRAINS:
         raise ValueError(f"Unknown terrain: {terrain}")
     start = approach_distance(terrain, approach_m)
@@ -80,6 +83,42 @@ def course_boxes(terrain, *, step_height=0.15, step_depth=0.35, steps=4, slope_d
     return boxes, truth
 
 
+def descent_boxes(rise, going, steps, start):
+    """The last lower tread and bounded landing are flush. The surrounding floor is separate."""
+    floor_z, upper_start, width = -.02, -1., 1.30
+    end = start + steps * going
+    upper_z = steps * rise
+    boxes = []
+
+    def surface(name, lo, hi, z, rgba):
+        boxes.append(dict(name=name, pos=[(lo + hi) / 2, 0, (z + floor_z) / 2],
+                          size=[(hi - lo) / 2, width / 2, (z - floor_z) / 2], rgba=rgba))
+
+    surface("iic_upper_approach", upper_start, start, upper_z, [.57, .56, .46, 1])
+    for k in range(steps):
+        surface(f"iic_tread_{k + 1}", start + k * going, start + (k + 1) * going,
+                (steps - k - 1) * rise, [.56 + .05 * (k % 2), .53, .40, 1])
+    surface("iic_landing", end, end + 1., 0., [.57, .56, .46, 1])
+    truth = dict(terrain="stairs_down", ground_z_m=floor_z, upper_start_x_m=upper_start,
+                 upper_z_m=upper_z, start_x_m=start, end_x_m=end, width_m=width,
+                 finish_x_m=end + .10, landing_end_x_m=end + 1., landing_z_m=0.,
+                 step_count=steps, riser_height_m=rise, going_m=going)
+    return boxes, truth
+
+
+def descent_height_at(course, x, y):
+    """Surface under a point in the descent scene, for torso and sole diagnostics."""
+    import numpy as np
+
+    start, n = course["start_x_m"], course["step_count"]
+    route = ((np.abs(y) <= course["width_m"] / 2) &
+             (x >= course["upper_start_x_m"]) & (x <= course["landing_end_x_m"]))
+    # searchsorted matches the actual box edges even when going is not exactly representable.
+    edges = start + np.arange(n) * course["going_m"]
+    level = np.searchsorted(edges, x, side="right")
+    return np.where(route, (n - level) * course["riser_height_m"], course["ground_z_m"])
+
+
 def add_terrain(spec, terrain, **options):
     """Add a floor and course to a camera bench or policy model that has no floor."""
     import mujoco
@@ -87,7 +126,7 @@ def add_terrain(spec, terrain, **options):
     boxes, truth = course_boxes(terrain, **options)
     world = spec.worldbody
     world.add_geom(name="iic_floor", type=mujoco.mjtGeom.mjGEOM_PLANE,
-                   size=[0, 0, 0.05], rgba=[0.36, 0.39, 0.42, 1])
+                   pos=[0, 0, truth["ground_z_m"]], size=[0, 0, 0.05], rgba=[0.36, 0.39, 0.42, 1])
     for box in boxes:
         world.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, **box)
     return truth

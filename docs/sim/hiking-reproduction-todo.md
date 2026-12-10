@@ -37,7 +37,8 @@
 - [x] 5.0·5.5·6.0 cm의 기존 출발 시드에서 상단 1초 정지까지 새로 30회 기록. 도달 9·7·2회, 정지 성공 7·7·0회(각 10회). [원자료·짝 대조](../experiments/2026-12-10-stair-rl-prep/landing-hold/README.md), [물리 스텝 하중·상단 이탈](../experiments/2026-12-10-stair-rl-prep/landing-load/README.md), [237개 기록의 할인 보상 검산](../experiments/2026-12-10-stair-rl-prep/discount-audit/README.md), [파일럿 착수 전 연구 판단](../experiments/2026-12-10-stair-rl-prep/research-review.md).
 - [ ] GATE A. [학습 전 결과 제출](../experiments/2026-12-09-hiking-reproduction/README.md). 제한과 UNKNOWN 항목을 포함해 사용자 검토·승인 대기.
 - [x] [정면 상승·하강 공동 PPO 설계](../experiments/2026-12-10-stair-rl-prep/bidirectional-pilot.md). 방향·높이 혼합, 하강 시작 상태·센서 가시성·착지·완주 판정을 설계했다.
-- [ ] 하강 지형과 판정 구현, 공개 정책의 하강 기준선 및 연속 코스 점검.
+- [x] 단독 정면 하강 지형·순차 지지·코스 이탈·하단 정지를 구현하고 공개 정책으로 9개 단높이 × 10회 측정. 완주 29, 발목 각도 한계 54, 코스 이탈 6, 순서 미충족 1, 무효 0. [실험·CSV·원자료](../experiments/2026-12-10-stair-descent/README.md) · [첫 모서리 깊이](../experiments/2026-12-10-stair-descent/vision/README.md) · [힘 분해 재생](../experiments/2026-12-10-stair-descent/dynamics/README.md) · [20회 지연 대조](../experiments/2026-12-10-stair-descent/delay/README.md).
+- [ ] 중간 reset 없이 상승→상부 평탄면→하강하는 연속 코스 구현·점검.
 - [ ] B. 결과 검토와 사용자 승인 후 A6000 SSH/Docker, Unitree RL Lab + Isaac Lab에서 상승·하강 공동 학습.
 - [ ] C. 자체 정책 MuJoCo Sim-to-Sim 및 전환 검증 (후속).
 - [ ] GATE C. Sim-to-Sim 합격 및 사용자 승인.

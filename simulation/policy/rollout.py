@@ -26,7 +26,7 @@ else:
 
 sys.path.insert(0, str(HERE.parent / "mujoco"))
 sys.path.insert(0, str(HERE.parents[1]))
-from terrain_scene import add_terrain, add_terrain_arguments, terrain_options
+from terrain_scene import POLICY_TERRAINS, add_terrain, add_terrain_arguments, descent_height_at, terrain_options
 from simulation.mujoco.g1_hardware import G1JointLimits, G1LimitAudit, G1StepCheckpoint
 from simulation.monitoring.sim_state import SimStateRecorder
 from simulation.policy.stair_depth import HeadDepth
@@ -164,6 +164,8 @@ class VirtualG1:
         mujoco.mj_forward(model, data)
         # Set the training torso spawn height on the pelvis-root MJCF.
         data.qpos[2] += robot["init_state"]["pos"][2] - data.xpos[self.torso, 2]
+        if terrain == "stairs_down":
+            data.qpos[2] += self.truth["upper_z_m"]
         mujoco.mj_forward(model, data)
         self.previous_target = data.qpos[self.qidx].copy()
         initial_ok = self.audit.observe(self.limits, self.previous_target, data.qvel[self.vidx],
@@ -172,6 +174,10 @@ class VirtualG1:
             raise ValueError(f"Initial joint state exceeds the G1 limits: {self.audit.report()}")
         self.limit_stop_time = None
         self.checkpoint = G1StepCheckpoint(model)
+        self.descent = None
+        if terrain == "stairs_down":
+            from simulation.policy.descent import DescentProgress
+            self.descent = DescentProgress(model, self.truth, self.feet)
         self.camera = HeadDepth(cfg["scene"]["camera"])
         self.recent_raw = deque(maxlen=2)
 
@@ -231,6 +237,10 @@ class VirtualG1:
                     self.checkpoint.restore(data)
             if not accepted:
                 return False
+            if getattr(self, "descent", None) is not None:
+                self.descent.observe(model, data)
+                if self.descent.floor_contact_s is not None:
+                    break
             if self.camera.exposure_due(float(data.time)):
                 # mj_step leaves link transforms at the pre-integration pose.
                 mujoco.mj_fwdPosition(model, data)
@@ -247,7 +257,8 @@ class VirtualG1:
             if landing in contact.geom and contact.dist <= 0:
                 other = contact.geom[1] if landing == contact.geom[0] else contact.geom[0]
                 body = self.model.geom_bodyid[other]
-                if body in self.feet:
+                normal_z = contact.frame[2] if landing == contact.geom[0] else -contact.frame[2]
+                if body in self.feet and (self.descent is None or normal_z >= .95):
                     contacts.add(self.feet.index(body))
         return contacts
 
@@ -353,7 +364,13 @@ def run(args, trace, policy=None):
                 if recorder:
                     recorder.sample(data, force=True)
                 break
-            if not np.isfinite(data.qpos).all() or z < .40 or upright < .50:
+            support_z = 0.
+            if robot.descent is not None:
+                if robot.descent.floor_contact_s is not None:
+                    result = "course_exit"
+                    break
+                support_z = descent_height_at(robot.truth, x, y)
+            if not np.isfinite(data.qpos).all() or z < support_z + .40 or upright < .50:
                 result = "fall"
                 break
             if recorder:
@@ -383,6 +400,9 @@ def run(args, trace, policy=None):
             view.hold_result(result)
     if last_sample is not None:
         save_depth(args.output, "last8", policy, *last_sample)
+    if robot.descent is not None and result in ("landing_reached", "landing_stabilized"):
+        if robot.descent.ordered_levels < robot.truth["step_count"]:
+            result = "incomplete_descent"
     limits_report = robot.audit.report()
     limits_report["command_clips"] = robot.command_clips
     limits_report["rejected_substep_time_s"] = robot.limit_stop_time
@@ -396,7 +416,12 @@ def run(args, trace, policy=None):
             "max_progress_x_m": round(max_x - start_x, 3), "last_torso_xyz_m": data.xpos[robot.torso].tolist(),
             "left_right_landing_contacts_seen": [math.isfinite(t) for t in last_contact],
             "first_tread_top_contact_s": dict(sorted(first_touches.items())), "course": robot.truth}
-    if hold_s:
+    if robot.descent is not None:
+        report.update(descent_ordered_levels=robot.descent.ordered_levels,
+                      descent_support_threshold_n=robot.descent.threshold_n,
+                      descent_support_min_steps=robot.descent.min_steps,
+                      descent_floor_contact_pre_s=robot.descent.floor_contact_s)
+    if hold_s or robot.descent is not None:
         report.update(landing_first_reached_s=landing_time, continuous_stopped_s=settled_s,
                       landing_hold_required_s=hold_s)
     if getattr(robot, "trace", None) is not None:
@@ -408,7 +433,7 @@ def run(args, trace, policy=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--terrain", choices=("flat", "stairs", "ramp"), default="stairs")
+    parser.add_argument("--terrain", choices=POLICY_TERRAINS, default="stairs")
     parser.add_argument("--seconds", type=float, default=12)
     parser.add_argument("--speed", type=float, default=.5, help="forward command in m/s after first simulated second")
     parser.add_argument("--xml", type=Path, default=DEFAULT_XML)
@@ -420,7 +445,7 @@ def main():
     parser.add_argument("--initial-y-m", type=float, default=0., help="lateral spawn offset, within ±0.10 m")
     parser.add_argument("--initial-knee-offset-rad", type=float, default=0., help="paired knee reset sensitivity")
     parser.add_argument("--depth-delay-ticks", type=int, choices=(0, 1), default=0)
-    parser.add_argument("--landing-hold-s", type=float, default=0., help="command stop after reaching the top")
+    parser.add_argument("--landing-hold-s", type=float, default=0., help="hold a zero command on the destination landing for this many seconds")
     parser.add_argument("--viewer", action="store_true", help="open paused MuJoCo window; Space play/pause, N step, Q close")
     parser.add_argument("--show-depth", action="store_true", help="show the most recent 32x18 policy input in the viewer")
     add_terrain_arguments(parser)

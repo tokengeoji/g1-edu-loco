@@ -62,6 +62,16 @@ g1 teleop
 
 <a id="stairs"></a>
 
+## 연구실 MuJoCo에서 정면으로 계단 내려가기
+
+**이번 소스와 공개 Stair ONNX가 있는 개발 PC의 SIM 컨테이너 내부**에서 5 cm × 4단 하강을 실행하는 예다. 상부 평탄면에서 정면으로 출발한다. 네 단을 차례로 교대 지지한 뒤 지정된 하단에서 정지 지령을 받아 1초간 자세를 유지하면 완주다. 시드 1000의 검증된 출발 위치를 사용하며 출력 디렉터리는 매 실행 새 경로를 지정한다. [높이별 결과와 실패 원인](../experiments/2026-12-10-stair-descent/README.md) · [검증된 CLI·버전·모델](../experiments/2026-12-10-stair-descent/checks/README.md)
+
+```bash
+g1 stairs run --terrain stairs_down --steps 4 --step-height .05 --step-depth .35 \
+  --approach-m .85 --speed .50 --seconds 12 --landing-hold-s 1 \
+  --seed 1000 --initial-y-m .0554713285401128 --full-trace --output /workspace/runs/new-descent-05
+```
+
 ## 연구실 MuJoCo에서 깊이 영상을 보고 계단 오르기
 
 **누가 발을 움직이는가.** `g1 teleop`은 PC2에서 작성한 속도·모드 조종기다. `g1 stairs measure`는 깊이 영상으로 계단 치수를 계산한다. 계단 실험의 관절 목표는 **`g1 stairs run`이 불러온 Hiking in the Wild 저자의 학습 정책**에서 나온다. 연구실 MuJoCo 코드는 가상 깊이와 몸 상태를 읽고, 공개 신경망 두 개를 실행해 29개 목표각을 얻고, 관절 한계 안에서 PD 토크를 적용한다. 계단의 설계 높이와 발 접촉은 결과 판정에만 사용한다. 연구실 실기체에는 이 정책을 D435i와 연결해 모터를 구동하는 실행 경로가 아직 없다. [정책 실행 코드](../../simulation/policy/rollout.py) · [저자 논문](https://arxiv.org/abs/2601.07718) · [공개 가중치와 해시](../../simulation/policy/prepare.py)
