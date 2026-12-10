@@ -24,6 +24,8 @@ docker run -it --name jsj-g1-stair-a6000-1 --pull=never --platform linux/amd64 \
 
 같은 컨테이너에서 Git 복제, GPU 확인, Unitree CLI·자산·정책·Codex 설치를 수행한다. GPU 1번만 할당하고 시작할 때 모델명·PCI 주소·단일 장치 여부를 검사한다. 최초 UUID를 컨테이너 안에 기록해 재시작 시 대조한다. 터미널에 `G1 workspace ready at …`가 뜨면 `/workspace/g1-edu-loco`의 작업 셸에 들어온 상태다. 여기에서 도구와 향후 학습을 실행한다. 이 명령의 옵티마이저 갱신은 0회다. [시작 코드](open_workspace.sh) · [GPU 확인](workspace_gpu.sh) · [설치 코드](prepare.sh)
 
+**2026-12-10 연구실 서버 실행 기록.** 사용자가 제공한 `docker start -ai jsj-g1-stair-a6000-1` 출력에서 Unitree RL Lab 0.2.1 설치, G1 USD 레이어 4개와 계단 체크포인트 검증, Codex CLI 0.175.0 실행을 확인했다. Codex의 첫 다운로드는 DNS 시간 초과였고 GitHub Releases 재시도 후 버전이 출력됐다. `G1 workspace ready`에는 프로젝트 커밋 `3f1cb5136a7f8998f3efef844d6513def68ce425`와 RTX A6000의 PCI 주소 `00000000:67:00.0`이 표시됐고 컨테이너 셸이 열렸다. GPU 정책 재생과 PhysX 29축 점검 결과는 다음 절의 `runtime.json`, `asset.json`에서 별도로 확인한다.
+
 이미 생성한 컨테이너에 다시 들어가는 명령은 3절에 있다. **다른 서버에 이미지를 처음 준비할 때만**, 아래 명령으로 고정 이미지를 받고 프로젝트 태그를 붙인다. 확인된 동일 이름의 태그가 있는 현재 서버에서는 1절의 `docker run`부터 시작한다.
 
 ```bash
