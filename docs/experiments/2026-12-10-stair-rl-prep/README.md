@@ -1,6 +1,8 @@
 <!-- Author: Codex (IIC) -->
 # G1-EDU 계단 상승 · MuJoCo 추가 검증과 강화학습 준비
 
+중간 초기화 없는 상승·평탄면·하강·정지까지 50회 실행해 16회 완주했다. 하강만 실행한 성적과 연속 코스 성적은 출발 시점의 몸 상태와 진행 이력이 다르다. A6000 준비 명령은 호스트 인덱스 1의 UUID를 고정하고 모든 학습용 프로그램을 작업 컨테이너 안에서 실행한다. [연속 코스 조건별 결과](../2026-12-10-continuous-stairs/README.md) · [연속 코스 보상](../2026-12-10-continuous-stairs/reward/README.md) · [A6000 사용자 실행 명령](../../../simulation/isaaclab/README.md)
+
 **현재 센서 교정 후 하강 기준선은 기본 90회 중 56회 완주, 확장 240회 중 118회 완주다.** 같은 정책·초기조건에서 양안 가림의 최근접 광선 계산만 고쳤다. [교정 전후 보행 결과](../2026-12-10-stair-descent/optics-comparison/README.md) · [센서·관절·행동·상태 검산](../2026-12-10-stair-descent/data-integrity/README.md)
 
 정책 구조 선정은 [공동 정책·방향별 전문가 비교와 현재 모델 export](policy-comparison/README.md)에 정리했다. [최초 전진발과 첫 계단 지지발](lead-foot/README.md), [하강 추가 240회](../2026-12-10-stair-descent/expanded/README.md), [깊이·관절·행동·상태 기록 무결성](../2026-12-10-stair-descent/data-integrity/README.md)을 함께 검토한다.

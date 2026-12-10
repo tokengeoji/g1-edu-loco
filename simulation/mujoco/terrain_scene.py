@@ -4,7 +4,7 @@
 import math
 
 TERRAINS = ("flat", "stairs", "ramp")
-POLICY_TERRAINS = (*TERRAINS, "stairs_down")
+POLICY_TERRAINS = (*TERRAINS, "stairs_down", "stairs_up_down")
 
 
 def add_terrain_arguments(parser):
@@ -19,7 +19,7 @@ def add_terrain_arguments(parser):
 def approach_distance(terrain, approach_m):
     if approach_m is None:
         return 0.85
-    if terrain not in ("stairs", "stairs_down", "ramp"):
+    if terrain not in ("stairs", "stairs_down", "stairs_up_down", "ramp"):
         raise ValueError("--approach-m requires a stair or ramp course")
     if not math.isfinite(approach_m) or approach_m <= 0:
         raise ValueError("--approach-m must be finite and positive")
@@ -31,7 +31,7 @@ def terrain_options(args):
     options = {key: getattr(args, key) for key in (*stair_keys, "slope_deg") if getattr(args, key) is not None}
     for key, value in options.items():
         needed = "stairs" if key in stair_keys else "ramp"
-        if args.terrain != needed and not (args.terrain == "stairs_down" and key in stair_keys):
+        if args.terrain != needed and not (args.terrain in ("stairs_down", "stairs_up_down") and key in stair_keys):
             raise ValueError(f"--{key.replace('_', '-')} requires --terrain {needed}")
         if not math.isfinite(value) or value <= 0:
             raise ValueError(f"--{key.replace('_', '-')} must be finite and positive")
@@ -44,6 +44,8 @@ def terrain_options(args):
 
 def course_boxes(terrain, *, step_height=0.15, step_depth=0.35, steps=4, slope_deg=12.0, approach_m=None):
     """Return named box attributes and metric ground truth for a course along world +X."""
+    if terrain == "stairs_up_down":
+        return continuous_boxes(step_height, step_depth, steps, approach_distance(terrain, approach_m))
     if terrain == "stairs_down":
         return descent_boxes(step_height, step_depth, steps, approach_distance(terrain, approach_m))
     if terrain not in TERRAINS:
@@ -83,22 +85,56 @@ def course_boxes(terrain, *, step_height=0.15, step_depth=0.35, steps=4, slope_d
     return boxes, truth
 
 
+def route_surface(name, lo, hi, z, floor_z, width, tread=None):
+    color = [.57, .56, .46, 1] if tread is None else [.56 + .05 * (tread % 2), .53, .40, 1]
+    return dict(name=name, pos=[(lo + hi) / 2, 0, (z + floor_z) / 2],
+                size=[(hi - lo) / 2, width / 2, (z - floor_z) / 2], rgba=color)
+
+
+def continuous_boxes(rise, going, steps, start):
+    """Level approach, paired flights, one metre of upper platform and bounded lower destination."""
+    width, floor_z = 1.30, -.02
+    platform_start = start + steps * going
+    down_start = platform_start + 1.
+    end = down_start + steps * going
+    boxes = [route_surface("iic_approach", -1., start, 0., floor_z, width)]
+    for k in range(steps):
+        boxes.append(route_surface(f"iic_tread_{k + 1}", start + k * going, start + (k + 1) * going,
+                                   (k + 1) * rise, floor_z, width, k))
+    boxes.append(route_surface("iic_upper_platform", platform_start, down_start, steps * rise, floor_z, width))
+    for k in range(steps):
+        boxes.append(route_surface(f"iic_down_tread_{k + 1}", down_start + k * going, down_start + (k + 1) * going,
+                                   (steps - k - 1) * rise, floor_z, width, k))
+    boxes.append(route_surface("iic_landing", end, end + 1., 0., floor_z, width))
+    truth = dict(terrain="stairs_up_down", ground_z_m=floor_z, approach_start_x_m=-1., start_x_m=start,
+                 upper_start_x_m=platform_start, upper_z_m=steps * rise, upper_platform_m=1.,
+                 descent_start_x_m=down_start, end_x_m=end, finish_x_m=end + .10,
+                 landing_end_x_m=end + 1., landing_z_m=0., width_m=width, step_count=steps,
+                 riser_height_m=rise, going_m=going)
+    return boxes, truth
+
+
+def continuous_height_at(course, x, y):
+    import numpy as np
+
+    edges = np.arange(course["step_count"]) * course["going_m"]
+    up = np.searchsorted(course["start_x_m"] + edges, x, side="right")
+    down = np.searchsorted(course["descent_start_x_m"] + edges, x, side="right")
+    inside = ((np.abs(y) <= course["width_m"] / 2) & (x >= course["approach_start_x_m"])
+              & (x <= course["landing_end_x_m"]))
+    return np.where(inside, (up - down) * course["riser_height_m"], course["ground_z_m"])
+
+
 def descent_boxes(rise, going, steps, start):
     """The last lower tread and bounded landing are flush. The surrounding floor is separate."""
     floor_z, upper_start, width = -.02, -1., 1.30
     end = start + steps * going
     upper_z = steps * rise
-    boxes = []
-
-    def surface(name, lo, hi, z, rgba):
-        boxes.append(dict(name=name, pos=[(lo + hi) / 2, 0, (z + floor_z) / 2],
-                          size=[(hi - lo) / 2, width / 2, (z - floor_z) / 2], rgba=rgba))
-
-    surface("iic_upper_approach", upper_start, start, upper_z, [.57, .56, .46, 1])
+    boxes = [route_surface("iic_upper_approach", upper_start, start, upper_z, floor_z, width)]
     for k in range(steps):
-        surface(f"iic_tread_{k + 1}", start + k * going, start + (k + 1) * going,
-                (steps - k - 1) * rise, [.56 + .05 * (k % 2), .53, .40, 1])
-    surface("iic_landing", end, end + 1., 0., [.57, .56, .46, 1])
+        boxes.append(route_surface(f"iic_tread_{k + 1}", start + k * going, start + (k + 1) * going,
+                                   (steps - k - 1) * rise, floor_z, width, k))
+    boxes.append(route_surface("iic_landing", end, end + 1., 0., floor_z, width))
     truth = dict(terrain="stairs_down", ground_z_m=floor_z, upper_start_x_m=upper_start,
                  upper_z_m=upper_z, start_x_m=start, end_x_m=end, width_m=width,
                  finish_x_m=end + .10, landing_end_x_m=end + 1., landing_z_m=0.,

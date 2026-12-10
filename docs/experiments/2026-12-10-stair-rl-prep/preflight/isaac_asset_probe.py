@@ -11,6 +11,7 @@ import sys
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output", type=Path, required=True, help="new JSON result path")
+    p.add_argument("--usd", type=Path, help="local root USD with its Unitree companion layers")
     try:
         from isaaclab.app import AppLauncher
     except ImportError:
@@ -43,6 +44,8 @@ def main():
                 result[package] = None
         sim = sim_utils.SimulationContext(sim_utils.SimulationCfg(dt=0.002, device=args.device))
         cfg = UNITREE_G1_29DOF_CFG.replace(prim_path="/World/Robot")
+        if args.usd is not None:
+            cfg.spawn = cfg.spawn.replace(usd_path=str(args.usd.resolve(strict=True)))
         robot = Articulation(cfg)
         result["asset"] = str(getattr(cfg.spawn, "usd_path", None))
         sim.reset()

@@ -26,7 +26,7 @@ else:
 
 sys.path.insert(0, str(HERE.parent / "mujoco"))
 sys.path.insert(0, str(HERE.parents[1]))
-from terrain_scene import POLICY_TERRAINS, add_terrain, add_terrain_arguments, descent_height_at, terrain_options
+from terrain_scene import POLICY_TERRAINS, add_terrain, add_terrain_arguments, continuous_height_at, descent_height_at, terrain_options
 from simulation.mujoco.g1_hardware import G1JointLimits, G1LimitAudit, G1StepCheckpoint
 from simulation.monitoring.sim_state import SimStateRecorder
 from simulation.policy.stair_depth import HeadDepth
@@ -174,10 +174,13 @@ class VirtualG1:
             raise ValueError(f"Initial joint state exceeds the G1 limits: {self.audit.report()}")
         self.limit_stop_time = None
         self.checkpoint = G1StepCheckpoint(model)
-        self.descent = None
+        self.descent = self.continuous = None
         if terrain == "stairs_down":
             from simulation.policy.descent import DescentProgress
             self.descent = DescentProgress(model, self.truth, self.feet)
+        elif terrain == "stairs_up_down":
+            from simulation.policy.descent import ContinuousProgress
+            self.continuous = ContinuousProgress(model, self.truth, self.feet, self.torso)
         self.camera = HeadDepth(cfg["scene"]["camera"])
         self.recent_raw = deque(maxlen=2)
 
@@ -241,6 +244,10 @@ class VirtualG1:
                 self.descent.observe(model, data)
                 if self.descent.floor_contact_s is not None:
                     break
+            if getattr(self, "continuous", None) is not None:
+                self.continuous.observe(model, data)
+                if self.continuous.floor_contact_s is not None or self.continuous.stabilized:
+                    break
             if self.camera.exposure_due(float(data.time)):
                 # mj_step leaves link transforms at the pre-integration pose.
                 mujoco.mj_fwdPosition(model, data)
@@ -258,7 +265,7 @@ class VirtualG1:
                 other = contact.geom[1] if landing == contact.geom[0] else contact.geom[0]
                 body = self.model.geom_bodyid[other]
                 normal_z = contact.frame[2] if landing == contact.geom[0] else -contact.frame[2]
-                if body in self.feet and (self.descent is None or normal_z >= .95):
+                if body in self.feet and (self.descent is None and self.continuous is None or normal_z >= .95):
                     contacts.add(self.feet.index(body))
         return contacts
 
@@ -306,6 +313,10 @@ def run(args, trace, policy=None):
         robot.trace = EpisodeTrace(args, robot, policy, JOINTS, SIGNS, opened_utc)
         robot.camera.on_frame = robot.trace.frame
     hold_s = getattr(args, "landing_hold_s", 0.)
+    if robot.continuous is not None:
+        if hold_s < 1. or not math.isfinite(hold_s):
+            raise ValueError("The continuous course requires at least 1 second of lower landing hold")
+        robot.continuous.required_stop_steps = math.ceil(hold_s / robot.model.opt.timestep)
     landing_time = None
     settled_s = 0.
     data = robot.data
@@ -342,6 +353,8 @@ def run(args, trace, policy=None):
                 if not approach_saved and last_sample[1][0] >= approach_x:
                     save_depth(args.output, "approach", policy, *last_sample)
                     approach_saved = True
+            if robot.continuous is not None:
+                robot.continuous.stop_commanded = landing_time is not None and speed == 0.
             within_limits = robot.step(target)
             x, y, z = map(float, data.xpos[robot.torso])
             max_x = max(max_x, x)
@@ -370,6 +383,11 @@ def run(args, trace, policy=None):
                     result = "course_exit"
                     break
                 support_z = descent_height_at(robot.truth, x, y)
+            if robot.continuous is not None:
+                if robot.continuous.floor_contact_s is not None:
+                    result = "course_exit"
+                    break
+                support_z = continuous_height_at(robot.truth, x, y)
             if not np.isfinite(data.qpos).all() or z < support_z + .40 or upright < .50:
                 result = "fall"
                 break
@@ -386,7 +404,11 @@ def run(args, trace, policy=None):
                     if hold_s == 0.:
                         result = "landing_reached"
                         break
-                if landing_time is not None and data.time > landing_time:
+                if robot.continuous is not None:
+                    if robot.continuous.stabilized:
+                        result = robot.continuous.destination_outcome()
+                        break
+                elif landing_time is not None and data.time > landing_time:
                     twist = np.empty(6)
                     mujoco.mj_objectVelocity(robot.model, data, mujoco.mjtObj.mjOBJ_XBODY, robot.torso, twist, 0)
                     stopped = on_top and len(robot.landing_feet()) == 2 and np.linalg.norm(twist[3:5]) <= .10
@@ -421,6 +443,9 @@ def run(args, trace, policy=None):
                       descent_support_threshold_n=robot.descent.threshold_n,
                       descent_support_min_steps=robot.descent.min_steps,
                       descent_floor_contact_pre_s=robot.descent.floor_contact_s)
+    if robot.continuous is not None:
+        report["continuous_course"] = robot.continuous.report()
+        settled_s = robot.continuous.stopped_steps * robot.model.opt.timestep
     if hold_s or robot.descent is not None:
         report.update(landing_first_reached_s=landing_time, continuous_stopped_s=settled_s,
                       landing_hold_required_s=hold_s)
@@ -445,7 +470,7 @@ def main():
     parser.add_argument("--initial-y-m", type=float, default=0., help="lateral spawn offset, within ±0.10 m")
     parser.add_argument("--initial-knee-offset-rad", type=float, default=0., help="paired knee reset sensitivity")
     parser.add_argument("--depth-delay-ticks", type=int, choices=(0, 1), default=0)
-    parser.add_argument("--landing-hold-s", type=float, default=0., help="hold a zero command on the destination landing for this many seconds")
+    parser.add_argument("--landing-hold-s", type=float, help="hold a zero command on the destination landing for this many seconds")
     parser.add_argument("--viewer", action="store_true", help="open paused MuJoCo window; Space play/pause, N step, Q close")
     parser.add_argument("--show-depth", action="store_true", help="show the most recent 32x18 policy input in the viewer")
     add_terrain_arguments(parser)
@@ -454,6 +479,10 @@ def main():
         args.terrain_settings = terrain_options(args)
     except ValueError as exc:
         parser.error(str(exc))
+    if args.landing_hold_s is None:
+        args.landing_hold_s = 1. if args.terrain == "stairs_up_down" else 0.
+    if args.terrain == "stairs_up_down" and args.landing_hold_s < 1.:
+        parser.error("--terrain stairs_up_down requires at least one second of lower landing hold")
     if args.full_trace and not args.output:
         parser.error("--full-trace requires --output")
     if not (abs(args.initial_y_m) <= .10 and abs(args.initial_knee_offset_rad) <= .15

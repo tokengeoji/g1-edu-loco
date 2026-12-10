@@ -18,6 +18,8 @@ python simulation/policy/prepare.py
 
 ## 2. 정지한 상태에서 창을 열고 직접 시작
 
+중간 초기화 없는 정면 연속 코스는 `--terrain stairs_up_down`과 `--landing-hold-s 1`로 실행한다. 상단 통과, 양방향 단별 교대 지지, 하단 양발 정지를 따로 기록한다. 실행에 필요한 전체 인자와 원자료는 실험 보고서에 있다. [50회 결과와 재현 명령](../../docs/experiments/2026-12-10-continuous-stairs/README.md)
+
 **시뮬레이션 PC · 계단 장면**
 
 ```bash

@@ -71,6 +71,12 @@ def validate(folder):
             rejected = json.loads((folder / "rejected_step.json").read_text())
             equal(rejected["physics_step"], len(ok)-1)
             close(result["sim_time_s"], rejected["last_accepted_sim_s"], atol=1e-9)
+        if result["terrain"] == "stairs_up_down":
+            if __package__:
+                from .check_continuous import check_continuous
+            else:
+                from check_continuous import check_continuous
+            check_continuous(result, f, c)
         return dict(frames=meta["frames"], inferences=meta["inferences"], candidate_steps=len(ok),
                     accepted_steps=int(ok.sum()), outcome=result["outcome"])
 

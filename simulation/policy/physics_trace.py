@@ -6,7 +6,7 @@ import json
 import mujoco
 import numpy as np
 
-from simulation.mujoco.terrain_scene import descent_height_at
+from simulation.mujoco.terrain_scene import continuous_height_at, descent_height_at
 
 
 STEP_FIELDS = {
@@ -68,8 +68,8 @@ class PhysicsTrace:
                for ids in self.sole):
             raise ValueError("Foot clearance requires the verified four Unitree collision spheres on each foot")
         self.foot_for_geom = {int(geom): side for side, ids in enumerate(self.sole) for geom in ids}
-        self.surfaces = {i for i, n in enumerate(self.geom_names) if n in ("iic_floor", "iic_landing", "iic_ramp", "iic_upper_approach")
-                         or n.startswith("iic_tread_")}
+        self.surfaces = {i for i, n in enumerate(self.geom_names) if n in ("iic_floor", "iic_landing", "iic_ramp", "iic_upper_approach", "iic_approach", "iic_upper_platform")
+                         or n.startswith(("iic_tread_", "iic_down_tread_"))}
 
     def _kinematics(self, live):
         m, d = self.model, self.scratch
@@ -99,6 +99,8 @@ class PhysicsTrace:
         height = np.full_like(x, cfg["ground_z_m"])
         if cfg["terrain"] == "stairs_down":
             height = descent_height_at(cfg, x, y)
+        elif cfg["terrain"] == "stairs_up_down":
+            height = continuous_height_at(cfg, x, y)
         elif cfg["terrain"] != "flat":
             dx = x - cfg["start_x_m"]
             inside = (dx >= 0.) & (x <= cfg["landing_end_x_m"]) & (np.abs(y) <= cfg["width_m"] / 2.)

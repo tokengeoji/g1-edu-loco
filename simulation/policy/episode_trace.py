@@ -62,7 +62,7 @@ class EpisodeTrace:
         model = robot.model
         source_dir = Path(__file__).resolve().parent
         files = [source_dir / name for name in ("rollout.py", "episode_trace.py", "physics_trace.py", "stair_depth.py")]
-        if args.terrain == "stairs_down":
+        if args.terrain in ("stairs_down", "stairs_up_down"):
             files.append(source_dir / "descent.py")
         files.extend(source_dir.parent / "mujoco" / name for name in
                      ("g1_hardware.py", "g1_model_check.py", "depth_profile.py", "terrain_scene.py"))
