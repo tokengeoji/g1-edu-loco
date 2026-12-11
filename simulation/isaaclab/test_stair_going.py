@@ -12,8 +12,9 @@ from simulation.isaaclab.stair_verification import HELDOUT_GOINGS_M, TRIALS_PER_
 
 
 class GoingTests(TestCase):
-    def test_all_sixty_shapes_and_lateral_width(self):
-        courses = geometry_batch(60)
+    def test_all_seventy_five_shapes_and_lateral_width(self):
+        courses = geometry_batch(75)
+        self.assertEqual(HEIGHTS_M, (.05, .065, .10, .15, .20))
         keys = [(c.kind, c.rise_m, c.going_m) for c in courses]
         self.assertCountEqual(keys, product(KINDS, HEIGHTS_M, TRAIN_GOINGS_M))
         for index, course in enumerate(courses):
@@ -31,7 +32,7 @@ class GoingTests(TestCase):
         self.assertTrue(all(course.going_m == .35 for course in initial_batch(20)))
 
     def test_nominal_coverage_and_milestones_do_not_pool_goings(self):
-        courses = geometry_batch(60)
+        courses = geometry_batch(75)
         reports = []
         for i, c in enumerate(courses):
             support = dict(gait_rule_id=GAIT_RULE_ID, accepted_steps=500, gait_checked_ticks=500,
@@ -44,10 +45,10 @@ class GoingTests(TestCase):
                                 rejected_candidate=None))
         covered, required = complete_conditions(reports, courses)
         self.assertEqual(covered, required)
-        self.assertEqual(len(covered), 60)
-        self.assertEqual(len(condition_witnesses(reports)), 60)
+        self.assertEqual(len(covered), 75)
+        self.assertEqual(len(condition_witnesses(reports)), 75)
         reports[0]["outcome"] = "course_exit"
-        self.assertEqual(len(complete_conditions(reports, courses)[0]), 59)
+        self.assertEqual(len(complete_conditions(reports, courses)[0]), 74)
         reports[0]["going_m"] = .35
         with self.assertRaises(RuntimeError):
             complete_conditions(reports, courses)
@@ -58,11 +59,12 @@ class GoingTests(TestCase):
         self.assertEqual(len({t["seed"] for t in trials}), len(trials))
         self.assertFalse(set(HELDOUT_GOINGS_M) & set(TRAIN_GOINGS_M))
         totals = Counter((t["cohort"], t["course"], t["rise_mm"], t["going_m"]) for t in trials)
-        self.assertEqual(len(totals), 84)
+        self.assertEqual(len(totals), 105)
+        self.assertEqual(len(trials), 3360)
         self.assertEqual(set(totals.values()), {TRIALS_PER_CONDITION})
         wins = totals.copy()
         self.assertTrue(summarize_strata(totals, wins)[1])
-        key = ("heldout", "down", 65, HELDOUT_GOINGS_M[0])
+        key = ("heldout", "down", 200, HELDOUT_GOINGS_M[0])
         wins[key] -= 1
         self.assertFalse(summarize_strata(totals, wins)[1])
         del wins[key], totals[key]

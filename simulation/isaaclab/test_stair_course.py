@@ -13,7 +13,7 @@ import numpy as np
 
 from simulation.isaaclab.stair_contacts import FOOT_NAMES, peak_body_contact, terrain_contact_links
 from simulation.isaaclab.stair_course import (
-    Contact, Course, CourseTracker, FLOOR, GAIT_RULE_ID, HEIGHTS_M, KINDS, LANDING, OrderedSupports,
+    Contact, Course, CourseTracker, FLOOR, GAIT_RULE_ID, LEGACY_HEIGHTS_M, KINDS, LANDING, OrderedSupports,
     PHYSICS_DT, SUPPORT_STEPS, UPPER, WEIGHTS, initial_batch, strict_course_report_valid, terminal_reward,
 )
 from simulation.mujoco.terrain_scene import course_boxes
@@ -24,7 +24,7 @@ class CourseTests(unittest.TestCase):
         slots = initial_batch(20)
         self.assertEqual(Counter(course.kind for course in slots), {"up": 8, "down": 8, "continuous": 4})
         self.assertEqual({(c.kind, c.rise_m) for c in initial_batch(12)},
-                         {(kind, height) for kind in KINDS for height in HEIGHTS_M})
+                         {(kind, height) for kind in KINDS for height in LEGACY_HEIGHTS_M})
         self.assertEqual(
             [(c.kind, c.rise_m) for c in slots],
             [(c.kind, c.rise_m) for i in range(20) for c in initial_batch(1, i)],

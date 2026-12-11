@@ -306,6 +306,9 @@ def load_phase_parent(path):
     parent = dict(path=str(path.resolve()), sha256=digest.hexdigest(),
                   gait_rule_id=saved["progress"].get("gait_rule_id", LEGACY_GAIT_RULE_ID),
                   geometry_profile=saved["progress"].get("geometry_profile"), **inherited)
+    for key in ("riser_heights_m", "nominal_eval_envs", "phase_parent_sha256", "phase_start_ppo_updates"):
+        if key in saved["progress"]:
+            parent[key] = saved["progress"][key]
     # Only tensors and optimizer/RNG state cross the boundary, never the old
     # recovery replay, a challenger decision, or evaluation/finish flags.
     return {key: saved[key] for key in keys if key != "progress"}, parent
@@ -314,7 +317,8 @@ def load_phase_parent(path):
 def new_phase_progress(parent, physical_envs, nominal_envs):
     lifetime = {key: parent[key] for key in ("ppo_updates", "optimizer_steps", "transitions",
                                              "rollouts_attempted", "rollout_retries")}
-    return dict(lifetime, status="starting", geometry_profile=GEOMETRY_PROFILE, gait_rule_id=GAIT_RULE_ID,
+    return dict(lifetime, status="starting", geometry_profile=GEOMETRY_PROFILE, riser_heights_m=list(HEIGHTS_M),
+                gait_rule_id=GAIT_RULE_ID,
                 physical_envs=physical_envs, nominal_eval_envs=nominal_envs,
                 checkpoint_sequence=parent["checkpoint_sequence"] + 1,
                 phase_parent_sha256=parent["sha256"], phase_start_ppo_updates=parent["ppo_updates"],
@@ -323,7 +327,8 @@ def new_phase_progress(parent, physical_envs, nominal_envs):
 
 def check_phase_lineage(progress, manifest):
     expected_parent = (manifest.get("phase_parent") or {}).get("sha256")
-    if progress.get("geometry_profile") != GEOMETRY_PROFILE or progress.get("phase_parent_sha256") != expected_parent:
+    if (progress.get("geometry_profile") != GEOMETRY_PROFILE or progress.get("riser_heights_m") != list(HEIGHTS_M)
+            or progress.get("phase_parent_sha256") != expected_parent):
         raise ValueError("Rolling checkpoint does not belong to the recorded geometry phase")
 
 
@@ -574,6 +579,9 @@ def observed_width(record, default):
 def nominal_width(recorded, requested, resize):
     if not isinstance(recorded, dict) or "num_envs" not in recorded:
         raise ValueError("The run lacks a continual-training layout in its manifest")
+    geometry_keys = ("geometry_profile", "riser_heights_m", "tread_goings_m", "nominal_envs")
+    if any(recorded.get(key) != requested.get(key) for key in geometry_keys):
+        raise ValueError("Course geometry or nominal test width changed; use --phase-checkpoint in a new output directory")
     original = dict(recorded)
     if resize:
         original["num_envs"] = requested["num_envs"]
@@ -761,7 +769,23 @@ def run_periodic_evaluation(output, checkpoint, progress, evaluate, courses, rep
     return record["confirmed"]
 
 
-def configure_recovery(output, demos, challenger):
+def check_recovery_geometry(name, source):
+    if name == "challenger":
+        checkpoint = torch.load(source, map_location="cpu", weights_only=True)
+        profile = checkpoint.get("geometry_profile") or checkpoint.get("progress", {}).get("geometry_profile")
+    else:
+        manifest = json.loads(source.read_text())
+        profile = manifest.get("geometry_profile")
+        if profile == GEOMETRY_PROFILE:
+            for row in manifest["demonstrations"]:
+                _, course, rise, going, _, _ = json.loads(row["group_id"])
+                if course not in KINDS or rise not in HEIGHTS_M or not min(TRAIN_GOINGS_M) <= going <= max(TRAIN_GOINGS_M):
+                    raise ValueError("Recovery demonstration contains out-of-phase stairs")
+    if profile != GEOMETRY_PROFILE:
+        raise ValueError(f"Recovery {name} must belong to geometry profile {GEOMETRY_PROFILE}")
+
+
+def configure_recovery(output, demos, challenger, *, phase=False):
     path = output / "recovery-config.json"
     existing = json.loads(path.read_text()) if path.is_file() else {}
     configured = {}
@@ -770,6 +794,8 @@ def configure_recovery(output, demos, challenger):
         if supplied is None and prior is None:
             continue
         source = (Path(prior["path"]) if supplied is None else supplied).resolve(strict=True)
+        if phase:
+            check_recovery_geometry(name, source)
         entry = dict(path=str(source), sha256=sha256(source.read_bytes()).hexdigest())
         if prior is not None and prior != entry:
             if name != "demos" or json.loads(source.read_text()).get("parent_recovery_manifest") != prior:
@@ -997,11 +1023,12 @@ def main():
     output = args.output.resolve()
     continual_spec = dict(num_envs=args.num_envs, nominal_envs=required_width, seed=args.seed, eval_every=args.eval_every,
                           approach_teacher=args.approach_teacher, reset_profile="release",
-                          geometry_profile=GEOMETRY_PROFILE, tread_goings_m=list(TRAIN_GOINGS_M),
+                          geometry_profile=GEOMETRY_PROFILE, tread_goings_m=list(TRAIN_GOINGS_M), riser_heights_m=list(HEIGHTS_M),
                           env_yaml_sha256=sha256((args.model / "params/env.yaml").read_bytes()).hexdigest())
     if not args.resume:
         output.mkdir(parents=True)
-    progress = dict(status="starting", geometry_profile=GEOMETRY_PROFILE, ppo_updates=0, optimizer_steps=0, transitions=0, gait_rule_id=GAIT_RULE_ID)
+    progress = dict(status="starting", geometry_profile=GEOMETRY_PROFILE, riser_heights_m=list(HEIGHTS_M),
+                    ppo_updates=0, optimizer_steps=0, transitions=0, gait_rule_id=GAIT_RULE_ID)
     if args.until_complete:
         progress.update(rollouts_attempted=0, rollout_retries=0, checkpoint_sequence=0)
     app = None
@@ -1065,7 +1092,8 @@ def main():
             progress.update(checkpoint["progress"], status="completed", completion_checkpoint=verified["completion_checkpoint"],
                             completion_checkpoint_sha256=verified["checkpoint_sha256"])
             return
-        recovery_config = (configure_recovery(output, args.recovery_demos, args.challenger)
+        is_phase = phase_parent is not None or bool((recorded_manifest or {}).get("phase_parent"))
+        recovery_config = (configure_recovery(output, args.recovery_demos, args.challenger, phase=is_phase)
                            if args.until_complete else {})
         gpu = check_runtime()
         app = AppLauncher(args).app

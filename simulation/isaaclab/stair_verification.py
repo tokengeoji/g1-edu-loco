@@ -15,7 +15,7 @@ import subprocess
 import time
 
 from simulation.isaaclab.stair_course import (
-    GAIT_RULE_ID, GEOMETRY_PROFILE, HEIGHTS_M, HOLD_STEPS, KINDS, PHYSICS_DT, TRAIN_GOINGS_M, Course,
+    COLLIDER_TOLERANCE_M, GAIT_RULE_ID, GEOMETRY_PROFILE, HEIGHTS_M, HOLD_STEPS, KINDS, PHYSICS_DT, TRAIN_GOINGS_M, Course,
     strict_course_report_valid,
 )
 
@@ -105,7 +105,8 @@ def validate_complete_lane(lane, trial):
 def checked_lane_geometry(lane, trial):
     course = Course(trial["course"], trial["rise_mm"] / 1000,
                     approach_m=trial["approach_m"], going_m=trial["going_m"])
-    if lane["course_geometry"]["geometry"] != course.truth:
+    if (lane["course_geometry"]["geometry"] != course.truth
+            or lane["course_geometry"].get("geometry_profile") != GEOMETRY_PROFILE):
         raise ValueError(f"Measured scene differs from preregistered geometry: {trial['id']}")
     measured = lane["course_geometry"]["collider_geometry"]
     if (measured["source"] != "enabled_usd_collision_cubes"
@@ -114,7 +115,12 @@ def checked_lane_geometry(lane, trial):
     for field, target in (("adjacent_edge_spacing_range_m", trial["going_m"]),
                           ("tread_depth_range_m", trial["going_m"]), ("width_range_m", course.truth["width_m"])):
         bounds = measured[field]
-        if len(bounds) != 2 or not all(math.isclose(value, target, abs_tol=.0001, rel_tol=0.) for value in bounds):
+        if len(bounds) != 2 or not all(math.isclose(value, target, abs_tol=COLLIDER_TOLERANCE_M, rel_tol=0.) for value in bounds):
+            raise ValueError(f"Measured {field} differs from preregistered geometry: {trial['id']}")
+    for field, flight in (("ascent_rises_m", course.up_treads), ("descent_drops_m", course.down_treads)):
+        heights = measured.get(field)
+        if (not isinstance(heights, list) or len(heights) != len(flight)
+                or not all(math.isclose(h, course.rise_m, abs_tol=COLLIDER_TOLERANCE_M, rel_tol=0.) for h in heights)):
             raise ValueError(f"Measured {field} differs from preregistered geometry: {trial['id']}")
     base_x, base_y, base_yaw = lane["behavior_provenance"]["baseline_torso_xy_yaw"]
     x, y, _, w, qx, qy, qz = lane["initial_state"]["torso_pose"]

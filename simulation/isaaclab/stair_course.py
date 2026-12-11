@@ -14,9 +14,11 @@ from simulation.isaaclab.stair_contacts import FOOT_NAMES, MIN_TOP_NORMAL_Z
 from simulation.mujoco.terrain_scene import course_boxes, route_surface
 
 
-HEIGHTS_M = (.05, .065, .10, .15)
-GEOMETRY_PROFILE = "tread-going-250-300mm-v1"
+LEGACY_HEIGHTS_M = (.05, .065, .10, .15)
+HEIGHTS_M = (*LEGACY_HEIGHTS_M, .20)
+GEOMETRY_PROFILE = "tread-going-250-300mm-rise-50-200mm-v2"
 TRAIN_GOINGS_M = (.25, .26, .275, .29, .30)
+COLLIDER_TOLERANCE_M = .0001
 KINDS = {"up": "stairs", "down": "stairs_down", "continuous": "stairs_up_down"}
 COURSE_MIX = {"up": .4, "down": .4, "continuous": .2}
 PHYSICS_DT = .002
@@ -120,7 +122,7 @@ class Course:
 
     def metadata(self):
         geometry = {}
-        if TRAIN_GOINGS_M[0] <= self.going_m <= TRAIN_GOINGS_M[-1]:
+        if self.rise_m in HEIGHTS_M and TRAIN_GOINGS_M[0] <= self.going_m <= TRAIN_GOINGS_M[-1]:
             geometry = dict(geometry_profile=GEOMETRY_PROFILE, training_goings_m=TRAIN_GOINGS_M,
                             proposed_course_mix={kind: 1 / len(KINDS) for kind in KINDS})
         if self.collider_geometry is not None:
@@ -130,7 +132,8 @@ class Course:
             "spawn_floor_z_m": self.spawn_floor_z, "horizon_s": self.horizon_s,
             "speed_m_s": self.speed_m_s, "command_start_s": self.command_start_s,
             "proposed_course_mix": dict(COURSE_MIX), **geometry,
-            "proposed_heights_m": HEIGHTS_M, "physics_dt_s": PHYSICS_DT, "policy_dt_s": POLICY_DT,
+            "proposed_heights_m": HEIGHTS_M if geometry.get("geometry_profile") else LEGACY_HEIGHTS_M,
+            "physics_dt_s": PHYSICS_DT, "policy_dt_s": POLICY_DT,
             "reward_weights": dict(self.reward_weights), "support_min_bodyweight_fraction": MIN_SUPPORT_BODYWEIGHT,
             "support_min_s": .04, "support_max_tangential_speed_m_s": MAX_SUPPORT_SLIP,
             "gait_rule_id": GAIT_RULE_ID, "nonfoot_support_min_bodyweight_fraction": MIN_SUPPORT_BODYWEIGHT,
@@ -151,27 +154,48 @@ def measure_tread_colliders(stage, paths, course, lane_y):
 
     transforms = UsdGeom.XformCache()
     widths, goings, pitches = [], [], []
-    boxes = {box["name"]: box for box in course.boxes}
-    for flight in (course.up_treads, course.down_treads):
+    bounds = {}
+    for box in course.boxes:
+        name = box["name"]
+        prim = stage.GetPrimAtPath(paths[name])
+        if (not prim.IsValid() or not prim.IsA(UsdGeom.Cube) or not prim.HasAPI(UsdPhysics.CollisionAPI)
+                or not UsdPhysics.CollisionAPI(prim).GetCollisionEnabledAttr().Get()):
+            raise RuntimeError(f"Missing enabled stair collision cube at {paths[name]}")
+        half = UsdGeom.Cube(prim).GetSizeAttr().Get() / 2
+        xf = transforms.GetLocalToWorldTransform(prim)
+        lo, hi = (np.asarray(xf.Transform(Gf.Vec3d(sign * half))) for sign in (-1, 1))
+        center = np.asarray(box["pos"]) + np.array([0., lane_y, 0.])
+        radius = np.asarray(box["size"])
+        if not (np.allclose(lo, center - radius, atol=COLLIDER_TOLERANCE_M, rtol=0)
+                and np.allclose(hi, center + radius, atol=COLLIDER_TOLERANCE_M, rtol=0)):
+            raise RuntimeError(f"Physical stair collider bounds differ from assigned geometry at {paths[name]}")
+        bounds[name] = lo, hi
+    vertical_steps = {}
+    upper = UPPER if course.kind == "continuous" else LANDING
+    down_start = UPPER if course.kind == "continuous" else course.approach_name
+    for field, flight, start, end, sign in (
+        ("ascent_rises_m", course.up_treads, course.approach_name, upper, 1),
+        ("descent_drops_m", course.down_treads, down_start, LANDING, -1),
+    ):
+        vertical_steps[field] = []
+        if not flight:
+            continue
         edges = []
+        tops = [bounds[start][1][2]]
         for name in flight:
-            prim = stage.GetPrimAtPath(paths[name])
-            if (not prim.IsValid() or not prim.IsA(UsdGeom.Cube) or not prim.HasAPI(UsdPhysics.CollisionAPI)
-                    or not UsdPhysics.CollisionAPI(prim).GetCollisionEnabledAttr().Get()):
-                raise RuntimeError(f"Missing enabled stair collision cube at {paths[name]}")
-            half = UsdGeom.Cube(prim).GetSizeAttr().Get() / 2
-            xf = transforms.GetLocalToWorldTransform(prim)
-            lo, hi = (np.asarray(xf.Transform(Gf.Vec3d(sign * half))) for sign in (-1, 1))
-            center = np.asarray(boxes[name]["pos"]) + np.array([0., lane_y, 0.])
-            radius = np.asarray(boxes[name]["size"])
-            if not (np.allclose(lo, center - radius, atol=1e-4, rtol=0)
-                    and np.allclose(hi, center + radius, atol=1e-4, rtol=0)):
-                raise RuntimeError(f"Physical stair collider bounds differ from assigned geometry at {paths[name]}")
+            lo, hi = bounds[name]
+            tops.append(hi[2])
             edges.append(float(lo[0]))
             goings.append(float(hi[0] - lo[0]))
             widths.append(float(hi[1] - lo[1]))
+        steps = sign * np.diff(tops)
+        if (not np.allclose(steps, course.rise_m, atol=COLLIDER_TOLERANCE_M, rtol=0)
+                or abs(tops[-1] - bounds[end][1][2]) > COLLIDER_TOLERANCE_M):
+            raise RuntimeError(f"Physical riser heights or landing transition differ from assigned {field}")
+        vertical_steps[field] = steps.tolist()
         pitches.extend(np.diff(edges).tolist())
     return dict(source="enabled_usd_collision_cubes", tread_count=len(widths),
+                **vertical_steps,
                 tread_depth_range_m=[min(goings), max(goings)], width_range_m=[min(widths), max(widths)],
                 adjacent_edge_spacing_range_m=[min(pitches), max(pitches)] if pitches else [])
 
@@ -180,13 +204,13 @@ def initial_batch(count, batch_index=0):
     """Cycle over 20 slots (8 up, 8 down, 4 continuous) without a height curriculum."""
     if count < 1 or batch_index < 0:
         raise ValueError("positive slot count and nonnegative batch index required")
-    slots = [(kind, height) for height in HEIGHTS_M for kind in KINDS]
-    slots.extend((kind, height) for height in HEIGHTS_M for kind in ("up", "down"))
+    slots = [(kind, height) for height in LEGACY_HEIGHTS_M for kind in KINDS]
+    slots.extend((kind, height) for height in LEGACY_HEIGHTS_M for kind in ("up", "down"))
     return [Course(*slots[(batch_index * count + i) % len(slots)]) for i in range(count)]
 
 
 def geometry_batch(count, batch_index=0):
-    """One physical lane per direction, rise and going in every 60-lane block."""
+    """Cycle through the full direction, rise and going grid before reusing any cell."""
     if count < 1 or batch_index < 0:
         raise ValueError("positive slot count and nonnegative batch index required")
     grid = [(kind, rise, going) for going in TRAIN_GOINGS_M for rise in HEIGHTS_M for kind in KINDS]
