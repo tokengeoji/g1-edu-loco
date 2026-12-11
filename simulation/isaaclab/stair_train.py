@@ -409,15 +409,16 @@ def condition_witnesses(reports):
 class ConditionMilestones:
     """Pin exact behavior checkpoints and index independently repeated physical milestones."""
 
-    def __init__(self, output):
+    def __init__(self, output, *, interleave=False):
         self.output = output
+        self.interleave = interleave
         self.directory = output / "condition-milestones"
         self.index = {}
         self.refresh()
 
     def refresh(self):
         self.index = {}
-        for provisional in self.directory.glob("*/*/.attempt"):
+        for provisional in self.directory.glob("*/*/.attempt*"):
             confirmation = provisional / "confirmation.json"
             receipt = provisional / "observed.json"
             if confirmation.is_file():
@@ -431,7 +432,7 @@ class ConditionMilestones:
                 shutil.rmtree(provisional)
                 sync_directory(provisional.parent)
         for receipt in sorted(self.directory.glob("*/*/*/observed.json")):
-            if receipt.parent.name != ".attempt":
+            if not receipt.parent.name.startswith(".attempt"):
                 self._index_receipt(receipt)
         if self.index:
             replace_json(self.output / "condition-progress.json", self.index)
@@ -460,7 +461,7 @@ class ConditionMilestones:
                                                   repeated_slot=repeated["slot"], repeated_episode_progress=repeated["progress"])
 
     def observe(self, checkpoint, reports, *, gait_rule_id, mode, run, metadata=None, digest=None,
-                retry_unconfirmed=True, root_run=None, pass_index=0):
+                retry_unconfirmed=True, root_run=None, pass_index=0, full_nominal=False):
         """An ordinal source ID and digest identify the same physics pass across process restarts."""
         digest = digest or file_digest(checkpoint)
         directory = self.directory / gait_rule_id / mode / f"{run}-{digest}"
@@ -479,10 +480,16 @@ class ConditionMilestones:
                 if value > old.get("confirmed", {}).get("value", 0):
                     improvements.setdefault(condition, {})[feature] = witness
                     new_observation |= value > old.get("observed", {}).get("value", 0)
-        if not improvements or (not new_observation and not retry_unconfirmed):
+        if not full_nominal and (not improvements or (not new_observation and not retry_unconfirmed)):
             return None
-        if not new_observation:
-            directory = directory.with_name(".attempt")
+        if not new_observation and not full_nominal:
+            legacy_retry = directory.parent / ".attempt" / "observed.json"
+            if self.interleave and legacy_retry.is_file():
+                prior = json.loads(legacy_retry.read_text())
+                if (prior["run"], prior["checkpoint_sha256"]) == (run, digest):
+                    return legacy_retry
+            # Each deferred retry needs its own pin while other checks await a turn.
+            directory = directory.with_name(f".attempt-{run}-{digest}" if self.interleave else ".attempt")
             receipt = directory / "observed.json"
             if receipt.is_file():
                 existing = json.loads(receipt.read_text())
@@ -499,13 +506,15 @@ class ConditionMilestones:
             raise RuntimeError(f"Behavior checkpoint digest mismatch for {directory}")
         replace_json(receipt, dict(gait_rule_id=gait_rule_id, mode=mode, run=run, metadata=metadata,
                                    root_run=root_run or run, pass_index=pass_index, observed_witnesses=witnesses,
-                                   checkpoint_sha256=digest, improvements=improvements))
+                                   checkpoint_sha256=digest, improvements=improvements,
+                                   **({"full_nominal": True} if full_nominal else {})))
         self.refresh()
         return receipt
 
-    def pending(self):
-        return [receipt for receipt in sorted((self.directory / GAIT_RULE_ID).glob("*/*/observed.json"))
-                if not receipt.with_name("confirmation.json").is_file()]
+    def pending(self, *, oldest_first=False):
+        paths = [receipt for receipt in (self.directory / GAIT_RULE_ID).glob("*/*/observed.json")
+                 if not receipt.with_name("confirmation.json").is_file()]
+        return sorted(paths, key=lambda p: (p.stat().st_mtime_ns, p)) if oldest_first else sorted(paths)
 
     def observe_repeat(self, receipt, record, reports, metadata):
         if record["gait_rule_id"] != GAIT_RULE_ID:
@@ -706,7 +715,28 @@ def pin_trace_checkpoint(output, source, digest):
     return destination
 
 
-def run_periodic_evaluation(output, checkpoint, progress, evaluate, courses, report_event, milestones):
+def service_partial_checks(milestones, checkpoint, repeat, *, interleave, event, receipt=None):
+    """Spend at most one pending replay after an optimizer update under the interleaved schedule."""
+    if interleave:
+        if event == "resume":
+            # A full-course run discovered by a past replay keeps its immediate
+            # graduation check after interruption. Ordinary partials stay queued.
+            for candidate in milestones.pending():
+                if json.loads(candidate.read_text()).get("full_nominal"):
+                    repeat(candidate, checkpoint)
+        elif event == "ppo_update":
+            pending = milestones.pending(oldest_first=True)
+            if pending:
+                repeat(pending[0], checkpoint)
+        return
+    pending = milestones.pending() if event == "resume" else [receipt]
+    for receipt in pending:
+        while receipt is not None and not receipt.with_name("confirmation.json").is_file():
+            receipt = repeat(receipt, checkpoint)
+
+
+def run_periodic_evaluation(output, checkpoint, progress, evaluate, courses, report_event, milestones,
+                            *, interleave=False):
     index = progress["ppo_updates"]
     digest = file_digest(checkpoint)
     latest = output / "latest-evaluation.json"
@@ -737,7 +767,7 @@ def run_periodic_evaluation(output, checkpoint, progress, evaluate, courses, rep
     full_anchor = (record["primary"], record["primary_metadata"]) if covered == required else None
     needs_full_check = not record["confirmed"] and record["confirmation"] is None and full_anchor is not None
     repeats = 0
-    while queued or needs_full_check:
+    while needs_full_check or (queued and not interleave):
         stage = "confirmation" if repeats == 0 else f"confirmation-{repeats + 1:03d}"
         repeats += 1
         repeated, confirmation = evaluate(stage)
@@ -977,6 +1007,8 @@ def main():
     parser.add_argument("--model", type=Path, default=Path("/workspace/stair-model"), help="Verified environment contract")
     parser.add_argument("--updates", type=int, help="Finite PPO run length, default 20 outside continual mode")
     parser.add_argument("--until-complete", action="store_true", help="Train until a frozen policy passes the independent nominal and held-out verification protocol")
+    parser.add_argument("--interleave-partial-checks", action="store_true",
+                        help="In continual training, replay one queued partial milestone after each durable PPO update")
     parser.add_argument("--eval-every", type=int, default=5, help="Committed PPO updates between continual evaluations")
     parser.add_argument("--resume", action="store_true", help="Resume the durable state in an existing continual run directory")
     parser.add_argument("--vary-training-approach", action="store_true",
@@ -1014,6 +1046,8 @@ def main():
     if args.until_complete and (args.num_envs < required_width or args.updates is not None
                                 or args.benchmark or args.policy_steps_per_slot is not None or args.eval_every < 1):
         parser.error(f"Continual training requires at least {required_width} parallel environments, positive evaluation cadence, and full tasks")
+    if args.interleave_partial_checks and not args.until_complete:
+        parser.error("--interleave-partial-checks requires --until-complete")
     if args.resize_on_resume and not args.resume:
         parser.error("--resize-on-resume requires --resume")
     if args.resume and (not args.until_complete or args.initial_checkpoint is not None):
@@ -1077,7 +1111,7 @@ def main():
     if args.resume:
         wait_for_archive_space(output)
     try:
-        milestones = ConditionMilestones(output) if args.until_complete else None
+        milestones = ConditionMilestones(output, interleave=args.interleave_partial_checks) if args.until_complete else None
         robust = RobustFinish(output, emit, args.model) if args.until_complete else None
         if args.resume:
             milestones.backfill_repeated_observations(nominal_courses)
@@ -1327,17 +1361,11 @@ def main():
                 metadata.update(seed=repeat_seed, physical_envs=width, run_id=f"{output.parent.name}/{label}",
                                 partial_trace_index=str(output / "partial-traces/best.json"))
             covered, required = complete_conditions(reports, repeat_courses)
-            additional = milestones.confirm(receipt, reports, metadata)
+            full_candidate = None
             if record["mode"] == "deterministic" and covered == required and "observed_witnesses" in record:
                 primary = witness_reports(record["observed_witnesses"])
                 prior_covered, _ = complete_conditions(primary, repeat_courses)
                 if prior_covered == required:
-                    if not pinned.is_file():
-                        pinned = pinned.parent.with_name(f'{record["run"]}-{digest}') / "behavior.pt"
-                    if not pinned.is_file():
-                        pinned = checkpoint
-                    if file_digest(pinned) != digest:
-                        raise RuntimeError(f"Completed stair repeats lost their exact behavior checkpoint: {receipt}")
                     payload = torch.load(pinned, map_location="cpu", weights_only=True)
                     result = dict(event="deterministic_evaluation", ppo_updates=payload["progress"]["ppo_updates"],
                                   checkpoint_sha256=digest, gait_rule_id=GAIT_RULE_ID, student_only=True,
@@ -1348,11 +1376,17 @@ def main():
                     replace_json(output / "latest-evaluation.json", result)
                     robust.queue(pinned, result)
                     emit(result)
+                elif args.interleave_partial_checks:
+                    # The independent check itself found a complete nominal run.
+                    # Preserve it even when per-condition high-water marks already
+                    # existed separately from prior runs of this or another policy.
+                    full_candidate = milestones.observe(pinned, reports, gait_rule_id=GAIT_RULE_ID,
+                        mode="deterministic", run=record["run"] + "-full-nominal",
+                        metadata=metadata, digest=digest, full_nominal=True)
+            additional = milestones.confirm(receipt, reports, metadata)
+            if full_candidate is not None and not full_candidate.with_name("confirmation.json").is_file():
+                repeat_milestone(full_candidate, checkpoint)
             return additional
-
-        def repeat_chain(receipt, checkpoint):
-            while receipt is not None and not receipt.with_name("confirmation.json").is_file():
-                receipt = repeat_milestone(receipt, checkpoint)
 
         def evaluate_if_due(checkpoint, *, force=False):
             index = progress["ppo_updates"]
@@ -1366,6 +1400,7 @@ def main():
 
             nominal = run_periodic_evaluation(
                 output, checkpoint, progress, evaluate_student, nominal_courses, emit, milestones,
+                interleave=args.interleave_partial_checks,
             )
             if nominal:
                 robust.queue(checkpoint, json.loads((output / "latest-evaluation.json").read_text()))
@@ -1439,7 +1474,8 @@ def main():
                  | {key: report[key] for key in ("baseline", "trial", "corroborated") if key in report})
             replace_json(output / "session.json", progress)
             if report["accepted"]:
-                nominal = run_periodic_evaluation(output, checkpoint, progress, evaluate_student, nominal_courses, emit, milestones)
+                nominal = run_periodic_evaluation(output, checkpoint, progress, evaluate_student, nominal_courses, emit,
+                                                  milestones, interleave=args.interleave_partial_checks)
                 if nominal:
                     robust.queue(checkpoint, json.loads((output / "latest-evaluation.json").read_text()))
             return checkpoint
@@ -1456,8 +1492,8 @@ def main():
             if (recovery_decision is not None
                     and recovery_decision["evaluation"].get("gait_rule_id") == GAIT_RULE_ID):
                 publish_recovery_decision(output, checkpoint_path, recovery_decision)
-            for pending in milestones.pending():
-                repeat_chain(pending, checkpoint_path)
+            service_partial_checks(milestones, checkpoint_path, repeat_milestone,
+                                   interleave=args.interleave_partial_checks, event="resume")
             if finish_verified():
                 return
         if args.resume or phase_parent is not None:
@@ -1556,7 +1592,8 @@ def main():
                                                           progress, recovery=recovery)
                 emit(dict(event="ppo_rollout_retry", reason=str(exc), **progress))
                 replace_json(output / "session.json", progress)
-                repeat_chain(receipt, checkpoint_path)
+                service_partial_checks(milestones, checkpoint_path, repeat_milestone,
+                                       interleave=args.interleave_partial_checks, event="ppo_retry", receipt=receipt)
                 continue
             steps_this_update = stats.pop("optimizer_steps")
             if recovery is not None:
@@ -1583,7 +1620,8 @@ def main():
             # Persist the optimizer step before potentially long physics confirmations.
             # On restart milestones.pending() picks up an interrupted confirmation.
             if args.until_complete:
-                repeat_chain(receipt, checkpoint_path)
+                service_partial_checks(milestones, checkpoint_path, repeat_milestone,
+                                       interleave=args.interleave_partial_checks, event="ppo_update", receipt=receipt)
             checkpoint_path = evaluate_if_due(checkpoint_path)
         progress["status"] = "completed"
     except KeyboardInterrupt:
