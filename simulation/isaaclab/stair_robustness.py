@@ -333,7 +333,7 @@ def run_episodes(env, inputs, net, log_std, trials, trace, np, torch):
     if env.active.any() or any(reason is None for reason in env.terminations):
         raise RuntimeError("Fixed course horizon did not yield a genuine terminal in every lane")
     return [json_value(dict(
-        slot=slot, gait_rule_id=GAIT_RULE_ID, course=course.kind, rise_m=course.rise_m,
+        slot=slot, gait_rule_id=GAIT_RULE_ID, course=course.kind, rise_m=course.rise_m, going_m=course.going_m,
         policy_steps=int(action_counts[slot]), accepted_ticks=int(env.accepted_ticks[slot]),
         candidate_ticks=int(env.accepted_ticks[slot]) + int(guards[slot] is not None),
         outcome=env.terminations[slot], terminal_cause=env.terminations[slot], batch_cut=False,
