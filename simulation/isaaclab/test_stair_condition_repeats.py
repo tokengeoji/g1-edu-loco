@@ -42,7 +42,7 @@ class ConditionRepeatsTest(unittest.TestCase):
 
         return Queue(self.training, self.output, identity=fake_identity)
 
-    def fixture(self, name, *, mode="ppo_sample", rise=.065, checkpoint=None, link_dataset=True):
+    def fixture(self, name, *, mode="ppo_sample", rise=.065, going=.275, checkpoint=None, link_dataset=True):
         checkpoint = checkpoint or self.checkpoint
         data = self.queue.index.parent / name
         data.mkdir()
@@ -52,8 +52,10 @@ class ConditionRepeatsTest(unittest.TestCase):
         dataset_digest = digest(payload) if link_dataset else "e" * 64
         source = data / "receipt.json"
         policy_sha = ACTOR if mode != "ppo_sample" else (OTHER_BEHAVIOR if checkpoint == self.other_checkpoint else BEHAVIOR)
-        lane = dict(course="up", rise_m=rise, slot=0, outcome="complete", accepted_ticks=4200,
-                    support=dict(outcome="complete", gait_rule_id=GAIT_RULE_ID, gait_checked_ticks=4200,
+        lane = dict(course="up", rise_m=rise, going_m=going, course_geometry={"geometry": {"going_m": going}}, slot=0, outcome="complete", accepted_ticks=4200,
+                    support=dict(outcome="complete", gait_rule_id=GAIT_RULE_ID, gait_checked_ticks=4200, accepted_steps=4200,
+                                 forbidden_contact=None, contact_balance_route_checked_ticks=4200,
+                                 route_exit_observed=False, min_torso_upright=.98,
                                  stopped_s=1., ascent_levels=4, gait_violation=None))
         source.write_text(json.dumps(dict(
             status="recorded", archive_kind="all_started_episodes", gait_rule_id=GAIT_RULE_ID,
@@ -79,10 +81,11 @@ class ConditionRepeatsTest(unittest.TestCase):
         checkpoint = Path(source["checkpoint_source"])
         plan_a = make_plan(source, record["case_id"], checkpoint)
         plan_b = make_plan(source, record["case_id"], checkpoint)
-        plan_c = make_plan(source, case_id(OTHER_BEHAVIOR, "up", 65), checkpoint)
+        plan_c = make_plan(source, case_id(OTHER_BEHAVIOR, "up", 65, 275), checkpoint)
         self.assertEqual(plan_a, plan_b)
         validate_schedule(plan_a)
         self.assertEqual(len(plan_a["trials"]), 80)
+        self.assertEqual({t["going_m"] for t in plan_a["trials"]}, {.265, .275, .285})
         self.assertFalse({r["seed"] for r in plan_a["trials"]} & {r["seed"] for r in plan_c["trials"]})
         self.assertEqual(sum(t["policy_mode"] == "ppo_sample" for t in plan_a["trials"]), 64)
         self.assertEqual(sum(t["policy_mode"] == "student_mean" for t in plan_a["trials"]), 16)
@@ -101,7 +104,7 @@ class ConditionRepeatsTest(unittest.TestCase):
         self.queue.scan()
         self.queue.ingest()
         record = self.queue.next_case()
-        self.assertEqual(record["case_id"], case_id(BEHAVIOR, "up", 65))
+        self.assertEqual(record["case_id"], case_id(BEHAVIOR, "up", 65, 275))
         self.assertEqual(json.loads(record["source"])["source_run_id"], "first")
         self.queue.state(record["case_id"], "complete")
         self.assertIsNone(self.queue.next_case())
@@ -109,14 +112,15 @@ class ConditionRepeatsTest(unittest.TestCase):
         self.addCleanup(restarted.db.close)
         with restarted.index.open("ab") as stream:
             stream.write(partial[30:] + b"\n")
-        self.append(same_actor_new_height)
+        self.append(same_actor_new_height, self.fixture("new-going", going=.25))
         restarted.scan()
         restarted.ingest()
         records = restarted.db.execute("SELECT case_id, state FROM cases ORDER BY rowid").fetchall()
         self.assertEqual([tuple(row) for row in records], [
-            (case_id(BEHAVIOR, "up", 65), "complete"),
-            (case_id(OTHER_BEHAVIOR, "up", 65), "queued"),
-            (case_id(BEHAVIOR, "up", 100), "queued"),
+            (case_id(BEHAVIOR, "up", 65, 275), "complete"),
+            (case_id(OTHER_BEHAVIOR, "up", 65, 275), "queued"),
+            (case_id(BEHAVIOR, "up", 100, 275), "queued"),
+            (case_id(BEHAVIOR, "up", 65, 250), "queued"),
         ])
         self.assertEqual(restarted.db.execute("SELECT position FROM cursor").fetchone()[0], restarted.index.stat().st_size)
 

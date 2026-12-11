@@ -14,7 +14,7 @@ from isaaclab.utils.math import convert_quat, matrix_from_quat, quat_apply, quat
 from unitree_rl_lab.assets.robots.unitree import UNITREE_G1_29DOF_CFG
 
 from simulation.isaaclab.stair_contacts import (
-    FOOT_ASSEMBLY_NAMES, FOOT_NAMES, check_contact_buffer, check_contact_view,
+    FOOT_NAMES, MIN_TOP_NORMAL_Z, check_contact_buffer, check_contact_view, peak_body_contact,
     terrain_collision_inventory, terrain_contact_links, torso_forward_projection, upward_normal_load,
 )
 from simulation.isaaclab.stair_course import Contact, CourseTracker
@@ -147,6 +147,10 @@ def spawn_course(index, course):
         prim_path = f"{path}/{name}"
         cfg.func(prim_path, cfg, translation=xyz)
         paths[name] = f"{prim_path}/geometry/mesh"
+    from omni.usd import get_context
+    from simulation.isaaclab.stair_course import measure_tread_colliders
+
+    course.collider_geometry = measure_tread_colliders(get_context().get_stage(), paths, course, lane)
     return lane, paths
 
 
@@ -183,7 +187,7 @@ class StairEnv:
         self.terrain_collision_inventory = terrain_collision_inventory(
             get_context().get_stage(), ROBOT_PATH, self.robot.body_names,
         )
-        self.excluded_foot_links = FOOT_ASSEMBLY_NAMES
+        self.excluded_foot_links = FOOT_NAMES
         self.terrain_sensor_links = terrain_contact_links(self.terrain_collision_inventory)
         self.contact_views = [self.make_contact_view(paths) for _, paths in self.layouts]
         if any(torch.count_nonzero(getter()).item() for getter in
@@ -207,11 +211,14 @@ class StairEnv:
         foot_xyz, foot_vel = foot_state
         contacts = []
         nonfoot_by_link = {}
+        impact = None
         for sensor, surface in zip(*np.nonzero(counts)):
             start = int(starts[sensor, surface])
             end = start + int(counts[sensor, surface])
             if sensor >= len(FOOT_NAMES):
                 name = self.terrain_sensor_links[sensor]
+                impact = peak_body_contact(impact, name, surfaces[surface], force[start:end, 0], points[start:end],
+                                           normals[start:end], separation[start:end, 0])
                 load = upward_normal_load(force[start:end, 0], normals[start:end, 2])
                 if load > 0.:
                     nonfoot_by_link[name] = nonfoot_by_link.get(name, 0.) + load
@@ -226,9 +233,9 @@ class StairEnv:
                 if normal_n > 0:
                     contacts.append(Contact(
                         surfaces[surface], int(sensor), normal_n, float(np.linalg.norm(tangential)),
-                        bool(n[2] >= .95), point.tolist(), n.tolist(), float(separation[i, 0]),
+                        bool(n[2] >= MIN_TOP_NORMAL_Z), point.tolist(), n.tolist(), float(separation[i, 0]),
                     ))
-        return contacts, nonfoot_by_link
+        return contacts, nonfoot_by_link, impact
 
     def state(self):
         return dict(
@@ -333,8 +340,8 @@ class StairEnv:
         foot_xyz = candidate["foot_pose"][:, :3].cpu().numpy().copy()
         heading = float(torso_forward_projection(candidate["torso_pose"][3:])) if finite else None
         try:
-            contacts, nonfoot_by_link = self.contacts((before["foot_pose"][:, :3].cpu().numpy(),
-                                      before["foot_vel"].cpu().numpy())) if finite else ([], {})
+            contacts, nonfoot_by_link, impact = self.contacts((before["foot_pose"][:, :3].cpu().numpy(),
+                                      before["foot_vel"].cpu().numpy())) if finite else ([], {}, None)
         finally:
             if violations:
                 self.write_state(before["root"], before["q"], before["dq"], before["torque"])
@@ -361,7 +368,7 @@ class StairEnv:
                 xyz, candidate["torso_vel"][:3].cpu().numpy(), upright, contacts, risk,
                 clips, action["command"].cpu().numpy(), foot_xyz=foot_xyz,
                 heading_forward_x=heading, nonfoot_upward_load_n=nonfoot_load,
-                nonfoot_support_by_link=nonfoot_by_link,
+                nonfoot_support_by_link=nonfoot_by_link, nonfoot_impact=impact,
             )
         return dict(
             candidate_tick=candidate_tick, accepted_tick=self.tick, accepted=not violations,

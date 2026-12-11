@@ -10,14 +10,14 @@ import time
 
 import numpy as np
 
-from simulation.isaaclab.stair_course import GAIT_RULE_ID, HEIGHTS_M, HOLD_STEPS, KINDS, MAX_SUPPORT_SLIP, SUPPORT_STEPS
+from simulation.isaaclab.stair_course import GAIT_RULE_ID, HEIGHTS_M, HOLD_STEPS, KINDS, MAX_SUPPORT_SLIP, MIN_UPRIGHT, SUPPORT_STEPS, strict_course_report_valid
 
 
-ANALYSIS_VERSION = 3
+ANALYSIS_VERSION = 4
 SCHEMA_VERSION = 3
 CONDITION_REPEAT_CASES = Path("reliability/condition-repeats/cases")
 PHYSICS = ("accepted_tick", "action_tick", "ascent_levels", "descent_levels", "torso_pose", "torso_vel", "foot_pose",
-           "foot_surface_load", "nonfoot_upward_load_by_link", "q", "dq", "torque", "requested_torque", "applied_torque")
+           "foot_surface_load", "forbidden_normal_n", "route_exit", "nonfoot_upward_load_by_link", "q", "dq", "torque", "requested_torque", "applied_torque")
 ACTIONS = ("episode_tick", "accepted_tick", "command", "applied_target", "reward_terms", "reward_term_present",
            "interval_complete", "terminal_cause")
 
@@ -158,15 +158,9 @@ def _supports_from_physics(course, geometry, surfaces, loads, pose, center_y, th
         speed = np.divide(speed_force, normal, out=np.zeros_like(normal), where=normal > 0)
         return (normal >= threshold) & (speed <= MAX_SUPPORT_SLIP)
 
-    def flight_eligibility(prefix, terminal_surface):
-        names = [f"{prefix}{step + 1}" for step in range(steps)]
-        indices = [surfaces.index(name) for name in names]
-        terminal_index = surfaces.index(terminal_surface)
-        shaped = force[:, indices].copy()
-        speed_force = weighted_slip[:, indices].copy()
-        shaped[:, -1] += force[:, terminal_index]
-        speed_force[:, -1] += weighted_slip[:, terminal_index]
-        return qualifies(shaped, speed_force)
+    def flight_eligibility(prefix):
+        indices = [surfaces.index(f"{prefix}{step + 1}") for step in range(steps)]
+        return qualifies(force[:, indices], weighted_slip[:, indices])
 
     def ordered_step(eligible, settled, consecutive, tick):
         follow = (settled[:-1, ::-1] > 0) & (settled[:-1, ::-1] < tick)
@@ -178,8 +172,8 @@ def _supports_from_physics(course, geometry, surfaces, loads, pose, center_y, th
     climbing = course != "down"
     descending = course != "up"
     combined = course == "continuous"
-    up = flight_eligibility("iic_tread_", "iic_upper_platform" if combined else "iic_landing") if climbing else None
-    down = flight_eligibility("iic_down_tread_" if combined else "iic_tread_", "iic_landing") if descending else None
+    up = flight_eligibility("iic_tread_") if climbing else None
+    down = flight_eligibility("iic_down_tread_" if combined else "iic_tread_") if descending else None
     up_steps, down_steps = (np.zeros((steps, 2), dtype=int) for _ in range(2))
     up_consecutive, down_consecutive = np.zeros_like(up_steps), np.zeros_like(down_steps)
     plateau_consecutive = np.zeros(2, dtype=int)
@@ -192,7 +186,7 @@ def _supports_from_physics(course, geometry, surfaces, loads, pose, center_y, th
         prior_upper, prior_up = plateau_tick != 0, bool(up_steps.any(axis=1).all())
         if climbing and not crossing_tick:
             ordered_step(up[row], up_steps, up_consecutive, tick)
-        if combined and not crossing_tick:
+        if combined and prior_up and not crossing_tick:
             plateau_consecutive = np.where(plateau[row], plateau_consecutive + 1, 0)
             if not plateau_tick and (plateau_consecutive >= SUPPORT_STEPS).any():
                 plateau_tick = tick
@@ -216,7 +210,7 @@ def analyze_episode(report, physics, actions, surfaces, joints):
     dt = float(report.get("physics_dt_s", .002))
     ticks = physics.get("accepted_tick", np.empty(0, dtype=int))
     reward, reward_terms, reward_source = measured_reward(report, actions, report.get("reward_names"))
-    result = dict(slot=report["slot"], course=course, rise_m=report["rise_m"], outcome=report["outcome"],
+    result = dict(slot=report["slot"], course=course, rise_m=report["rise_m"], going_m=report["course_geometry"]["geometry"]["going_m"], outcome=report["outcome"],
                   accepted_ticks=len(ticks), reason_tick=rejection.get("candidate_tick", int(ticks[-1]) if len(ticks) else None),
                   violations=rejection.get("violations", []), behavior_provenance=report.get("behavior_provenance"),
                   ascent_levels=support.get("ascent_levels"), descent_levels=support.get("descent_levels"),
@@ -279,7 +273,7 @@ def _verify_finish(report, physics, actions, surfaces, center_y):
     dt = float(report.get("physics_dt_s", .002))
     threshold = support.get("support_threshold_n")
     if (dt != .002 or len(ticks) < HOLD_STEPS or threshold is None or threshold <= 0.
-            or support["outcome"] != "complete" or support.get("gait_rule_id") != GAIT_RULE_ID
+            or not strict_course_report_valid(support) or support["outcome"] != "complete" or support.get("gait_rule_id") != GAIT_RULE_ID
             or support.get("gait_checked_ticks") != len(ticks) or support.get("gait_violation") is not None
             or support["stopped_s"] != HOLD_STEPS * dt
             or report.get("terminal_cause", "complete") != "complete" or report.get("batch_cut")
@@ -295,6 +289,13 @@ def _verify_finish(report, physics, actions, surfaces, center_y):
     upright = 1. - 2. * np.square(pose[tail, 4:6]).sum(axis=1)
     landing_clearance = z - geom["landing_z_m"]
     start = geom.get("approach_start_x_m", geom.get("upper_start_x_m"))
+    all_upright = 1. - 2. * np.square(pose[:, 4:6]).sum(axis=1)
+    positions = np.concatenate((pose[:, None, :2], physics["foot_pose"][:, :, :2]), axis=1)
+    inside = ((positions[..., 0] >= start) & (positions[..., 0] <= geom["landing_end_x_m"])
+              & (np.abs(positions[..., 1] - center_y) < geom["width_m"] / 2))
+    if not ((physics["forbidden_normal_n"] == 0.).all() and not physics["route_exit"].any()
+            and (all_upright >= MIN_UPRIGHT).all() and inside.all()):
+        raise ValueError("Completion has a terrain strike, route departure or unbalanced pose")
     geometric = ((x >= max(start, geom["finish_x_m"])).all() and (x <= geom["landing_end_x_m"]).all()
                  and (np.abs(lane_y) < geom["width_m"]/2).all()
                  and (upright > .8).all() and (z > geom["landing_z_m"] + .5).all())
@@ -525,7 +526,7 @@ def collect_condition_repeats(root, db, joints):
             course, rise_mm = summary["course"], summary["rise_mm"]
             if (course not in KINDS or rise_mm not in {round(1000 * height) for height in HEIGHTS_M}
                     or len(fingerprint) != 64 or any(char not in "0123456789abcdef" for char in fingerprint)
-                    or cohort_id != f"{course}-{rise_mm:03d}-{fingerprint}"):
+                    or cohort_id != f"{course}-{rise_mm:03d}-{summary['going_mm']:03d}-{fingerprint}"):
                 raise ValueError("Condition case directory differs from its behavior/condition identity")
             summary_sha = digest(path)
             if cohort_id in known:

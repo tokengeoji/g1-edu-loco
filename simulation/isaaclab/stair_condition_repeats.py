@@ -17,14 +17,14 @@ import sys
 from tempfile import NamedTemporaryFile
 from time import sleep, time
 
-from simulation.isaaclab.stair_course import GAIT_RULE_ID, HEIGHTS_M, HOLD_STEPS, KINDS, PHYSICS_DT
+from simulation.isaaclab.stair_course import GAIT_RULE_ID, HEIGHTS_M, HOLD_STEPS, KINDS, PHYSICS_DT, TRAIN_GOINGS_M
 from simulation.isaaclab.stair_robustness import (
     PILOT_GEOMETRY, attempt_directory, block_result, digest, outcomes, read,
 )
 from simulation.isaaclab.stair_verification import actor_digest, validate_complete_lane
 
 ROOT = Path(__file__).resolve().parents[2]
-PROTOCOL = "frozen-stair-condition-v1"
+PROTOCOL = "frozen-stair-condition-going-v2"
 STUDENT_MODES = {"ppo_sample", "student_mean"}
 GEOMETRIES = tuple(name for name in PILOT_GEOMETRY if name != "nominal")
 PILOTS = (
@@ -92,11 +92,24 @@ def checkpoint_identity(path, expected):
     return actor_digest(actor), actor_digest(dict(actor, raw_action_log_std=log_std))
 
 
-def case_id(behavior_sha, course, rise_mm):
+def case_id(behavior_sha, course, rise_mm, going_mm=None):
     if (len(behavior_sha) != 64 or any(char not in "0123456789abcdef" for char in behavior_sha)
             or course not in KINDS or rise_mm not in HEIGHT_MM):
         raise ValueError("Invalid fixed stair condition or behavior digest")
-    return f"{course}-{rise_mm:03d}-{behavior_sha}"
+    if going_mm is None:  # Historical pilot identifier.
+        return f"{course}-{rise_mm:03d}-{behavior_sha}"
+    if going_mm / 1000 not in TRAIN_GOINGS_M:
+        raise ValueError("Repeat source must identify the actual training tread depth")
+    return f"{course}-{rise_mm:03d}-{going_mm:03d}-{behavior_sha}"
+
+
+def repeat_geometry(name, going_mm):
+    if going_mm is None:
+        return PILOT_GEOMETRY[name]
+    if name == "nominal":
+        return .85, going_mm / 1000
+    return (.8 if name.startswith("short-approach") else .9,
+            .265 if name.endswith("short-going") else .285)
 
 
 def seed_for(identity, label):
@@ -112,7 +125,7 @@ def make_plan(source, identity, checkpoint):
         Random(seed_for(identity, f"scene-{block:02d}")).shuffle(arrangement)
         for slot, (geometry, mode) in enumerate(arrangement):
             identifier = f"{identity}/block-{block:02d}-lane-{slot:02d}"
-            approach, going = PILOT_GEOMETRY[geometry]
+            approach, going = repeat_geometry(geometry, source["going_mm"])
             trials.append(dict(
                 id=identifier, block=block, slot=slot, geometry=geometry, policy_mode=mode,
                 seed=seed_for(identity, identifier), course=source["course"], rise_mm=source["rise_mm"],
@@ -120,7 +133,7 @@ def make_plan(source, identity, checkpoint):
             ))
     plan = dict(
         schema=1, protocol=PROTOCOL, preregistered_utc=source["discovered_utc"],
-        course=source["course"], rise_mm=source["rise_mm"], checkpoint_sha256=source["checkpoint_sha256"],
+        course=source["course"], rise_mm=source["rise_mm"], going_mm=source["going_mm"], checkpoint_sha256=source["checkpoint_sha256"],
         actor_sha256=source["actor_sha256"], behavior_sha256=source["behavior_sha256"],
         checkpoint_file=checkpoint.name, source_receipt_sha256=source["source_receipt_sha256"],
         scene_blocks=4, episodes_per_scene=20, trials=trials, gait_rule_id=GAIT_RULE_ID,
@@ -154,7 +167,7 @@ def validate_schedule(plan):
                 or sum(modes["student_mean", geometry] for geometry in GEOMETRIES) != 2):
             raise ValueError("Unequal sample budget within the fixed scene")
     for trial in trials:
-        if tuple(PILOT_GEOMETRY[trial["geometry"]]) != (trial["approach_m"], trial["going_m"]):
+        if tuple(repeat_geometry(trial["geometry"], plan.get("going_mm"))) != (trial["approach_m"], trial["going_m"]):
             raise ValueError("Trial geometry does not match the frozen stratum")
     means = Counter(trial["geometry"] for trial in trials
                     if trial["policy_mode"] == "student_mean" and trial["geometry"] != "nominal")
@@ -283,11 +296,15 @@ class Queue:
         new_cases = []
         for lane in won:
             course, height = lane["course"], round(lane["rise_m"] * 1000)
-            key = case_id(gaussian_sha, course, height)
-            if not validate_complete_lane(lane, dict(id=key, course=course, rise_mm=height)):
+            going = lane["course_geometry"]["geometry"]["going_m"]
+            if going not in TRAIN_GOINGS_M:
+                raise ValueError("Source tread depth is outside the training grid")
+            going_mm = round(going * 1000)
+            key = case_id(gaussian_sha, course, height, going_mm)
+            if not validate_complete_lane(lane, dict(id=key, course=course, rise_mm=height, going_m=going)):
                 raise ValueError("Indexed complete lane lacks current guarded finish evidence")
             source = dict(
-                schema=1, discovered_utc=discovered, course=course, rise_mm=height,
+                schema=1, discovered_utc=discovered, course=course, rise_mm=height, going_mm=going_mm,
                 actor_sha256=actor_sha, behavior_sha256=gaussian_sha, checkpoint_sha256=checkpoint_sha,
                 checkpoint_source=str(checkpoint), source_receipt=str(receipt_path),
                 source_receipt_sha256=entry["receipt_sha256"], source_slot=lane["slot"],
@@ -500,7 +517,7 @@ def publish(directory, source, plan, plan_sha, completed):
         raise ValueError("Cannot publish a partial condition cohort")
     status = dict(
         schema=1, protocol=PROTOCOL, status="complete", finished_utc=utc(), optimizer_updates=0,
-        course=source["course"], rise_mm=source["rise_mm"], checkpoint_sha256=source["checkpoint_sha256"],
+        course=source["course"], rise_mm=source["rise_mm"], going_mm=source["going_mm"], checkpoint_sha256=source["checkpoint_sha256"],
         behavior_sha256=source["behavior_sha256"], actor_sha256=source["actor_sha256"], plan_sha256=plan_sha,
         source_receipt=source["source_receipt"], source_receipt_sha256=source["source_receipt_sha256"],
         source_slot=source["source_slot"], episodes=episodes, limitations=plan["limitations"],
@@ -569,7 +586,11 @@ def follow(training, *, once=False, scan_interval=5.):
         except BlockingIOError as exc:
             raise RuntimeError("A condition-repeat worker or its evaluator child owns this run") from exc
         queue = Queue(training, output)
-        queue.import_pilots()
+        manifest = read(training / "manifest.json")
+        if manifest.get("gait_rule_id") != GAIT_RULE_ID:
+            raise ValueError("Run condition repeats with the training phase's own gait rules")
+        if GAIT_RULE_ID == "foot-support-forward-v1":
+            queue.import_pilots()
         child = active = None
         while True:
             queue.scan()

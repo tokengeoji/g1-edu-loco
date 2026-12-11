@@ -107,7 +107,7 @@ def _collect_slot(env, index, course, policy_steps, critic, log_std):
                 slot=torch.full((count,), index, device=value.device, dtype=torch.long),
                 accepted_tick=torch.tensor([row["accepted_tick"] for row in action_reports], device=value.device))
     report = dict(
-        slot=index, course=course.kind, rise_m=course.rise_m, policy_steps=count, accepted_ticks=env.tick,
+        slot=index, course=course.kind, rise_m=course.rise_m, going_m=course.going_m, policy_steps=count, accepted_ticks=env.tick,
         candidate_ticks=env.tick + int(rejected_candidate is not None), terminal_cause=terminal_cause,
         outcome=terminal_cause or "collector_cut",
         batch_cut=terminal_cause is None, bootstrap_value=float(final_bootstrap),

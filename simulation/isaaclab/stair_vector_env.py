@@ -13,7 +13,7 @@ from isaaclab.utils.math import convert_quat, quat_apply_inverse, quat_mul
 from unitree_rl_lab.assets.robots.unitree import UNITREE_G1_29DOF_CFG
 
 from simulation.isaaclab.stair_contacts import (
-    FOOT_ASSEMBLY_NAMES, FOOT_NAMES, check_contact_buffer, check_contact_view,
+    FOOT_NAMES, MIN_TOP_NORMAL_Z, check_contact_buffer, check_contact_view, peak_body_contact,
     terrain_collision_inventory, terrain_contact_links, torso_forward_projection, upward_normal_load,
 )
 from simulation.isaaclab.stair_course import Contact, CourseTracker
@@ -160,7 +160,7 @@ class StairVectorEnv:
         for index in range(1, self.count):
             if terrain_collision_inventory(stage, robot_path(index), self.robot.body_names) != self.terrain_collision_inventory:
                 raise RuntimeError(f"Different robot collision inventory in terrain lane {index}")
-        self.excluded_foot_links = FOOT_ASSEMBLY_NAMES
+        self.excluded_foot_links = FOOT_NAMES
         self.terrain_sensor_links = terrain_contact_links(self.terrain_collision_inventory)
         self.contact_views = self._make_contact_views(layouts)
 
@@ -404,6 +404,7 @@ class StairVectorEnv:
     def _contacts(self, groups, foot_xyz, foot_velocity, failed, point_contacts=None):
         result = [[] for _ in range(self.count)]
         nonfoot_by_link = [{} for _ in range(self.count)]
+        impacts = [None] * self.count
         for surfaces, ids, points, counts, starts in groups:
             for sensor, surface in zip(*np.nonzero(counts)):
                 lane_index, body = divmod(sensor, len(self.terrain_sensor_links))
@@ -417,9 +418,11 @@ class StairVectorEnv:
                 if body >= len(FOOT_NAMES):
                     if failed[lane]:
                         continue
+                    name = self.terrain_sensor_links[body]
+                    impacts[lane] = peak_body_contact(impacts[lane], name, surfaces[surface], rows[:, 0],
+                                                      rows[:, 1:4], rows[:, 4:7], rows[:, 7])
                     load = upward_normal_load(rows[:, 0], rows[:, 6])
                     if load > 0.:
-                        name = self.terrain_sensor_links[body]
                         nonfoot_by_link[lane][name] = nonfoot_by_link[lane].get(name, 0.) + load
                     continue
                 rows = rows[rows[:, 0] > 0.]
@@ -432,10 +435,11 @@ class StairVectorEnv:
                         if failed[lane]:
                             continue
                         raise RuntimeError(f"Nonfinite foot contact in active lane {lane}")
-                    details = (row[1:4].tolist(), row[4:7].tolist(), float(row[7])) if failed[lane] else ()
+                    is_top = bool(row[6] >= MIN_TOP_NORMAL_Z)
+                    details = (row[1:4].tolist(), row[4:7].tolist(), float(row[7])) if failed[lane] or not is_top else ()
                     result[lane].append(Contact(surfaces[surface], body, float(row[0]), float(speed),
-                                                bool(row[6] >= .95), *details))
-        return result, nonfoot_by_link
+                                                is_top, *details))
+        return result, nonfoot_by_link, impacts
 
     def advance(self, raw_action, *, after_substep=None, trace=None):
         """Execute one shared control interval and export only live-lane outcomes."""
@@ -474,7 +478,7 @@ class StairVectorEnv:
                 errors = self._reject_restore(before, bad_ids)
             foot_xyz = states["foot_xyz"].reshape(self.count, 2, 3).copy()
             point_contacts = [] if trace is not None else None
-            contacts, nonfoot_by_link = self._contacts(
+            contacts, nonfoot_by_link, impacts = self._contacts(
                 groups, states["prior_foot_xyz"].reshape(self.count, 2, 3),
                 states["prior_foot_vel"].reshape(self.count, 2, 6), failed, point_contacts,
             )
@@ -509,6 +513,7 @@ class StairVectorEnv:
                     states["risk"][index], clips[index], commands[index], foot_xyz=foot_xyz[index],
                     heading_forward_x=float(states["heading"][index, 0]),
                     nonfoot_upward_load_n=sum(loads.values()), nonfoot_support_by_link=loads,
+                    nonfoot_impact=impacts[index],
                 )
                 for name, value in reward.items():
                     terms[index][name] += value

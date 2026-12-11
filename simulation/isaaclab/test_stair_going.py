@@ -1,0 +1,69 @@
+# Author: Codex (IIC)
+"""Check physical course assignments and the strict width-specific stair exit criterion."""
+from collections import Counter
+from itertools import product
+from unittest import TestCase
+
+import numpy as np
+
+from simulation.isaaclab.stair_course import GAIT_RULE_ID, HEIGHTS_M, KINDS, TRAIN_GOINGS_M, geometry_batch, initial_batch
+from simulation.isaaclab.stair_train import complete_conditions, condition_witnesses
+from simulation.isaaclab.stair_verification import HELDOUT_GOINGS_M, TRIALS_PER_CONDITION, robust_plan, summarize_strata
+
+
+class GoingTests(TestCase):
+    def test_all_sixty_shapes_and_lateral_width(self):
+        courses = geometry_batch(60)
+        keys = [(c.kind, c.rise_m, c.going_m) for c in courses]
+        self.assertCountEqual(keys, product(KINDS, HEIGHTS_M, TRAIN_GOINGS_M))
+        for index, course in enumerate(courses):
+            single = geometry_batch(1, index)[0]
+            self.assertEqual(keys[index], (single.kind, single.rise_m, single.going_m))
+            boxes = {b["name"]: b for b in course.boxes}
+            for flight in (course.up_treads, course.down_treads):
+                edges = []
+                for name in flight:
+                    box = boxes[name]
+                    self.assertAlmostEqual(2 * box["size"][0], course.going_m)
+                    self.assertAlmostEqual(2 * box["size"][1], 1.30)
+                    edges.append(box["pos"][0] - box["size"][0])
+                np.testing.assert_allclose(np.diff(edges), course.going_m)
+        self.assertTrue(all(course.going_m == .35 for course in initial_batch(20)))
+
+    def test_nominal_coverage_and_milestones_do_not_pool_goings(self):
+        courses = geometry_batch(60)
+        reports = []
+        for i, c in enumerate(courses):
+            support = dict(gait_rule_id=GAIT_RULE_ID, accepted_steps=500, gait_checked_ticks=500,
+                           contact_balance_route_checked_ticks=500, forbidden_contact=None, min_torso_upright=1.,
+                           route_exit_observed=False, gait_violation=None, outcome="complete", stopped_s=1.,
+                           ascent_levels=4 if c.up_treads else 0, descent_levels=4 if c.down_treads else 0,
+                           upper_crossed_s=.5 if c.kind == "continuous" else None, upper_support_s=None)
+            reports.append(dict(slot=i, course=c.kind, rise_m=c.rise_m, going_m=c.going_m, outcome="complete",
+                                gait_rule_id=GAIT_RULE_ID, accepted_ticks=500, policy_steps=50, support=support,
+                                rejected_candidate=None))
+        covered, required = complete_conditions(reports, courses)
+        self.assertEqual(covered, required)
+        self.assertEqual(len(covered), 60)
+        self.assertEqual(len(condition_witnesses(reports)), 60)
+        reports[0]["outcome"] = "course_exit"
+        self.assertEqual(len(complete_conditions(reports, courses)[0]), 59)
+        reports[0]["going_m"] = .35
+        with self.assertRaises(RuntimeError):
+            complete_conditions(reports, courses)
+
+    def test_independent_plan_tests_every_width_without_pooling_or_allowed_failures(self):
+        trials = robust_plan()["trials"]
+        self.assertEqual(len({t["id"] for t in trials}), len(trials))
+        self.assertEqual(len({t["seed"] for t in trials}), len(trials))
+        self.assertFalse(set(HELDOUT_GOINGS_M) & set(TRAIN_GOINGS_M))
+        totals = Counter((t["cohort"], t["course"], t["rise_mm"], t["going_m"]) for t in trials)
+        self.assertEqual(len(totals), 84)
+        self.assertEqual(set(totals.values()), {TRIALS_PER_CONDITION})
+        wins = totals.copy()
+        self.assertTrue(summarize_strata(totals, wins)[1])
+        key = ("heldout", "down", 65, HELDOUT_GOINGS_M[0])
+        wins[key] -= 1
+        self.assertFalse(summarize_strata(totals, wins)[1])
+        del wins[key], totals[key]
+        self.assertFalse(summarize_strata(totals, wins)[1])

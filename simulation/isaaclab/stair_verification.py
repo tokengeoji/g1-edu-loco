@@ -14,9 +14,13 @@ from random import Random
 import subprocess
 import time
 
-from simulation.isaaclab.stair_course import GAIT_RULE_ID, HEIGHTS_M, HOLD_STEPS, KINDS, PHYSICS_DT, Course
+from simulation.isaaclab.stair_course import (
+    GAIT_RULE_ID, GEOMETRY_PROFILE, HEIGHTS_M, HOLD_STEPS, KINDS, PHYSICS_DT, TRAIN_GOINGS_M, Course,
+    strict_course_report_valid,
+)
 
-PROTOCOL = "stair-mean-independence-v1"
+PROTOCOL = "stair-mean-tread-going-250-300mm-v1"
+HELDOUT_GOINGS_M = (.265, .285)
 TRIALS_PER_CONDITION = 32
 Z_95 = 1.959963984540054
 REQUIRED_LOWER = .80
@@ -46,23 +50,24 @@ def actor_digest(state):
 
 def robust_plan():
     """Return the fixed trial and perturbation schedule before any test result exists."""
-    variations = tuple(product((.80, .90), (.33, .37)))
     trials = []
-    for cohort, course, rise_m, index in product(("nominal", "heldout"), KINDS, HEIGHTS_M, range(TRIALS_PER_CONDITION)):
-        rise_mm = round(rise_m * 1000)
-        trial_id = f"{cohort}/{course}/{rise_mm:03d}/{index:02d}"
+    goings = [("nominal", going) for going in TRAIN_GOINGS_M] + [("heldout", going) for going in HELDOUT_GOINGS_M]
+    for (cohort, going), course, rise, index in product(goings, KINDS, HEIGHTS_M, range(TRIALS_PER_CONDITION)):
+        rise_mm = round(rise * 1000)
+        trial_id = f"{cohort}/{course}/{rise_mm:03d}/{round(going * 1000):03d}/{index:02d}"
         seed = int(sha256(f"{PROTOCOL}/{trial_id}".encode()).hexdigest()[:15], 16)
         random = Random(seed)
-        approach, going = (.85, .35) if cohort == "nominal" else variations[index % len(variations)]
+        approach = .85 if cohort == "nominal" else (.80, .90)[index % 2]
         trials.append(dict(id=trial_id, cohort=cohort, course=course, rise_mm=rise_mm, index=index, seed=seed,
                            approach_m=approach, going_m=going,
                            reset_delta=dict(x_m=random.uniform(-.03, .03), y_m=random.uniform(-.02, .02),
                                             yaw_rad=random.uniform(-math.radians(3), math.radians(3)))))
-    return dict(schema=1, protocol=PROTOCOL, gait_rule_id=GAIT_RULE_ID, actor="student_mean", reset_profile="release",
-                decision=dict(statistic="two-sided 95% Wilson lower bound per condition and cohort",
-                              n_per_condition=TRIALS_PER_CONDITION, minimum=REQUIRED_LOWER,
+    return dict(schema=1, protocol=PROTOCOL, geometry_profile=GEOMETRY_PROFILE,
+                gait_rule_id=GAIT_RULE_ID, actor="student_mean", reset_profile="release",
+                decision=dict(statistic="every trial must pass; two-sided 95% Wilson lower bound per geometry",
+                              n_per_condition=TRIALS_PER_CONDITION, minimum=REQUIRED_LOWER, allowed_failures=0,
                               batteries_per_identical_actor=1, early_stop=False),
-                interpretation="Per-stratum estimates under the listed independent reset perturbations and fixed geometry mix",
+                interpretation="Perturbed simulator resets for each listed direction, rise, and horizontal tread going",
                 trials=trials)
 
 
@@ -75,7 +80,8 @@ def wilson_lower(successes, total):
 
 def validate_complete_lane(lane, trial):
     support = lane["support"]
-    if (lane["course"], round(float(lane["rise_m"]) * 1000)) != (trial["course"], trial["rise_mm"]):
+    if (lane["course"], round(float(lane["rise_m"]) * 1000), lane.get("going_m")) != (
+            trial["course"], trial["rise_mm"], trial["going_m"]):
         raise ValueError(f"Course in archive differs from the plan: {trial['id']}")
     if support.get("gait_rule_id") != GAIT_RULE_ID or support.get("gait_checked_ticks") != lane["accepted_ticks"]:
         raise ValueError(f"Accepted-step gait evidence missing: {trial['id']}")
@@ -87,6 +93,7 @@ def validate_complete_lane(lane, trial):
     stopped = float(support["stopped_s"])
     if (not math.isfinite(stopped) or stopped + 1e-9 < HOLD_STEPS * PHYSICS_DT
             or stopped > lane["accepted_ticks"] * PHYSICS_DT + 1e-9 or support["gait_violation"] is not None
+            or not strict_course_report_valid(support)
             or (kind != "down" and support["ascent_levels"] != 4)
             or (kind != "up" and support["descent_levels"] != 4)
             or (kind == "continuous" and (support["upper_support_s"] is None or support["upper_crossed_s"] is None))
@@ -100,6 +107,15 @@ def checked_lane_geometry(lane, trial):
                     approach_m=trial["approach_m"], going_m=trial["going_m"])
     if lane["course_geometry"]["geometry"] != course.truth:
         raise ValueError(f"Measured scene differs from preregistered geometry: {trial['id']}")
+    measured = lane["course_geometry"]["collider_geometry"]
+    if (measured["source"] != "enabled_usd_collision_cubes"
+            or measured["tread_count"] != len(course.up_treads) + len(course.down_treads)):
+        raise ValueError(f"Missing physical tread collision geometry: {trial['id']}")
+    for field, target in (("adjacent_edge_spacing_range_m", trial["going_m"]),
+                          ("tread_depth_range_m", trial["going_m"]), ("width_range_m", course.truth["width_m"])):
+        bounds = measured[field]
+        if len(bounds) != 2 or not all(math.isclose(value, target, abs_tol=.0001, rel_tol=0.) for value in bounds):
+            raise ValueError(f"Measured {field} differs from preregistered geometry: {trial['id']}")
     base_x, base_y, base_yaw = lane["behavior_provenance"]["baseline_torso_xy_yaw"]
     x, y, _, w, qx, qy, qz = lane["initial_state"]["torso_pose"]
     yaw = math.atan2(2 * (w * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz))
@@ -209,14 +225,23 @@ def validate_verification(folder, plan):
                 or streams["action"] != lane["policy_steps"] or streams["depth"] <= 0):
             raise ValueError(f"Verification archive does not contain complete measured clocks: {case['id']}")
         checked_lane_geometry(lane, case)
-        stratum = (case["cohort"], case["course"], case["rise_mm"])
+        stratum = (case["cohort"], case["course"], case["rise_mm"], case["going_m"])
         totals[stratum] += 1
         wins[stratum] += validate_complete_lane(lane, case)
-    strata = [dict(cohort=key[0], course=key[1], rise_mm=key[2], n=total, successes=wins[key],
-                   wilson_lower=wilson_lower(wins[key], total)) for key, total in sorted(totals.items())]
-    passed = len(strata) == 24 and all(row["n"] == TRIALS_PER_CONDITION and row["wilson_lower"] >= REQUIRED_LOWER
-                                      for row in strata)
+    strata, passed = summarize_strata(totals, wins)
     return dict(**expected, verification_sha256=file_digest(folder / "verification.json"), passed=passed, strata=strata)
+
+
+def summarize_strata(totals, wins):
+    expected = {(cohort, kind, round(rise * 1000), going)
+                for cohort, goings in (("nominal", TRAIN_GOINGS_M), ("heldout", HELDOUT_GOINGS_M))
+                for kind in KINDS for rise in HEIGHTS_M for going in goings}
+    strata = [dict(cohort=key[0], course=key[1], rise_mm=key[2], going_m=key[3], n=total,
+                   successes=wins[key], wilson_lower=wilson_lower(wins[key], total))
+              for key, total in sorted(totals.items())]
+    passed = totals.keys() == expected and all(row["n"] == row["successes"] == TRIALS_PER_CONDITION
+                                              and row["wilson_lower"] >= REQUIRED_LOWER for row in strata)
+    return strata, passed
 
 
 def worker_status(folder, **contents):

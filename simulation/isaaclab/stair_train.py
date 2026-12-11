@@ -10,6 +10,7 @@ from itertools import count
 import json
 import math
 import os
+import pickle
 from pathlib import Path
 import shutil
 import subprocess
@@ -27,7 +28,8 @@ sys.path.insert(0, str(ROOT))
 from simulation.isaaclab.preflight import verify_gpu
 from simulation.isaaclab.prepare_usd import LAYERS
 from simulation.isaaclab.stair_course import (
-    GAIT_RULE_ID, HAZARDS, HEIGHTS_M, HOLD_STEPS, KINDS, LEGACY_GAIT_RULE_ID, PHYSICS_DT, POLICY_STEPS, initial_batch,
+    GAIT_RULE_ID, HAZARDS, HEIGHTS_M, HOLD_STEPS, KINDS, LEGACY_GAIT_RULE_ID, PHYSICS_DT, POLICY_STEPS,
+    GEOMETRY_PROFILE, TRAIN_GOINGS_M, geometry_batch as initial_batch, strict_course_report_valid,
 )
 from simulation.isaaclab.stair_disk_recovery import wait_for_archive_space
 from simulation.isaaclab.stair_smoke import USD, json_value, write_json
@@ -283,6 +285,48 @@ def load_rolling_checkpoint(output):
     return path, payload, failures
 
 
+def load_phase_parent(path):
+    """Bind the inherited state and its digest to the same immutable open file."""
+    with path.open("rb") as stream:
+        digest = sha256()
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+        stream.seek(0)
+        saved = torch.load(stream, map_location="cpu", weights_only=True)
+    keys = ("mean_policy", "critic", "log_std", "optimizer", "torch_rng", "cuda_rng", "progress")
+    if not isinstance(saved, dict) or any(key not in saved for key in keys) or not isinstance(saved["progress"], dict):
+        raise ValueError("The geometry phase requires a full continual PPO checkpoint")
+    inherited = {}
+    for key in ("ppo_updates", "optimizer_steps", "transitions", "rollouts_attempted", "rollout_retries",
+                "checkpoint_sequence"):
+        value = saved["progress"].get(key)
+        if type(value) is not int or value < 0:
+            raise ValueError(f"Missing or invalid phase parent counter: {key}")
+        inherited[key] = value
+    parent = dict(path=str(path.resolve()), sha256=digest.hexdigest(),
+                  gait_rule_id=saved["progress"].get("gait_rule_id", LEGACY_GAIT_RULE_ID),
+                  geometry_profile=saved["progress"].get("geometry_profile"), **inherited)
+    # Only tensors and optimizer/RNG state cross the boundary, never the old
+    # recovery replay, a challenger decision, or evaluation/finish flags.
+    return {key: saved[key] for key in keys if key != "progress"}, parent
+
+
+def new_phase_progress(parent, physical_envs, nominal_envs):
+    lifetime = {key: parent[key] for key in ("ppo_updates", "optimizer_steps", "transitions",
+                                             "rollouts_attempted", "rollout_retries")}
+    return dict(lifetime, status="starting", geometry_profile=GEOMETRY_PROFILE, gait_rule_id=GAIT_RULE_ID,
+                physical_envs=physical_envs, nominal_eval_envs=nominal_envs,
+                checkpoint_sequence=parent["checkpoint_sequence"] + 1,
+                phase_parent_sha256=parent["sha256"], phase_start_ppo_updates=parent["ppo_updates"],
+                phase_start_optimizer_steps=parent["optimizer_steps"], phase_start_transitions=parent["transitions"])
+
+
+def check_phase_lineage(progress, manifest):
+    expected_parent = (manifest.get("phase_parent") or {}).get("sha256")
+    if progress.get("geometry_profile") != GEOMETRY_PROFILE or progress.get("phase_parent_sha256") != expected_parent:
+        raise ValueError("Rolling checkpoint does not belong to the recorded geometry phase")
+
+
 def append_event(path, record, *, bounded=False):
     line = json.dumps(json_value(record), allow_nan=False, separators=(",", ":"))
     if bounded and path.exists() and path.stat().st_size + len(line.encode()) + 1 > 4 * 1024 * 1024:
@@ -296,13 +340,13 @@ def append_event(path, record, *, bounded=False):
 
 
 def complete_conditions(reports, courses):
-    required = {(kind, rise) for kind in KINDS for rise in HEIGHTS_M}
+    required = {(kind, rise, going) for kind in KINDS for rise in HEIGHTS_M for going in TRAIN_GOINGS_M}
     covered = set()
     if len(reports) != len(courses):
         raise RuntimeError("Evaluation did not return exactly one result per course slot")
     for slot, (report, course) in enumerate(zip(reports, courses)):
-        key = (report["course"], float(report["rise_m"]))
-        if report.get("slot") != slot or key != (course.kind, course.rise_m) or key not in required:
+        key = (report["course"], float(report["rise_m"]), float(report["going_m"]))
+        if report.get("slot") != slot or key != (course.kind, course.rise_m, course.going_m) or key not in required:
             raise RuntimeError(f"Evaluation slot course identity mismatch: {key}")
         support = report["support"]
         if (report.get("gait_rule_id") != GAIT_RULE_ID or support.get("gait_rule_id") != GAIT_RULE_ID
@@ -311,7 +355,7 @@ def complete_conditions(reports, courses):
         if report["outcome"] != "complete":
             continue
         if (support["outcome"] != "complete" or report["accepted_ticks"] <= 0
-                or support["gait_violation"] is not None
+                or not strict_course_report_valid(support) or support["gait_violation"] is not None
                 or support["stopped_s"] + 1e-9 < HOLD_STEPS * PHYSICS_DT
                 or (course.up_treads and support["ascent_levels"] != course.steps)
                 or (course.down_treads and support["descent_levels"] != course.steps)
@@ -343,12 +387,12 @@ def condition_witnesses(reports):
     witnesses = {}
     for lane in reports:
         support = lane["support"]
-        name = f'{lane["course"]}/{round(float(lane["rise_m"]) * 1000):03d}'
+        name = f'{lane["course"]}/{round(lane["rise_m"] * 1000):03d}/{round(lane["going_m"] * 1000):03d}'
         values = (int(support["ascent_levels"]), int(support["upper_support_s"] is not None),
                   int(support["upper_crossed_s"] is not None), int(support["descent_levels"]),
                   int(lane["outcome"] == "complete"))
         witness = {key: lane[key] for key in
-                   ("slot", "course", "rise_m", "outcome", "accepted_ticks", "policy_steps", "rejected_candidate")}
+                   ("slot", "course", "rise_m", "going_m", "outcome", "accepted_ticks", "policy_steps", "rejected_candidate")}
         witness.update(support=support, progress=dict(zip(CONDITION_FEATURES, values)))
         if "gait_rule_id" in support:
             witness["gait_rule_id"] = support["gait_rule_id"]
@@ -390,7 +434,7 @@ class ConditionMilestones:
         record = json.loads(receipt.read_text())
         modes = self.index.setdefault(record["gait_rule_id"], {})
         if record["mode"] not in modes:
-            modes[record["mode"]] = {f"{kind}/{round(rise * 1000):03d}": {} for kind in KINDS for rise in HEIGHTS_M}
+            modes[record["mode"]] = {}
         mode = modes[record["mode"]]
         confirmation = receipt.with_name("confirmation.json")
         confirmed = json.loads(confirmation.read_text())["confirmed"] if confirmation.is_file() else {}
@@ -535,7 +579,7 @@ def nominal_width(recorded, requested, resize):
         original["num_envs"] = requested["num_envs"]
     if original != requested:
         raise ValueError("Resume with the same model, seed, cadence and teacher settings; use --resize-on-resume for a width change")
-    return int(recorded["num_envs"])
+    return int(recorded.get("nominal_envs", recorded["num_envs"]))
 
 
 def make_critic(device):
@@ -710,7 +754,7 @@ def run_periodic_evaluation(output, checkpoint, progress, evaluate, courses, rep
                           confirmation_scope="nominal_two_resets", robust_verified=False))
     coverage = len(record["covered"])
     if coverage and not any((output / f"{GAIT_CHECKPOINT_PREFIX}-coverage-{j:02d}.json").exists()
-                            for j in range(coverage, len(KINDS) * len(HEIGHTS_M) + 1)):
+                            for j in range(coverage, len(required) + 1)):
         preserve_milestone(output, checkpoint, f"{GAIT_CHECKPOINT_PREFIX}-coverage-{coverage:02d}", record)
     if record["confirmed"]:
         preserve_milestone(output, checkpoint, GAIT_COMPLETION, record)
@@ -907,6 +951,8 @@ def main():
     parser.add_argument("--policy-steps-per-slot", type=int, help="Optional diagnostic cut shorter than a full task")
     parser.add_argument("--num-envs", type=int, default=1, help="Parallel robot count. One uses the original serial collector.")
     parser.add_argument("--benchmark", action="store_true", help="Collect rollouts and measure throughput without Adam updates")
+    parser.add_argument("--phase-checkpoint", type=Path,
+                        help="Start a fresh geometry phase with lifetime progress, model, optimizer and RNG from a full PPO checkpoint")
     parser.add_argument("--initial-checkpoint", type=Path, help="Continue parameters and Adam state from a saved run")
     parser.add_argument("--approach-teacher", action="store_true", help="Use the verified frozen policy as an auxiliary labeler before the first riser")
     parser.add_argument("--recovery-demos", type=Path, help="DAgger manifest for periodic recovery proposals from student visits")
@@ -927,29 +973,42 @@ def main():
         parser.error("The approach teacher requires the parallel collector")
     if (args.recovery_demos is not None or args.challenger is not None) and not args.until_complete:
         parser.error("Recovery and challenger evaluation require continual training")
-    if args.until_complete and (args.num_envs < len(HEIGHTS_M) * len(KINDS) or args.updates is not None
+    required_width = len(HEIGHTS_M) * len(KINDS) * len(TRAIN_GOINGS_M)
+    if args.until_complete and (args.num_envs < required_width or args.updates is not None
                                 or args.benchmark or args.policy_steps_per_slot is not None or args.eval_every < 1):
-        parser.error("Continual training requires at least 12 parallel environments, positive evaluation cadence, and full tasks")
+        parser.error(f"Continual training requires at least {required_width} parallel environments, positive evaluation cadence, and full tasks")
     if args.resize_on_resume and not args.resume:
         parser.error("--resize-on-resume requires --resume")
     if args.resume and (not args.until_complete or args.initial_checkpoint is not None):
         parser.error("Resume an existing continual run without an external initial checkpoint")
-    if args.until_complete and not args.resume and args.initial_checkpoint is None:
+    phase_state = None
+    phase_parent = None
+    if args.phase_checkpoint is not None:
+        if (not args.until_complete or args.resume or args.initial_checkpoint or args.recovery_demos or args.challenger):
+            parser.error("Start --phase-checkpoint with --until-complete and a fresh output, without prior demos or challenger")
+        if args.output.exists():
+            parser.error("A new geometry phase requires a new output directory")
+        try:
+            phase_state, phase_parent = load_phase_parent(args.phase_checkpoint.resolve(strict=True))
+        except (OSError, RuntimeError, ValueError, KeyError, EOFError, pickle.UnpicklingError) as exc:
+            parser.error(f"Cannot initialize geometry phase: {exc}")
+    if args.until_complete and not args.resume and args.initial_checkpoint is None and phase_parent is None:
         parser.error("Start continual training from an existing checkpoint")
     output = args.output.resolve()
+    continual_spec = dict(num_envs=args.num_envs, nominal_envs=required_width, seed=args.seed, eval_every=args.eval_every,
+                          approach_teacher=args.approach_teacher, reset_profile="release",
+                          geometry_profile=GEOMETRY_PROFILE, tread_goings_m=list(TRAIN_GOINGS_M),
+                          env_yaml_sha256=sha256((args.model / "params/env.yaml").read_bytes()).hexdigest())
     if not args.resume:
         output.mkdir(parents=True)
-    continual_spec = dict(num_envs=args.num_envs, seed=args.seed, eval_every=args.eval_every,
-                          approach_teacher=args.approach_teacher, reset_profile="release",
-                          env_yaml_sha256=sha256((args.model / "params/env.yaml").read_bytes()).hexdigest())
-    progress = dict(status="starting", ppo_updates=0, optimizer_steps=0, transitions=0, gait_rule_id=GAIT_RULE_ID)
+    progress = dict(status="starting", geometry_profile=GEOMETRY_PROFILE, ppo_updates=0, optimizer_steps=0, transitions=0, gait_rule_id=GAIT_RULE_ID)
     if args.until_complete:
         progress.update(rollouts_attempted=0, rollout_retries=0, checkpoint_sequence=0)
     app = None
     viewer = None
     lock = None
     recorded_manifest = None
-    eval_count = args.num_envs
+    eval_count = required_width if args.until_complete else args.num_envs
     course_source = Path("simulation/isaaclab/stair_course.py")
     course_digest = sha256((ROOT / course_source).read_bytes()).hexdigest()
     if args.until_complete:
@@ -983,8 +1042,6 @@ def main():
         milestones = ConditionMilestones(output) if args.until_complete else None
         robust = RobustFinish(output, emit, args.model) if args.until_complete else None
         if args.resume:
-            preserve_legacy_gait_receipts(output)
-            import_legacy_conditions(output, milestones)
             milestones.backfill_repeated_observations(nominal_courses)
         if args.until_complete:
             gait_config = output / f"{GAIT_RULE_ID}.json"
@@ -1004,6 +1061,7 @@ def main():
                 emit(dict(event="historical_nominal_verification_invalid", error=str(error)))
         if args.resume and (verified := robust.verified()) is not None:
             _, checkpoint, _ = load_rolling_checkpoint(output)
+            check_phase_lineage(checkpoint["progress"], recorded_manifest)
             progress.update(checkpoint["progress"], status="completed", completion_checkpoint=verified["completion_checkpoint"],
                             completion_checkpoint_sha256=verified["checkpoint_sha256"])
             return
@@ -1028,10 +1086,12 @@ def main():
         recovery_state = None
         recovery_decision = None
         new_gait_after_resume = False
-        if args.resume or args.initial_checkpoint is not None:
+        rng_state = None
+        if args.resume or args.initial_checkpoint is not None or phase_parent is not None:
             if args.resume:
                 checkpoint_path, checkpoint, unreadable = load_rolling_checkpoint(output)
                 progress = checkpoint["progress"].copy()
+                check_phase_lineage(progress, recorded_manifest)
                 saved_rule = progress.get("gait_rule_id", LEGACY_GAIT_RULE_ID)
                 new_gait_after_resume = saved_rule != GAIT_RULE_ID
                 if new_gait_after_resume:
@@ -1051,6 +1111,11 @@ def main():
                 progress.update(physical_envs=args.num_envs, nominal_eval_envs=eval_count)
                 emit(dict(event="resume", checkpoint=str(checkpoint_path), unreadable_checkpoints=unreadable,
                           **progress))
+            elif phase_parent is not None:
+                checkpoint = phase_state
+                phase_state = None
+                parent = phase_parent
+                progress = new_phase_progress(parent, args.num_envs, eval_count)
             else:
                 checkpoint_path = args.initial_checkpoint.resolve(strict=True)
                 checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
@@ -1061,8 +1126,9 @@ def main():
             with torch.no_grad():
                 log_std.copy_(checkpoint["log_std"])
             optimizer.load_state_dict(checkpoint["optimizer"])
-            torch.set_rng_state(checkpoint["torch_rng"])
-            torch.cuda.set_rng_state(checkpoint["cuda_rng"], device=args.device)
+            rng_state = checkpoint["torch_rng"], checkpoint["cuda_rng"]
+            torch.set_rng_state(rng_state[0])
+            torch.cuda.set_rng_state(rng_state[1], device=args.device)
             del checkpoint
         teacher = None
         if args.approach_teacher or "demos" in recovery_config:
@@ -1117,7 +1183,7 @@ def main():
                 continual=continual_spec if args.until_complete else None,
                 approach_teacher=dict(role="frozen pre-riser labeler for student observations",
                                       model_dir=str(args.model), used_in_evaluation=False) if args.approach_teacher else None,
-                recovery=recovery_config or None,
+                recovery=recovery_config or None, phase_parent=phase_parent,
                 initial_checkpoint=parent, benchmark=args.benchmark, live_url=viewer.url if viewer else None,
                 slot_policy_steps=args.policy_steps_per_slot, courses=[course.metadata() for course in courses],
                 live_joint_axes=axes, joints=env.joints.contract(), env_yaml_sha256=continual_spec["env_yaml_sha256"],
@@ -1126,12 +1192,20 @@ def main():
                                      max_ppo_attempts=PPO_MAX_ATTEMPTS, ppo_backtrack_factor=PPO_BACKTRACK_FACTOR,
                                      entropy_coefficient=ENTROPY_COEFFICIENT, initial_std=log_std.detach().exp().tolist()),
             ))
+        # Sim/renderer initialization may consume RNG. Start the first new rollout
+        # and its durable bootstrap checkpoint from the saved policy RNG state.
+        if rng_state is not None:
+            torch.set_rng_state(rng_state[0])
+            torch.cuda.set_rng_state(rng_state[1], device=args.device)
         if not args.resume:
             if args.until_complete:
                 checkpoint_path = save_rolling_checkpoint(output / "rolling", net, critic, log_std, optimizer,
                                                           progress, recovery=recovery)
                 os.link(checkpoint_path, output / "checkpoint-0000.pt")
                 sync_directory(output)
+                if phase_parent is not None:
+                    emit(dict(event="geometry_phase_started", geometry_profile=GEOMETRY_PROFILE,
+                              parent=phase_parent, initial_checkpoint_sha256=file_digest(checkpoint_path)))
             else:
                 save_checkpoint(output / "checkpoint-0000.pt", net, critic, log_std, optimizer, progress)
 
@@ -1331,7 +1405,14 @@ def main():
                 repeat_chain(pending, checkpoint_path)
             if finish_verified():
                 return
-            checkpoint_path = evaluate_if_due(checkpoint_path, force=new_gait_after_resume)
+        if args.resume or phase_parent is not None:
+            # A migrated policy gets a fresh nominal baseline even between normal
+            # evaluation boundaries. A restart can finish the same baseline.
+            is_phase_baseline = progress.get("phase_start_ppo_updates") == progress["ppo_updates"]
+            if is_phase_baseline:
+                progress["status"] = "evaluating_phase_baseline"
+                replace_json(output / "session.json", progress)
+            checkpoint_path = evaluate_if_due(checkpoint_path, force=new_gait_after_resume or is_phase_baseline)
         progress["status"] = "collecting"
         if args.until_complete:
             replace_json(output / "session.json", progress)
@@ -1352,7 +1433,7 @@ def main():
                 slot = report["slot"]
                 if not args.until_complete:
                     write_json(folder / f"slot-{slot:02d}.json", report)
-                event = {key: report[key] for key in ("slot", "course", "rise_m", "policy_steps", "forward_command_steps")}
+                event = {key: report[key] for key in ("slot", "course", "rise_m", "going_m", "policy_steps", "forward_command_steps")}
                 event["outcome"] = report["terminal_cause"] or "collector_cut"
                 event.update(rollout=index, event="slot_complete", gait_rule_id=GAIT_RULE_ID)
                 emit(event)

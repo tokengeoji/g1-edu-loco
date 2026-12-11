@@ -67,7 +67,8 @@ def read_partial_rehearsal(directory, holdout):
         levels = int(receipt["ascent_levels"]) + int(receipt["descent_levels"])
         crossed = receipt["support"].get("upper_crossed_s")
         crossed_before_cut = crossed is not None and round(crossed / receipt["physics_dt_s"]) <= prefix["end_accepted_tick"]
-        key = receipt["course"], receipt["rise_m"]
+        going = receipt["course_geometry"]["geometry"]["going_m"]
+        key = receipt["course"], receipt["rise_m"], going
         score = (receipt["complete"], levels, crossed_before_cut,
                  "deterministic" in receipt["policy_mode"] or "mean" in receipt["policy_mode"])
         if levels > 0 and (key not in candidates or score > candidates[key][0]):
@@ -94,7 +95,8 @@ def read_partial_rehearsal(directory, holdout):
             keep = [i for i, (b, d) in enumerate(zip(*tensors[:2])) if _observation_hash(b, d) not in held]
             if keep:
                 batches.append([torch.tensor(a[keep], dtype=torch.float32) for a in tensors])
-                sources.append(dict(course=receipt["course"], rise_m=receipt["rise_m"], rows=len(keep),
+                sources.append(dict(course=receipt["course"], rise_m=receipt["rise_m"],
+                                    going_m=receipt["course_geometry"]["geometry"]["going_m"], rows=len(keep),
                                     support_lead_s=SUPPORT_LEAD_S, support_lead_rows=int(near_support[selected[keep]].sum()),
                                     policy_mode=receipt["policy_mode"], receipt=str(path),
                                     receipt_sha256=item["receipt_sha256"], prefix_sha256=prefix["sha256"],

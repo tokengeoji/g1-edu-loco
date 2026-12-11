@@ -10,10 +10,13 @@ import math
 
 import numpy as np
 
+from simulation.isaaclab.stair_contacts import FOOT_NAMES, MIN_TOP_NORMAL_Z
 from simulation.mujoco.terrain_scene import course_boxes, route_surface
 
 
 HEIGHTS_M = (.05, .065, .10, .15)
+GEOMETRY_PROFILE = "tread-going-250-300mm-v1"
+TRAIN_GOINGS_M = (.25, .26, .275, .29, .30)
 KINDS = {"up": "stairs", "down": "stairs_down", "continuous": "stairs_up_down"}
 COURSE_MIX = {"up": .4, "down": .4, "continuous": .2}
 PHYSICS_DT = .002
@@ -23,9 +26,10 @@ SUPPORT_STEPS = round(.04 / PHYSICS_DT)
 MAX_SUPPORT_SLIP = .20
 SWING_STEPS = round(.02 / PHYSICS_DT)
 HOLD_STEPS = round(1. / PHYSICS_DT)
-GAIT_RULE_ID = "foot-support-forward-v1"
+GAIT_RULE_ID = "impact-free-balanced-route-v2"
 LEGACY_GAIT_RULE_ID = "legacy-unchecked-gait"
 MIN_SUPPORT_BODYWEIGHT = .1
+MIN_UPRIGHT = .8
 FLOOR = "iic_floor"
 UPPER = "iic_upper_platform"
 LANDING = "iic_landing"
@@ -36,7 +40,21 @@ WEIGHTS = {
     "clip_s": -.5, "joint_risk_s": -.2, "support_ankle_risk_s": -.2, "time_s": -.02,
     "finish": 4., "unfinished": -3., "hazard": -.5,
 }
-HAZARDS = {"hardware_limit_exceeded", "course_exit", "fall", "nonfoot_support", "backward_facing"}
+HAZARDS = {"hardware_limit_exceeded", "course_exit", "fall", "nonfoot_support", "backward_facing",
+           "body_collision", "foot_side_collision", "loss_of_balance"}
+
+
+def strict_course_report_valid(support):
+    """Require positive coverage of all physical guard ticks for a clean completion."""
+    ticks = support.get("accepted_steps")
+    upright = support.get("min_torso_upright")
+    return (support.get("outcome") == "complete" and support.get("gait_rule_id") == GAIT_RULE_ID
+            and type(ticks) is int and ticks > 0
+            and support.get("contact_balance_route_checked_ticks") == ticks
+            and support.get("gait_checked_ticks") == ticks and support.get("route_exit_observed") is False
+            and "forbidden_contact" in support and support["forbidden_contact"] is None
+            and "gait_violation" in support and support["gait_violation"] is None
+            and isinstance(upright, (int, float)) and math.isfinite(upright) and upright >= MIN_UPRIGHT)
 
 
 class Course:
@@ -53,6 +71,8 @@ class Course:
             raise ValueError("course command start time must be finite and nonnegative")
         self.kind = kind
         self.rise_m = rise_m
+        self.going_m = going_m
+        self.collider_geometry = None
         self.steps = steps
         self.speed_m_s = speed_m_s
         self.command_start_s = command_start_s
@@ -99,21 +119,61 @@ class Course:
         return [0. if self.at_destination(root_xyz) else self.speed_m_s, 0., 0.]
 
     def metadata(self):
+        geometry = {}
+        if TRAIN_GOINGS_M[0] <= self.going_m <= TRAIN_GOINGS_M[-1]:
+            geometry = dict(geometry_profile=GEOMETRY_PROFILE, training_goings_m=TRAIN_GOINGS_M,
+                            proposed_course_mix={kind: 1 / len(KINDS) for kind in KINDS})
+        if self.collider_geometry is not None:
+            geometry["collider_geometry"] = self.collider_geometry
         return {
             "kind": self.kind, "geometry": self.truth, "surface_names": self.surface_names,
             "spawn_floor_z_m": self.spawn_floor_z, "horizon_s": self.horizon_s,
             "speed_m_s": self.speed_m_s, "command_start_s": self.command_start_s,
-            "proposed_course_mix": dict(COURSE_MIX),
+            "proposed_course_mix": dict(COURSE_MIX), **geometry,
             "proposed_heights_m": HEIGHTS_M, "physics_dt_s": PHYSICS_DT, "policy_dt_s": POLICY_DT,
             "reward_weights": dict(self.reward_weights), "support_min_bodyweight_fraction": MIN_SUPPORT_BODYWEIGHT,
             "support_min_s": .04, "support_max_tangential_speed_m_s": MAX_SUPPORT_SLIP,
             "gait_rule_id": GAIT_RULE_ID, "nonfoot_support_min_bodyweight_fraction": MIN_SUPPORT_BODYWEIGHT,
             "gait_violation_min_s": SUPPORT_STEPS * PHYSICS_DT, "course_heading": [1., 0., 0.],
+            "terrain_collision_rule": "first positive normal force on any non-sole link or non-top sole contact",
+            "foot_top_min_normal_z": MIN_TOP_NORMAL_Z, "min_torso_upright": MIN_UPRIGHT,
+            "route_checks": ["torso_origin", "both_foot_origins", "floor_contact"],
             "finish_hold_s": 1., "finish_bilateral_contact_hz": 500,
             "finish_body_check_hz": PHYSICS_DT ** -1, "finish_min_bodyweight_fraction_per_foot": .1,
             "finish_max_root_speed_m_s": .1, "legacy_finish_sample_hz": POLICY_DT ** -1,
             "gamma": 1., "gae_lambda": .95,
         }
+
+
+def measure_tread_colliders(stage, paths, course, lane_y):
+    """Read the enabled USD collision cubes used by the simulator's terrain contacts."""
+    from pxr import Gf, UsdGeom, UsdPhysics
+
+    transforms = UsdGeom.XformCache()
+    widths, goings, pitches = [], [], []
+    boxes = {box["name"]: box for box in course.boxes}
+    for flight in (course.up_treads, course.down_treads):
+        edges = []
+        for name in flight:
+            prim = stage.GetPrimAtPath(paths[name])
+            if (not prim.IsValid() or not prim.IsA(UsdGeom.Cube) or not prim.HasAPI(UsdPhysics.CollisionAPI)
+                    or not UsdPhysics.CollisionAPI(prim).GetCollisionEnabledAttr().Get()):
+                raise RuntimeError(f"Missing enabled stair collision cube at {paths[name]}")
+            half = UsdGeom.Cube(prim).GetSizeAttr().Get() / 2
+            xf = transforms.GetLocalToWorldTransform(prim)
+            lo, hi = (np.asarray(xf.Transform(Gf.Vec3d(sign * half))) for sign in (-1, 1))
+            center = np.asarray(boxes[name]["pos"]) + np.array([0., lane_y, 0.])
+            radius = np.asarray(boxes[name]["size"])
+            if not (np.allclose(lo, center - radius, atol=1e-4, rtol=0)
+                    and np.allclose(hi, center + radius, atol=1e-4, rtol=0)):
+                raise RuntimeError(f"Physical stair collider bounds differ from assigned geometry at {paths[name]}")
+            edges.append(float(lo[0]))
+            goings.append(float(hi[0] - lo[0]))
+            widths.append(float(hi[1] - lo[1]))
+        pitches.extend(np.diff(edges).tolist())
+    return dict(source="enabled_usd_collision_cubes", tread_count=len(widths),
+                tread_depth_range_m=[min(goings), max(goings)], width_range_m=[min(widths), max(widths)],
+                adjacent_edge_spacing_range_m=[min(pitches), max(pitches)] if pitches else [])
 
 
 def initial_batch(count, batch_index=0):
@@ -123,6 +183,18 @@ def initial_batch(count, batch_index=0):
     slots = [(kind, height) for height in HEIGHTS_M for kind in KINDS]
     slots.extend((kind, height) for height in HEIGHTS_M for kind in ("up", "down"))
     return [Course(*slots[(batch_index * count + i) % len(slots)]) for i in range(count)]
+
+
+def geometry_batch(count, batch_index=0):
+    """One physical lane per direction, rise and going in every 60-lane block."""
+    if count < 1 or batch_index < 0:
+        raise ValueError("positive slot count and nonnegative batch index required")
+    grid = [(kind, rise, going) for going in TRAIN_GOINGS_M for rise in HEIGHTS_M for kind in KINDS]
+    courses = []
+    for index in range(batch_index * count, (batch_index + 1) * count):
+        kind, rise, going = grid[index % len(grid)]
+        courses.append(Course(kind, rise, going_m=going))
+    return courses
 
 
 @dataclass(frozen=True)
@@ -220,6 +292,10 @@ class CourseTracker:
         self.nonfoot_peak_n = 0.
         self.nonfoot_peaks_by_link = {}
         self.gait_violation = None
+        self.forbidden_contact = None
+        self.min_upright = None
+        self.route_exit_observed = False
+        self.guard_ticks = 0
 
     @property
     def elapsed_s(self):
@@ -282,12 +358,10 @@ class CourseTracker:
         self.approach_max = progress
         return credit
 
-    def _flight_credit(self, order, names, flush, force, speed_force):
+    def _flight_credit(self, order, names, force, speed_force):
         indices = [self.surfaces[name] for name in names]
-        shaped = force[indices].copy()
-        weighted_speed = speed_force[indices].copy()
-        shaped[-1] += force[self.surfaces[flush]]
-        weighted_speed[-1] += speed_force[self.surfaces[flush]]
+        shaped = force[indices]
+        weighted_speed = speed_force[indices]
         speed = load_weighted_speed(shaped, weighted_speed)
         return order.update((shaped >= self.threshold) & (speed <= MAX_SUPPORT_SLIP), self.tick)
 
@@ -297,9 +371,8 @@ class CourseTracker:
         prior_up_complete = self.up is not None and self.up.levels == course.steps
         up_credit = down_credit = platform_credit = 0.
         if self.up is not None and self.crossing_s is None:
-            up_credit = self._flight_credit(self.up, course.up_treads,
-                                            UPPER if course.kind == "continuous" else LANDING, force, speed_force)
-        if course.kind == "continuous" and self.crossing_s is None:
+            up_credit = self._flight_credit(self.up, course.up_treads, force, speed_force)
+        if course.kind == "continuous" and self.crossing_s is None and prior_up_complete:
             i = self.surfaces[UPPER]
             qualified = (force[i] >= self.threshold) & (
                 load_weighted_speed(force[i], speed_force[i]) <= MAX_SUPPORT_SLIP
@@ -313,7 +386,7 @@ class CourseTracker:
                 platform_credit = 1.
         if self.down is not None and (course.kind == "down" or (prior_upper_support and prior_up_complete)):
             self.pending_descent_credit += self._flight_credit(
-                self.down, course.down_treads, LANDING, force, speed_force
+                self.down, course.down_treads, force, speed_force
             )
             if course.kind == "down" or self.crossing_s is not None:
                 down_credit, self.pending_descent_credit = self.pending_descent_credit, 0.
@@ -400,7 +473,7 @@ class CourseTracker:
 
     def step(self, root_xyz, root_linear_velocity, upright, contacts, joint_risk,
              clip_fraction, velocity_command, *, foot_xyz, heading_forward_x,
-             nonfoot_upward_load_n, nonfoot_support_by_link=None):
+             nonfoot_upward_load_n, nonfoot_impact, nonfoot_support_by_link=None):
         """Consume one accepted 2 ms interval. No candidate rejection may call this method."""
         if self.outcome is not None:
             raise RuntimeError("episode has already terminated")
@@ -409,8 +482,26 @@ class CourseTracker:
         risk = np.clip(joint_risk, 0., 1.)
         force, speed_force, contacting, side_force = self._collect_contacts(contacts)
         self.tick += 1
+        if not math.isfinite(upright) or not np.isfinite(foot_xyz).all() or not np.isfinite(root_xyz).all():
+            raise ValueError("Nonfinite accepted pose in course guard")
+        if nonfoot_upward_load_n > 0 and nonfoot_impact is None:
+            raise ValueError("Loaded non-foot terrain contact missing its collision witness")
+        self.guard_ticks += 1
+        self.min_upright = float(upright) if self.min_upright is None else min(self.min_upright, float(upright))
         gait_reason = self._observe_gait(root_linear_velocity[0], heading_forward_x, nonfoot_upward_load_n,
                                          nonfoot_support_by_link or {})
+        impact = nonfoot_impact
+        collision = "body_collision" if impact is not None else None
+        for contact in contacts:
+            if (not contact.is_top and contact.normal_n > 0.
+                    and (impact is None or contact.normal_n > impact["normal_n"])):
+                impact = dict(link=FOOT_NAMES[contact.foot], surface=contact.surface, normal_n=contact.normal_n,
+                              point_w=contact.point_w, normal_w=contact.normal_w, separation_m=contact.separation_m)
+                collision = "foot_side_collision"
+        if impact is not None:
+            self.forbidden_contact = dict(cause=collision, accepted_tick=self.tick, time_s=self.elapsed_s, **impact)
+            if nonfoot_impact is not None and collision == "foot_side_collision":
+                self.forbidden_contact["simultaneous_body_contact"] = nonfoot_impact
         load = force.sum(axis=0)
         foot_slip = load_weighted_speed(load, speed_force.sum(axis=0))
         ankle_risk = risk[self.ankle_indices].max(axis=1)
@@ -429,7 +520,9 @@ class CourseTracker:
             relevant_ankle_force = force[self.surfaces[self.course.up_treads[0]]]
             if self.course.steps == 1:
                 relevant_ankle_force = relevant_ankle_force + force[self.surfaces[LANDING]]
-        exit_course = not self.course.inside(root_xyz) or force[self.surfaces[FLOOR]].any()
+        exit_course = (not self.course.inside(root_xyz) or any(not self.course.inside(foot) for foot in foot_xyz)
+                       or force[self.surfaces[FLOOR]].any())
+        self.route_exit_observed = bool(exit_course)
         fall = root_xyz[2] < self.course.support_height(root_xyz) + .40 or upright < .50
         self._record_down_landings(force, speed_force, ankle_risk)
         self.previous_vz = float(root_linear_velocity[2])
@@ -442,8 +535,16 @@ class CourseTracker:
             "support_ankle_risk_s": np.where(relevant_ankle_force >= self.threshold, ankle_risk, 0.).max() * PHYSICS_DT,
             "time_s": PHYSICS_DT,
         }
-        if exit_course or fall or gait_reason is not None:
-            reason = "course_exit" if exit_course else "fall" if fall else gait_reason
+        if collision:
+            reason = collision
+        elif exit_course:
+            reason = "course_exit"
+        elif fall:
+            reason = "fall"
+        elif upright < MIN_UPRIGHT:
+            reason = "loss_of_balance"
+        elif gait_reason:
+            reason = gait_reason
         else:
             raw_terms["approach"] = self._approach(
                 foot_xyz, contacting, swing_support_force, touchdown_force, velocity_command[0] > 0
@@ -474,6 +575,8 @@ class CourseTracker:
         return {
             "outcome": self.outcome, "accepted_steps": self.tick, "accepted_time_s": self.elapsed_s,
             "gait_rule_id": GAIT_RULE_ID, "gait_checked_ticks": self.tick, "gait_violation": self.gait_violation,
+            "contact_balance_route_checked_ticks": self.guard_ticks, "min_torso_upright": self.min_upright,
+            "forbidden_contact": self.forbidden_contact, "route_exit_observed": self.route_exit_observed,
             "nonfoot_peak_upward_load_n": self.nonfoot_peak_n,
             "nonfoot_peak_upward_load_by_link_n": dict(self.nonfoot_peaks_by_link),
             "nonfoot_max_sustained_s": self.nonfoot_max_steps * PHYSICS_DT,

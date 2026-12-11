@@ -287,9 +287,14 @@ class VectorStairTrace:
             return
         forces = np.zeros((len(slots), 2, len(self.surface_names), 3), dtype=np.float64)
         body_load = np.zeros((len(slots), len(self.nonfoot_links)), dtype=np.float64)
+        forbidden_force = np.zeros(len(slots), dtype=np.float64)
+        route_exit = np.zeros(len(slots), dtype=bool)
         asc, desc, upper_supported, upper_crossed = [], [], [], []
         for row, slot in enumerate(slots):
             track = env.trackers[slot]
+            if track.forbidden_contact is not None:
+                forbidden_force[row] = track.forbidden_contact["normal_n"]
+            route_exit[row] = track.route_exit_observed
             asc.append(track.up.levels if track.up is not None else 0)
             desc.append(track.down.levels if track.down is not None else 0)
             upper_supported.append(track.upper_support_s is not None and asc[-1] == track.course.steps)
@@ -310,6 +315,7 @@ class VectorStairTrace:
             physics_engine_tick=np.full(len(slots), env.tick, dtype=np.int64),
             physics_requested_torque=requested[slots], physics_applied_torque=applied[slots],
             physics_foot_surface_load=forces, physics_nonfoot_upward_load_by_link=body_load,
+            physics_forbidden_normal_n=forbidden_force, physics_route_exit=route_exit,
             physics_heading_forward_x=headings[slots], physics_ascent_levels=np.asarray(asc, dtype=np.int64),
             physics_descent_levels=np.asarray(desc, dtype=np.int64),
             physics_upper_supported=np.asarray(upper_supported, dtype=bool),
@@ -399,7 +405,7 @@ class VectorStairTrace:
         for slot, course in enumerate(self.courses):
             cause = self.env.terminations[slot]
             reports.append(dict(
-                slot=slot, course=course.kind, rise_m=course.rise_m, outcome=cause or "collection_error",
+                slot=slot, course=course.kind, rise_m=course.rise_m, going_m=course.going_m, outcome=cause or "collection_error",
                 terminal_cause=cause, accepted_ticks=self.physics.slot_rows.get(slot, 0),
                 environment_accepted_ticks=int(self.env.accepted_ticks[slot]),
                 policy_steps=self.actions.slot_rows.get(slot, 0), support=self.env.trackers[slot].report(),
@@ -414,7 +420,7 @@ class VectorStairTrace:
                       upper_supported=(support["upper_support_s"] is not None
                                        and support["ascent_levels"] == self.courses[slot].steps),
                       upper_crossed=support["upper_crossed_s"] is not None)
-        key = f"{self.policy_mode}/{course}/{round(rise * 1000):03d}"
+        key = f"{self.policy_mode}/{course}/{round(rise * 1000):03d}/{round(self.courses[slot].going_m * 1000):03d}"
         previous = conditions.get(key, dict(ascent_levels=0, descent_levels=0, complete=False))
         if not self._eligible(levels, previous):
             return
@@ -517,7 +523,7 @@ class VectorStairTrace:
             schema=1, gait_rule_id=GAIT_RULE_ID, run_id=self.run_id, seed=self.seed, policy_mode=self.policy_mode,
             behavior_policy_sha256=self.behavior_sha, behavior_log_std=self.log_std,
             checkpoint_sha256=getattr(self, "checkpoint_sha256", None),
-            slot=slot, course=report["course"], rise_m=report["rise_m"], course_geometry=self.courses[slot].metadata(),
+            slot=slot, course=report["course"], rise_m=report["rise_m"], going_m=self.courses[slot].going_m, course_geometry=self.courses[slot].metadata(),
             initial_state={name: value[slot] for name, value in self.initial.items()},
             accepted_ticks=report["accepted_ticks"], outcome=report["outcome"], physics_dt_s=PHYSICS_DT,
             support=report["support"], ordered_support_events=events, foot_touchdowns=touchdown,

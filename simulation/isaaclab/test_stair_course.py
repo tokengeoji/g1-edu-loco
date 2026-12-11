@@ -11,9 +11,10 @@ import unittest
 
 import numpy as np
 
+from simulation.isaaclab.stair_contacts import FOOT_NAMES, peak_body_contact, terrain_contact_links
 from simulation.isaaclab.stair_course import (
     Contact, Course, CourseTracker, FLOOR, GAIT_RULE_ID, HEIGHTS_M, KINDS, LANDING, OrderedSupports,
-    PHYSICS_DT, SUPPORT_STEPS, UPPER, WEIGHTS, initial_batch, terminal_reward,
+    PHYSICS_DT, SUPPORT_STEPS, UPPER, WEIGHTS, initial_batch, strict_course_report_valid, terminal_reward,
 )
 from simulation.mujoco.terrain_scene import course_boxes
 
@@ -61,12 +62,13 @@ class CourseTests(unittest.TestCase):
         tracker = CourseTracker(course, 300. / 9.81, ((0, 1), (2, 3)))
 
         def step(surface, foot=0, *, vx=.5, x=0., slip=.01, top=True, y=0., upright=.9,
-                 v=(0., 0., 0.), normal_n=40., heading=1., nonfoot=0., by_link=None):
+                 v=(0., 0., 0.), normal_n=40., heading=1., nonfoot=0., by_link=None, impact=None, feet=None):
             contacts = [Contact(surface, i, normal_n, slip, top) for i in ([0, 1] if foot is None else [foot])]
             root_z = course.support_height((x, y, 0.)) + .75
             return tracker.step([x, y, root_z], v, upright, contacts, np.zeros(29), np.zeros(29),
-                                [vx, 0., 0.], foot_xyz=np.zeros((2, 3)), heading_forward_x=heading,
-                                nonfoot_upward_load_n=nonfoot, nonfoot_support_by_link=by_link)
+                                [vx, 0., 0.], foot_xyz=np.zeros((2, 3)) if feet is None else feet,
+                                heading_forward_x=heading, nonfoot_upward_load_n=nonfoot,
+                                nonfoot_support_by_link=by_link, nonfoot_impact=impact)
 
         return tracker, step
 
@@ -108,29 +110,56 @@ class CourseTests(unittest.TestCase):
         self.assertEqual((outcome, terms["finish"], tracker.report()["stopped_s"]), ("complete", 4., 1.))
         self.assertEqual(tracker.report()["gait_rule_id"], GAIT_RULE_ID)
         self.assertEqual(tracker.report()["gait_checked_ticks"], tracker.tick)
+        self.assertTrue(strict_course_report_valid(tracker.report()))
 
-    def test_nonfoot_sustained_knee_support_is_a_terminal_hazard(self):
+    def test_horizontal_shin_and_ankle_impacts_fail_on_first_loaded_tick(self):
         course = Course("up", .05)
+        inventory = {link: (link,) for link in (*FOOT_NAMES, "left_knee_link", "right_ankle_pitch_link")}
+        self.assertEqual(set(terrain_contact_links(inventory)), set(inventory))
+        for link in ("left_knee_link", "right_ankle_pitch_link"):
+            tracker, step = self.track(course)
+            # A contact manifold can have unloaded points alongside a real horizontal impact.
+            args = (np.array([[0., 0., 0.], [.85, 0., .04]]), np.array([[0., 0., 1.], [-1., 0., 0.]]),
+                    np.array([0., -.0002]))
+            surface = course.up_treads[0]
+            self.assertIsNone(peak_body_contact(None, link, surface, np.zeros(2), *args))
+            impact = peak_body_contact(None, link, surface, np.array([0., .5]), *args)
+            for _ in range(SUPPORT_STEPS - 1):
+                self.assertIsNone(step(surface)[1])
+            terms, outcome = step(surface, impact=impact)
+            self.assertEqual((outcome, terms["hazard"], terms["support"], terms["finish"]),
+                             ("body_collision", -.5, 0., 0.))
+            witness = tracker.report()["forbidden_contact"]
+            self.assertEqual((witness["link"], witness["normal_w"], witness["accepted_tick"]),
+                             (link, [-1., 0., 0.], SUPPORT_STEPS))
+            self.assertFalse(strict_course_report_valid(tracker.report()))
+
+    def test_landing_does_not_substitute_for_last_tread(self):
+        course = Course("up", .065)
         tracker, step = self.track(course)
-        knee = "left_knee_link"
-        # A high impulse below the 40 ms duration does not terminate or carry
-        # across a lower-load interval. At exactly 10% bodyweight it qualifies.
-        for _ in range(SUPPORT_STEPS - 1):
-            _, outcome = step(course.approach_name, nonfoot=305., by_link={knee: 305.})
-            self.assertIsNone(outcome)
-        _, outcome = step(course.approach_name, nonfoot=tracker.threshold / 2.)
-        self.assertIsNone(outcome)
-        for _ in range(SUPPORT_STEPS - 1):
-            _, outcome = step(course.approach_name, nonfoot=tracker.threshold, by_link={knee: tracker.threshold})
-            self.assertIsNone(outcome)
-        terms, outcome = step(course.approach_name, nonfoot=tracker.threshold, by_link={knee: tracker.threshold})
-        self.assertEqual(outcome, "nonfoot_support")
-        self.assertEqual(terms["hazard"], -.5)
-        self.assertEqual(terms["finish"], 0.)
-        report = tracker.report()
-        self.assertEqual(report["gait_violation"]["accepted_tick"], 2 * SUPPORT_STEPS)
-        self.assertEqual(report["nonfoot_max_sustained_s"], .04)
-        self.assertEqual(report["nonfoot_peak_upward_load_by_link_n"], {knee: 305.})
+        for level, tread in enumerate(course.up_treads[:-1]):
+            for _ in range(SUPPORT_STEPS):
+                step(tread, level % 2)
+        for _ in range(500):
+            terms, outcome = step(LANDING, None, vx=0., x=course.truth["finish_x_m"])
+        self.assertEqual((outcome, tracker.up.levels, terms["finish"]), ("incomplete_ascent", 3, 0.))
+
+    def test_balance_exit_and_foot_impact_override_finishing_hold(self):
+        course = Course("down", .05)
+        for changed, expected in [({"upright": .79}, "loss_of_balance"),
+                                  ({"upright": .49}, "fall"),
+                                  ({"top": False}, "foot_side_collision"),
+                                  ({"feet": [[1., 0., 0.], [1., course.half_width, 0.]]}, "course_exit")]:
+            tracker, step = self.track(course)
+            for i, tread in enumerate(course.down_treads):
+                for _ in range(SUPPORT_STEPS):
+                    step(tread, i % 2)
+            x = course.truth["finish_x_m"]
+            for _ in range(499):
+                step(LANDING, None, vx=0., x=x)
+            terms, reason = step(LANDING, None, vx=0., x=x, **changed)
+            self.assertEqual((reason, terms["finish"], terms["hazard"]), (expected, 0., -.5))
+            self.assertFalse(strict_course_report_valid(tracker.report()))
 
     def test_backwards_facing_only_qualifies_during_continuous_forward_motion(self):
         course = Course("down", .065)
@@ -203,6 +232,8 @@ class CourseTests(unittest.TestCase):
         terms, outcome = step(course.down_treads[0], top=False)
         self.assertLess(terms["side_impulse_bws"], 0.)
         self.assertEqual(terms["support"], 0.)
+        self.assertEqual(outcome, "foot_side_collision")
+        tracker, step = self.track(course)
         last_accepted = tracker.elapsed_s
         terminal = tracker.terminate("hardware_limit_exceeded")
         self.assertEqual(tracker.elapsed_s, last_accepted)

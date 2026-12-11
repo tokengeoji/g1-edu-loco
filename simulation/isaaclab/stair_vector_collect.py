@@ -174,7 +174,7 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
     for index, course in enumerate(courses):
         cause = env.terminations[index]
         report = json_value(dict(
-            slot=index, course=course.kind, rise_m=course.rise_m,
+            slot=index, course=course.kind, rise_m=course.rise_m, going_m=course.going_m,
             gait_rule_id=GAIT_RULE_ID,
             policy_steps=len(histories[index]), accepted_ticks=int(env.accepted_ticks[index]),
             candidate_ticks=int(env.accepted_ticks[index]) + int(rejected[index] is not None),
@@ -285,27 +285,20 @@ def _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_actio
     if env.active.any() or any(cause is None for cause in env.terminations):
         raise RuntimeError("The finite evaluation horizon reached without a real terminal in every lane")
 
-    support_fields = (
-        "outcome", "ascent_levels", "descent_levels", "ascent_support_times_s", "descent_support_times_s",
-        "upper_support_s", "upper_crossed_s", "landing_first_reached_s", "stopped_s",
-        "bilateral_stop_contact_s", "legacy_50hz_stopped_s",
-        "gait_rule_id", "gait_checked_ticks", "gait_violation", "support_threshold_n", "nonfoot_peak_upward_load_n",
-        "nonfoot_peak_upward_load_by_link_n", "nonfoot_max_sustained_s", "backward_max_progressing_s",
-    )
-    if trace is not None:
-        support_fields = (*support_fields, "down_landing_events")
     reports = []
     for index, course in enumerate(courses):
         outcome = env.terminations[index]
         support = env.trackers[index].report()
+        if trace is None:
+            support.pop("down_landing_events", None)
         accepted_ticks = int(env.accepted_ticks[index])
         reports.append(dict(
-            slot=index, course=course.kind, rise_m=course.rise_m,
+            slot=index, course=course.kind, rise_m=course.rise_m, going_m=course.going_m,
             gait_rule_id=GAIT_RULE_ID,
             outcome=outcome, success=outcome == "complete",
             policy_steps=int(action_counts[index]), accepted_ticks=accepted_ticks,
             accepted_s=accepted_ticks / PHYSICS_HZ, reward=float(reward_totals[index]),
-            support={name: support[name] for name in support_fields}, rejected_candidate=guards[index],
+            support=support, rejected_candidate=guards[index],
         ))
     return reports, dict(
         engine_ticks=env.tick, depth_exposures=depth_exposures, cameras_at_start=measured_depth,

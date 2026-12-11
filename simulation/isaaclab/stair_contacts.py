@@ -3,17 +3,16 @@
 from collections import defaultdict
 
 import numpy as np
-from pxr import Usd, UsdPhysics
 
 
 FOOT_NAMES = ("left_ankle_roll_link", "right_ankle_roll_link")
-# Ankle pitch shells can scrape a riser. They are in the foot assembly,
-# and only the ankle roll/sole links get ordered tread and landing credit.
-FOOT_ASSEMBLY_NAMES = (*FOOT_NAMES, "left_ankle_pitch_link", "right_ankle_pitch_link")
+MIN_TOP_NORMAL_Z = .95
 
 
 def terrain_collision_inventory(stage, robot_path, body_names=None):
     """Map each collision-bearing rigid link to its enabled USD collider paths."""
+    from pxr import Usd, UsdPhysics
+
     root = stage.GetPrimAtPath(robot_path)
     if not root.IsValid():
         raise RuntimeError(f"Cannot inventory terrain collisions without robot prim {robot_path}")
@@ -39,7 +38,22 @@ def terrain_collision_inventory(stage, robot_path, body_names=None):
 
 def terrain_contact_links(inventory):
     """Order the two existing sole sensors first, followed by non-foot links."""
-    return (*FOOT_NAMES, *(name for name in inventory if name not in FOOT_ASSEMBLY_NAMES))
+    return (*FOOT_NAMES, *(name for name in inventory if name not in FOOT_NAMES))
+
+
+def peak_body_contact(previous, link, surface, forces, points, normals, separations):
+    """Keep one witness to the strongest compressive non-sole contact on this tick."""
+    if not np.isfinite(forces).all():
+        raise ValueError("Invalid terrain normal force")
+    index = int(np.argmax(forces))
+    magnitude = float(forces[index])
+    if magnitude <= 0. or (previous is not None and magnitude <= previous["normal_n"]):
+        return previous
+    if not (np.isfinite(points[index]).all() and np.isfinite(normals[index]).all()
+            and np.isfinite(separations[index])):
+        raise ValueError("Invalid loaded body contact")
+    return dict(link=link, surface=surface, normal_n=magnitude, point_w=points[index].tolist(),
+                normal_w=normals[index].tolist(), separation_m=float(separations[index]))
 
 
 def upward_normal_load(normal_force, world_normal_z):

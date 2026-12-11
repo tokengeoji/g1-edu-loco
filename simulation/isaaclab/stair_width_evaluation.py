@@ -70,7 +70,7 @@ def main():
     try:
         import torch
         from omni.usd import get_context
-        from simulation.isaaclab.stair_course import initial_batch
+        from simulation.isaaclab.stair_course import geometry_batch as initial_batch
         from simulation.isaaclab.stair_policy import StairInputs
         from simulation.isaaclab.stair_smoke import USD
         from simulation.isaaclab.stair_train import complete_conditions, make_critic
