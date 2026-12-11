@@ -131,7 +131,9 @@ def spawn_course(index, course):
     lane = 8.0 * index
     # MuJoCo uses 1.0 sliding friction in the LAB model. The actual shoe–stair
     # friction and the equivalence of the two solvers' material laws are UNKNOWN.
-    material = sim_utils.RigidBodyMaterialCfg(static_friction=1., dynamic_friction=1., restitution=0.)
+    material = sim_utils.RigidBodyMaterialCfg(static_friction=getattr(course, "terrain_static_friction", 1.),
+                                              dynamic_friction=getattr(course, "terrain_dynamic_friction", 1.),
+                                              restitution=0.)
     ground = dict(name="iic_floor", pos=[1.5, 0., course.truth["ground_z_m"] - .25],
                   size=[4., 3.9, .25], rgba=[.36, .39, .42, 1.])
     paths = {}
@@ -150,7 +152,8 @@ def spawn_course(index, course):
     from omni.usd import get_context
     from simulation.isaaclab.stair_course import measure_tread_colliders
 
-    course.collider_geometry = measure_tread_colliders(get_context().get_stage(), paths, course, lane)
+    measure = getattr(course, "measure_colliders", measure_tread_colliders)
+    course.collider_geometry = measure(get_context().get_stage(), paths, course, lane)
     return lane, paths
 
 

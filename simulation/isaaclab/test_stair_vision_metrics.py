@@ -1,0 +1,154 @@
+# Author: Codex (IIC)
+"""Regressions for censoring, geometric matching and fixed-body depth comparisons."""
+import copy
+from unittest import TestCase
+
+import numpy as np
+
+from simulation.isaaclab.stair_vision_metrics import analyze
+
+
+def fixture():
+    ticks = np.arange(13)
+    lanes = []
+    for i, mode in enumerate(("normal", "masked", "swapped")):
+        event = dict(tick=8+i, foot="left", kind="riser" if i==0 else "top")
+        lanes.append(dict(slot=i, pair_id="near-05-0", course="up", rise_m=.05, going_m=.25,
+                          seed=0, mode=mode, distance="near", first_riser_x_m=.25,
+                          first_tread_z_m=.05, start_surface_z_m=0., initial_state_sha256="same",
+                          landmark="sole lower-front toe", end_tick=12, outcome="deadline",
+                          first_stair_contact=event if i<2 else None))
+    x = np.broadcast_to((ticks*.04)[:,None,None], (len(ticks),3,2)).copy()
+    z = np.zeros_like(x)
+    z[4:,0,0] = .03
+    z[5:,1,0] = .07
+    z[8:,0,0] = 2.  # contact and later must be excluded
+    decisions = ticks[::2]
+    command = np.zeros((len(decisions),3,3))
+    command[1:,:,0] = .5
+    actions = np.zeros((len(decisions),3,3,29))
+    actions[:,:,1] = .1
+    actions[:,:,2] = -.2
+    arrays = dict(physics_tick=ticks, policy_physics_tick=decisions, foot_x=x, foot_z=z,
+                  active=np.ones((len(ticks),3),dtype=bool), command=command, counterfactual_actions=actions)
+    return dict(dt_s=.01, checkpoint_sha256="behavior", lanes=lanes), arrays
+
+
+class VisionMetricsTests(TestCase):
+    def test_contact_exclusion_sustained_lift_and_height(self):
+        meta, data = fixture()
+        res = analyze([(meta, data)])
+        lane = res["lanes"][0]
+        self.assertEqual(lane["precontact_stop_tick_exclusive"], 8)
+        self.assertEqual(lane["precontact_ticks_after_forward_command"], 6)
+        left = lane["feet"]["left"]
+        self.assertEqual(left["lift_onset_tick"], 4)
+        self.assertAlmostEqual(left["lift_onset_s"], .02)
+        self.assertAlmostEqual(left["peak_rise_from_reset_m"], .03)
+        self.assertAlmostEqual(left["peak_z_minus_tread_m"], -.02)
+        self.assertAlmostEqual(left["z_minus_tread_at_x_offset_m"]["0.00"], -.02)
+        self.assertIsNone(lane["feet"]["right"]["lift_onset_tick"])
+        for mode, rms in (("masked",.1),("swapped",.2)):
+            action = lane["identical_body_counterfactuals"][mode]
+            self.assertEqual(action["n_same_body_decisions"],3)
+            self.assertAlmostEqual(action["action_rms_difference"],rms)
+        data["foot_z"][4:,0,0] = 0.
+        data["foot_z"][4:6,0,0] = .03  # only .01 seconds between the samples
+        self.assertIsNone(analyze([(meta,data)])["lanes"][0]["feet"]["left"]["lift_onset_tick"])
+
+    def test_pairs_use_same_clock_for_peaks_and_separate_clock_at_same_x(self):
+        meta, data = fixture()
+        # The masked foot crosses x=.25 at tick 8, after normal's contact but
+        # still before masked's own tick-9 contact. The measurement is eligible.
+        data["foot_x"][:,1] = np.arange(13)[:,None]*.032
+        res = analyze([(meta,data)])
+        pair = res["pairs"][0]
+        self.assertIsNone(pair["excluded"])
+        self.assertEqual(pair["common_stop_tick_exclusive"],8)
+        self.assertAlmostEqual(pair["other_minus_normal_by_foot"]["left"]["peak_rise_from_reset_m"], .04)
+        self.assertAlmostEqual(pair["other_minus_normal_by_foot"]["left"]["lift_onset_s"], .01)
+        self.assertAlmostEqual(pair["other_minus_normal_by_foot"]["left"]["z_minus_tread_at_x_offset_m"]["0.00"],.04)
+        blind = res["conditions"][2]
+        self.assertEqual(blind["censored"],1)
+        self.assertIsNone(blind["side_or_riser_among_classified_first_contacts"]["fraction"])
+        self.assertEqual(res["paired_contact_rates"][0]["jointly_classified_first_contacts"],1)
+        self.assertEqual(res["paired_contact_rates"][0]["paired_first_side_or_riser_fraction_difference"],-1.)
+        self.assertIsNone(res["paired_contact_rates"][1]["paired_first_side_or_riser_fraction_difference"])
+
+    def test_unverified_controls_are_excluded_and_poststop_commands_ignored(self):
+        meta, data = fixture()
+        del meta["lanes"][1]["initial_state_sha256"]
+        self.assertEqual(analyze([(meta,data)])["pairs"][0]["excluded"],"initial_state_unverified")
+        meta["lanes"][0]["initial_state"]=[1.,.2]
+        meta["lanes"][1]["initial_state"]=[1.+1e-7,.2]
+        self.assertIsNone(analyze([(meta,data)])["pairs"][0]["excluded"])
+        data["command"][1,1,0]=.49
+        self.assertEqual(analyze([(meta,data)])["pairs"][0]["excluded"],"command_mismatch")
+        data["command"][1,1,0]=.5
+        data["command"][-1,1,0]=0.
+        self.assertIsNone(analyze([(meta,data)])["pairs"][0]["excluded"])
+
+    def test_settled_baseline_and_native_render_sham(self):
+        meta, data = fixture()
+        # Drop from a released pose before forward motion; compare to settled
+        # height, retaining the absolute height for comparison to the tread.
+        data["foot_z"][0,:,0] = .12
+        data["foot_z"][1,:,0] = .01
+        data["command"][1,:,0] = 0.
+        data["foot_z"][2:4,:,0] = .01
+        data["sham_actions"] = data["counterfactual_actions"][:,:,0].copy() + .02
+        data["policy_active"] = np.ones(data["command"].shape[:2],dtype=bool)
+        res = analyze([(meta,data)])
+        left = res["lanes"][0]["feet"]["left"]
+        self.assertAlmostEqual(left["settled_start_z_m"],.01)
+        self.assertAlmostEqual(left["peak_rise_from_reset_m"],-.09)
+        self.assertAlmostEqual(left["peak_rise_from_settled_start_m"],.02)
+        contrast = res["lanes"][0]["identical_body_counterfactuals"]["native_render_sham"]
+        self.assertAlmostEqual(contrast["action_rms_difference"],.02)
+
+    def test_matched_near_far_geometry_and_missing_edge(self):
+        near, data = fixture()
+        far = copy.deepcopy(near)
+        for row in far["lanes"]:
+            row.update(distance="far",pair_id="far-05-0",first_riser_x_m=.65)
+        result=analyze([(near,data),(far,data)])
+        self.assertEqual(len(result["near_far_pairs"]),3)
+        pair=result["near_far_pairs"][0]
+        self.assertIsNone(pair["excluded"])
+        self.assertEqual(pair["far_minus_near_by_foot"]["left"]["peak_rise_from_reset_m"],0.)
+        self.assertIsNone(pair["far_minus_near_by_foot"]["left"]["z_minus_tread_at_x_offset_m"]["0.00"])
+
+    def test_zero_opportunity_and_unclassified_contacts_are_distinct(self):
+        meta, data = fixture()
+        meta["lanes"][0]["first_stair_contact"]={"kind":"unknown","tick":0}
+        res=analyze([(meta,data)])
+        self.assertEqual(res["lanes"][0]["precontact_ticks_after_forward_command"],0)
+        self.assertEqual(res["conditions"][0]["unclassified"],1)
+        self.assertEqual(res["conditions"][0]["censored"],0)
+        self.assertIsNone(res["lanes"][0]["feet"]["left"]["peak_rise_from_reset_m"])
+        meta2=copy.deepcopy(meta)
+        meta2["checkpoint_sha256"]="another"
+        with self.assertRaisesRegex(ValueError,"one frozen checkpoint"):
+            analyze([(meta,data),(meta2,data)])
+
+    def test_descent_takeoff_and_drop_before_lower_tread_contact(self):
+        up, data = fixture()
+        down = copy.deepcopy(up)
+        down_data = copy.deepcopy(data)
+        for lane in down["lanes"]:
+            lane.update(course="down", start_surface_z_m=.80, first_tread_z_m=.60)
+        down_data["foot_z"].fill(.81)
+        down_data["foot_z"][5:,0,0] = .77
+        down_data["foot_z"][8:,0,0] = .60  # lower tread contact is excluded
+        ground = np.ones_like(down_data["foot_z"],dtype=bool)
+        ground[4:,0,0] = False
+        down_data["foot_grounded"] = ground
+        result = analyze([(up,data),(down,down_data)])
+        left = next(lane for lane in result["lanes"]
+                    if lane["course"]=="down" and lane["mode"]=="normal")["feet"]["left"]
+        self.assertAlmostEqual(left["support_loss_onset_s"], .02)
+        self.assertAlmostEqual(left["descent_onset_s"], .03)
+        self.assertAlmostEqual(left["peak_drop_from_settled_start_m"], .04)
+        self.assertAlmostEqual(left["final_precontact_z_above_start_surface_m"], -.03)
+        self.assertAlmostEqual(left["lowest_z_minus_tread_m"], .17)
+        self.assertEqual({row["course"] for row in result["paired_contact_rates"]}, {"up","down"})
