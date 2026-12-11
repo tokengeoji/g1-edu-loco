@@ -1,10 +1,11 @@
 # Author: Codex (IIC)
-"""Pin an official PPO rollout and fit a matched, teacher-free reward A/B."""
+"""Pin an official PPO rollout and fit a matched, teacher-free PPO comparison."""
 import argparse
 from collections import Counter
 from copy import deepcopy
 from hashlib import sha256
 import json
+import math
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -104,7 +105,7 @@ def capture(training, dest, *, parent=None, rollout=1):
 
 
 def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_deficit_only=False,
-        departure_lip_impulse=False):
+        departure_lip_impulse=False, treatment_lr_scale=None):
     """Fit both arms from scratch for each shared LR trial, without touching the writer."""
     if GAIT_RULE_ID != SAFE_GAIT_RULE_ID or command_protocol() != OPERATOR_CLOCK_PROTOCOL:
         raise ValueError("The experiment requires the official command and safe-finish contract")
@@ -124,9 +125,14 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_def
     zero_sha = capture.get("landmark_checkpoint_sha256", capture["parent_sha256"])
     if provenance["checkpoint_sha256"] != zero_sha:
         raise ValueError("The bootstrap provenance no longer matches the run")
-    if departure_lip_impulse:
-        if first_riser_deficit_only:
-            raise ValueError("Select one isolated reward intervention")
+    if sum((first_riser_deficit_only, departure_lip_impulse, treatment_lr_scale is not None)) > 1:
+        raise ValueError("Select one isolated intervention")
+    if treatment_lr_scale is not None:
+        if not math.isfinite(treatment_lr_scale) or treatment_lr_scale <= 0 or treatment_lr_scale == 1:
+            raise ValueError("Expected a finite, positive learning rate multiplier different from one")
+        events = None
+        feature_inputs = dict(treatment_lr_scale=treatment_lr_scale)
+    elif departure_lip_impulse:
         events = analyze_departure_impulses(archive)
         feature_inputs = {}
     else:
@@ -142,12 +148,17 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_def
             events = analyze_archive(archive, landmarks, deficit=True)
         feature_inputs = dict(landmark_receipt=str(landmark_receipt), landmark_receipt_sha256=file_sha256(landmark_receipt),
                               toe_local_m=landmarks, ascent_positive_opportunities=ascent_positives)
-    replace_json(dest / "selected-reward-events.json", events)
-    if not events["nonzero_episodes"]:
-        raise ValueError("Preregistered training feature supplied zero reward on the matched cohort")
+    if events is not None:
+        replace_json(dest / "selected-reward-events.json", events)
+        if not events["nonzero_episodes"]:
+            raise ValueError("Preregistered training feature supplied zero reward on the matched cohort")
     with np.load(sample, allow_pickle=False) as npz:
         common = {k: torch.from_numpy(npz[k]).to(device) for k in npz.files if k != "rollout_index"}
-    batches = {name: assign_rewards(common, events["lanes"], name == "treatment") for name in ("control", "treatment")}
+    arms = ("control", "treatment")
+    if events is None:
+        batches = dict.fromkeys(arms, common)
+    else:
+        batches = {name: assign_rewards(common, events["lanes"], name == "treatment") for name in arms}
     saved = torch.load(parent, weights_only=True, map_location="cpu")
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
@@ -157,7 +168,8 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_def
     for trial in range(7):
         accepted = {}
         observations = {}
-        for arm in ("control", "treatment"):
+        for arm in arms:
+            arm_rate = rate * treatment_lr_scale if arm == "treatment" and treatment_lr_scale is not None else rate
             net = StairMeanPolicy().to(device)
             critic = make_critic(device)
             net.load_state_dict(saved["mean_policy"])
@@ -167,7 +179,7 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_def
             # CPU Adam may reuse the supplied moment tensors by reference.
             # A treatment or retry must never inherit an earlier proposal's updates.
             opt.load_state_dict(deepcopy(saved["optimizer"]))
-            opt.param_groups[0]["lr"] = rate
+            opt.param_groups[0]["lr"] = arm_rate
             torch.manual_seed(minibatch_seed)
             try:
                 stats = ppo_update(net, critic, scale, opt, batches[arm])
@@ -178,7 +190,7 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_def
                                      rate=stats["learning_rate"], backtracks=len(stats["rejected_ppo_candidates"]))
             if stats["optimizer_steps"] != EPOCHS * MINIBATCHES or stats["rejected_ppo_candidates"]:
                 break
-            if not 0 <= stats["post_update_exact_kl"] <= TARGET_KL or stats["learning_rate"] != rate:
+            if not 0 <= stats["post_update_exact_kl"] <= TARGET_KL or stats["learning_rate"] != arm_rate:
                 raise ValueError("The isolated PPO exceeded its declared rate or KL")
             old = saved["progress"]
             step = old["optimizer_steps"] + stats["optimizer_steps"]
@@ -214,10 +226,12 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_def
     meta = dict(parent_sha256=capture["parent_sha256"], sample_sha256=capture["sample_sha256"],
                 receipt_sha256=capture["receipt_sha256"], **feature_inputs,
                 transitions=capture["transitions"], lanes=capture["lanes"], teacher=False,
-                minibatch_seed=minibatch_seed, optimizer_device=str(device), shared_accepted_lr=rate,
+                minibatch_seed=minibatch_seed, optimizer_device=str(device), shared_accepted_lr=rate if treatment_lr_scale is None else None,
                 parent_optimizer_steps=saved["progress"]["optimizer_steps"], matched_steps=EPOCHS * MINIBATCHES,
-                feature=events["reward_feature"], total_reward_delta=events["total_reward_delta"],
-                nonzero_events=events["nonzero_episodes"], attempts=attempts, children=children)
+                feature=events["reward_feature"] if events is not None else "learning_rate",
+                total_reward_delta=events["total_reward_delta"] if events is not None else 0.,
+                nonzero_events=events["nonzero_episodes"] if events is not None else 0,
+                attempts=attempts, children=children)
     replace_json(dest / "paired-training.json", meta)
     return meta
 
@@ -232,16 +246,19 @@ def main():
     features.add_argument("--first-riser-deficit-only", action="store_true")
     features.add_argument("--departure-lip-impulse", action="store_true",
                           help="Apply the calibrated side impulse coefficient to descent departure lip contacts")
+    features.add_argument("--treatment-lr-scale", type=float,
+                          help="Scale the treatment learning rate while preserving the entire PPO reward and batch")
     parser.add_argument("--wait-for-sample", action="store_true")
     parser.add_argument("--fit", action="store_true")
     parser.add_argument("--landmark-receipt", type=Path)
     parser.add_argument("--device", choices=("cpu", "cuda:0"), default="cpu")
     args = parser.parse_args()
     if args.fit:
-        if not args.departure_lip_impulse and not args.landmark_receipt:
+        if not args.departure_lip_impulse and args.treatment_lr_scale is None and not args.landmark_receipt:
             parser.error("--fit requires the native --landmark-receipt")
         result = fit(args.output.resolve(), args.landmark_receipt, torch.device(args.device),
-                     first_riser_deficit_only=args.first_riser_deficit_only, departure_lip_impulse=args.departure_lip_impulse)
+                     first_riser_deficit_only=args.first_riser_deficit_only, departure_lip_impulse=args.departure_lip_impulse,
+                     treatment_lr_scale=args.treatment_lr_scale)
         print(json.dumps({k: v for k, v in result.items() if k != "children"}), flush=True)
         return
     if args.wait_for_sample:
