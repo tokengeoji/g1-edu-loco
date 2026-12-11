@@ -88,6 +88,7 @@ class PhysicsTrace:
 
     def substep(self, env, admitted, action_tick, requested, applied, contacts, nonfoot, heading, contact_points):
         from simulation.isaaclab.stair_contacts import FOOT_NAMES, MIN_TOP_NORMAL_Z
+        from simulation.isaaclab.stair_vision_metrics import contact_order
         loads = np.zeros((len(self.rows), 2))
         for lane, body, surface, raw in contact_points:
             for point in raw[raw[:, 0] > 0.]:
@@ -95,12 +96,12 @@ class PhysicsTrace:
                 if foot is not None:
                     loads[lane, foot] += max(0., float(point[0] * point[6]))
                 course = env.courses[lane]
-                flight = course.up_treads or course.down_treads
+                flight = course.up_treads + course.down_treads
                 kind = "nonfoot" if foot is None else ("top" if point[6] >= MIN_TOP_NORMAL_Z else "side")
                 # A descending shoe can strike the lip of the elevated approach
                 # before it reaches the first lower tread. Ordinary support on
                 # that platform is part of level walking and precedes the event.
-                approach_lip = (course.kind == "down" and surface == course.approach_name and kind == "side"
+                approach_lip = (course.kind == "down" and surface == course.approach_name and kind != "top"
                                 and abs(float(point[1]) - course.truth["start_x_m"]) <= .02)
                 if surface not in flight and not approach_lip:
                     continue
@@ -108,10 +109,13 @@ class PhysicsTrace:
                              surface=surface, kind=kind, force_n=float(point[0]), point_w=point[1:4].tolist(),
                              normal_w=point[4:7].tolist())
                 row = self.rows[lane]
-                if row["first_stair_contact"] is None:
-                    row["first_stair_contact"] = event
-                if (surface == flight[0] or approach_lip) and kind in ("side", "nonfoot") and row["first_riser_collision"] is None:
-                    row["first_riser_collision"] = event
+                first = row["first_stair_contact"]
+                if first is None or first["tick"] == env.tick:
+                    row.setdefault("first_stair_contacts", []).append(event)
+                    row["first_stair_contact"] = event if first is None else min(first, event, key=contact_order)
+                if (surface == flight[0] or approach_lip) and kind in ("side", "nonfoot"):
+                    prior = row["first_riser_collision"]
+                    row["first_riser_collision"] = event if prior is None else min(prior, event, key=contact_order)
         self.measure(env, admitted, loads)
 
 

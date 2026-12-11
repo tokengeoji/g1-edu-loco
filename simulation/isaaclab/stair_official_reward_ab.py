@@ -18,7 +18,7 @@ from simulation.isaaclab.stair_command import OPERATOR_CLOCK_PROTOCOL, command_p
 from simulation.isaaclab.stair_departure_lip_reward import analyze_departure_impulses
 from simulation.isaaclab.stair_episode_archive import file_sha256
 from simulation.isaaclab.stair_official import MODE
-from simulation.isaaclab.stair_safe_step_train import analyze_archive, assign_rewards
+from simulation.isaaclab.stair_safe_step_train import analyze_archive, assign_rewards, rollout_gae
 from simulation.isaaclab.stair_slip import SAFE_GAIT_RULE_ID
 from simulation.isaaclab.stair_train import (
     EPOCHS, GAIT_RULE_ID, MINIBATCHES, PPO_BACKTRACK_FACTOR, PPOUpdateRejected, TARGET_KL,
@@ -104,9 +104,20 @@ def capture(training, dest, *, parent=None, rollout=1):
     return result
 
 
+def actor_trace_batch(batch, lane_count, treatment_lambda):
+    """Change only the policy advantage; verify the original value target and rollout reconstruction."""
+    if not math.isfinite(treatment_lambda) or not 0 <= treatment_lambda <= 1 or treatment_lambda == .95:
+        raise ValueError("Treatment actor lambda must be in [0, 1] and different from the control (.95)")
+    original, target = rollout_gae(batch, batch["reward"], lane_count, .95)
+    torch.testing.assert_close(original, batch["advantage"], rtol=0, atol=0)
+    torch.testing.assert_close(target, batch["returns"], rtol=0, atol=0)
+    treatment, _ = rollout_gae(batch, batch["reward"], lane_count, treatment_lambda)
+    return dict(batch, advantage=treatment)
+
+
 def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_deficit_only=False,
-        departure_lip_impulse=False, treatment_lr_scale=None):
-    """Fit both arms from scratch for each shared LR trial, without touching the writer."""
+        departure_lip_impulse=False, treatment_lr_scale=None, actor_gae_lambda=None):
+    """Start both arms from the saved policy and Adam state at every learning rate trial."""
     if GAIT_RULE_ID != SAFE_GAIT_RULE_ID or command_protocol() != OPERATOR_CLOCK_PROTOCOL:
         raise ValueError("The experiment requires the official command and safe-finish contract")
     capture = json.loads((dest / "capture.json").read_text())
@@ -125,9 +136,13 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_def
     zero_sha = capture.get("landmark_checkpoint_sha256", capture["parent_sha256"])
     if provenance["checkpoint_sha256"] != zero_sha:
         raise ValueError("The bootstrap provenance no longer matches the run")
-    if sum((first_riser_deficit_only, departure_lip_impulse, treatment_lr_scale is not None)) > 1:
+    if sum((first_riser_deficit_only, departure_lip_impulse, treatment_lr_scale is not None, actor_gae_lambda is not None)) > 1:
         raise ValueError("Select one isolated intervention")
-    if treatment_lr_scale is not None:
+    if actor_gae_lambda is not None:
+        events = None
+        feature_inputs = dict(control_actor_gae_lambda=.95, treatment_actor_gae_lambda=actor_gae_lambda,
+                              shared_critic_target_gae_lambda=.95)
+    elif treatment_lr_scale is not None:
         if not math.isfinite(treatment_lr_scale) or treatment_lr_scale <= 0 or treatment_lr_scale == 1:
             raise ValueError("Expected a finite, positive learning rate multiplier different from one")
         events = None
@@ -155,7 +170,13 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_def
     with np.load(sample, allow_pickle=False) as npz:
         common = {k: torch.from_numpy(npz[k]).to(device) for k in npz.files if k != "rollout_index"}
     arms = ("control", "treatment")
-    if events is None:
+    if actor_gae_lambda is not None:
+        treatment = actor_trace_batch(common, capture["lanes"], actor_gae_lambda)
+        difference = (common["advantage"] - treatment["advantage"]).abs()
+        feature_inputs.update(changed_advantages=int(difference.count_nonzero()),
+                              mean_abs_advantage_delta=float(difference.mean()), max_abs_advantage_delta=float(difference.max()))
+        batches = {"control": common, "treatment": treatment}
+    elif events is None:
         batches = dict.fromkeys(arms, common)
     else:
         batches = {name: assign_rewards(common, events["lanes"], name == "treatment") for name in arms}
@@ -223,12 +244,13 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_def
                              actor_sha256=actor_digest(state["mean_policy"]), stats=stats)
     if children["control"]["actor_sha256"] == children["treatment"]["actor_sha256"]:
         raise ValueError("The one-change intervention produced identical actor/encoder parameters")
+    feature = "actor_gae_lambda" if actor_gae_lambda is not None else "learning_rate"
     meta = dict(parent_sha256=capture["parent_sha256"], sample_sha256=capture["sample_sha256"],
                 receipt_sha256=capture["receipt_sha256"], **feature_inputs,
                 transitions=capture["transitions"], lanes=capture["lanes"], teacher=False,
                 minibatch_seed=minibatch_seed, optimizer_device=str(device), shared_accepted_lr=rate if treatment_lr_scale is None else None,
                 parent_optimizer_steps=saved["progress"]["optimizer_steps"], matched_steps=EPOCHS * MINIBATCHES,
-                feature=events["reward_feature"] if events is not None else "learning_rate",
+                feature=events["reward_feature"] if events is not None else feature,
                 total_reward_delta=events["total_reward_delta"] if events is not None else 0.,
                 nonzero_events=events["nonzero_episodes"] if events is not None else 0,
                 attempts=attempts, children=children)
@@ -248,17 +270,20 @@ def main():
                           help="Apply the calibrated side impulse coefficient to descent departure lip contacts")
     features.add_argument("--treatment-lr-scale", type=float,
                           help="Scale the treatment learning rate while preserving the entire PPO reward and batch")
+    features.add_argument("--actor-gae-lambda", type=float,
+                          help="Change the treatment policy advantage trace while retaining the original critic targets")
     parser.add_argument("--wait-for-sample", action="store_true")
     parser.add_argument("--fit", action="store_true")
     parser.add_argument("--landmark-receipt", type=Path)
     parser.add_argument("--device", choices=("cpu", "cuda:0"), default="cpu")
     args = parser.parse_args()
     if args.fit:
-        if not args.departure_lip_impulse and args.treatment_lr_scale is None and not args.landmark_receipt:
+        if (not args.departure_lip_impulse and args.treatment_lr_scale is None and args.actor_gae_lambda is None
+                and not args.landmark_receipt):
             parser.error("--fit requires the native --landmark-receipt")
         result = fit(args.output.resolve(), args.landmark_receipt, torch.device(args.device),
                      first_riser_deficit_only=args.first_riser_deficit_only, departure_lip_impulse=args.departure_lip_impulse,
-                     treatment_lr_scale=args.treatment_lr_scale)
+                     treatment_lr_scale=args.treatment_lr_scale, actor_gae_lambda=args.actor_gae_lambda)
         print(json.dumps({k: v for k, v in result.items() if k != "children"}), flush=True)
         return
     if args.wait_for_sample:

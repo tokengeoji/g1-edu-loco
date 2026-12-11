@@ -1,0 +1,84 @@
+{
+  "issued": "2026-12-11T20:36:14.143997+00:00",
+  "checkpoint_sha256": "a0b86136013e75fb3b34a3a8b3051b2ad455849b6eb09743174dc18727fe066d",
+  "base_sha256": "d1f00f496d698c40ba663dad348898353afd244415621f337cd3a9ebf15629c2",
+  "base": {
+    "status": "training",
+    "geometry_profile": "tread-going-250-300mm-rise-50-200mm-v2",
+    "riser_heights_m": [
+      0.05,
+      0.065,
+      0.1,
+      0.15,
+      0.2
+    ],
+    "ppo_updates": 107,
+    "optimizer_steps": 2118,
+    "transitions": 1146357,
+    "gait_rule_id": "impact-free-balanced-route-slip-v3",
+    "rollouts_attempted": 107,
+    "rollout_retries": 0,
+    "checkpoint_sequence": 107,
+    "initialization_mode": "author-stair-onnx-finetune-v1",
+    "command_protocol": "operator-clock-v1",
+    "physical_envs": 75,
+    "nominal_eval_envs": 75
+  },
+  "latest": {
+    "status": "training",
+    "geometry_profile": "tread-going-250-300mm-rise-50-200mm-v2",
+    "riser_heights_m": [
+      0.05,
+      0.065,
+      0.1,
+      0.15,
+      0.2
+    ],
+    "ppo_updates": 108,
+    "optimizer_steps": 2138,
+    "transitions": 1156848,
+    "gait_rule_id": "impact-free-balanced-route-slip-v3",
+    "rollouts_attempted": 108,
+    "rollout_retries": 0,
+    "checkpoint_sequence": 108,
+    "initialization_mode": "author-stair-onnx-finetune-v1",
+    "command_protocol": "operator-clock-v1",
+    "physical_envs": 75,
+    "nominal_eval_envs": 75
+  },
+  "weight_changes": {
+    "actor": {
+      "count": 8,
+      "changed": 8,
+      "max_abs": 1.8946826457977295e-05
+    },
+    "encoder": {
+      "count": 8,
+      "changed": 8,
+      "max_abs": 2.9787421226501465e-05
+    },
+    "critic": {
+      "count": 6,
+      "changed": 6,
+      "max_abs": 1.9219121895730495e-05
+    },
+    "log_std": {
+      "count": 1,
+      "changed": 1,
+      "max_abs": 1.1682510375976562e-05
+    },
+    "adam_exp_avg": {
+      "count": 23,
+      "changed": 23,
+      "max_abs": 0.017411600798368454
+    },
+    "adam_exp_avg_sq": {
+      "count": 23,
+      "changed": 23,
+      "max_abs": 5.528982728719711e-05
+    }
+  },
+  "checkpoint": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/1c2791c7ffd6e684409e/investigation/main-0108.pt",
+  "normal_worker_supplemental_ticket": true,
+  "raw_backup_verification_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/drive-verified/108-a0b86136013e75fb3b34a3a8b3051b2ad455849b6eb09743174dc18727fe066d.json"
+}

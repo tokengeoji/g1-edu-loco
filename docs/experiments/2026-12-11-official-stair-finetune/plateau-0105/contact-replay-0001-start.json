@@ -1,0 +1,30 @@
+{
+  "start_utc": "2026-12-11T20:35:30.621366+00:00",
+  "checkpoint": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/checkpoint-0001.pt",
+  "checkpoint_sha256": "0768a385dde14c886af318be453cce2a13fa12f33ecd0fc3d415bfbebf0af163",
+  "ppo_update": 1,
+  "matched_reference": "/workspace/runs/isaac-g1-official-stair-ft-v1/evaluation/official-one/nominal0/manifest.json",
+  "argv": [
+    "/isaac-sim/python.sh",
+    "-u",
+    "-m",
+    "simulation.isaaclab.stair_safe_step_eval",
+    "--block",
+    "nominal0",
+    "--checkpoint",
+    "/workspace/runs/isaac-g1-official-stair-ft-v1/training/checkpoint-0001.pt",
+    "--sha256",
+    "0768a385dde14c886af318be453cce2a13fa12f33ecd0fc3d415bfbebf0af163",
+    "--output",
+    "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/1c2791c7ffd6e684409e/investigation/contact-replay-0001-nominal0"
+  ],
+  "slot_rule": "run_frozen_panel.simulator_slot(evaluation)",
+  "source_collector_sha256": "7a6ed4f673b870d13cf67555dd04b07fbd03b9379b6a9a5c4f8907d5f884aa0c",
+  "settings": {
+    "G1_STAIR_COMMAND_PROTOCOL": "operator-clock-v1",
+    "G1_STAIR_SAFE_FINISH": "1",
+    "G1_STAIR_LANE_LAYOUT": "legacy",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  }
+}

@@ -84,10 +84,22 @@ def assign_rewards(batch, events, apply_bonus):
             raise ValueError("Physical credit does not map to exactly one action")
         if apply_bonus:
             reward[row] += delta
+    adv,ret = rollout_gae(batch,reward,len(events),.95)
+    if not apply_bonus:
+        torch.testing.assert_close(adv,batch["advantage"],rtol=0,atol=0)
+        torch.testing.assert_close(ret,batch["returns"],rtol=0,atol=0)
+    return dict(batch,reward=reward,advantage=adv,returns=ret)
+
+
+def rollout_gae(batch, reward, lane_count, gae_lambda):
+    """Recover each lane's action clock before propagating its own TD residuals."""
+    slots = batch["slot"]
     times = batch["episode_tick"] // POLICY_STEPS
     if (batch["episode_tick"] % POLICY_STEPS).any():
         raise ValueError("Unexpected policy action clock")
-    shape = (int(times.max().item())+1,len(events))
+    if ((slots < 0) | (slots >= lane_count)).any() or (times < 0).any():
+        raise ValueError("Invalid lane or action time")
+    shape = (int(times.max().item())+1,lane_count)
     valid = torch.zeros(shape,dtype=torch.bool,device=reward.device)
     valid[times,slots] = True
     if valid.sum().item() != len(slots):
@@ -97,12 +109,8 @@ def assign_rewards(batch, events, apply_bonus):
         result[times,slots] = column
         return result
     adv,ret = stair_gae(full(reward),full(batch["value"]),full(batch["next_value"]),
-                        full(batch["terminal"]),valid,gamma=1.,gae_lambda=.95)
-    adv,ret = adv[times,slots],ret[times,slots]
-    if not apply_bonus:
-        torch.testing.assert_close(adv,batch["advantage"],rtol=0,atol=0)
-        torch.testing.assert_close(ret,batch["returns"],rtol=0,atol=0)
-    return dict(batch,reward=reward,advantage=adv,returns=ret)
+                        full(batch["terminal"]),valid,gamma=1.,gae_lambda=gae_lambda)
+    return adv[times,slots],ret[times,slots]
 
 
 def compare_children(root, arm="treatment"):

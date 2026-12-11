@@ -6,6 +6,7 @@ import numpy as np
 import torch
 
 from simulation.isaaclab.stair_first_step_credit import first_riser_deficit, first_step_credit
+from simulation.isaaclab.stair_official_reward_ab import actor_trace_batch
 from simulation.isaaclab.stair_safe_step_train import assign_rewards
 from simulation.policy.training_prep.ppo_rollout import stair_gae
 
@@ -105,3 +106,15 @@ class FirstStepRewardTests(TestCase):
         points[0,4:7]=[-1.,0.,0.]
         foot[:,0,0]=-.02  # a static toe receives no incentive or penalty
         self.assertEqual(run()["reward_delta"],0)
+
+    def test_actor_trace_preserves_critic_target_and_separates_unequal_lanes(self):
+        batch = dict(slot=torch.tensor([1, 0, 0]), episode_tick=torch.tensor([0, 0, 10]),
+                     reward=torch.tensor([3., 0., -2.]), value=torch.zeros(3), next_value=torch.zeros(3),
+                     terminal=torch.tensor([True, False, True]),
+                     advantage=torch.tensor([3., -1.90, -2.]), returns=torch.tensor([3., -1.90, -2.]))
+        changed = actor_trace_batch(batch, 2, .99)
+        torch.testing.assert_close(changed["advantage"], torch.tensor([3., -1.98, -2.]))
+        for key in batch.keys() - {"advantage"}:
+            self.assertIs(changed[key], batch[key])
+        with self.assertRaises(AssertionError):
+            actor_trace_batch(dict(batch, returns=torch.zeros(3)), 2, .99)

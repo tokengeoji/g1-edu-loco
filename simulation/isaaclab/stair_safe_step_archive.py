@@ -11,7 +11,7 @@ from simulation.isaaclab.stair_contacts import FOOT_NAMES, MIN_TOP_NORMAL_Z
 from simulation.isaaclab.stair_course import Course
 from simulation.isaaclab.stair_episode_archive import file_sha256
 from simulation.isaaclab.stair_lane_layout import recorded_lane_y
-from simulation.isaaclab.stair_vision_metrics import foot_metrics
+from simulation.isaaclab.stair_vision_metrics import contact_order, foot_metrics
 
 
 def rotate(q,v):
@@ -66,12 +66,16 @@ def analyze(receipt, toe_manifest):
         i=lane["slot"]; sup=lane["support"]; cfg=lane["course_geometry"]
         c=recorded_course(lane)
         boxes={b["name"]:b for b in c.boxes}
-        flight=c.up_treads or c.down_treads
+        flight=c.up_treads + c.down_treads
         edge=cfg["geometry"]["start_x_m"]
         targets=np.array([m["surface_names"].index(s) for s in flight])
-        approach=(surf==m["surface_names"].index(c.approach_name))&(point[:,6]<MIN_TOP_NORMAL_Z)&(abs(point[:,1]-edge)<.02)
+        approach = ((surf == m["surface_names"].index(c.approach_name)) & (abs(point[:,1]-edge) <= .02)
+                    & ((point[:,6] < MIN_TOP_NORMAL_Z) | (link >= len(FOOT_NAMES))))
         obs=np.flatnonzero(loaded & (slots==i) & (np.isin(surf,targets) | (approach if c.kind=="down" else False)))
-        first=None if len(obs)==0 else point_record(m,i,pts,int(obs[np.argmin(ct[obs])]))
+        first_contacts = [] if not len(obs) else [
+            point_record(m, i, pts, int(index)) for index in obs[ct[obs] == ct[obs].min()]
+        ]
+        first = min(first_contacts, key=contact_order, default=None)
         guard=sup.get("forbidden_contact")
         final_surface=guard["surface"] if guard else None
         final_box=boxes.get(final_surface)
@@ -106,6 +110,7 @@ def analyze(receipt, toe_manifest):
         out.append(dict(slot=i,course=c.kind,rise_m=c.rise_m,going_m=c.going_m,outcome=lane["outcome"],
             failed_contact=guard,failed_surface_geometry=bounds,
             joint_limit_violations=(rejected or {}).get("violations"),first_stair_contact=first,
+            first_stair_contacts=first_contacts,
             initial_torso_to_first_edge_m=edge-lane["initial_state"]["torso_pose"][0],
             first_contact_observation_stop_tick=stop,command_start_tick=start,strict_precontact_feet=foot_out,
             accepted_ticks=lane["accepted_ticks"],first_stair_edge_x_m=edge,

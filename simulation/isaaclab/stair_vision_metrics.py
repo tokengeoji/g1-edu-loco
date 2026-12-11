@@ -19,6 +19,34 @@ EDGE_OFFSETS_M = (-.20, -.10, -.05, 0.)
 POSE_TOL = 1e-5
 
 
+def contact_order(event):
+    """Earliest physics tick, then impact before top support, then strongest witness."""
+    return (event["tick"], event["kind"] not in ("side", "riser", "nonfoot"),
+            -event.get("force_n", event.get("normal_n", 0.)), event.get("link", ""),
+            event.get("surface", ""), tuple(event.get("point_w", ())), tuple(event.get("normal_w", ())))
+
+
+def contact_from_manifest(info):
+    """Recover same-tick impacts in older probes that saved only the first enumerated point."""
+    from simulation.isaaclab.stair_contacts import FOOT_NAMES, MIN_TOP_NORMAL_Z
+
+    events = list(info.get("first_stair_contacts", []))
+    events.extend(e for e in (info["first_stair_contact"], info.get("first_riser_collision")) if e)
+    guard = info.get("terminal_guard")
+    if guard:
+        surface = guard["surface"]
+        lip = (info["course"] == "down" and surface == "iic_upper_approach"
+               and (guard["normal_w"][2] < MIN_TOP_NORMAL_Z or guard["link"] not in FOOT_NAMES)
+               and abs(guard["point_w"][0] - info["first_riser_x_m"]) <= .02)
+        if surface.startswith(("iic_tread_", "iic_down_tread_")) or lip:
+            link = guard["link"]
+            foot = FOOT_NAMES.index(link) if link in FOOT_NAMES else None
+            events.append(dict(tick=guard["accepted_tick"], kind="side" if foot is not None else "nonfoot",
+                               foot=foot, link=link, surface=surface, force_n=guard["normal_n"],
+                               point_w=guard["point_w"], normal_w=guard["normal_w"]))
+    return min(events, key=contact_order, default=None)
+
+
 def first_crossing(x, z, target):
     """Interpolate only between adjacent observed samples crossing in forward x."""
     if not len(x) or x[0] >= target:
@@ -146,7 +174,8 @@ def prepare(meta, data):
     for lane, info in enumerate(lanes):
         if info["mode"] not in ARMS or info["slot"] != lane:
             raise ValueError("Unknown intervention or lane order")
-        contact = info["first_stair_contact"]
+        contact = contact_from_manifest(info)
+        info = {**info, "first_stair_contact": contact}
         end = int(info["end_tick"])
         stop = min(end+1, int(contact["tick"])) if contact is not None else end+1
         valid = (ticks < stop)
@@ -380,7 +409,7 @@ def analyze(runs):
                      time_alignment="pre-contact excludes first stair-contact tick and all post-terminal ticks",
                      paired_window="same forward command and common pre-contact physics ticks",
                      position_alignment="first forward crossing independently per lane within its full pre-contact window",
-                     collision_unit="first recorded stair interaction; unobserved and unclassified are separate",
+                     collision_unit="first physical stair-interaction tick; an impact takes precedence over simultaneous top support",
                      side_definition="non-top sole contact with a tread collider; its point and normal are retained",
                      geometry="near and far use the same pose/commands and distinct measured first-riser positions",
                      sham="native vs same-geometry render measures the impact of the rendering method",

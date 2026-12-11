@@ -1,11 +1,13 @@
 # Author: Codex (IIC)
 """Regressions for censoring, geometric matching and fixed-body depth comparisons."""
 import copy
+from types import SimpleNamespace
 from unittest import TestCase
 
 import numpy as np
 
-from simulation.isaaclab.stair_vision_metrics import analyze
+from simulation.isaaclab.stair_vision_metrics import analyze, contact_from_manifest
+from simulation.isaaclab.stair_vision_probe import PhysicsTrace
 
 
 def fixture():
@@ -35,6 +37,40 @@ def fixture():
 
 
 class VisionMetricsTests(TestCase):
+    def test_simultaneous_top_and_side_in_both_physics_orders_and_old_archives(self):
+        # The left foot lands on top while the right foot strikes the front on the same tick.
+        names = ("left_ankle_roll_link", "right_ankle_roll_link")
+        surface = "iic_tread_1"
+        course = SimpleNamespace(up_treads=(surface,), down_treads=(), kind="up")
+        env = SimpleNamespace(tick=1368, terrain_sensor_links=names, courses=[course])
+        top = (0, 0, surface, np.array([[1939., .94, 0., .20, 0., 0., 1., 0.]]))
+        side = (0, 1, surface, np.array([[17., .85, 0., .005, -1., 0., 0., 0.]]))
+        for order in ((top, side), (side, top)):
+            trace = PhysicsTrace.__new__(PhysicsTrace)
+            row = dict(course="up", first_stair_contact=None, first_riser_collision=None)
+            trace.rows = [row]
+            trace.measure = lambda *args: None
+            trace.substep(env, [True], None, None, None, None, None, None, order)
+            self.assertEqual(len(row["first_stair_contacts"]), 2)
+            self.assertEqual(row["first_stair_contact"]["link"], names[1])
+            self.assertEqual(contact_from_manifest(row), row["first_stair_contact"])
+            left = next(e for e in row["first_stair_contacts"] if e["kind"] == "top")
+            old_row = dict(course="up", first_stair_contact=left, first_riser_collision=row["first_riser_collision"])
+            self.assertEqual(contact_from_manifest(old_row)["kind"], "side")
+            old_row["first_riser_collision"] = {**row["first_riser_collision"], "tick": 1369}
+            self.assertEqual(contact_from_manifest(old_row)["kind"], "top")
+
+    def test_legacy_terminating_collision_must_be_on_a_stair_or_the_downhill_lip(self):
+        top = dict(tick=5, kind="top", foot=0, surface="iic_tread_2")
+        guard = dict(accepted_tick=5, normal_w=[0., 0., 1.], point_w=[.85, 0., .8], normal_n=12.,
+                     link="right_knee_link", surface="iic_approach")
+        row = dict(course="down", first_riser_x_m=.85, first_stair_contact=top, terminal_guard=guard)
+        self.assertEqual(contact_from_manifest(row), top)
+        guard["surface"] = "iic_upper_approach"
+        self.assertEqual(contact_from_manifest(row)["kind"], "nonfoot")
+        guard["point_w"][0] = .5
+        self.assertEqual(contact_from_manifest(row), top)
+
     def test_contact_exclusion_sustained_lift_and_height(self):
         meta, data = fixture()
         res = analyze([(meta, data)])
