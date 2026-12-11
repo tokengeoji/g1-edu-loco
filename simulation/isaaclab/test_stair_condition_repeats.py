@@ -4,18 +4,21 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+import fcntl
 import json
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
 from simulation.isaaclab.stair_condition_repeats import (
-    GAIT_RULE_ID, Queue, advance, attempt_directory, case_id, cohort_outcomes, digest, leading_tread_contacts,
+    GAIT_RULE_ID, Queue, advance, advance_with_simulator_slot, attempt_directory, case_id, cohort_outcomes, digest, leading_tread_contacts,
     make_plan, prepare_case, validate_schedule,
 )
 from simulation.isaaclab.stair_course import Course, HOLD_STEPS, PHYSICS_DT, SUPPORT_STEPS
 from simulation.isaaclab.stair_slip import LoadedFootSlip
 from simulation.isaaclab.stair_slip_replay import LOAD_FEATURES
+from simulation.isaaclab.stair_verification import validate_complete_lane
 
 ACTOR = "a" * 64
 BEHAVIOR = "b" * 64
@@ -222,6 +225,36 @@ class ConditionRepeatsTest(unittest.TestCase):
         _, same_directory, plan_after, hash_after = prepare_case(restarted.next_case())
         self.assertEqual((directory, plan_before, hash_before), (same_directory, plan_after, hash_after))
         self.assertEqual((directory / "behavior.pt").stat().st_ino, self.checkpoint.stat().st_ino)
+
+    def test_repeat_archive_depth_must_match_the_plan_and_any_duplicate(self):
+        source = self.fixture("repeat")
+        lane = json.loads((self.queue.archive / source["receipt_path"]).read_text())["lanes"][0]
+        trial = dict(id="repeat-0", course="up", rise_mm=65, going_m=.275)
+        del lane["going_m"]  # Mixed-policy repeat receipts store geometry on the course.
+        self.assertTrue(validate_complete_lane(lane, trial))
+        with self.assertRaisesRegex(ValueError, "Course in archive differs"):
+            validate_complete_lane(lane, dict(trial, going_m=.265))
+        lane["going_m"] = .265
+        with self.assertRaisesRegex(ValueError, "Course in archive differs"):
+            validate_complete_lane(lane, trial)
+
+    def test_busy_or_low_memory_simulator_slot_does_not_consume_an_attempt(self):
+        self.append(self.fixture("repeat"))
+        self.queue.scan()
+        self.queue.ingest()
+        slot = self.output / "gpu.lock"
+        module = "simulation.isaaclab.stair_condition_repeats"
+        with (self.output / "worker.lock").open("a") as worker, patch(module + ".advance") as run:
+            with slot.open("a") as held:
+                fcntl.flock(held, fcntl.LOCK_EX)
+                self.assertIsNone(advance_with_simulator_slot(self.queue, worker, slot, 23000))
+            with patch(module + ".subprocess.check_output", return_value="21000"):
+                self.assertIsNone(advance_with_simulator_slot(self.queue, worker, slot, 23000))
+            run.assert_not_called()
+            self.assertEqual(self.queue.next_case()["state"], "queued")
+            with patch(module + ".subprocess.check_output", return_value="30000"):
+                advance_with_simulator_slot(self.queue, worker, slot, 23000)
+            self.assertEqual(len(run.call_args.kwargs["slot_fds"]), 1)
 
     def test_continuous_contact_failure_and_progress_remain_distinct(self):
         import numpy as np

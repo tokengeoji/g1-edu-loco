@@ -533,7 +533,7 @@ def publish(directory, source, plan, plan_sha, completed):
     atomic_json(directory / "summary.json", status)
 
 
-def advance(queue, lock, *, run=subprocess.Popen):
+def advance(queue, lock, *, run=subprocess.Popen, slot_fds=()):
     record = queue.next_case()
     if record is None:
         return None
@@ -556,7 +556,8 @@ def advance(queue, lock, *, run=subprocess.Popen):
                 "--block", str(block), "--attempt", str(attempt), "--headless", "--enable_cameras", "--device", "cuda:0",
             ]
             with log.open("xb") as stream:
-                worker = run(command, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT, pass_fds=(lock.fileno(),))
+                worker = run(command, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT,
+                             pass_fds=(lock.fileno(), *slot_fds))
             queue.state(key, "running")
             active = dict(case_id=key, block=block, attempt=attempt, pid=worker.pid, log=str(log))
             print(json.dumps(dict(event="repeat_started", **active)), flush=True)
@@ -577,7 +578,30 @@ def advance(queue, lock, *, run=subprocess.Popen):
     return None
 
 
-def follow(training, *, once=False, scan_interval=5.):
+def advance_with_simulator_slot(queue, lock, slot_path, minimum_free_mib):
+    if slot_path is None:
+        return advance(queue, lock)
+    if queue.next_case() is None:
+        return None
+    with slot_path.open("a") as slot:
+        try:
+            fcntl.flock(slot, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return None
+        if minimum_free_mib:
+            try:
+                free = subprocess.check_output(["nvidia-smi", "--id=0", "--query-gpu=memory.free",
+                                                "--format=csv,noheader,nounits"], text=True)
+                if int(free.strip()) < minimum_free_mib:
+                    return None
+            except (OSError, subprocess.CalledProcessError, ValueError) as exc:
+                print(json.dumps(dict(event="repeat_gpu_query_failed", error=str(exc))), flush=True)
+                return None
+        # The child inherits the slot until it exits, even if the dispatcher restarts.
+        return advance(queue, lock, slot_fds=(slot.fileno(),))
+
+
+def follow(training, *, once=False, scan_interval=5., slot_path=None, minimum_free_mib=0):
     if not Path("/.dockerenv").exists():
         raise RuntimeError("Use the installed stair simulation container")
     training = training.resolve(strict=True)
@@ -607,7 +631,7 @@ def follow(training, *, once=False, scan_interval=5.):
                 ))
                 child = active = None
             if child is None:
-                work = advance(queue, lock)
+                work = advance_with_simulator_slot(queue, lock, slot_path, minimum_free_mib)
                 if work is not None:
                     child, active = work
             queue.report(active)
@@ -618,8 +642,12 @@ def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--follow", type=Path, required=True, metavar="TRAINING")
     parser.add_argument("--scan-only", action="store_true", help="Review sealed queue evidence without launching GPU work")
+    parser.add_argument("--simulator-slot", type=Path, help="Share an evaluator admission lock with other GPU jobs")
+    parser.add_argument("--minimum-free-mib", type=int, default=0, help="Free GPU memory required to enter the slot")
     args = parser.parse_args()
-    follow(args.follow, once=args.scan_only)
+    if args.minimum_free_mib < 0 or (args.minimum_free_mib and args.simulator_slot is None):
+        parser.error("A nonzero memory threshold requires a simulator slot and a positive MiB count")
+    follow(args.follow, once=args.scan_only, slot_path=args.simulator_slot, minimum_free_mib=args.minimum_free_mib)
 
 
 if __name__ == "__main__":

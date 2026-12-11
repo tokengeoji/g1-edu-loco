@@ -82,8 +82,9 @@ def wilson_lower(successes, total):
 
 def validate_complete_lane(lane, trial):
     support = lane["support"]
-    if (lane["course"], round(float(lane["rise_m"]) * 1000), lane.get("going_m")) != (
-            trial["course"], trial["rise_mm"], trial["going_m"]):
+    going = lane["course_geometry"]["geometry"]["going_m"]
+    if ((lane["course"], round(float(lane["rise_m"]) * 1000), going) !=
+            (trial["course"], trial["rise_mm"], trial["going_m"]) or lane.get("going_m", going) != going):
         raise ValueError(f"Course in archive differs from the plan: {trial['id']}")
     if support.get("gait_rule_id") != GAIT_RULE_ID or support.get("gait_checked_ticks") != lane["accepted_ticks"]:
         raise ValueError(f"Accepted-step gait evidence missing: {trial['id']}")

@@ -1,7 +1,8 @@
 # Author: Codex (IIC)
-"""Pin the first official PPO rollout and fit a matched, teacher-free reward A/B."""
+"""Pin an official PPO rollout and fit a matched, teacher-free reward A/B."""
 import argparse
 from collections import Counter
+from copy import deepcopy
 from hashlib import sha256
 import json
 import os
@@ -25,27 +26,29 @@ from simulation.isaaclab.stair_verification import actor_digest
 from simulation.policy.training_prep.stair_network import StairMeanPolicy
 
 
-def capture(training, dest):
+def capture(training, dest, *, parent=None, rollout=1):
+    if rollout < 1 or (rollout != 1 and parent is None):
+        raise ValueError("A later rollout requires its immutable source checkpoint")
     dest.mkdir(parents=True, exist_ok=True)
-    ck = training / "checkpoint-0000.pt"
-    sample = dest / "rollout-0001.npz"
+    ck = parent if parent is not None else training / "checkpoint-0000.pt"
+    sample = dest / f"rollout-{rollout:04d}.npz"
     if not sample.exists():
         # Atomic rolling updates may advance between lookup and inspection. Verify
-        # the pinned inode before giving it the permanent first-rollout name.
+        # the pinned inode before assigning the permanent rollout name.
         with TemporaryDirectory(dir=dest) as tmp:
             candidate = Path(tmp) / sample.name
             os.link(training / "rolling/samples.npz", candidate)
             with np.load(candidate, allow_pickle=False) as data:
-                if int(data["rollout_index"]) != 1:
-                    raise ValueError("First official rollout has already left the rolling slot")
+                if int(data["rollout_index"]) != rollout:
+                    raise ValueError("Requested rollout is not in the rolling slot")
             try:
                 os.link(candidate, sample)
                 sync_directory(dest)
             except FileExistsError:
                 pass
     with np.load(sample, allow_pickle=False) as data:
-        if int(data["rollout_index"]) != 1:
-            raise ValueError("First official rollout was not captured")
+        if int(data["rollout_index"]) != rollout:
+            raise ValueError("Requested rollout was not captured")
         batch = {key: data[key] for key in ("slot", "episode_tick", "accepted_tick", "raw_action", "body_history", "depth_history")}
     manifest = json.loads((training / "manifest.json").read_text())
     seed = manifest["seed"]
@@ -53,17 +56,17 @@ def capture(training, dest):
     matches = []
     for p in (training / "partial-traces/all-rollouts").glob("*/receipt.json"):
         raw = json.loads(p.read_text())
-        if raw["run_id"] == f"{training.parent.name}/rollout-00000001-primary" and raw["checkpoint_sha256"] == parent_sha:
+        if raw["run_id"] == f"{training.parent.name}/rollout-{rollout:08d}-primary" and raw["checkpoint_sha256"] == parent_sha:
             matches.append((p, raw))
     if len(matches) != 1:
-        raise ValueError("Need one sealed official first rollout from the exact bootstrap checkpoint")
+        raise ValueError("Need one sealed official rollout from the exact parent checkpoint")
     receipt, raw = matches[0]
     physics = receipt.with_name(raw["dataset"]["path"])
     if (raw["policy_mode"] != "ppo_sample" or raw["status"] != "recorded" or len(raw["lanes"]) != 75
             or raw["seed"] != seed or raw["gait_rule_id"] != SAFE_GAIT_RULE_ID or not all(
                 lane["course_geometry"]["command_protocol"] == OPERATOR_CLOCK_PROTOCOL for lane in raw["lanes"])
             or file_sha256(receipt) != receipt.parent.name or file_sha256(physics) != raw["dataset"]["sha256"]):
-        raise ValueError("Invalid official first-rollout evidence")
+        raise ValueError("Invalid official rollout evidence")
     with np.load(physics, allow_pickle=False) as archive:
         lookup = {(int(s), int(t)): i for i, (s, t) in enumerate(zip(archive["action_slot"], archive["action_episode_tick"]))}
         indices = [lookup[(s, t)] for s, t in zip(batch["slot"], batch["episode_tick"])]
@@ -74,11 +77,24 @@ def capture(training, dest):
         if any(sha256(img.tobytes()).digest() != digest.tobytes() for img, digest in zip(batch["depth_history"], hashes)):
             raise ValueError("PPO depth does not match actual inference")
     p = torch.load(ck, map_location="cpu", weights_only=True)
-    if p["progress"].get("initialization_mode") != MODE or p["progress"]["optimizer_steps"] or p["optimizer"]["state"]:
-        raise ValueError("A/B must start from fresh official checkpoint zero")
-    result = dict(parent_path=str(ck), parent_sha256=parent_sha, sample_path=str(sample), sample_sha256=file_sha256(sample),
+    source = p["progress"]
+    moments = {int(s["step"]) for s in p["optimizer"]["state"].values()}
+    if (source.get("initialization_mode") != MODE or source["rollouts_attempted"] + 1 != rollout
+            or moments != ({source["optimizer_steps"]} if source["optimizer_steps"] else set())
+            or (rollout == 1 and source["optimizer_steps"])
+            or actor_digest(dict(p["mean_policy"], raw_action_log_std=p["log_std"])) != raw["behavior_policy_sha256"]):
+        raise ValueError("Parent weights, Adam moments or rollout counter disagree with the recorded policy")
+    provenance = training / "checkpoint-0000.provenance.json"
+    source_zero = json.loads(provenance.read_text())
+    lineage_sha = file_sha256(training / "checkpoint-0000.pt")
+    if (source_zero["checkpoint_sha256"] != lineage_sha
+            or source_zero["official_initialization"] != manifest["official_initialization"]):
+        raise ValueError("Bootstrap provenance disagrees with the run manifest or checkpoint")
+    result = dict(initialization_provenance_sha256=file_sha256(provenance), provenance_path=str(provenance),
+                  parent_path=str(ck), parent_sha256=parent_sha, sample_path=str(sample), sample_sha256=file_sha256(sample),
                   receipt_path=str(receipt), receipt_sha256=file_sha256(receipt), dataset_sha256=file_sha256(physics),
-                  rollout=1, transitions=len(indices), lanes=len(raw["lanes"]), physics_seed=seed,
+                  rollout=rollout, parent_ppo_updates=source["ppo_updates"], parent_optimizer_steps=source["optimizer_steps"],
+                  landmark_checkpoint_sha256=lineage_sha, transitions=len(indices), lanes=len(raw["lanes"]), physics_seed=seed,
                   behavior_policy_sha256=raw["behavior_policy_sha256"], reset_deltas=raw["reset_metadata"]["reset_deltas"],
                   verified_columns=["slot", "episode_tick", "accepted_tick", "raw_action", "body_history", "depth_history"],
                   outcomes=dict(Counter(l["outcome"] for l in raw["lanes"])))
@@ -86,7 +102,7 @@ def capture(training, dest):
     return result
 
 
-def fit(dest, landmark_receipt, device, minibatch_seed=73001):
+def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_deficit_only=False):
     """Fit both arms from scratch for each shared LR trial, without touching the writer."""
     if GAIT_RULE_ID != SAFE_GAIT_RULE_ID or command_protocol() != OPERATOR_CLOCK_PROTOCOL:
         raise ValueError("The experiment requires the official command and safe-finish contract")
@@ -98,17 +114,25 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001):
                         (archive, capture["receipt_sha256"])):
         if file_sha256(p) != expected:
             raise ValueError(f"Sealed A/B input changed at {p}")
+    provenance_file = Path(capture.get("provenance_path", parent.parent / "checkpoint-0000.provenance.json"))
+    expected_provenance_sha = capture.get("initialization_provenance_sha256")
+    if expected_provenance_sha and expected_provenance_sha != file_sha256(provenance_file):
+        raise ValueError("The original initialization provenance changed")
+    provenance = json.loads(provenance_file.read_text())
     reference = json.loads(landmark_receipt.read_text())
-    if reference["checkpoint_sha256"] != capture["parent_sha256"]:
-        raise ValueError("Use physically measured sole landmarks from the same official checkpoint")
+    zero_sha = capture.get("landmark_checkpoint_sha256", capture["parent_sha256"])
+    if reference["checkpoint_sha256"] != zero_sha or provenance["checkpoint_sha256"] != zero_sha:
+        raise ValueError("Use physically measured sole landmarks from this run's original robot")
     landmarks = reference["toe_landmarks_foot_local_m"]
     primary = analyze_archive(archive, landmarks)
     replace_json(dest / "first-step-opportunities.json", primary)
     ascent_positives = sum(e["reward_delta"] > 0 and e["course"] != "down" for e in primary["lanes"])
-    events = primary if ascent_positives else analyze_archive(archive, landmarks, deficit=True)
+    events = primary
+    if first_riser_deficit_only or not ascent_positives:
+        events = analyze_archive(archive, landmarks, deficit=True)
     replace_json(dest / "selected-reward-events.json", events)
     if not events["nonzero_episodes"]:
-        raise ValueError("Neither preregistered training opportunity had identifying signal")
+        raise ValueError("Preregistered training feature supplied zero reward on the matched cohort")
     with np.load(sample, allow_pickle=False) as npz:
         common = {k: torch.from_numpy(npz[k]).to(device) for k in npz.files if k != "rollout_index"}
     batches = {name: assign_rewards(common, events["lanes"], name == "treatment") for name in ("control", "treatment")}
@@ -128,7 +152,9 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001):
             critic.load_state_dict(saved["critic"])
             scale = torch.nn.Parameter(saved["log_std"].to(device).clone())
             opt = torch.optim.Adam([*net.parameters(), *critic.parameters(), scale])
-            opt.load_state_dict(saved["optimizer"])
+            # CPU Adam may reuse the supplied moment tensors by reference.
+            # A treatment or retry must never inherit an earlier proposal's updates.
+            opt.load_state_dict(deepcopy(saved["optimizer"]))
             opt.param_groups[0]["lr"] = rate
             torch.manual_seed(minibatch_seed)
             try:
@@ -142,11 +168,18 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001):
                 break
             if not 0 <= stats["post_update_exact_kl"] <= TARGET_KL or stats["learning_rate"] != rate:
                 raise ValueError("The isolated PPO exceeded its declared rate or KL")
-            progress = dict(saved["progress"], status="isolated_reward_experiment", experiment_arm=arm,
-                            ppo_updates=1, optimizer_steps=stats["optimizer_steps"], rollouts_attempted=1,
-                            transitions=capture["transitions"], checkpoint_sequence=1)
+            old = saved["progress"]
+            step = old["optimizer_steps"] + stats["optimizer_steps"]
+            if any(int(v["step"]) != step for v in opt.state.values()):
+                raise ValueError("Isolated Adam update count disagrees with its parent")
+            progress = dict(old, status="isolated_reward_experiment", experiment_arm=arm,
+                            ppo_updates=old["ppo_updates"] + 1, optimizer_steps=step,
+                            rollouts_attempted=old["rollouts_attempted"] + 1,
+                            transitions=old["transitions"] + capture["transitions"],
+                            checkpoint_sequence=old["checkpoint_sequence"] + 1)
             state = dict(mean_policy=net.state_dict(), critic=critic.state_dict(), log_std=scale.detach(),
                          optimizer=opt.state_dict(), progress=progress, torch_rng=torch.get_rng_state(),
+                         official_initialization=provenance["official_initialization"],
                          minibatch_seed=minibatch_seed, device=str(device), parent_sha256=capture["parent_sha256"],
                          batch_sha256=capture["sample_sha256"])
             accepted[arm] = state, stats
@@ -171,7 +204,8 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001):
                 landmark_receipt_sha256=file_sha256(landmark_receipt), toe_local_m=landmarks,
                 transitions=capture["transitions"], lanes=capture["lanes"], teacher=False,
                 minibatch_seed=minibatch_seed, optimizer_device=str(device), shared_accepted_lr=rate,
-                matched_steps=EPOCHS * MINIBATCHES, ascent_positive_opportunities=ascent_positives,
+                parent_optimizer_steps=saved["progress"]["optimizer_steps"], matched_steps=EPOCHS * MINIBATCHES,
+                ascent_positive_opportunities=ascent_positives,
                 feature=events["reward_feature"], total_reward_delta=events["total_reward_delta"],
                 nonzero_events=events["nonzero_episodes"], attempts=attempts, children=children)
     replace_json(dest / "paired-training.json", meta)
@@ -182,6 +216,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--training", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--parent", type=Path)
+    parser.add_argument("--rollout", type=int, default=1)
+    parser.add_argument("--first-riser-deficit-only", action="store_true")
     parser.add_argument("--wait-for-sample", action="store_true")
     parser.add_argument("--fit", action="store_true")
     parser.add_argument("--landmark-receipt", type=Path)
@@ -190,13 +227,22 @@ def main():
     if args.fit:
         if not args.landmark_receipt:
             parser.error("--fit requires the native --landmark-receipt")
-        result = fit(args.output.resolve(), args.landmark_receipt, torch.device(args.device))
+        result = fit(args.output.resolve(), args.landmark_receipt, torch.device(args.device),
+                     first_riser_deficit_only=args.first_riser_deficit_only)
         print(json.dumps({k: v for k, v in result.items() if k != "children"}), flush=True)
         return
     if args.wait_for_sample:
-        while not (args.training / "rolling/samples.npz").exists():
+        sample = args.training / "rolling/samples.npz"
+        pinned = args.output / f"rollout-{args.rollout:04d}.npz"
+        while not pinned.is_file():
+            if sample.exists():
+                with np.load(sample, allow_pickle=False) as current:
+                    if int(current["rollout_index"]) >= args.rollout:
+                        break
             time.sleep(1)
-    print(json.dumps(capture(args.training.resolve(), args.output.resolve()), default=str), flush=True)
+    receipt = capture(args.training.resolve(), args.output.resolve(),
+                      parent=args.parent.resolve() if args.parent else None, rollout=args.rollout)
+    print(json.dumps(receipt, default=str), flush=True)
 
 
 if __name__ == "__main__":
