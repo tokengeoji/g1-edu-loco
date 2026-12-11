@@ -115,8 +115,52 @@ def actor_trace_batch(batch, lane_count, treatment_lambda):
     return dict(batch, advantage=treatment)
 
 
+def without_approach_credit(batch, receipt):
+    """Replay the weighted physics rewards and remove only the approach term."""
+    raw = json.loads(receipt.read_text())
+    data = receipt.parent / raw["dataset"]["path"]
+    if file_sha256(data) != raw["dataset"]["sha256"]:
+        raise ValueError("The reward archive no longer matches its receipt")
+    names = raw["reward_names"]
+    lanes = raw["lanes"]
+    if any(lane["course_geometry"]["reward_weights"]["approach"] != .25 for lane in lanes):
+        raise ValueError("Expected the original approach weight in all lanes")
+    with np.load(data, allow_pickle=False) as archive:
+        physics_keys = list(zip(archive["action_slot"], archive["action_episode_tick"], strict=True))
+        slots = batch["slot"].cpu().tolist()
+        keys = list(zip(slots, batch["episode_tick"].cpu().tolist(), strict=True))
+        lookup = {key: i for i, key in enumerate(physics_keys)}
+        if len(lookup) != len(physics_keys) or len(set(keys)) != len(keys) or set(keys) != set(lookup):
+            raise ValueError("Archived actions and PPO samples do not match one-to-one")
+        rows = [lookup[key] for key in keys]
+        if not np.array_equal(archive["action_accepted_tick"][rows], batch["accepted_tick"].cpu().numpy()):
+            raise ValueError("The accepted physical intervals differ")
+        terms = archive["action_reward_terms"][rows]
+    if terms.shape != (len(rows), len(names)) or not np.isfinite(terms).all():
+        raise ValueError("Invalid recorded reward terms")
+    # Add columns in the same order as the simulator's sum(terms.values()).
+    original = sum(terms.T)
+    reward = batch["reward"]
+    torch.testing.assert_close(reward.new_tensor(original), reward, atol=0, rtol=0)
+    advantage, target = rollout_gae(batch, reward, len(lanes), .95)
+    torch.testing.assert_close(advantage, batch["advantage"], atol=0, rtol=0)
+    torch.testing.assert_close(target, batch["returns"], atol=0, rtol=0)
+    index = names.index("approach")
+    approach = terms[:, index]
+    if (approach < 0).any() or not np.any(approach > 0):
+        raise ValueError("Expected observed positive approach credit")
+    adjusted = reward.new_tensor(sum(terms[:, i] for i in range(len(names)) if i != index))
+    adv, ret = rollout_gae(batch, adjusted, len(lanes), .95)
+    slots = np.array(slots)
+    credits = np.bincount(slots, weights=approach, minlength=len(lanes))
+    evidence = [dict(slot=lane["slot"], course=lane["course"], outcome=lane["outcome"],
+                     ordered_levels=lane["support"]["ascent_levels"] + lane["support"]["descent_levels"],
+                     approach_credit=float(credits[lane["slot"]])) for lane in lanes]
+    return dict(batch, reward=adjusted, advantage=adv, returns=ret), evidence
+
+
 def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_deficit_only=False,
-        departure_lip_impulse=False, treatment_lr_scale=None, actor_gae_lambda=None):
+        departure_lip_impulse=False, treatment_lr_scale=None, actor_gae_lambda=None, remove_approach=False):
     """Start both arms from the saved policy and Adam state at every learning rate trial."""
     if GAIT_RULE_ID != SAFE_GAIT_RULE_ID or command_protocol() != OPERATOR_CLOCK_PROTOCOL:
         raise ValueError("The experiment requires the official command and safe-finish contract")
@@ -136,9 +180,13 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_def
     zero_sha = capture.get("landmark_checkpoint_sha256", capture["parent_sha256"])
     if provenance["checkpoint_sha256"] != zero_sha:
         raise ValueError("The bootstrap provenance no longer matches the run")
-    if sum((first_riser_deficit_only, departure_lip_impulse, treatment_lr_scale is not None, actor_gae_lambda is not None)) > 1:
+    if sum((first_riser_deficit_only, departure_lip_impulse, treatment_lr_scale is not None,
+            actor_gae_lambda is not None, remove_approach)) > 1:
         raise ValueError("Select one isolated intervention")
-    if actor_gae_lambda is not None:
+    if remove_approach:
+        events = None
+        feature_inputs = dict(control_approach_weight=.25, treatment_approach_weight=0.)
+    elif actor_gae_lambda is not None:
         events = None
         feature_inputs = dict(control_actor_gae_lambda=.95, treatment_actor_gae_lambda=actor_gae_lambda,
                               shared_critic_target_gae_lambda=.95)
@@ -170,7 +218,11 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_def
     with np.load(sample, allow_pickle=False) as npz:
         common = {k: torch.from_numpy(npz[k]).to(device) for k in npz.files if k != "rollout_index"}
     arms = ("control", "treatment")
-    if actor_gae_lambda is not None:
+    if remove_approach:
+        treatment, credits = without_approach_credit(common, archive)
+        feature_inputs["approach_credit_by_lane"] = credits
+        batches = {"control": common, "treatment": treatment}
+    elif actor_gae_lambda is not None:
         treatment = actor_trace_batch(common, capture["lanes"], actor_gae_lambda)
         difference = (common["advantage"] - treatment["advantage"]).abs()
         feature_inputs.update(changed_advantages=int(difference.count_nonzero()),
@@ -245,14 +297,19 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_def
     if children["control"]["actor_sha256"] == children["treatment"]["actor_sha256"]:
         raise ValueError("The one-change intervention produced identical actor/encoder parameters")
     feature = "actor_gae_lambda" if actor_gae_lambda is not None else "learning_rate"
+    total_delta = events["total_reward_delta"] if events is not None else 0.
+    event_count = events["nonzero_episodes"] if events is not None else 0
+    if remove_approach:
+        feature = "remove_approach_credit"
+        total_delta = -sum(lane["approach_credit"] for lane in credits)
+        event_count = sum(lane["approach_credit"] > 0 for lane in credits)
     meta = dict(parent_sha256=capture["parent_sha256"], sample_sha256=capture["sample_sha256"],
                 receipt_sha256=capture["receipt_sha256"], **feature_inputs,
                 transitions=capture["transitions"], lanes=capture["lanes"], teacher=False,
                 minibatch_seed=minibatch_seed, optimizer_device=str(device), shared_accepted_lr=rate if treatment_lr_scale is None else None,
                 parent_optimizer_steps=saved["progress"]["optimizer_steps"], matched_steps=EPOCHS * MINIBATCHES,
                 feature=events["reward_feature"] if events is not None else feature,
-                total_reward_delta=events["total_reward_delta"] if events is not None else 0.,
-                nonzero_events=events["nonzero_episodes"] if events is not None else 0,
+                total_reward_delta=total_delta, nonzero_events=event_count,
                 attempts=attempts, children=children)
     replace_json(dest / "paired-training.json", meta)
     return meta
@@ -272,6 +329,8 @@ def main():
                           help="Scale the treatment learning rate while preserving the entire PPO reward and batch")
     features.add_argument("--actor-gae-lambda", type=float,
                           help="Change the treatment policy advantage trace while retaining the original critic targets")
+    features.add_argument("--remove-approach", action="store_true",
+                          help="Remove approach credit from each action using its archived physics reward components")
     parser.add_argument("--wait-for-sample", action="store_true")
     parser.add_argument("--fit", action="store_true")
     parser.add_argument("--landmark-receipt", type=Path)
@@ -279,11 +338,12 @@ def main():
     args = parser.parse_args()
     if args.fit:
         if (not args.departure_lip_impulse and args.treatment_lr_scale is None and args.actor_gae_lambda is None
-                and not args.landmark_receipt):
+                and not args.remove_approach and not args.landmark_receipt):
             parser.error("--fit requires the native --landmark-receipt")
         result = fit(args.output.resolve(), args.landmark_receipt, torch.device(args.device),
                      first_riser_deficit_only=args.first_riser_deficit_only, departure_lip_impulse=args.departure_lip_impulse,
-                     treatment_lr_scale=args.treatment_lr_scale, actor_gae_lambda=args.actor_gae_lambda)
+                     treatment_lr_scale=args.treatment_lr_scale, actor_gae_lambda=args.actor_gae_lambda,
+                     remove_approach=args.remove_approach)
         print(json.dumps({k: v for k, v in result.items() if k != "children"}), flush=True)
         return
     if args.wait_for_sample:

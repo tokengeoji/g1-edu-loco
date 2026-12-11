@@ -6,6 +6,7 @@ from unittest import TestCase
 
 import numpy as np
 
+from simulation.isaaclab.stair_safe_step_archive import command_window, first_support_timing
 from simulation.isaaclab.stair_vision_metrics import analyze, contact_from_manifest
 from simulation.isaaclab.stair_vision_probe import PhysicsTrace
 
@@ -37,6 +38,46 @@ def fixture():
 
 
 class VisionMetricsTests(TestCase):
+    def test_archive_places_first_stable_support_relative_to_terminal_collision(self):
+        ticks = np.arange(1, 26)
+        loads = np.zeros((len(ticks), 2, 3))
+        loads[:, 1, 1] = 40.
+        lane = dict(course="down", accepted_ticks=25, outcome="foot_side_collision",
+                    support=dict(support_threshold_n=32., forbidden_contact={"accepted_tick":25},
+                                 descent_support_times_s=[[None, .040]]))
+        result = first_support_timing(lane, ticks, loads, .002)
+        self.assertEqual((result["tick"],result["feet"],result["relative_to_terminal_collision"]), (20,["right"],"before"))
+        # On an unsafe final tick a twentieth load sample cannot earn ordered support.
+        loads[:5,1,1] = 0.
+        lane["support"]["descent_support_times_s"] = [[None,None]]
+        result = first_support_timing(lane, ticks, loads, .002)
+        self.assertIsNone(result["tick"])
+        self.assertEqual((result["first_load_window_tick"], result["load_window_relative_to_terminal_collision"]), (25,"same_tick"))
+        # A rejected *next* candidate preserves the last previously accepted support tick.
+        lane.update(outcome="hardware_limit_exceeded", rejected_candidate={"physics_tick":26})
+        lane["support"].update(forbidden_contact=None, descent_support_times_s=[[.050,.050]])
+        loads[5:,0,1] = 40.
+        result = first_support_timing(lane, ticks, loads, .002)
+        self.assertEqual((result["tick"], result["feet"], result["relative_to_terminal_collision"]),
+                         (25, ["left","right"], "no_terminal_collision"))
+        loads[-1,0,2] = 40.
+        with self.assertRaisesRegex(ValueError, "Recorded first support"):
+            first_support_timing(lane,ticks,loads,.002)
+
+    def test_archive_censors_no_forward_command_but_accepts_one_at_reset(self):
+        ticks = np.arange(1, 73)
+        decisions = np.arange(0, 72, 10)
+        cmd = np.zeros((len(decisions), 3))
+        start, motion, baseline = command_window(decisions, cmd, ticks, 73)
+        self.assertIsNone(start)
+        self.assertFalse(motion.any())
+        self.assertFalse(baseline.any())
+        cmd[0, 0] = .5
+        start, motion, baseline = command_window(decisions, cmd, ticks, 55)
+        self.assertEqual(start, 0)
+        np.testing.assert_array_equal(ticks[motion], np.arange(1, 55))
+        self.assertFalse(baseline.any())
+
     def test_simultaneous_top_and_side_in_both_physics_orders_and_old_archives(self):
         # The left foot lands on top while the right foot strikes the front on the same tick.
         names = ("left_ankle_roll_link", "right_ankle_roll_link")

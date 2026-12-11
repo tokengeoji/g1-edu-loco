@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 from simulation.isaaclab.stair_contacts import FOOT_NAMES, MIN_TOP_NORMAL_Z
-from simulation.isaaclab.stair_course import Course
+from simulation.isaaclab.stair_course import Course, HAZARDS, MAX_SUPPORT_SLIP, SUPPORT_STEPS
 from simulation.isaaclab.stair_episode_archive import file_sha256
 from simulation.isaaclab.stair_lane_layout import recorded_lane_y
 from simulation.isaaclab.stair_vision_metrics import contact_order, foot_metrics
@@ -50,6 +50,65 @@ def point_record(m, ids, arrays, index):
                 kind=("nonfoot" if bodies[index]>=len(FOOT_NAMES) else "top" if pt[6]>=MIN_TOP_NORMAL_Z else "side"))
 
 
+def command_window(action_ticks, command, ticks, stop):
+    """Select only actual forward-command motion and its preceding 100 ms baseline."""
+    forward = action_ticks[command[:, 0] > 0]
+    if not len(forward):
+        empty = np.zeros(ticks.shape, dtype=bool)
+        return None, empty, empty
+    start = int(forward[0])
+    return start, (ticks >= start) & (ticks < stop), (ticks >= start - 50) & (ticks < start)
+
+
+def support_collision_order(support_tick, collision_tick):
+    if support_tick is None:
+        return "no_support"
+    if collision_tick is None:
+        return "no_terminal_collision"
+    if support_tick == collision_tick:
+        return "same_tick"
+    return "before" if support_tick < collision_tick else "after"
+
+
+def first_support_timing(lane, ticks, tread_loads, dt):
+    """Replay the first ordered tread only, including candidate windows ending on a failed tick."""
+    if not np.array_equal(ticks, np.arange(1, lane["accepted_ticks"]+1)) or tread_loads.shape != (len(ticks), 2, 3):
+        raise ValueError("First support requires both feet's loads on each accepted physics tick")
+    support = lane["support"]
+    guard = support.get("forbidden_contact")
+    collision_tick = guard["accepted_tick"] if guard else None
+    if collision_tick is not None and collision_tick != lane["accepted_ticks"]:
+        raise ValueError("Terminal collision and accepted physics clock disagree")
+    force = tread_loads[:, :, 1]
+    speed_force = tread_loads[:, :, 2]
+    eligible = (force >= support["support_threshold_n"]) & (speed_force <= MAX_SUPPORT_SLIP*force)
+    rejected_terminal = lane["outcome"] in HAZARDS and lane.get("rejected_candidate") is None
+    recorded_key = "descent_support_times_s" if lane["course"] == "down" else "ascent_support_times_s"
+    recorded = support.get(recorded_key)
+    by_foot = []
+    candidates = []
+    for foot in range(2):
+        tick = None
+        if len(ticks) >= SUPPORT_STEPS:
+            window = np.convolve(eligible[:,foot].astype(int), np.ones(SUPPORT_STEPS,int), mode="valid")
+            starts = np.flatnonzero(window == SUPPORT_STEPS)
+            if starts.size:
+                tick = int(ticks[starts[0] + SUPPORT_STEPS - 1])
+        candidates.append(tick)
+        if rejected_terminal and tick == lane["accepted_ticks"]:
+            tick = None
+        if recorded is not None:
+            seconds = recorded[0][foot]
+            if (seconds is None) != (tick is None) or (tick is not None and not np.isclose(seconds, tick*dt, atol=1e-9, rtol=0)):
+                raise ValueError("Recorded first support disagrees with the archived tread load window")
+        by_foot.append(tick)
+    first = min((t for t in by_foot if t is not None), default=None)
+    candidate = min((t for t in candidates if t is not None), default=None)
+    return dict(tick=first, feet=[side for side,t in zip(("left","right"),by_foot) if first is not None and t == first],
+                terminal_collision_tick=collision_tick, relative_to_terminal_collision=support_collision_order(first, collision_tick),
+                first_load_window_tick=candidate, load_window_relative_to_terminal_collision=support_collision_order(candidate, collision_tick))
+
+
 def analyze(receipt, toe_manifest):
     m,path,receipt_sha=recorded_episode(receipt)
     landmark=np.array(json.loads(toe_manifest.read_text())["toe_landmarks_foot_local_m"])
@@ -88,15 +147,14 @@ def analyze(receipt, toe_manifest):
                         min_abs_contact_x_to_edge_m=min(abs(g[0]-x0),abs(g[0]-x1)))
         ids=np.flatnonzero(views["physics_slot"]==i)
         ticks=views["physics_accepted_tick"][ids]
+        first_loads=views["physics_foot_surface_load"][ids,:,m["surface_names"].index(flight[0]),:]
+        support_timing=first_support_timing(lane,ticks,first_loads,m["physics_dt_s"])
         f=views["physics_foot_pose"][ids]
         toe=f[...,:3]+rotate(f[...,3:],landmark)
         a=np.flatnonzero(views["action_slot"]==i)
         cmd=views["action_command"][a]; at=views["action_episode_tick"][a]
-        forward=np.flatnonzero(cmd[:,0]>0)
-        start=int(at[forward[0]]) if len(forward) else 0
         stop=first["tick"] if first else lane["accepted_ticks"]+1
-        before=(ticks>=start)&(ticks<stop)
-        settled=(ticks>=start-50)&(ticks<start)
+        start,before,settled=command_window(at,cmd,ticks,stop)
         foot_out={}
         for side,label in enumerate(("left","right")):
             initial=np.array(lane["initial_state"]["foot_pose"][side])
@@ -112,7 +170,9 @@ def analyze(receipt, toe_manifest):
             joint_limit_violations=(rejected or {}).get("violations"),first_stair_contact=first,
             first_stair_contacts=first_contacts,
             initial_torso_to_first_edge_m=edge-lane["initial_state"]["torso_pose"][0],
-            first_contact_observation_stop_tick=stop,command_start_tick=start,strict_precontact_feet=foot_out,
+            first_contact_observation_stop_tick=stop,command_start_tick=start,
+            precontact_ticks_after_forward_command=int(before.sum()),strict_precontact_feet=foot_out,
+            first_ordered_support=support_timing,
             accepted_ticks=lane["accepted_ticks"],first_stair_edge_x_m=edge,
             ascent_levels=sup["ascent_levels"],descent_levels=sup["descent_levels"],
             accepted_post_first_contact_ticks=0 if not first else lane["accepted_ticks"]-first["tick"],
