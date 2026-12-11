@@ -161,7 +161,7 @@ def spawn_course(index, course):
     first = (course.up_treads or course.down_treads)[0]
     prim = stage.GetPrimAtPath(paths[first])
     measured = float(UsdGeom.XformCache().GetLocalToWorldTransform(prim).ExtractTranslation()[1])
-    if abs(measured - lane) > 1e-6:
+    if not math.isfinite(measured) or abs(measured - lane) > 1e-6:
         raise RuntimeError(f"Unexpected physical center for stair lane {index}: {measured}")
     course.collider_geometry.update(lane_layout=layout, lane_world_y_m=measured)
     return lane, paths

@@ -7,14 +7,61 @@ from types import SimpleNamespace
 import json
 import unittest
 
+import numpy as np
+
 from simulation.isaaclab.stair_condition_repeats import (
     GAIT_RULE_ID, Queue, advance, attempt_directory, case_id, cohort_outcomes, digest, leading_tread_contacts,
     make_plan, prepare_case, validate_schedule,
 )
+from simulation.isaaclab.stair_course import Course, HOLD_STEPS, PHYSICS_DT, SUPPORT_STEPS
+from simulation.isaaclab.stair_slip import LoadedFootSlip
+from simulation.isaaclab.stair_slip_replay import LOAD_FEATURES
 
 ACTOR = "a" * 64
 BEHAVIOR = "b" * 64
 OTHER_BEHAVIOR = "c" * 64
+
+
+def write_completed_ascent(course, payload):
+    """Construct an ordered, slip-free support sequence followed by the bilateral stop."""
+    steps = len(course.up_treads)
+    accepted = steps * SUPPORT_STEPS + HOLD_STEPS
+    ticks = np.arange(1, accepted + 1)
+    names = list(course.surface_names)
+    loads = np.zeros((accepted, 2, len(names), 3))
+    poses = np.zeros((accepted, 7))
+    poses[:, 3] = 1.
+    supports = []
+    for level, name in enumerate(course.up_treads):
+        start = level * SUPPORT_STEPS
+        end = start + SUPPORT_STEPS
+        foot = level % 2
+        loads[start:end, foot, names.index(name), :2] = 100.
+        box = next(b for b in course.boxes if b["name"] == name)
+        poses[start:end, 0] = box["pos"][0]
+        poses[start:end, 2] = (level + 1) * course.rise_m + .75
+        row = [None, None]
+        row[foot] = end * PHYSICS_DT
+        supports.append(row)
+    loads[-HOLD_STEPS:, :, names.index("iic_landing"), :2] = 100.
+    poses[-HOLD_STEPS:, 0] = course.truth["finish_x_m"] + .01
+    poses[-HOLD_STEPS:, 2] = course.truth["landing_z_m"] + .75
+    if payload is not None:
+        np.savez_compressed(payload, physics_slot=np.zeros(accepted, dtype=int), physics_accepted_tick=ticks,
+                            physics_foot_surface_load=loads, physics_foot_pose=np.repeat(poses[:, None], 2, axis=1),
+                            physics_torso_pose=poses, physics_torso_vel=np.zeros((accepted, 6)),
+                            physics_forbidden_normal_n=np.zeros(accepted), physics_route_exit=np.zeros(accepted, dtype=bool),
+                            physics_nonfoot_upward_load_by_link=np.zeros((accepted, 1)), physics_action_tick=ticks,
+                            action_slot=np.zeros(accepted, dtype=int), action_command=np.zeros((accepted, 3)),
+                            action_episode_tick=ticks)
+    monitor = LoadedFootSlip()
+    for tick, foot_loads in zip(ticks, loads.sum(axis=2), strict=True):
+        monitor.observe(int(tick), foot_loads[:, 1], foot_loads[:, 2], 50.)
+    return dict(outcome="complete", gait_rule_id=GAIT_RULE_ID, gait_checked_ticks=accepted, accepted_steps=accepted,
+                forbidden_contact=None, contact_balance_route_checked_ticks=accepted, route_exit_observed=False,
+                min_torso_upright=1., stopped_s=1., ascent_levels=steps, descent_levels=0, gait_violation=None,
+                support_threshold_n=50., ascent_support_times_s=supports, descent_support_times_s=[],
+                upper_support_s=None, upper_crossed_s=None, **monitor.report())
 
 
 class ConditionRepeatsTest(unittest.TestCase):
@@ -47,20 +94,19 @@ class ConditionRepeatsTest(unittest.TestCase):
         data = self.queue.index.parent / name
         data.mkdir()
         payload = data / "episodes.npz"
-        if link_dataset:
-            payload.write_bytes(b"synthetic archive marker for discovery test")
+        course = Course("up", rise, going_m=going)
+        support = write_completed_ascent(course, payload if link_dataset else None)
         dataset_digest = digest(payload) if link_dataset else "e" * 64
         source = data / "receipt.json"
         policy_sha = ACTOR if mode != "ppo_sample" else (OTHER_BEHAVIOR if checkpoint == self.other_checkpoint else BEHAVIOR)
-        lane = dict(course="up", rise_m=rise, going_m=going, course_geometry={"geometry": {"going_m": going}}, slot=0, outcome="complete", accepted_ticks=4200,
-                    support=dict(outcome="complete", gait_rule_id=GAIT_RULE_ID, gait_checked_ticks=4200, accepted_steps=4200,
-                                 forbidden_contact=None, contact_balance_route_checked_ticks=4200,
-                                 route_exit_observed=False, min_torso_upright=.98,
-                                 stopped_s=1., ascent_levels=4, gait_violation=None))
+        lane = dict(course="up", rise_m=rise, going_m=going, course_geometry=course.metadata(), slot=0,
+                    outcome="complete", accepted_ticks=support["accepted_steps"], gait_rule_id=GAIT_RULE_ID,
+                    stream_rows=dict(physics=support["accepted_steps"]), support=support)
         source.write_text(json.dumps(dict(
             status="recorded", archive_kind="all_started_episodes", gait_rule_id=GAIT_RULE_ID,
             policy_mode=mode, checkpoint_sha256=digest(checkpoint), behavior_policy_sha256=policy_sha,
             checkpoint_path=str(checkpoint), run_id=name, lanes=[lane],
+            physics_dt_s=PHYSICS_DT, surface_names=course.surface_names, foot_surface_load_features=LOAD_FEATURES,
             dataset=dict(path="episodes.npz", sha256=dataset_digest),
         )))
         return dict(status="recorded", policy_mode=mode, checkpoint_sha256=digest(checkpoint),

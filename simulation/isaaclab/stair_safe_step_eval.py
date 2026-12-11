@@ -1,6 +1,7 @@
 # Author: Codex (IIC)
 """Full-course paired frozen-policy trials with measured collider and pixel isolation."""
 import argparse
+import fcntl
 from collections import defaultdict, deque
 from hashlib import file_digest
 from itertools import product
@@ -260,15 +261,27 @@ def main():
     parser.add_argument("--sha256",required=True)
     parser.add_argument("--output",type=Path,required=True)
     args=parser.parse_args()
-    args.output.mkdir(parents=True,exist_ok=False)
-    app=AppLauncher(headless=True,enable_cameras=True,device="cuda:0").app
-    try:
-        execute(args,trial_grid(args.block))
-    except BaseException:
-        traceback.print_exc()
-        raise
-    finally:
-        app.close(wait_for_replicator=False,skip_cleanup=True)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with (args.output.parent / f".{args.output.name}.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        manifest = args.output / "manifest.json"
+        if manifest.exists():
+            record = json.loads(manifest.read_text())
+            with (args.output / "results.npz").open("rb") as stream:
+                raw_sha = file_digest(stream, "sha256").hexdigest()
+            if (record["checkpoint_sha256"] != args.sha256 or record["block"] != args.block or
+                    record["results_sha256"] != raw_sha):
+                raise ValueError("The existing evaluation block has a different identity or checksum")
+            return
+        args.output.mkdir(exist_ok=False)
+        app=AppLauncher(headless=True,enable_cameras=True,device="cuda:0").app
+        try:
+            execute(args,trial_grid(args.block))
+        except BaseException:
+            traceback.print_exc()
+            raise
+        finally:
+            app.close(wait_for_replicator=False,skip_cleanup=True)
 
 
 if __name__=="__main__":

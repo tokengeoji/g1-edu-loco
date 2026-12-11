@@ -137,7 +137,8 @@ def compare(root, branches, target, require_all):
             yield dict(zip(labels,k),**summary(values))
     rates_by_course=list(rates(groups))
     rates_by_condition=list(rates(conditions))
-    pair_groups=[]
+    pair_groups, paired_rows, paired_scores = [], [], []
+    row_index = {(r["branch"],r["case_id"]):r for r in all_rows}
     if len(branches)>1:
         left=states[branches[0]]
         for branch in branches[1:]:
@@ -152,6 +153,29 @@ def compare(root, branches, target, require_all):
                 raise ValueError("Initial condition mismatch")
             pair_groups.append(dict(reference=branches[0],other=branch,shared_trials=len(keys),
                                     max_initial_state_abs_delta=max_delta))
+            accumulated = defaultdict(list)
+            for key in keys:
+                a,b=row_index[branches[0],key],row_index[branch,key]
+                fixed=("course","rise_cm","going_cm","seed","first_edge_m","start_shift_x_m",
+                       "mode","static_friction","dynamic_friction","exposure_delay")
+                if any(a[x]!=b[x] for x in fixed):
+                    raise ValueError(f"Unmatched physical or visual condition for {key}")
+                pair=dict(reference=branches[0],other=branch,case_id=key,domain=a["domain"],
+                          course=a["course"],mode=a["mode"],rise_cm=a["rise_cm"],going_cm=a["going_cm"],
+                          reference_outcome=a["outcome"],other_outcome=b["outcome"])
+                for endpoint in ("safe_finish","collision","slip","safe_first_step_event","first_ordered_support","base_return"):
+                    pair[f"delta_{endpoint}"]=None if a[endpoint] is None or b[endpoint] is None else b[endpoint]-a[endpoint]
+                paired_rows.append(pair)
+                accumulated[a["domain"],a["mode"],a["course"]].append(pair)
+                accumulated[a["domain"],a["mode"],"all"].append(pair)
+            for (domain,mode,course),subset in sorted(accumulated.items()):
+                group=dict(reference=branches[0],other=branch,domain=domain,mode=mode,course=course,n=len(subset))
+                for endpoint in ("safe_finish","collision","slip","safe_first_step_event","first_ordered_support","base_return"):
+                    vals=[r[f"delta_{endpoint}"] for r in subset if r[f"delta_{endpoint}"] is not None]
+                    group.update({f"{endpoint}_paired_n":len(vals),f"{endpoint}_increased":sum(v>0 for v in vals),
+                                  f"{endpoint}_decreased":sum(v<0 for v in vals),
+                                  f"{endpoint}_mean_delta":sum(vals)/len(vals) if vals else None})
+                paired_scores.append(group)
     target.mkdir(parents=True,exist_ok=True)
     write_csv(target/"lanes.csv",all_rows)
     def flatten(rows):
@@ -159,7 +183,10 @@ def compare(root, branches, target, require_all):
             yield {k:(json.dumps(v,sort_keys=True) if isinstance(v,dict) else v) for k,v in record.items()}
     write_csv(target/"course-rates.csv",list(flatten(rates_by_course)))
     write_csv(target/"condition-rates.csv",list(flatten(rates_by_condition)))
-    payload=dict(guard=SAFE_GAIT_RULE_ID,artifacts=manifests,paired_reset_checks=pair_groups,
+    if paired_rows:
+        write_csv(target/"paired-lanes.csv",paired_rows)
+        write_csv(target/"paired-summary.csv",paired_scores)
+    payload=dict(guard=SAFE_GAIT_RULE_ID,artifacts=manifests,paired_reset_checks=pair_groups,paired_summary=paired_scores,
                  course_rates=rates_by_course,condition_rates=rates_by_condition)
     (target/"scores.json").write_text(json.dumps(payload,indent=2,allow_nan=False)+"\n")
     return payload

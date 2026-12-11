@@ -129,3 +129,16 @@ docker inspect --format 'image={{.Config.Image}} gpu={{json .HostConfig.DeviceRe
 2026-12-10에 A6000 컨테이너의 별도 작업본 `/workspace/g1-stair-isaac`에서 계단 전용 환경과 PyTorch PPO를 실행했다. GPU 입력 재생과 PhysX 29축 자산 점검을 통과했고, 상승 8·하강 8·연속 4개 환경에서 병렬 PPO 14회가 완료됐다. 280개 에피소드가 모두 하드웨어 한계로 종료됐다. 이 저장소의 서버 준비 명령은 2절까지이며, 실행한 학습 소스의 파일별 해시와 체크포인트는 서버 run 디렉터리에 있다. [학습 기록과 원본 위치](../../docs/experiments/2026-12-10-isaaclab-ppo/README.md) · [MuJoCo 연속 코스 기준선](../../docs/experiments/2026-12-10-continuous-stairs/README.md) · [정책 선발 설계](../../docs/experiments/2026-12-10-stair-rl-prep/policy-comparison/README.md)
 
 계획은 같은 단일 A6000에서 공동 정책과 상승·하강 전문가+전환기를 순차 실행하는 방식이다. 각 후보에 동일한 환경 전이 예산과 시드를 쓴다. 초기 배치는 상승 40%, 하강 40%, 연속 20%의 슬롯으로 5·6.5·10·15 cm를 포함한다. GPU 메모리에 맞춰 동시 환경 수를 정하고 총 전이 수를 맞춘다. 수집 시 각 Actor의 원시 29축 Gaussian 샘플과 로그확률을 저장한다. 성공·하드 한계·코스 이탈·유한 기한은 terminal, 수집 배치 경계는 실제 다음 상태에서 bootstrap, 행동 없는 초기화 실패는 손실과 정규화에서 제외한다. GAE와 로그확률 모듈은 분석용 단위시험을 통과했다. 가중치 업데이트에는 이후 Isaac에서 수집할 새 rollout을 사용한다. [PPO 수집 수식](../policy/training_prep/ppo_rollout.py) · [단위시험](../policy/training_prep/test_ppo_rollout.py) · [코스 배분](../../docs/experiments/2026-12-10-stair-rl-prep/bidirectional-pilot.md)
+
+### 75개 병렬 코스에서 시작 방향을 바꾸는 검증
+
+새 평가에서 시작 위치와 방향을 함께 바꿀 때는 프로세스 환경 변수 `G1_STAIR_LANE_LAYOUT=centered`로 코스를 월드 원점 양쪽에 배치할 수 있다. 75개 코스의 중심은 0, +8, −8, …, +296, −296 m이며 가장 가까운 중심 사이 거리는 8 m다. 로봇, 지면, 계단, 카메라 복제 코스가 같은 좌표 규칙을 쓴다. 평가 및 재현용 작업 프로세스에도 같은 값을 전달한다. 기존 실험을 재현할 때는 해당 실험의 배치(`legacy` 또는 `centered`)를 선택한다. 배치를 기록하기 전 자료는 `legacy`다.
+
+기존 양의 Y 배치에서는 75개 중 슬롯 64의 중심이 512 m였고, 시작 위치 −8 cm·방향 −0.008 rad를 지정했을 때 PhysX가 읽어낸 몸통 Y 오차가 0.09155 mm였다. 중앙 배치로 같은 75개 위치·방향을 재실행했을 때 최대 Y 오차는 0.00763 mm였다. 위치 허용오차 0.05 mm와 방향 허용오차 0.00005 rad를 두 실험에 동일하게 적용했다. 개별 에피소드의 `lane_world_y_m`에 실제 코스 중심 Y가 저장된다.
+
+**시뮬레이션 컨테이너 내부**에서 저장소 루트를 현재 디렉터리로 사용한다.
+
+```bash
+G1_STAIR_LANE_LAYOUT=centered /isaac-sim/python.sh -m simulation.isaaclab.stair_layout_readback /tmp/stair-75-reset.json
+G1_STAIR_LANE_LAYOUT=centered /isaac-sim/python.sh -m simulation.isaaclab.stair_layout_readback --render-probe /tmp/stair-render-copies.json
+```

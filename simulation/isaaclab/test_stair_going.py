@@ -7,6 +7,7 @@ from unittest import TestCase
 import numpy as np
 
 from simulation.isaaclab.stair_course import GAIT_RULE_ID, HEIGHTS_M, KINDS, TRAIN_GOINGS_M, geometry_batch, initial_batch
+from simulation.isaaclab.stair_slip import SAFE_GAIT_RULE_ID, LoadedFootSlip
 from simulation.isaaclab.stair_train import complete_conditions, condition_witnesses
 from simulation.isaaclab.stair_verification import HELDOUT_GOINGS_M, TRIALS_PER_CONDITION, robust_plan, summarize_strata
 
@@ -34,12 +35,16 @@ class GoingTests(TestCase):
     def test_nominal_coverage_and_milestones_do_not_pool_goings(self):
         courses = geometry_batch(75)
         reports = []
+        monitor = LoadedFootSlip()
+        for tick in range(1, 501):
+            monitor.observe(tick, (100., 100.), (0., 0.), 50.)
+        slip = monitor.report()
         for i, c in enumerate(courses):
             support = dict(gait_rule_id=GAIT_RULE_ID, accepted_steps=500, gait_checked_ticks=500,
                            contact_balance_route_checked_ticks=500, forbidden_contact=None, min_torso_upright=1.,
                            route_exit_observed=False, gait_violation=None, outcome="complete", stopped_s=1.,
                            ascent_levels=4 if c.up_treads else 0, descent_levels=4 if c.down_treads else 0,
-                           upper_crossed_s=.5 if c.kind == "continuous" else None, upper_support_s=None)
+                           upper_crossed_s=.5 if c.kind == "continuous" else None, upper_support_s=None, **slip)
             reports.append(dict(slot=i, course=c.kind, rise_m=c.rise_m, going_m=c.going_m, outcome="complete",
                                 gait_rule_id=GAIT_RULE_ID, accepted_ticks=500, policy_steps=50, support=support,
                                 rejected_candidate=None))
@@ -47,6 +52,11 @@ class GoingTests(TestCase):
         self.assertEqual(covered, required)
         self.assertEqual(len(covered), 75)
         self.assertEqual(len(condition_witnesses(reports)), 75)
+        if GAIT_RULE_ID == SAFE_GAIT_RULE_ID:
+            del reports[0]["support"]["slip_checked_ticks"]
+            with self.assertRaisesRegex(RuntimeError, "inconsistent completion"):
+                complete_conditions(reports, courses)
+            reports[0]["support"]["slip_checked_ticks"] = 500
         reports[0]["outcome"] = "course_exit"
         self.assertEqual(len(complete_conditions(reports, courses)[0]), 74)
         reports[0]["going_m"] = .35
