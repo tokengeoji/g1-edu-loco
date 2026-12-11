@@ -12,6 +12,7 @@ import os
 import numpy as np
 
 from simulation.isaaclab.stair_contacts import FOOT_NAMES, MIN_TOP_NORMAL_Z
+from simulation.isaaclab.stair_command import OPERATOR_CLOCK_PROTOCOL, command_protocol, operator_clock_command
 from simulation.isaaclab.stair_slip import LoadedFootSlip, SAFE_GAIT_RULE_ID, slip_criteria, slip_report_valid
 from simulation.mujoco.terrain_scene import course_boxes, route_surface
 
@@ -104,6 +105,7 @@ class Course:
         self.steps = steps
         self.speed_m_s = speed_m_s
         self.command_start_s = command_start_s
+        self.command_protocol = command_protocol()
         self.horizon_s = 24. if kind == "continuous" else 12.
         # The directional replay puts +2 on one flight. The continuous
         # replay puts +1 on each of two flights.
@@ -142,8 +144,12 @@ class Course:
     def at_destination(self, xyz):
         return self.inside(xyz) and xyz[0] >= self.truth["finish_x_m"]
 
-    def velocity_command(self, root_xyz):
+    def velocity_command(self, root_xyz, *, accepted_tick=None):
         """Geometry-conditioned task command, passed to the Actor as (vx, vy, yaw rate)."""
+        if self.command_protocol == OPERATOR_CLOCK_PROTOCOL:
+            if accepted_tick is None:
+                raise ValueError("External operator command requires an explicit clock")
+            return operator_clock_command(accepted_tick)
         return [0. if self.at_destination(root_xyz) else self.speed_m_s, 0., 0.]
 
     def metadata(self):
@@ -157,6 +163,7 @@ class Course:
             "kind": self.kind, "geometry": self.truth, "surface_names": self.surface_names,
             "spawn_floor_z_m": self.spawn_floor_z, "horizon_s": self.horizon_s,
             "speed_m_s": self.speed_m_s, "command_start_s": self.command_start_s,
+            "command_protocol": self.command_protocol,
             "proposed_course_mix": dict(COURSE_MIX), **geometry,
             "proposed_heights_m": HEIGHTS_M if geometry.get("geometry_profile") else LEGACY_HEIGHTS_M,
             "physics_dt_s": PHYSICS_DT, "policy_dt_s": POLICY_DT,
@@ -355,6 +362,8 @@ class CourseTracker:
 
     def velocity_command(self, root_xyz):
         """Use the benchmark's 1 s standing start and latched final-arrival stop."""
+        if self.course.command_protocol == OPERATOR_CLOCK_PROTOCOL:
+            return operator_clock_command(self.tick)
         permitted = self.elapsed_s >= self.course.command_start_s and self.landing_first_reached_s is None
         speed = self.course.speed_m_s if permitted else 0.
         return [speed, 0., 0.]

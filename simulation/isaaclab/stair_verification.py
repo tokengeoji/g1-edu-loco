@@ -19,6 +19,7 @@ from simulation.isaaclab.stair_course import (
     compatible_course_source, strict_course_report_valid,
 )
 from simulation.isaaclab.stair_slip_replay import verify_safe_archive
+from simulation.isaaclab.stair_command import command_protocol, verify_archived_commands
 
 PROTOCOL = "stair-mean-tread-going-250-300mm-v1"
 HELDOUT_GOINGS_M = (.265, .285)
@@ -222,6 +223,7 @@ def validate_verification(folder, plan):
             dataset = evidence_path(folder, path.parent / data["path"])
             if file_digest(dataset) != data["sha256"]:
                 raise ValueError(f"Linked actual simulator stream data changed: {dataset}")
+            verify_archived_commands(dataset, archive, command_protocol())
             verify_safe_archive(path, archive)
             caches[path] = digest, archive
         archive_sha, archive = caches[path]

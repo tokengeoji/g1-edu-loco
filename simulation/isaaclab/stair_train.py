@@ -257,13 +257,16 @@ def replace_json(path, value):
     atomic_write(path, lambda stream: stream.write(body))
 
 
-def save_rolling_checkpoint(directory, net, critic, log_std, optimizer, progress, *, recovery=None, decision=None):
+def save_rolling_checkpoint(directory, net, critic, log_std, optimizer, progress, *, recovery=None, decision=None,
+                            official_initialization=None):
     # Alternate two owned slots so a damaged newest checkpoint has a fallback.
     slot = int(progress["checkpoint_sequence"]) % 2
     path = directory / f"checkpoint-{slot}.pt"
     payload = dict(mean_policy=net.state_dict(), critic=critic.state_dict(), log_std=log_std.detach(),
                    optimizer=optimizer.state_dict(), progress=progress.copy(), torch_rng=torch.get_rng_state(),
                    cuda_rng=torch.cuda.get_rng_state())
+    if official_initialization is not None:
+        payload["official_initialization"] = official_initialization
     if recovery is not None:
         payload["recovery_state"] = recovery.state_dict()
     if decision is not None:
@@ -1019,6 +1022,8 @@ def main():
     parser.add_argument("--policy-steps-per-slot", type=int, help="Optional diagnostic cut shorter than a full task")
     parser.add_argument("--num-envs", type=int, default=1, help="Parallel robot count. One uses the original serial collector.")
     parser.add_argument("--benchmark", action="store_true", help="Collect rollouts and measure throughput without Adam updates")
+    parser.add_argument("--official-init", action="store_true",
+                        help="Fine-tune the verified author ONNX actor and encoder with fresh critic and Adam")
     parser.add_argument("--phase-checkpoint", type=Path,
                         help="Start a fresh geometry phase with lifetime progress, model, optimizer and RNG from a full PPO checkpoint")
     parser.add_argument("--initial-checkpoint", type=Path, help="Continue parameters and Adam state from a saved run")
@@ -1053,6 +1058,22 @@ def main():
         parser.error("--resize-on-resume requires --resume")
     if args.resume and (not args.until_complete or args.initial_checkpoint is not None):
         parser.error("Resume an existing continual run without an external initial checkpoint")
+    output = args.output.resolve()
+    recorded_manifest = json.loads((output / "manifest.json").read_text()) if args.resume else None
+    saved_official = (recorded_manifest or {}).get("official_initialization")
+    if args.resume and args.official_init and not saved_official:
+        parser.error("This resume target was initialized with a different policy")
+    official = args.official_init or bool(saved_official)
+    origin = None
+    if official:
+        from simulation.isaaclab import stair_official
+        if (not args.until_complete or args.initial_checkpoint or args.phase_checkpoint or args.approach_teacher
+                or args.recovery_demos or args.challenger or (output / "recovery-config.json").exists()
+                or args.eval_every != 5 or required_width != 75):
+            parser.error("Official fine-tuning requires teacher-free continual PPO with fixed 75-lane evaluation at 0, 1 and every 5 updates")
+        origin = stair_official.provenance(args.model, GAIT_RULE_ID)
+        if args.resume and saved_official != origin:
+            parser.error("The recorded official initialization or command protocol differs")
     phase_state = None
     phase_parent = None
     if args.phase_checkpoint is not None:
@@ -1064,29 +1085,31 @@ def main():
             phase_state, phase_parent = load_phase_parent(args.phase_checkpoint.resolve(strict=True))
         except (OSError, RuntimeError, ValueError, KeyError, EOFError, pickle.UnpicklingError) as exc:
             parser.error(f"Cannot initialize geometry phase: {exc}")
-    if args.until_complete and not args.resume and args.initial_checkpoint is None and phase_parent is None:
+    if args.until_complete and not args.resume and args.initial_checkpoint is None and phase_parent is None and not official:
         parser.error("Start continual training from an existing checkpoint")
-    output = args.output.resolve()
     continual_spec = dict(num_envs=args.num_envs, nominal_envs=required_width, seed=args.seed, eval_every=args.eval_every,
                           approach_teacher=args.approach_teacher, reset_profile="release",
                           geometry_profile=GEOMETRY_PROFILE, tread_goings_m=list(TRAIN_GOINGS_M), riser_heights_m=list(HEIGHTS_M),
                           env_yaml_sha256=sha256((args.model / "params/env.yaml").read_bytes()).hexdigest())
+    if official:
+        continual_spec.update(initialization_mode=stair_official.MODE, command_protocol=origin["command_protocol"])
     if not args.resume:
         output.mkdir(parents=True)
     progress = dict(status="starting", geometry_profile=GEOMETRY_PROFILE, riser_heights_m=list(HEIGHTS_M),
                     ppo_updates=0, optimizer_steps=0, transitions=0, gait_rule_id=GAIT_RULE_ID)
     if args.until_complete:
         progress.update(rollouts_attempted=0, rollout_retries=0, checkpoint_sequence=0)
+    if official:
+        progress.update(initialization_mode=stair_official.MODE, command_protocol=origin["command_protocol"],
+                        physical_envs=args.num_envs, nominal_eval_envs=required_width)
     app = None
     viewer = None
     lock = None
-    recorded_manifest = None
     eval_count = required_width if args.until_complete else args.num_envs
     course_source = Path("simulation/isaaclab/stair_course.py")
     course_digest = sha256((ROOT / course_source).read_bytes()).hexdigest()
     if args.until_complete:
         if args.resume:
-            recorded_manifest = json.loads((output / "manifest.json").read_text())
             previous_safe = recorded_manifest.get("gait_rule_id") == SAFE_GAIT_RULE_ID
             if previous_safe != (GAIT_RULE_ID == SAFE_GAIT_RULE_ID):
                 parser.error("Resume with the original G1_STAIR_SAFE_FINISH setting; change rules in a fresh --phase-checkpoint run")
@@ -1160,21 +1183,31 @@ def main():
 
         torch.manual_seed(args.seed)
         torch.set_num_threads(1)
-        net = StairMeanPolicy().to(args.device)
+        net = StairMeanPolicy(args.model if official else None).to(args.device)
+        original_actor = actor_digest(net.state_dict()) if official else None
         policy = StairInputs(args.model, args.device, net=net)
         critic = make_critic(args.device)
         log_std = nn.Parameter(torch.full((29,), math.log(INITIAL_STD), device=args.device))
-        optimizer = torch.optim.Adam([*net.parameters(), *critic.parameters(), log_std], lr=LEARNING_RATE)
+        optimizer = torch.optim.Adam([*net.parameters(), *critic.parameters(), log_std], lr=stair_official.INITIAL_LR if official else LEARNING_RATE)
         parent = None
         checkpoint_path = None
         recovery_state = None
         recovery_decision = None
         new_gait_after_resume = False
         rng_state = None
-        if args.resume or args.initial_checkpoint is not None or phase_parent is not None:
+        # Before the first durable save an interrupted official launch has no learned state.
+        # Only reconstruct the seeded bootstrap when neither a checkpoint nor an episode ever existed.
+        bootstrap_interrupted = (args.resume and official and not any((output / "rolling").glob("checkpoint-*.pt"))
+                                 and not (output / "checkpoint-0000.pt").exists()
+                                 and not (output / "partial-traces").exists()
+                                 and not (output / stair_official.BASELINE).exists())
+        if (args.resume and not bootstrap_interrupted) or args.initial_checkpoint is not None or phase_parent is not None:
             if args.resume:
                 checkpoint_path, checkpoint, unreadable = load_rolling_checkpoint(output)
                 progress = checkpoint["progress"].copy()
+                if official and (progress.get("initialization_mode"), progress.get("command_protocol")) != (
+                        stair_official.MODE, origin["command_protocol"]):
+                    raise ValueError("Rolling official provenance or command protocol differs")
                 check_phase_lineage(progress, recorded_manifest)
                 saved_rule = progress.get("gait_rule_id", LEGACY_GAIT_RULE_ID)
                 new_gait_after_resume = saved_rule != GAIT_RULE_ID
@@ -1262,7 +1295,8 @@ def main():
                                 ROOT / "simulation/policy/training_prep/stair_network.py",
                                 ROOT / "simulation/policy/training_prep/ppo_rollout.py")},
                 isaac_sim=Path("/isaac-sim/VERSION").read_text().strip(), torch=torch.__version__,
-                seed=args.seed, public_weight_initialization=False, amp=False, physical_envs=args.num_envs,
+                seed=args.seed, public_weight_initialization=official, official_initialization=origin,
+                amp=False, physical_envs=args.num_envs,
                 gait_rule_id=GAIT_RULE_ID,
                 continual=continual_spec if args.until_complete else None,
                 approach_teacher=dict(role="frozen pre-riser labeler for student observations",
@@ -1281,10 +1315,10 @@ def main():
         if rng_state is not None:
             torch.set_rng_state(rng_state[0])
             torch.cuda.set_rng_state(rng_state[1], device=args.device)
-        if not args.resume:
+        if not args.resume or bootstrap_interrupted:
             if args.until_complete:
                 checkpoint_path = save_rolling_checkpoint(output / "rolling", net, critic, log_std, optimizer,
-                                                          progress, recovery=recovery)
+                                                          progress, recovery=recovery, official_initialization=origin)
                 os.link(checkpoint_path, output / "checkpoint-0000.pt")
                 sync_directory(output)
                 if phase_parent is not None:
@@ -1491,6 +1525,23 @@ def main():
                     robust.queue(checkpoint, json.loads((output / "latest-evaluation.json").read_text()))
             return checkpoint
 
+        def official_boundary(checkpoint):
+            index = progress["ppo_updates"]
+            for prior in range(min(index, 2)):
+                stair_official.verify_prior_boundary(output, prior, eval_count)
+            if index > 1:
+                return
+            live_digest = actor_digest(net.state_dict())
+            pinned, saved = stair_official.pin_boundary(output, checkpoint, index, live_digest, sync_directory)
+            if index == 0:
+                stair_official.validate_zero(saved, original_actor, INITIAL_STD)
+                stair_official.write_bootstrap_provenance(pinned, saved, args.model, origin, args.seed, INITIAL_STD,
+                                                         make_critic, replace_json)
+            progress["status"] = "evaluating_official_baseline" if index == 0 else "evaluating_official_candidate"
+            replace_json(output / "session.json", progress)
+            evaluate_if_due(pinned, force=True)
+            stair_official.seal_boundary(output, pinned, index, live_digest, eval_count, replace_json)
+
         def finish_verified():
             result = robust.verified() if args.until_complete else None
             if result is None:
@@ -1499,6 +1550,8 @@ def main():
                             completion_checkpoint_sha256=result["checkpoint_sha256"])
             return True
 
+        if official:
+            official_boundary(checkpoint_path)
         if args.resume:
             if (recovery_decision is not None
                     and recovery_decision["evaluation"].get("gait_rule_id") == GAIT_RULE_ID):
@@ -1507,7 +1560,7 @@ def main():
                                    interleave=args.interleave_partial_checks, event="resume")
             if finish_verified():
                 return
-        if args.resume or phase_parent is not None:
+        if (args.resume or phase_parent is not None) and not (official and progress["ppo_updates"] <= 1):
             # A migrated policy gets a fresh nominal baseline even between normal
             # evaluation boundaries. A restart can finish the same baseline.
             is_phase_baseline = progress.get("phase_start_ppo_updates") == progress["ppo_updates"]
@@ -1630,6 +1683,8 @@ def main():
             # Sampled milestones hold a hard link to their exact behavior weights.
             # Persist the optimizer step before potentially long physics confirmations.
             # On restart milestones.pending() picks up an interrupted confirmation.
+            if official and progress["ppo_updates"] == 1:
+                official_boundary(checkpoint_path)
             if args.until_complete:
                 service_partial_checks(milestones, checkpoint_path, repeat_milestone,
                                        interleave=args.interleave_partial_checks, event="ppo_update", receipt=receipt)
