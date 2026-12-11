@@ -88,6 +88,15 @@ class VisionMetricsTests(TestCase):
         data["command"][-1,1,0]=0.
         self.assertIsNone(analyze([(meta,data)])["pairs"][0]["excluded"])
 
+    def test_parked_command_at_last_accepted_tick_has_no_shared_physics(self):
+        meta, data = fixture()
+        meta["lanes"][1].update(end_tick=6, first_stair_contact=None)
+        final = data["policy_physics_tick"] == 6
+        data["command"][final,1,0] = 0.
+        self.assertIsNone(analyze([(meta,data)])["pairs"][0]["excluded"])
+        data["command"][data["policy_physics_tick"] == 4,1,0] = 0.
+        self.assertEqual(analyze([(meta,data)])["pairs"][0]["excluded"],"command_mismatch")
+
     def test_settled_baseline_and_native_render_sham(self):
         meta, data = fixture()
         # Drop from a released pose before forward motion; compare to settled

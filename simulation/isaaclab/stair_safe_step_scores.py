@@ -175,16 +175,19 @@ def compare(root, branches, target, require_all, *, distance=False):
         raise ValueError("Cannot compare actors evaluated with different command protocols")
     groups = defaultdict(list)
     conditions = defaultdict(list)
+    overall = defaultdict(list)
     for row in all_rows:
         fields = (row["branch"],row["domain"],row["course"],row["mode"])
         groups[fields].append(row)
         conditions[(*fields,row["rise_cm"],row["going_cm"])].append(row)
+        overall[row["branch"],row["domain"],row["mode"]].append(row)
     def rates(mapping):
         for k, values in sorted(mapping.items()):
             labels = ("branch","domain","course","mode","rise_cm","going_cm")
             yield dict(zip(labels,k),**summary(values))
     rates_by_course=list(rates(groups))
     rates_by_condition=list(rates(conditions))
+    domain_rates=[dict(branch=k[0],domain=k[1],mode=k[2],**summary(v)) for k,v in sorted(overall.items())]
     bands = defaultdict(list)
     for row in all_rows:
         band = "5_to_10_cm" if row["rise_cm"]<=10. else "15_to_20_cm"
@@ -238,12 +241,14 @@ def compare(root, branches, target, require_all, *, distance=False):
             yield {k:(json.dumps(v,sort_keys=True) if isinstance(v,dict) else v) for k,v in record.items()}
     write_csv(target/"course-rates.csv",list(flatten(rates_by_course)))
     write_csv(target/"condition-rates.csv",list(flatten(rates_by_condition)))
+    write_csv(target/"domain-rates.csv",list(flatten(domain_rates)))
     write_csv(target/"rise-band-rates.csv",list(flatten(band_rates)))
     if paired_rows:
         write_csv(target/"paired-lanes.csv",paired_rows)
         write_csv(target/"paired-summary.csv",paired_scores)
     payload=dict(guard=SAFE_GAIT_RULE_ID,artifacts=manifests,paired_reset_checks=pair_groups,paired_summary=paired_scores,
-                 course_rates=rates_by_course,condition_rates=rates_by_condition,rise_band_rates=band_rates)
+                 course_rates=rates_by_course,condition_rates=rates_by_condition,rise_band_rates=band_rates,
+                 domain_rates=domain_rates)
     (target/"scores.json").write_text(json.dumps(payload,indent=2,allow_nan=False)+"\n")
     return payload
 

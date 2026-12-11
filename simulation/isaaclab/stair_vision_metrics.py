@@ -223,8 +223,10 @@ def pair_controls(normal, other, stop, distance_comparison):
         return "initial_state_unverified", None
     if normal["start"] != other["start"]:
         return "forward_command_onset_mismatch", err
-    i = normal["decisions"] < stop
-    j = other["decisions"] < stop
+    # A decision at t first advances physics at t+1. At an exact terminal
+    # decision boundary the parked command cannot affect any joint trajectory.
+    i = normal["decisions"] + 1 < stop
+    j = other["decisions"] + 1 < stop
     if not np.array_equal(normal["decisions"][i], other["decisions"][j]):
         return "policy_time_mismatch", err
     c = normal["data"]["command"][i,normal["lane"]]

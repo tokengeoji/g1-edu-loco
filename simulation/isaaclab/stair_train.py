@@ -1581,6 +1581,9 @@ def main():
             folder = output / f"rollout-{index:04d}"
             if args.until_complete:
                 progress["rollouts_attempted"] = index
+                if official:
+                    progress["status"] = "collecting"
+                    replace_json(output / "session.json", progress)
             else:
                 folder.mkdir()
 
