@@ -2,7 +2,6 @@
 """Reconstruct the contacting foot, terrain, and measured pre-contact toe motion."""
 import argparse
 from collections import Counter
-from hashlib import file_digest
 import json
 from pathlib import Path
 
@@ -10,6 +9,7 @@ import numpy as np
 
 from simulation.isaaclab.stair_contacts import FOOT_NAMES, MIN_TOP_NORMAL_Z
 from simulation.isaaclab.stair_course import Course
+from simulation.isaaclab.stair_episode_archive import file_sha256
 from simulation.isaaclab.stair_lane_layout import recorded_lane_y
 from simulation.isaaclab.stair_vision_metrics import foot_metrics
 
@@ -18,6 +18,27 @@ def rotate(q,v):
     u = q[...,1:]
     t = 2 * np.cross(u, v)
     return v + q[...,:1]*t + np.cross(u,t)
+
+
+def recorded_course(lane):
+    """Reconstruct the assigned collider boxes from the archived scene."""
+    geometry = lane["course_geometry"]["geometry"]
+    going = geometry["going_m"]
+    if lane.get("going_m", going) != going or lane["rise_m"] != geometry["riser_height_m"]:
+        raise ValueError("Lane dimensions disagree with its recorded course")
+    course = Course(lane["course"], lane["rise_m"], steps=geometry["step_count"],
+                    going_m=going, approach_m=geometry["start_x_m"])
+    if any(geometry[key] != value for key, value in course.truth.items() if key in geometry):
+        raise ValueError("Reconstructed course disagrees with its archived geometry")
+    return course
+
+
+def recorded_episode(receipt):
+    manifest = json.loads(receipt.read_text())
+    dataset = receipt.parent / manifest["dataset"]["path"]
+    if file_sha256(dataset) != manifest["dataset"]["sha256"]:
+        raise ValueError("Raw episode hash mismatch")
+    return manifest, dataset, file_sha256(receipt)
 
 
 def point_record(m, ids, arrays, index):
@@ -30,13 +51,7 @@ def point_record(m, ids, arrays, index):
 
 
 def analyze(receipt, toe_manifest):
-    m=json.loads(receipt.read_text())
-    path=receipt.parent/m["dataset"]["path"]
-    with path.open("rb") as stream:
-        if file_digest(stream,"sha256").hexdigest()!=m["dataset"]["sha256"]:
-            raise ValueError("Raw episode hash mismatch")
-    with receipt.open("rb") as stream:
-        receipt_sha=file_digest(stream,"sha256").hexdigest()
+    m,path,receipt_sha=recorded_episode(receipt)
     landmark=np.array(json.loads(toe_manifest.read_text())["toe_landmarks_foot_local_m"])
     n=np.load(path)
     views={key:n[key] for key in ("physics_slot","physics_accepted_tick","physics_foot_pose",
@@ -49,7 +64,7 @@ def analyze(receipt, toe_manifest):
     out=[]
     for lane in m["lanes"]:
         i=lane["slot"]; sup=lane["support"]; cfg=lane["course_geometry"]
-        c=Course(lane["course"],lane["rise_m"],going_m=lane["going_m"],approach_m=cfg["geometry"]["start_x_m"])
+        c=recorded_course(lane)
         boxes={b["name"]:b for b in c.boxes}
         flight=c.up_treads or c.down_treads
         edge=cfg["geometry"]["start_x_m"]
@@ -88,7 +103,7 @@ def analyze(receipt, toe_manifest):
                 edge,b["pos"][2]+b["size"][2],c.spawn_floor_z,m["physics_dt_s"],
                 views["physics_foot_surface_load"][ids][before,side,:,1].sum(axis=1)>1)
         rejected=lane["rejected_candidate"]
-        out.append(dict(slot=i,course=c.kind,rise_m=lane["rise_m"],going_m=lane["going_m"],outcome=lane["outcome"],
+        out.append(dict(slot=i,course=c.kind,rise_m=c.rise_m,going_m=c.going_m,outcome=lane["outcome"],
             failed_contact=guard,failed_surface_geometry=bounds,
             joint_limit_violations=(rejected or {}).get("violations"),first_stair_contact=first,
             initial_torso_to_first_edge_m=edge-lane["initial_state"]["torso_pose"][0],

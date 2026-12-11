@@ -14,6 +14,7 @@ import numpy as np
 import torch
 
 from simulation.isaaclab.stair_command import OPERATOR_CLOCK_PROTOCOL, command_protocol
+from simulation.isaaclab.stair_departure_lip_reward import analyze_departure_impulses
 from simulation.isaaclab.stair_episode_archive import file_sha256
 from simulation.isaaclab.stair_official import MODE
 from simulation.isaaclab.stair_safe_step_train import analyze_archive, assign_rewards
@@ -102,7 +103,8 @@ def capture(training, dest, *, parent=None, rollout=1):
     return result
 
 
-def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_deficit_only=False):
+def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_deficit_only=False,
+        departure_lip_impulse=False):
     """Fit both arms from scratch for each shared LR trial, without touching the writer."""
     if GAIT_RULE_ID != SAFE_GAIT_RULE_ID or command_protocol() != OPERATOR_CLOCK_PROTOCOL:
         raise ValueError("The experiment requires the official command and safe-finish contract")
@@ -119,17 +121,27 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_def
     if expected_provenance_sha and expected_provenance_sha != file_sha256(provenance_file):
         raise ValueError("The original initialization provenance changed")
     provenance = json.loads(provenance_file.read_text())
-    reference = json.loads(landmark_receipt.read_text())
     zero_sha = capture.get("landmark_checkpoint_sha256", capture["parent_sha256"])
-    if reference["checkpoint_sha256"] != zero_sha or provenance["checkpoint_sha256"] != zero_sha:
-        raise ValueError("Use physically measured sole landmarks from this run's original robot")
-    landmarks = reference["toe_landmarks_foot_local_m"]
-    primary = analyze_archive(archive, landmarks)
-    replace_json(dest / "first-step-opportunities.json", primary)
-    ascent_positives = sum(e["reward_delta"] > 0 and e["course"] != "down" for e in primary["lanes"])
-    events = primary
-    if first_riser_deficit_only or not ascent_positives:
-        events = analyze_archive(archive, landmarks, deficit=True)
+    if provenance["checkpoint_sha256"] != zero_sha:
+        raise ValueError("The bootstrap provenance no longer matches the run")
+    if departure_lip_impulse:
+        if first_riser_deficit_only:
+            raise ValueError("Select one isolated reward intervention")
+        events = analyze_departure_impulses(archive)
+        feature_inputs = {}
+    else:
+        reference = json.loads(landmark_receipt.read_text())
+        if reference["checkpoint_sha256"] != zero_sha:
+            raise ValueError("Use physically measured sole landmarks from this run's original robot")
+        landmarks = reference["toe_landmarks_foot_local_m"]
+        primary = analyze_archive(archive, landmarks)
+        replace_json(dest / "first-step-opportunities.json", primary)
+        ascent_positives = sum(e["reward_delta"] > 0 and e["course"] != "down" for e in primary["lanes"])
+        events = primary
+        if first_riser_deficit_only or not ascent_positives:
+            events = analyze_archive(archive, landmarks, deficit=True)
+        feature_inputs = dict(landmark_receipt=str(landmark_receipt), landmark_receipt_sha256=file_sha256(landmark_receipt),
+                              toe_local_m=landmarks, ascent_positive_opportunities=ascent_positives)
     replace_json(dest / "selected-reward-events.json", events)
     if not events["nonzero_episodes"]:
         raise ValueError("Preregistered training feature supplied zero reward on the matched cohort")
@@ -200,12 +212,10 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_def
     if children["control"]["actor_sha256"] == children["treatment"]["actor_sha256"]:
         raise ValueError("The one-change intervention produced identical actor/encoder parameters")
     meta = dict(parent_sha256=capture["parent_sha256"], sample_sha256=capture["sample_sha256"],
-                receipt_sha256=capture["receipt_sha256"], landmark_receipt=str(landmark_receipt),
-                landmark_receipt_sha256=file_sha256(landmark_receipt), toe_local_m=landmarks,
+                receipt_sha256=capture["receipt_sha256"], **feature_inputs,
                 transitions=capture["transitions"], lanes=capture["lanes"], teacher=False,
                 minibatch_seed=minibatch_seed, optimizer_device=str(device), shared_accepted_lr=rate,
                 parent_optimizer_steps=saved["progress"]["optimizer_steps"], matched_steps=EPOCHS * MINIBATCHES,
-                ascent_positive_opportunities=ascent_positives,
                 feature=events["reward_feature"], total_reward_delta=events["total_reward_delta"],
                 nonzero_events=events["nonzero_episodes"], attempts=attempts, children=children)
     replace_json(dest / "paired-training.json", meta)
@@ -218,17 +228,20 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--parent", type=Path)
     parser.add_argument("--rollout", type=int, default=1)
-    parser.add_argument("--first-riser-deficit-only", action="store_true")
+    features = parser.add_mutually_exclusive_group()
+    features.add_argument("--first-riser-deficit-only", action="store_true")
+    features.add_argument("--departure-lip-impulse", action="store_true",
+                          help="Apply the calibrated side impulse coefficient to descent departure lip contacts")
     parser.add_argument("--wait-for-sample", action="store_true")
     parser.add_argument("--fit", action="store_true")
     parser.add_argument("--landmark-receipt", type=Path)
     parser.add_argument("--device", choices=("cpu", "cuda:0"), default="cpu")
     args = parser.parse_args()
     if args.fit:
-        if not args.landmark_receipt:
+        if not args.departure_lip_impulse and not args.landmark_receipt:
             parser.error("--fit requires the native --landmark-receipt")
         result = fit(args.output.resolve(), args.landmark_receipt, torch.device(args.device),
-                     first_riser_deficit_only=args.first_riser_deficit_only)
+                     first_riser_deficit_only=args.first_riser_deficit_only, departure_lip_impulse=args.departure_lip_impulse)
         print(json.dumps({k: v for k, v in result.items() if k != "children"}), flush=True)
         return
     if args.wait_for_sample:

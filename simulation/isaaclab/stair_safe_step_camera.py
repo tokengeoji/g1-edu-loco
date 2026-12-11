@@ -7,10 +7,9 @@ from hashlib import file_digest
 
 import numpy as np
 
-from simulation.isaaclab.stair_course import Course
 from simulation.isaaclab.stair_lane_layout import recorded_lane_y
 from simulation.isaaclab.stair_policy import load_config, OBS_TERMS, OBS_WIDTHS
-from simulation.isaaclab.stair_safe_step_archive import rotate
+from simulation.isaaclab.stair_safe_step_archive import recorded_course, recorded_episode, rotate
 
 
 def intersect(origin,rays,lo,hi):
@@ -27,7 +26,8 @@ def main():
     p.add_argument("receipt",type=Path); p.add_argument("output",type=Path)
     p.add_argument("--checkpoint",type=Path,required=True)
     args=p.parse_args()
-    m=json.loads(args.receipt.read_text()); n=np.load(args.receipt.parent/m["dataset"]["path"])
+    m,dataset_path,receipt_sha=recorded_episode(args.receipt)
+    n=np.load(dataset_path)
     cfg=load_config(Path("/workspace/stair-model"))["scene"]["camera"]; intr=cfg["pattern_cfg"]
     off=np.array(cfg["offset"]["pos"]); rot=np.array(cfg["offset"]["rot"]); rot/=np.linalg.norm(rot)
     hu=intr["horizontal_aperture"] / (2*intr["focal_length"])
@@ -39,7 +39,7 @@ def main():
     records=[]; gaps=[]; max_dy=0.; examples={}
     for lane in m["lanes"]:
         i=lane["slot"]; my=recorded_lane_y(lane)
-        c=Course(lane["course"],lane["rise_m"],going_m=lane["going_m"])
+        c=recorded_course(lane)
         floor=dict(name="iic_floor",pos=[1.5,0.,c.truth["ground_z_m"]-.25],size=[4.,3.9,.25])
         boxes=[floor,*c.boxes]
         for kind,tgoal in [("reset",0),("pre_first_step",min(900,lane["accepted_ticks"]-1))]:
@@ -67,11 +67,12 @@ def main():
                 example=dict(row=int(r),column=int(col),surface=box["name"],rendered_m=float(actual[r,col]),
                     predicted_m=float(predicted[r,col]),reconstructed_point_w=point[r,col].tolist())
             records.append(dict(slot=i,course=c.kind,rise_m=c.rise_m,going_m=c.going_m,kind=kind,
+                 first_edge_x_m=c.truth["start_x_m"],
                  exposure_tick=int(t),count=int(mask.sum()),within_1cm_count=int((error<.01).sum()),
                  median_error_m=float(np.median(error)) if len(error) else None,
                  max_abs_valid_y_minus_lane_m=float(lateral[valid].max(initial=0)),example=example))
     cmd=n["action_command"]; actions=n["action_body_history"]; z=n["depth_processed"]
-    result=dict(run_id=m["run_id"],source_receipt_sha256=args.receipt.parent.name,
+    result=dict(run_id=m["run_id"],source_receipt_sha256=receipt_sha, dataset_sha256=m["dataset"]["sha256"],
         ray_basis="left stereo eye at measured torso pose and official optical extrinsics; intersections with assigned enabled course cuboids",
         frames=len(records),valid_samples_expected_stair=int(len(gaps)),within_1cm=int(sum(v<.01 for v in gaps)),
         q50_abs_depth_error_m=float(np.median(gaps)),q95_abs_depth_error_m=float(np.quantile(gaps,.95)),

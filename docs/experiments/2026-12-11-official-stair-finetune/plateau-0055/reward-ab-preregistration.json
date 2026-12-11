@@ -1,0 +1,27 @@
+{
+  "created_utc": "2026-12-11T16:17:06.994091+00:00",
+  "parent_update": 55,
+  "parent_sha256": "ecfe422c0d44a4f1015f524373bb73eabef4f30b4baee2a78c4db8cabd838af2",
+  "rollout": 56,
+  "control": "unaltered tread-only base reward",
+  "treatment": "descent_departure_lip_side_impulse_v1",
+  "scope": "Only a positive non-top sole point on the standalone descent upper approach, within 0.02 m of the departing edge, with a forward-facing rather than lateral normal. Existing side_impulse_bws coefficient and normalization apply to these additional points.",
+  "unchanged": [
+    "all terminations",
+    "actor inputs",
+    "other reward terms",
+    "optimizer state and exact update budget",
+    "camera and resets"
+  ],
+  "training_seed": 73001,
+  "training_device": "cpu",
+  "frozen_seed": 31001,
+  "trials_per_arm": 75,
+  "frozen_endpoints": [
+    "first_tread_or_departure_lip_termination",
+    "safe_complete",
+    "all_failure_reasons",
+    "base_return"
+  ],
+  "decision": "A single paired batch cannot establish general improvement. Preserve existing main run and report any competing risk shifts."
+}

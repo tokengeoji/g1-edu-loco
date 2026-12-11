@@ -6,13 +6,24 @@ from unittest import TestCase
 
 import numpy as np
 
-from simulation.isaaclab.stair_course import GAIT_RULE_ID, HEIGHTS_M, KINDS, TRAIN_GOINGS_M, geometry_batch, initial_batch
+from simulation.isaaclab.stair_course import Course, GAIT_RULE_ID, HEIGHTS_M, KINDS, TRAIN_GOINGS_M, geometry_batch, initial_batch
+from simulation.isaaclab.stair_safe_step_archive import recorded_course
 from simulation.isaaclab.stair_slip import SAFE_GAIT_RULE_ID, LoadedFootSlip
 from simulation.isaaclab.stair_train import complete_conditions, condition_witnesses
 from simulation.isaaclab.stair_verification import HELDOUT_GOINGS_M, TRIALS_PER_CONDITION, robust_plan, summarize_strata
 
 
 class GoingTests(TestCase):
+    def test_audit_reconstructs_heldout_boxes_from_recorded_scene(self):
+        for kind, edge in (("up", .80), ("down", .90), ("continuous", 1.11)):
+            with self.subTest(kind=kind):
+                source = Course(kind, .1, going_m=.265, steps=3, approach_m=edge)
+                lane = dict(course=kind, rise_m=.1, course_geometry=source.metadata())
+                self.assertEqual(recorded_course(lane).boxes, source.boxes)
+                self.assertEqual(recorded_course(dict(lane, going_m=.265)).truth, source.truth)
+                with self.assertRaisesRegex(ValueError, "dimensions"):
+                    recorded_course(dict(lane, going_m=.285))
+
     def test_all_seventy_five_shapes_and_lateral_width(self):
         courses = geometry_batch(75)
         self.assertEqual(HEIGHTS_M, (.05, .065, .10, .15, .20))
