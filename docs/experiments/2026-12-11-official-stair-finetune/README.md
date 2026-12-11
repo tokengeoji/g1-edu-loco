@@ -2,6 +2,8 @@
 
 이 실행은 《Hiking in the Wild》 배포본의 Stair 행동 정책과 깊이 인코더를 PyTorch로 불러와 두 모듈 모두에 PPO 기울기를 적용한다. 실행 디렉터리는 `/workspace/runs/isaac-g1-official-stair-ft-v1/training`이다. 기존 학생은 PPO 119회차, Adam 2,380회, 전이 991,549개에서 비교용으로 보존했다. 학생 가중치와 옵티마이저를 전달하는 인수는 새 실행에서 사용하지 않았다. [저자 프로젝트](https://project-instinct.github.io/hiking-in-the-wild/) · [공식 Data & Model 배포본](https://drive.google.com/file/d/10tQylYHdKLVDVnmVHrygLB70neHnPdoF/view)
 
+30회차 정체 조사에서 10 cm 첫 단 충돌을 원시 접촉과 발끝 궤적으로 재확인하고, 같은 체크포인트로 보상 변경을 비교했다. [정체 조사와 반복 평가 복구 기록](plateau-0030.md)
+
 ## 가중치와 환경
 
 | 배포 파일 | SHA-256 |
