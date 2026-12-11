@@ -1,0 +1,316 @@
+# Author: Codex (IIC)
+"""Collect guarded on-policy trajectories from concurrently stepped Isaac courses."""
+from collections import defaultdict
+from contextlib import nullcontext
+import math
+
+import numpy as np
+import torch
+
+from simulation.isaaclab.stair_collect import COURSE_ORDER
+from simulation.isaaclab.stair_course import GAIT_RULE_ID
+from simulation.isaaclab.stair_policy import PHYSICS_HZ, POLICY_HZ
+from simulation.isaaclab.stair_smoke import json_value
+from simulation.policy.training_prep.ppo_rollout import raw_action_distribution, stair_gae
+
+
+def critic_input(body, env, courses):
+    """Reuse the serial critic's body channels and privileged task context."""
+    pose = env.state["torso_pose"][:, :3]
+    origin = pose.new_tensor([(0., lane, course.spawn_floor_z) for lane, course in zip(env.lanes, courses)])
+    scale = pose.new_tensor([(course.truth["finish_x_m"], course.half_width, 1.) for course in courses])
+    static = [(float(course.kind == kind) for kind in COURSE_ORDER) for course in courses]
+    task = pose.new_tensor([
+        (max(0., 1. - tick / (PHYSICS_HZ * course.horizon_s)), *flags, course.rise_m / .15)
+        for course, tick, flags in zip(courses, env.accepted_ticks, static)
+    ])
+    return torch.cat((body, task, (pose - origin) / scale), dim=1)
+
+
+def _capture_policy_depth(world, policy, viewer, measured_depth, trace=None):
+    if not world.active.any() or not policy.exposure_due(world.tick):
+        return False
+    if viewer is not None:
+        slot = int(np.flatnonzero(world.active)[0])
+        viewer.update_status(active_envs=int(world.active.sum()), shown_slot=slot,
+                             simulation_time_s=world.tick / PHYSICS_HZ)
+        viewer.prepare(world.state["torso_pose"][slot])
+    axial, camera_meta = world.camera.read(world.sim, world.state["torso_pose"])
+    policy.capture(axial, world.tick)
+    if trace is not None:
+        trace.depth(world, policy, camera_meta, axial)
+    if len(measured_depth) < 3:
+        valid_px = torch.isfinite(axial).flatten(1).sum(dim=1).tolist()
+        if any(px == 0 for px, is_active in zip(valid_px, world.active) if is_active):
+            raise RuntimeError("An active camera returned no stereo depth during reset validation")
+        measured_depth.append(dict(tick=world.tick, valid_pixels=valid_px))
+    if viewer is not None:
+        viewer.capture()
+    return True
+
+
+def _qualified_support_levels(env):
+    return torch.as_tensor([
+        sum(flight.levels for flight in (tracker.up, tracker.down) if flight is not None)
+        for tracker in env.trackers
+    ], dtype=torch.long, device=env.device)
+
+
+@torch.inference_mode(False)
+@torch.no_grad()
+def collect_vector_rollout(env, courses, policy_steps, critic, log_std, net, policy,
+                           *, viewer=None, on_slot=None, trace=None):
+    """Hold policy weights fixed while a group runs one episode per lane."""
+    with trace if trace is not None else nullcontext():
+        return _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, viewer, on_slot, trace)
+
+
+def _advance(env, raw, capture, trace):
+    if trace is None:
+        return env.advance(raw, after_substep=capture)
+    return env.advance(raw, after_substep=capture, trace=trace)
+
+
+def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, viewer, on_slot, trace):
+    horizon = max(round(course.horizon_s * POLICY_HZ) for course in courses)
+    limit = horizon if policy_steps is None else min(horizon, policy_steps)
+    count = len(courses)
+    log_std = log_std.detach().clone()
+    env.reset()
+    env.camera.reset()
+    policy.reset()
+    if trace is not None:
+        trace.start(env, net, log_std)
+    first_riser_x = env.state["torso_pose"].new_tensor([course.truth["start_x_m"] for course in courses])
+    rows = defaultdict(list)
+    histories = [[] for _ in courses]
+    reward_totals = [defaultdict(float) for _ in courses]
+    rejected = [None] * count
+    measured_depth = []
+
+    def capture(world):
+        _capture_policy_depth(world, policy, viewer, measured_depth, trace)
+
+    capture(env)
+    for _ in range(limit):
+        active_before = env.active.copy()
+        start_tick = env.tick
+        valid = torch.as_tensor(active_before, device=env.device)
+        before_first_riser = (env.state["torso_pose"][:, 0] < first_riser_x).clone()
+        episode_tick = torch.as_tensor(env.accepted_ticks.copy(), device=env.device)
+        support_levels = _qualified_support_levels(env)
+        signals = env.observe()
+        body, depth = policy.observe(start_tick, **signals)
+        features = critic_input(body, env, courses)
+        decision_mean = net(body[valid], depth[valid])
+        distribution = raw_action_distribution(decision_mean, log_std)
+        sampled = distribution.sample()
+        raw = body.new_zeros((count, 29))
+        raw[valid] = sampled
+        log_prob = body.new_zeros(count)
+        log_prob[valid] = distribution.log_prob(sampled)
+        value = body.new_zeros(count)
+        value[valid] = critic(features[valid]).reshape(-1)
+        if not torch.isfinite(torch.cat((sampled.flatten(), log_prob, value))).all():
+            raise RuntimeError("Nonfinite raw policy sample, likelihood, or value")
+        policy.record_actions(raw)
+        if trace is not None:
+            mean = torch.zeros_like(raw)
+            mean[valid] = decision_mean
+            slots = np.flatnonzero(active_before)
+            trace.prepare_action(slots, policy, body=body, depth=depth, raw=raw, mean=mean, log_prob=log_prob,
+                                 start_tick=start_tick, command=signals["command"], signals=signals)
+        step = _advance(env, raw, capture, trace)
+        if trace is not None:
+            trace.action(slots, policy, body=body, depth=depth, raw=raw, mean=mean, log_prob=log_prob,
+                         start_tick=start_tick, accepted=env.accepted_ticks, command=signals["command"], step=step)
+        rewards = body.new_tensor([sum(terms.values()) for terms in step["reward_terms"]])
+        if not torch.isfinite(rewards).all():
+            raise RuntimeError("Nonfinite reward from a physics candidate")
+        for index in np.flatnonzero(active_before):
+            terms = step["reward_terms"][index]
+            for key, number in terms.items():
+                reward_totals[index][key] += number
+            if step["rejected_candidates"][index] is not None:
+                rejected[index] = step["rejected_candidates"][index]
+            histories[index].append(dict(
+                start_tick=start_tick, accepted_tick=int(env.accepted_ticks[index]),
+                reward=sum(terms.values()), reward_terms=terms,
+                terminal_cause=step["terminal"][index],
+            ))
+        terminal = torch.as_tensor([reason is not None for reason in step["terminal"]], device=env.device)
+        tensors = dict(body_history=body, depth_history=depth, critic_input=features, raw_action=raw,
+                       old_log_prob=log_prob, value=value, reward=rewards, valid=valid, terminal=terminal,
+                       episode_tick=episode_tick, support_levels=support_levels,
+                       accepted_tick=torch.as_tensor(env.accepted_ticks.copy(), device=env.device),
+                       next_support_levels=_qualified_support_levels(env),
+                       before_first_riser=before_first_riser)
+        tensors.update({key: step[key] for key in ("mapped_target", "position_target", "applied_target")})
+        tensors["command"] = signals["command"]
+        for name, tensor in tensors.items():
+            rows[name].append(tensor)
+        if not env.active.any():
+            break
+
+    data = {name: torch.stack(tensors) for name, tensors in rows.items()}
+    values = data["value"]
+    valid = data.pop("valid")
+    bootstrap = torch.zeros_like(values[-1])
+    if env.active.any():
+        if policy_steps is None:
+            raise RuntimeError("The finite course horizon reached without task termination")
+        # An optional collector cut bootstraps from a true accepted successor.
+        mask = torch.as_tensor(env.active.copy(), device=env.device)
+        body, _ = policy.observe(env.tick, **env.observe())
+        bootstrap[mask] = critic(critic_input(body, env, courses)[mask]).reshape(-1)
+    data["next_value"] = torch.where(data["terminal"], 0., torch.cat((values[1:], bootstrap[None])))
+    data["advantage"], data["returns"] = stair_gae(
+        data["reward"], values, data["next_value"], data["terminal"], valid, gamma=1., gae_lambda=.95,
+    )
+    data["batch_cut"] = torch.zeros_like(valid)
+    data["batch_cut"][-1] = torch.as_tensor(env.active.copy(), device=env.device)
+    data["slot"] = torch.arange(count, device=env.device).expand_as(values)
+    reports = []
+    for index, course in enumerate(courses):
+        cause = env.terminations[index]
+        report = json_value(dict(
+            slot=index, course=course.kind, rise_m=course.rise_m,
+            gait_rule_id=GAIT_RULE_ID,
+            policy_steps=len(histories[index]), accepted_ticks=int(env.accepted_ticks[index]),
+            candidate_ticks=int(env.accepted_ticks[index]) + int(rejected[index] is not None),
+            outcome=cause or "collector_cut", terminal_cause=cause, batch_cut=cause is None,
+            forward_command_steps=int(((data["command"][:, index, 0] > 0) & valid[:, index]).sum()),
+            bootstrap_value=float(bootstrap[index]), reward=sum(reward_totals[index].values()),
+            reward_terms=dict(reward_totals[index]), actions=histories[index],
+            support=env.trackers[index].report(), rejected_candidate=rejected[index],
+            last_accepted_state={key: value[index] for key, value in env.state.items()},
+        ))
+        if on_slot is not None:
+            on_slot(report)
+        reports.append(report)
+    if not math.isfinite(float(data["next_value"][valid].sum())):
+        raise RuntimeError("Nonfinite bootstrap value in the collected trajectories")
+    return {key: value[valid] for key, value in data.items()}, reports, dict(
+        engine_ticks=env.tick, cameras_at_start=measured_depth, gait_rule_id=GAIT_RULE_ID,
+        partial_traces=[] if trace is None else trace.finish(reports),
+        episode_archive=None if trace is None else trace.archive,
+    )
+
+
+@torch.inference_mode(False)
+@torch.no_grad()
+def evaluate_vector_rollout(env, courses, net, policy, *, viewer=None, reset_profile="release", on_action=None, trace=None):
+    """Run the exact policy mean to each lane's real task terminal.
+
+    An optional action observer receives aligned active rows after physics. Its
+    rows can include rejected or terminal actions, as described by the reports.
+    """
+    count = len(courses)
+    if not count or tuple(courses) != tuple(env.courses):
+        raise ValueError("Evaluation courses must match the nonempty parallel scene lanes")
+    device = torch.device(env.device)
+    cuda_devices = []
+    if device.type == "cuda":
+        cuda_devices.append(device.index if device.index is not None else torch.cuda.current_device())
+    was_training = net.training
+    # Reset and renderer use the same scene path as training. Even a future
+    # reset or sensor with Torch randomness can't change the next PPO sample.
+    with torch.random.fork_rng(devices=cuda_devices), (trace if trace is not None else nullcontext()):
+        net.eval()
+        try:
+            return _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_action, trace)
+        finally:
+            net.train(was_training)
+
+
+def _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_action, trace):
+    count = len(courses)
+    horizon = max(round(course.horizon_s * POLICY_HZ) for course in courses)
+    env.reset(reset_profile=reset_profile)
+    policy.reset()
+    if trace is not None:
+        trace.start(env, net)
+    action_counts = np.zeros(count, dtype=int)
+    reward_totals = np.zeros(count)
+    guards = [None] * count
+    measured_depth = []
+    depth_exposures = 0
+
+    def capture(world):
+        nonlocal depth_exposures
+        depth_exposures += _capture_policy_depth(world, policy, viewer, measured_depth, trace)
+
+    capture(env)
+    for _ in range(horizon):
+        active_before = env.active.copy()
+        indices = np.flatnonzero(active_before)
+        active = torch.as_tensor(active_before, device=env.device)
+        if on_action is not None:
+            episode_ticks = env.accepted_ticks[indices]
+            support_levels = _qualified_support_levels(env)[active]
+        start_tick, signals = env.tick, env.observe()
+        body, depth = policy.observe(start_tick, **signals)
+        means = net(body[active], depth[active])
+        if means.shape != (len(indices), 29) or not torch.isfinite(means).all():
+            raise RuntimeError("Evaluation requires 29 finite policy means per active lane")
+        raw = body.new_zeros((count, 29))
+        raw[active] = means
+        policy.record_actions(raw)
+        if trace is not None:
+            trace.prepare_action(indices, policy, body=body, depth=depth, raw=raw, mean=raw, log_prob=None,
+                                 start_tick=start_tick, command=signals["command"], signals=signals)
+        step = _advance(env, raw, capture, trace)
+        if trace is not None:
+            trace.action(indices, policy, body=body, depth=depth, raw=raw, mean=raw, log_prob=None,
+                         start_tick=start_tick, accepted=env.accepted_ticks, command=signals["command"], step=step)
+        if on_action is not None:
+            on_action(dict(
+                body_history=body[active], depth_history=depth[active], raw_action=means,
+                slot=indices, episode_tick=episode_ticks, accepted_tick=env.accepted_ticks[indices],
+                support_levels=support_levels, next_support_levels=_qualified_support_levels(env)[active],
+            ))
+        action_counts[indices] += 1
+        for index in indices:
+            reward = sum(step["reward_terms"][index].values())
+            if not math.isfinite(reward):
+                raise RuntimeError(f"Nonfinite evaluation reward in lane {index}")
+            reward_totals[index] += reward
+            rejected = step["rejected_candidates"][index]
+            if rejected is not None:
+                guards[index] = json_value({key: rejected[key] for key in (
+                    "candidate_tick", "accepted_tick", "violations", "restoration_max_abs_error",
+                )})
+        if not env.active.any():
+            break
+    if env.active.any() or any(cause is None for cause in env.terminations):
+        raise RuntimeError("The finite evaluation horizon reached without a real terminal in every lane")
+
+    support_fields = (
+        "outcome", "ascent_levels", "descent_levels", "ascent_support_times_s", "descent_support_times_s",
+        "upper_support_s", "upper_crossed_s", "landing_first_reached_s", "stopped_s",
+        "bilateral_stop_contact_s", "legacy_50hz_stopped_s",
+        "gait_rule_id", "gait_checked_ticks", "gait_violation", "support_threshold_n", "nonfoot_peak_upward_load_n",
+        "nonfoot_peak_upward_load_by_link_n", "nonfoot_max_sustained_s", "backward_max_progressing_s",
+    )
+    if trace is not None:
+        support_fields = (*support_fields, "down_landing_events")
+    reports = []
+    for index, course in enumerate(courses):
+        outcome = env.terminations[index]
+        support = env.trackers[index].report()
+        accepted_ticks = int(env.accepted_ticks[index])
+        reports.append(dict(
+            slot=index, course=course.kind, rise_m=course.rise_m,
+            gait_rule_id=GAIT_RULE_ID,
+            outcome=outcome, success=outcome == "complete",
+            policy_steps=int(action_counts[index]), accepted_ticks=accepted_ticks,
+            accepted_s=accepted_ticks / PHYSICS_HZ, reward=float(reward_totals[index]),
+            support={name: support[name] for name in support_fields}, rejected_candidate=guards[index],
+        ))
+    return reports, dict(
+        engine_ticks=env.tick, depth_exposures=depth_exposures, cameras_at_start=measured_depth,
+        reset_profile=reset_profile, gait_rule_id=GAIT_RULE_ID,
+        successful_lanes=sum(lane["success"] for lane in reports),
+        partial_traces=[] if trace is None else trace.finish(reports),
+        episode_archive=None if trace is None else trace.archive,
+    )

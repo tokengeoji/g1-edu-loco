@@ -1,5 +1,5 @@
 # Author: Codex (IIC)
-"""PyTorch mean-policy modules initialized from the two fingerprinted Stair ONNX graphs."""
+"""Stair mean-policy architecture and verified public weight import."""
 from pathlib import Path
 
 import onnx
@@ -23,7 +23,7 @@ def load_layers(path, name, destination):
 class StairMeanPolicy(nn.Module):
     """Term-major [B,768] body plus [B,8,18,32] depth; forward returns [B,29] raw means."""
 
-    def __init__(self, model_dir):
+    def __init__(self, model_dir=None):
         super().__init__()
         self.encoder = nn.Sequential(
             nn.Conv2d(8, 4, 3, padding=1), nn.ReLU(), nn.Flatten(),
@@ -34,10 +34,14 @@ class StairMeanPolicy(nn.Module):
             nn.Linear(896, 512), nn.ELU(), nn.Linear(512, 256), nn.ELU(),
             nn.Linear(256, 128), nn.ELU(), nn.Linear(128, 29),
         )
-        load_layers(model_dir, "0-depth_encoder.onnx",
-                    zip(("conv.conv.0", "head.model.0", "head.model.2", "head.model.4"),
-                        (self.encoder[i] for i in (0, 3, 5, 7))))
-        load_layers(model_dir, "actor.onnx", [(str(i), self.actor[i]) for i in (0, 2, 4, 6)])
+        if model_dir is None:
+            nn.init.orthogonal_(self.actor[-1].weight, gain=0.01)
+            nn.init.zeros_(self.actor[-1].bias)
+        else:
+            load_layers(model_dir, "0-depth_encoder.onnx",
+                        zip(("conv.conv.0", "head.model.0", "head.model.2", "head.model.4"),
+                            (self.encoder[i] for i in (0, 3, 5, 7))))
+            load_layers(model_dir, "actor.onnx", [(str(i), self.actor[i]) for i in (0, 2, 4, 6)])
 
     def forward(self, body_history, depth_history):
         features = self.encoder(depth_history)
