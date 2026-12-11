@@ -49,6 +49,7 @@ def run(receipt_path, checkpoint, model_dir):
         all_actions={name:raw["action_"+name] for name in action_names}
         all_depths={name:raw["depth_"+name.removeprefix("depth_")] for name in depth_names}
     rows=0
+    clock_phase_counts=np.zeros(5,dtype=np.int64)
     max_actor=0.
     squared_error=0.
     max_body=0.
@@ -60,7 +61,10 @@ def run(receipt_path, checkpoint, model_dir):
         n=len(data["episode_tick"])
         if not np.array_equal(data["episode_tick"],np.arange(n)*10):
             raise ValueError("Broken policy clock")
-        cmd=np.asarray([operator_clock_command(t) for t in data["episode_tick"]])
+        ticks=data["episode_tick"]
+        phase=np.searchsorted([500,2950,3950,6150],ticks,side="right")
+        clock_phase_counts+=np.bincount(phase,minlength=5)
+        cmd=np.asarray([operator_clock_command(t) for t in ticks])
         if not np.array_equal(data["command"],cmd):
             raise ValueError("Actual actor command disagrees with the common external clock")
         body = rebuild([data[k] for k in current],data["raw_action"],scales)
@@ -82,13 +86,14 @@ def run(receipt_path, checkpoint, model_dir):
         raise ValueError(f"CPU replay disagrees with native CUDA actor by {max_actor}")
     return dict(checkpoint_sha256=identity,dataset_sha256=doc["dataset"]["sha256"],receipt=str(receipt_path),
         policy_mode=doc["policy_mode"],action_rows=rows,lanes=len(doc["lanes"]),command_protocol=OPERATOR_CLOCK_PROTOCOL,
+        operator_clock_active_rows_per_phase=clock_phase_counts.tolist(),
         body_channels_per_tick=list(zip(OBS_TERMS,OBS_WIDTHS)),body_history_shape=[8,96],
         body_packing="term-major",depth_shape=[8,18,32],body_max_abs=max_body,
         mean_action_replay_max_abs=max_actor,mean_action_replay_rmse=(squared_error/(29*rows))**.5,
         critic={"dim":776,"shared_with_actor":"768 proprioceptive history channels",
                 "privileged":["remaining time","three course flags","rise/0.15","normalized torso x, y, z"],
                 "input_to_actor":False},
-        training_only="Before-first-riser mask weights approach teacher Huber penalty if enabled. It is absent in the reconstructed inference inputs.")
+        training_only="The generic trainer supports privileged approach-teacher masking. It does not enter this actor. Official fine-tuning requires teacher-free PPO.")
 
 
 def main():

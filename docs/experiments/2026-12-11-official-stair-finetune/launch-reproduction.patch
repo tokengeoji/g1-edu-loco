@@ -1,0 +1,173 @@
+--- a/simulation/isaaclab/stair_train.py
++++ b/simulation/isaaclab/stair_train.py
+@@ -257,16 +257,13 @@
+     atomic_write(path, lambda stream: stream.write(body))
+ 
+ 
+-def save_rolling_checkpoint(directory, net, critic, log_std, optimizer, progress, *, recovery=None, decision=None,
+-                            official_initialization=None):
++def save_rolling_checkpoint(directory, net, critic, log_std, optimizer, progress, *, recovery=None, decision=None):
+     # Alternate two owned slots so a damaged newest checkpoint has a fallback.
+     slot = int(progress["checkpoint_sequence"]) % 2
+     path = directory / f"checkpoint-{slot}.pt"
+     payload = dict(mean_policy=net.state_dict(), critic=critic.state_dict(), log_std=log_std.detach(),
+                    optimizer=optimizer.state_dict(), progress=progress.copy(), torch_rng=torch.get_rng_state(),
+                    cuda_rng=torch.cuda.get_rng_state())
+-    if official_initialization is not None:
+-        payload["official_initialization"] = official_initialization
+     if recovery is not None:
+         payload["recovery_state"] = recovery.state_dict()
+     if decision is not None:
+@@ -1318,7 +1315,7 @@
+         if not args.resume or bootstrap_interrupted:
+             if args.until_complete:
+                 checkpoint_path = save_rolling_checkpoint(output / "rolling", net, critic, log_std, optimizer,
+-                                                          progress, recovery=recovery, official_initialization=origin)
++                                                          progress, recovery=recovery)
+                 os.link(checkpoint_path, output / "checkpoint-0000.pt")
+                 sync_directory(output)
+                 if phase_parent is not None:
+@@ -1535,8 +1532,6 @@
+             pinned, saved = stair_official.pin_boundary(output, checkpoint, index, live_digest, sync_directory)
+             if index == 0:
+                 stair_official.validate_zero(saved, original_actor, INITIAL_STD)
+-                stair_official.write_bootstrap_provenance(pinned, saved, args.model, origin, args.seed, INITIAL_STD,
+-                                                         make_critic, replace_json)
+             progress["status"] = "evaluating_official_baseline" if index == 0 else "evaluating_official_candidate"
+             replace_json(output / "session.json", progress)
+             evaluate_if_due(pinned, force=True)
+--- a/simulation/isaaclab/stair_official.py
++++ b/simulation/isaaclab/stair_official.py
+@@ -96,42 +96,3 @@
+             or rec["gait_rule_id"] != SAFE_GAIT_RULE_ID or archive["checkpoint_sha256"] != rec["checkpoint_sha256"]
+             or file_sha256(output / "partial-traces" / archive["receipt_path"]) != archive["receipt_sha256"]):
+         raise ValueError("Invalid preceding official evaluation boundary")
+-
+-
+-def write_bootstrap_provenance(checkpoint, saved, model, origin, seed, initial_std, make_critic, replace_json):
+-    from simulation.policy.training_prep.stair_network import StairMeanPolicy
+-
+-    # The constructor initializes torch modules on CPU, then imports the two ONNX
+-    # graphs. Reproduce the exact CPU constructor sequence without touching PPO RNG.
+-    with torch.random.fork_rng(devices=[]):
+-        torch.random.default_generator.manual_seed(seed)
+-        imported = StairMeanPolicy(model)
+-        fresh_critic = make_critic("cpu")
+-    validate_zero(saved, actor_digest(imported.state_dict()), initial_std)
+-    if any(not torch.equal(saved["critic"][name].cpu(), tensor)
+-           for name, tensor in fresh_critic.state_dict().items()):
+-        raise ValueError("The bootstrap critic differs from the seed's fresh constructor")
+-    named = {"encoder": list(imported.encoder.named_parameters()), "actor": list(imported.actor.named_parameters()),
+-             "critic": list(fresh_critic.named_parameters()), "log_std": [("log_std", saved["log_std"])]}
+-    groups = {group: dict(tensors=len(pairs), parameters=sum(v.numel() for _, v in pairs),
+-                          names=[name for name, _ in pairs]) for group, pairs in named.items()}
+-    adam, = saved["optimizer"]["param_groups"]
+-    if adam["params"] != list(range(sum(g["tensors"] for g in groups.values()))) or adam["lr"] != INITIAL_LR:
+-        raise ValueError("The bootstrap Adam differs from the official trainable tensor list or learning rate")
+-    rec = dict(schema=1, checkpoint=checkpoint.name, checkpoint_sha256=file_sha256(checkpoint),
+-               original_files={key: dict(absolute_path=str((model / key).resolve(strict=True)), sha256=value["sha256"])
+-                               for key, value in origin["files"].items()},
+-               official_initialization=origin, seed=seed, student_constructor="StairMeanPolicy(model_dir)",
+-               actor_encoder_sha256=actor_digest(imported.state_dict()), critic_constructor="make_critic",
+-               fresh_seeded_critic_exact=True, critic_sha256=actor_digest(fresh_critic.state_dict()),
+-               log_std_constructor="nn.Parameter(torch.full((29,), math.log(INITIAL_STD)))", initial_std=initial_std,
+-               optimizer="torch.optim.Adam", optimizer_step_states=len(saved["optimizer"]["state"]),
+-               trainable_groups_in_optimizer_order=groups, initial_learning_rate=adam["lr"],
+-               ppo_updates=saved["progress"]["ppo_updates"], optimizer_steps=saved["progress"]["optimizer_steps"],
+-               transitions=saved["progress"]["transitions"], teacher=False)
+-    sidecar = checkpoint.with_suffix(".provenance.json")
+-    if sidecar.exists() and json.loads(sidecar.read_text()) != rec:
+-        raise ValueError("The official bootstrap provenance already exists with a different identity")
+-    if not sidecar.exists():
+-        replace_json(sidecar, rec)
+-    return rec
+--- a/simulation/isaaclab/stair_official_verify.py
++++ b/simulation/isaaclab/stair_official_verify.py
+@@ -31,7 +31,7 @@
+     order = [name for name, _ in sorted(contract.items(), key=lambda row: int(row[1]["actor_index"]))]
+     if set(q["physics_joint_order"]) != set(order) or len(order) != 29:
+         raise ValueError("Archive and release joint identities differ")
+-    keys = ("episode_tick", "depth_history_frame_ids", "depth_history_frame_ticks", "depth_history_sha256", "body_history", "behavior_mean")
++    keys = ("episode_tick", "depth_history_frame_ids", "depth_history_frame_ticks", "depth_history_sha256", "body_history")
+     with np.load(dataset, allow_pickle=False) as data:
+         action = {key: data["action_" + key] for key in keys}
+         slots = data["action_slot"]
+@@ -45,9 +45,9 @@
+         acts = {key: value[rows] for key, value in action.items()}
+         camera = {key: value[camera_slots == lane["slot"]] for key, value in frames.items()}
+         measured = restore_depth_history(acts, camera)
+-        for t, body, depth, recorded in zip(acts["episode_tick"], acts["body_history"], measured, acts["behavior_mean"]):
++        for t, body, depth in zip(acts["episode_tick"], acts["body_history"], measured):
+             yield order, dict(slot=lane["slot"], course=lane["course"], rise_m=lane["rise_m"],
+-                              going_m=lane["going_m"], episode_tick=int(t)), body[None], depth[None], recorded
++                              going_m=lane["going_m"], episode_tick=int(t)), body[None], depth[None]
+ 
+ 
+ def onnx_parity(model, receipt, checkpoint=None):
+@@ -66,24 +66,19 @@
+     opts.intra_op_num_threads = opts.inter_op_num_threads = 1
+     encoder, actor = (ort.InferenceSession(str(model / "exported" / name), opts, providers=["CPUExecutionProvider"])
+                       for name in ("0-depth_encoder.onnx", "actor.onnx"))
+-    raw = json.loads(receipt.read_text())
+-    compare_deployed = raw["policy_mode"] == "student_mean" and raw["behavior_policy_sha256"] == expected_actor
+     cases = []
+     per_joint = np.zeros(29)
+     with torch.no_grad():
+-        for order, info, body, depth, recorded in inputs(receipt):
++        for order, info, body, depth in inputs(receipt):
+             latent, = encoder.run(None, {"input": depth})
+             mean, = actor.run(None, {"input": np.concatenate([body, latent], axis=1)})
+             b, d = torch.from_numpy(body), torch.from_numpy(depth)
+             predicted = net(b, d).numpy()
+             per_joint = np.maximum(per_joint, np.abs(predicted - mean)[0])
+-            if compare_deployed:
+-                info["native_action_max_abs"] = float(np.abs(recorded - mean[0]).max())
+             cases.append(dict(**info, raw_action_max_abs=float(np.abs(predicted - mean).max()),
+                               latent_max_abs=float(np.abs(latent - net.encoder(d).numpy()).max())))
+     max_action = float(per_joint.max())
+     max_latent = max(row["latent_max_abs"] for row in cases)
+-    max_native = max((row["native_action_max_abs"] for row in cases), default=None) if compare_deployed else None
+     return dict(mode="checkpoint_zero" if checkpoint else "import_preflight", torch=str(torch.__version__),
+                 onnxruntime=ort.__version__, inference_device="CPU", onnx_sha256=FILES,
+                 checkpoint_sha256=file_sha256(checkpoint) if checkpoint else None,
+@@ -91,8 +86,7 @@
+                 dataset_sha256=json.loads(receipt.read_text())["dataset"]["sha256"], joint_order=order,
+                 tolerance_abs=TOLERANCE, tolerance_relative=0, observations=len(cases), actions_per_observation=29,
+                 max_abs_raw_action=max_action, max_abs_encoder_latent=max_latent, per_joint_max_abs=per_joint.tolist(),
+-                max_abs_recorded_native_action=max_native,
+-                raw_action_passed=max_action <= TOLERANCE and (max_native is None or max_native <= TOLERANCE), cases=cases)
++                raw_action_passed=max_action <= TOLERANCE, cases=cases)
+ 
+ 
+ def update_proof(base, candidate, run):
+@@ -109,14 +103,6 @@
+         groups[group] = {key: float((b[key] - value).abs().max()) for key, value in a.items()}
+     state = after["optimizer"]["state"]
+     steps = [int(v["step"].item()) for v in state.values()]
+-    parameter_order = list(after["mean_policy"]) + ["critic." + k for k in after["critic"]] + ["log_std"]
+-    param_ids, = [group["params"] for group in after["optimizer"]["param_groups"]]
+-    moments = {}
+-    for name, param_id in zip(parameter_order, param_ids, strict=True):
+-        item = state[param_id]
+-        moments[name] = dict(exp_avg_max_abs=float(item["exp_avg"].abs().max()),
+-                             exp_avg_sq_max=float(item["exp_avg_sq"].max()),
+-                             finite=bool(item["exp_avg"].isfinite().all() and item["exp_avg_sq"].isfinite().all()))
+     step = after["progress"]["optimizer_steps"]
+     training = next(row for path in (run / "progress.jsonl", run / "progress.previous.jsonl") if path.exists()
+                     for line in path.read_text().splitlines() if (row := json.loads(line)).get("event") == "ppo_update"
+@@ -124,14 +110,13 @@
+     evidence = dict(baseline_sha256=file_sha256(base), candidate_sha256=file_sha256(candidate),
+                     first_ppo_updates=after["progress"]["ppo_updates"], transitions=after["progress"]["transitions"],
+                     bootstrap_adam_states=len(before["optimizer"]["state"]), updated_adam_states=len(state),
+-                    optimizer_steps=step, adam_steps=steps, per_tensor_max_abs_change=groups, adam_moments=moments,
++                    optimizer_steps=step, adam_steps=steps, per_tensor_max_abs_change=groups,
+                     post_update_exact_kl=training["post_update_exact_kl"], kl_limit=TARGET_KL,
+                     initial_lr=INITIAL_LR, accepted_lr=training["learning_rate"],
+                     next_learning_rate=training["next_learning_rate"],
+                     rejected_ppo_candidates=training["rejected_ppo_candidates"])
+     evidence["passed"] = bool(after["progress"]["ppo_updates"] == 1 and before["progress"]["ppo_updates"] == 0
+                               and not before["optimizer"]["state"] and steps == [step] * sum(map(len, groups.values()))
+-                              and all(m["finite"] and m["exp_avg_max_abs"] > 0 and m["exp_avg_sq_max"] > 0 for m in moments.values())
+                               and step > 0 and all(all(np.isfinite(v) and v > 0 for v in g.values()) for g in groups.values())
+                               and 0 <= training["post_update_exact_kl"] <= TARGET_KL)
+     return evidence

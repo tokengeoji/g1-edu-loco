@@ -1,0 +1,124 @@
+{
+  "parent_sha256": "268040a94d8fdb031802bf235dc4fa7cd4a007f2f18b06439e8ab083eb15d10e",
+  "sample_sha256": "dd9d4ca2d707b6b452c5da0de266f1ba89a7ca00533d4b1f6fdb32543ebef9e3",
+  "receipt_sha256": "14d8bc44f1de84767a8062eb0b15dd59697107d4ab2d58c03d260744890f7a3e",
+  "landmark_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/evaluation/official-zero/nominal0/manifest.json",
+  "landmark_receipt_sha256": "d1d0c5c1b47e7ef5d94de403fe7df4ae82884f538650892205d8087749e5f32d",
+  "toe_local_m": [
+    [
+      0.14499999582767487,
+      0.0,
+      -0.02800000086426735
+    ],
+    [
+      0.14499999582767487,
+      0.0,
+      -0.02800000086426735
+    ]
+  ],
+  "transitions": 10365,
+  "lanes": 75,
+  "teacher": false,
+  "minibatch_seed": 73001,
+  "optimizer_device": "cpu",
+  "shared_accepted_lr": 1.875e-06,
+  "matched_steps": 20,
+  "ascent_positive_opportunities": 14,
+  "feature": "clearance_and_stable_first_tread",
+  "total_reward_delta": 23.0,
+  "nonzero_events": 23,
+  "attempts": [
+    {
+      "attempt": 0,
+      "initial_rate": 3e-05,
+      "arms": {
+        "control": {
+          "steps": 20,
+          "kl": 0.008274904452264309,
+          "rate": 1.875e-06,
+          "backtracks": 2
+        }
+      }
+    },
+    {
+      "attempt": 1,
+      "initial_rate": 7.5e-06,
+      "arms": {
+        "control": {
+          "steps": 20,
+          "kl": 0.008274904452264309,
+          "rate": 1.875e-06,
+          "backtracks": 1
+        }
+      }
+    },
+    {
+      "attempt": 2,
+      "initial_rate": 1.875e-06,
+      "arms": {
+        "control": {
+          "steps": 20,
+          "kl": 0.008274904452264309,
+          "rate": 1.875e-06,
+          "backtracks": 0
+        },
+        "treatment": {
+          "steps": 20,
+          "kl": 0.007697319146245718,
+          "rate": 1.875e-06,
+          "backtracks": 0
+        }
+      }
+    }
+  ],
+  "children": {
+    "control": {
+      "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/reward-ab-0000/control.pt",
+      "checkpoint_sha256": "b09e356be705910de1818e5f0b0b26fabf0a4bf62243026e6306d4491e205bbc",
+      "actor_sha256": "0f873fba9326cc3d76a53b239143e596a26c5c8afd8436beecbc50752794905d",
+      "stats": {
+        "policy_loss": -0.013276799653249327,
+        "value_loss": 0.501226644217968,
+        "entropy": -45.72690086364746,
+        "approx_kl": 0.006029519896856178,
+        "ratio_clip_fraction": 0.07120207907864824,
+        "grad_norm": 48.25411138534546,
+        "optimizer_steps": 20,
+        "target_kl_reached": false,
+        "pre_update_log_prob_max_abs_error": 0.00014495849609375,
+        "pre_update_chunk_log_prob_max_abs_error": 0.00014495849609375,
+        "pre_update_log_prob_replay": "batched",
+        "post_update_exact_kl": 0.008274904452264309,
+        "rejected_ppo_candidates": [],
+        "learning_rate": 1.875e-06,
+        "next_learning_rate": 1.875e-06,
+        "max_actor_head_change": 3.254413604736328e-05,
+        "mean_action_std": 0.05000042915344238
+      }
+    },
+    "treatment": {
+      "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/reward-ab-0000/treatment.pt",
+      "checkpoint_sha256": "76e76ba90df00ef342b071e3fb07c3226ddef357869fd9e4ebe670855d6d9900",
+      "actor_sha256": "c437e49dea810db609c382c5c4068fa319a0080930698d0796d95a2ce6fe9702",
+      "stats": {
+        "policy_loss": -0.012963074893923477,
+        "value_loss": 0.4918319284915924,
+        "entropy": -45.72688732147217,
+        "approx_kl": 0.005721212654043589,
+        "ratio_clip_fraction": 0.06489211733569392,
+        "grad_norm": 47.12328977584839,
+        "optimizer_steps": 20,
+        "target_kl_reached": false,
+        "pre_update_log_prob_max_abs_error": 0.00014495849609375,
+        "pre_update_chunk_log_prob_max_abs_error": 0.00014495849609375,
+        "pre_update_log_prob_replay": "batched",
+        "post_update_exact_kl": 0.007697319146245718,
+        "rejected_ppo_candidates": [],
+        "learning_rate": 1.875e-06,
+        "next_learning_rate": 1.875e-06,
+        "max_actor_head_change": 3.2456591725349426e-05,
+        "mean_action_std": 0.05000045895576477
+      }
+    }
+  }
+}
