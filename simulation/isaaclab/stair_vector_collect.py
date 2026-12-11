@@ -59,10 +59,10 @@ def _qualified_support_levels(env):
 @torch.inference_mode(False)
 @torch.no_grad()
 def collect_vector_rollout(env, courses, policy_steps, critic, log_std, net, policy,
-                           *, viewer=None, on_slot=None, trace=None):
+                           *, viewer=None, on_slot=None, trace=None, reset_deltas=None):
     """Hold policy weights fixed while a group runs one episode per lane."""
     with trace if trace is not None else nullcontext():
-        return _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, viewer, on_slot, trace)
+        return _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, viewer, on_slot, trace, reset_deltas)
 
 
 def _advance(env, raw, capture, trace):
@@ -71,12 +71,12 @@ def _advance(env, raw, capture, trace):
     return env.advance(raw, after_substep=capture, trace=trace)
 
 
-def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, viewer, on_slot, trace):
+def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, viewer, on_slot, trace, reset_deltas):
     horizon = max(round(course.horizon_s * POLICY_HZ) for course in courses)
     limit = horizon if policy_steps is None else min(horizon, policy_steps)
     count = len(courses)
     log_std = log_std.detach().clone()
-    env.reset()
+    env.reset(reset_deltas=reset_deltas)
     env.camera.reset()
     policy.reset()
     if trace is not None:
@@ -191,7 +191,7 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
     if not math.isfinite(float(data["next_value"][valid].sum())):
         raise RuntimeError("Nonfinite bootstrap value in the collected trajectories")
     return {key: value[valid] for key, value in data.items()}, reports, dict(
-        engine_ticks=env.tick, cameras_at_start=measured_depth, gait_rule_id=GAIT_RULE_ID,
+        engine_ticks=env.tick, cameras_at_start=measured_depth, gait_rule_id=GAIT_RULE_ID, reset_deltas=reset_deltas,
         partial_traces=[] if trace is None else trace.finish(reports),
         episode_archive=None if trace is None else trace.archive,
     )

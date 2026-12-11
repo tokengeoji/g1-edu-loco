@@ -300,7 +300,10 @@ class StairVectorEnv:
             torso_height_m=self.state["torso_pose"][:, 2].tolist(),
             sole_clearance_m=clearance,
             enabled_sole_shapes=None if clearance is None else [len(foot) for foot in self.sole_shapes],
-            baseline_torso_xy_yaw=baseline,
+            baseline_torso_xy_yaw=baseline, reset_deltas=reset_deltas,
+            first_riser_distance_from_torso_m=[
+                course.truth["start_x_m"] - x for course, x in zip(self.courses, self.state["torso_pose"][:, 0].tolist())
+            ],
         )
         self.previous_target = self.state["q"].clone()
         self.engine_start = self.sim.current_time_step_index

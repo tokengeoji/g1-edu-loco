@@ -11,6 +11,7 @@ import json
 import math
 import os
 import pickle
+import random
 from pathlib import Path
 import shutil
 import subprocess
@@ -576,6 +577,12 @@ def observed_width(record, default):
     return len(lanes)
 
 
+def sample_approach_offsets(seed, rollout, width):
+    """Draw each lane's distance without consuming the PPO action or optimizer RNG."""
+    rng = random.Random(f"g1-approach-offset-v1/{seed}/{rollout}")
+    return [dict(x_m=rng.randint(-200, 200) / 1000., y_m=0., yaw_rad=0.) for _ in range(width)]
+
+
 def nominal_width(recorded, requested, resize):
     if not isinstance(recorded, dict) or "num_envs" not in recorded:
         raise ValueError("The run lacks a continual-training layout in its manifest")
@@ -972,6 +979,8 @@ def main():
     parser.add_argument("--until-complete", action="store_true", help="Train until a frozen policy passes the independent nominal and held-out verification protocol")
     parser.add_argument("--eval-every", type=int, default=5, help="Committed PPO updates between continual evaluations")
     parser.add_argument("--resume", action="store_true", help="Resume the durable state in an existing continual run directory")
+    parser.add_argument("--vary-training-approach", action="store_true",
+                        help="Vary only the PPO start distance by up to 20 cm per rollout and lane")
     parser.add_argument("--resize-on-resume", action="store_true",
                         help="Use the requested physical training width and keep the original nominal evaluation width")
     parser.add_argument("--policy-steps-per-slot", type=int, help="Optional diagnostic cut shorter than a full task")
@@ -995,6 +1004,8 @@ def main():
         parser.error("Use a positive number of simulations")
     if args.live_port is not None and (args.num_envs == 1 or not 1024 <= args.live_port <= 65535):
         parser.error("The live viewer needs the parallel collector and an unprivileged port")
+    if args.vary_training_approach and (args.num_envs == 1 or not args.until_complete):
+        parser.error("Variable training approach requires parallel continual PPO")
     if args.approach_teacher and args.num_envs == 1:
         parser.error("The approach teacher requires the parallel collector")
     if (args.recovery_demos is not None or args.challenger is not None) and not args.until_complete:
@@ -1237,6 +1248,21 @@ def main():
             else:
                 save_checkpoint(output / "checkpoint-0000.pt", net, critic, log_std, optimizer, progress)
 
+        # The first activation is pinned to a saved behavior checkpoint. Later
+        # resumes inherit the schedule, including when recovering without the flag.
+        approach_schedule = output / "training-approach.json"
+        varying_approach = args.vary_training_approach or approach_schedule.is_file()
+        if varying_approach:
+            spec = dict(schema=1, distribution="uniform_integer_mm", min_x_mm=-200,
+                        max_x_mm=200, seed=args.seed, axes=["x"], eval_reset="release")
+            if approach_schedule.is_file():
+                if json.loads(approach_schedule.read_text())["spec"] != spec:
+                    raise ValueError("The stored training approach schedule differs from this run")
+            else:
+                replace_json(approach_schedule, dict(spec=spec, activated_after_update=progress["ppo_updates"],
+                             checkpoint_sha256=file_digest(checkpoint_path),
+                             source_commit=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()))
+
         def trace_for(label, seed, mode, checkpoint_path, checkpoint_sha256):
             from simulation.isaaclab.stair_vector_trace import VectorStairTrace
 
@@ -1285,16 +1311,17 @@ def main():
                 if viewer is not None:
                     viewer.update_status(state="confirming_sampled_progress", ppo_updates=progress["ppo_updates"])
                 repeat_seed = int(sha256(label.encode()).hexdigest()[:15], 16)
+                reset_deltas = record["metadata"].get("reset_deltas")
                 if width != args.num_envs:
                     from simulation.isaaclab.stair_width_evaluation import isolated_rollout
 
                     reports, metadata = isolated_rollout(output, args.model, label, repeat_seed,
-                                                         "ppo_sample", width, pinned, digest)
+                                                         "ppo_sample", width, pinned, digest, reset_deltas=reset_deltas)
                 else:
                     with torch.random.fork_rng(devices=[torch.device(args.device).index]):
                         torch.manual_seed(repeat_seed)
                         _, reports, metadata = collect_vector_rollout(
-                            env, courses, None, value, deviation, actor, vector_policy, viewer=viewer,
+                            env, courses, None, value, deviation, actor, vector_policy, viewer=viewer, reset_deltas=reset_deltas,
                             trace=trace_for(label, repeat_seed, "ppo_sample", pinned, digest),
                         )
                 metadata.update(seed=repeat_seed, physical_envs=width, run_id=f"{output.parent.name}/{label}",
@@ -1479,6 +1506,7 @@ def main():
                 batch, slots, metadata = collect_vector_rollout(
                     env, courses, args.policy_steps_per_slot, critic, log_std, net, vector_policy,
                     viewer=viewer, on_slot=record_slot,
+                    reset_deltas=sample_approach_offsets(args.seed, index, len(courses)) if varying_approach else None,
                     trace=trace_for(label, args.seed, "ppo_sample", checkpoint_path, behavior_digest) if args.until_complete else None,
                 )
             collection_time = perf_counter() - start
@@ -1496,7 +1524,7 @@ def main():
                     checkpoint_path, slots, gait_rule_id=GAIT_RULE_ID, mode="sampled", run=f"rollout-{index:08d}",
                     metadata=dict(ppo_updates=progress["ppo_updates"], rollout=index, physical_envs=len(courses),
                                   policy="raw Gaussian behavior", rng="checkpoint torch_rng and cuda_rng",
-                                  reset_profile="release",
+                                  reset_profile="release", reset_deltas=metadata.get("reset_deltas"),
                                   run_id=f"{output.parent.name}/{label}",
                                   partial_trace_index=str(output / "partial-traces/best.json"),
                                   partial_traces=metadata.get("partial_traces", [])), digest=behavior_digest,

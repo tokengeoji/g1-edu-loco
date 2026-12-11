@@ -11,7 +11,7 @@ import sys
 from tempfile import mkdtemp
 
 
-def isolated_rollout(output, model, label, seed, mode, count, checkpoint, digest):
+def isolated_rollout(output, model, label, seed, mode, count, checkpoint, digest, *, reset_deltas=None):
     from simulation.isaaclab.stair_train import complete_conditions, initial_batch, pin_trace_checkpoint, replace_json
 
     checkpoint = pin_trace_checkpoint(output, checkpoint, digest)
@@ -19,7 +19,7 @@ def isolated_rollout(output, model, label, seed, mode, count, checkpoint, digest
     root.mkdir(exist_ok=True)
     job = Path(mkdtemp(prefix=f"{label}-", dir=root))
     request = dict(output=str(output), model=str(model.resolve()), run_id=f"{output.parent.name}/{label}",
-                   seed=seed, mode=mode, count=count, checkpoint=str(checkpoint), checkpoint_sha256=digest)
+                   seed=seed, mode=mode, count=count, reset_deltas=reset_deltas, checkpoint=str(checkpoint), checkpoint_sha256=digest)
     replace_json(job / "request.json", request)
     with (job / "console.log").open("xb") as log:
         process = subprocess.Popen(
@@ -101,7 +101,7 @@ def main():
             critic.load_state_dict(weights["critic"], strict=True)
             torch.manual_seed(request["seed"])
             _, reports, metadata = collect_vector_rollout(
-                env, courses, None, critic, weights["log_std"].to(device), actor, policy, trace=trace,
+                env, courses, None, critic, weights["log_std"].to(device), actor, policy, trace=trace, reset_deltas=request.get("reset_deltas"),
             )
         else:
             reports, metadata = evaluate_vector_rollout(env, courses, actor, policy, trace=trace)
