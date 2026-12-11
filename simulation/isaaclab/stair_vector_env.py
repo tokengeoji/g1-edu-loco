@@ -332,8 +332,12 @@ class StairVectorEnv:
         actual_yaw = torch.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
         delta_yaw = (actual_yaw - yaw + torch.pi).remainder(2 * torch.pi) - torch.pi
         measured = torch.column_stack((actual[:, :2] - baseline[:, :2], delta_yaw))
-        if (measured - deltas).abs().max() > 5e-5:
-            raise RuntimeError("Measured torso pose did not reach the verification reset delta")
+        residual = (measured - deltas).abs()
+        failed = (~torch.isfinite(residual) | (residual > 5e-5)).any(dim=1)
+        if failed.any():
+            ids = torch.nonzero(failed, as_tuple=True)[0]
+            raise RuntimeError(f"Measured torso pose did not reach the verification reset delta in lanes "
+                               f"{ids.tolist()}: absolute x/y/yaw errors {residual[ids].tolist()}")
         return baseline.cpu().tolist()
 
     def observe(self):

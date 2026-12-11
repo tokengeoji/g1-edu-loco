@@ -223,7 +223,7 @@ class CourseTests(unittest.TestCase):
                         self.assertLess(worst_case, 0.)
 
     def test_terminal_and_non_supporting_contacts(self):
-        course = Course("down", .15)
+        course = Course("down", .15, safe_finish=False)
         tracker, step = self.track(course)
         for _ in range(SUPPORT_STEPS):
             terms, outcome = step(course.down_treads[0], slip=.201)

@@ -22,6 +22,7 @@ from simulation.isaaclab.stair_robustness import (
     PILOT_GEOMETRY, attempt_directory, block_result, digest, outcomes, read,
 )
 from simulation.isaaclab.stair_verification import actor_digest, validate_complete_lane
+from simulation.isaaclab.stair_slip_replay import verify_safe_archive
 
 ROOT = Path(__file__).resolve().parents[2]
 PROTOCOL = "frozen-stair-condition-going-v2"
@@ -196,6 +197,7 @@ def verified_block(directory, plan_sha, checkpoint_sha, expected, behavior_sha, 
             dataset = safely_inside(path.parent, path.parent / receipt["dataset"]["path"])
             if digest(dataset) != receipt["dataset"]["sha256"]:
                 raise ValueError("Repeat block data changes after sealing")
+            verify_safe_archive(path, receipt)
             paths[path] = receipt
         lane = paths[path]["lanes"][record["slot"]]
         trial = expected[record["slot"]]
@@ -292,6 +294,7 @@ class Queue:
         won = [lane for lane in receipt["lanes"] if lane["outcome"] == "complete"]
         if len(won) != entry["outcomes"]["complete"]:
             raise ValueError("Indexed victories differ from the observed lane terminations")
+        verify_safe_archive(receipt_path, receipt)
         discovered = utc()
         new_cases = []
         for lane in won:

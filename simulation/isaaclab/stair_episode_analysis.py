@@ -266,14 +266,14 @@ def analyze_episode(report, physics, actions, surfaces, joints):
     return result
 
 
-def _verify_finish(report, physics, actions, surfaces, center_y):
+def _verify_finish(report, physics, actions, surfaces, center_y, *, expected_rule_id=GAIT_RULE_ID):
     support = report["support"]
     geom = report["course_geometry"]["geometry"]
     ticks = physics["accepted_tick"]
     dt = float(report.get("physics_dt_s", .002))
     threshold = support.get("support_threshold_n")
     if (dt != .002 or len(ticks) < HOLD_STEPS or threshold is None or threshold <= 0.
-            or not strict_course_report_valid(support) or support["outcome"] != "complete" or support.get("gait_rule_id") != GAIT_RULE_ID
+            or not strict_course_report_valid(support, expected_rule_id=expected_rule_id)
             or support.get("gait_checked_ticks") != len(ticks) or support.get("gait_violation") is not None
             or support["stopped_s"] != HOLD_STEPS * dt
             or report.get("terminal_cause", "complete") != "complete" or report.get("batch_cut")
@@ -283,6 +283,12 @@ def _verify_finish(report, physics, actions, surfaces, center_y):
     tail = slice(-HOLD_STEPS, None)
     pose = physics["torso_pose"]
     load = physics["foot_surface_load"]
+    from simulation.isaaclab.stair_slip import SAFE_GAIT_RULE_ID, slip_report_valid
+    if expected_rule_id == SAFE_GAIT_RULE_ID:
+        from simulation.isaaclab.stair_slip_replay import replay_loads
+        measured_slip = replay_loads(ticks, load, threshold, support["accepted_steps"])
+        if not slip_report_valid(measured_slip, support["accepted_steps"]):
+            raise ValueError("Completion has independently measured loaded-foot slip")
     final_position = pose[tail, :3]
     x, lane_y, z = final_position.T
     lane_y = lane_y - center_y

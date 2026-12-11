@@ -30,9 +30,10 @@ from simulation.isaaclab.preflight import verify_gpu
 from simulation.isaaclab.prepare_usd import LAYERS
 from simulation.isaaclab.stair_course import (
     GAIT_RULE_ID, HAZARDS, HEIGHTS_M, HOLD_STEPS, KINDS, LEGACY_GAIT_RULE_ID, PHYSICS_DT, POLICY_STEPS,
-    GEOMETRY_PROFILE, TRAIN_GOINGS_M, geometry_batch as initial_batch, strict_course_report_valid,
+    GEOMETRY_PROFILE, TRAIN_GOINGS_M, compatible_course_source, geometry_batch as initial_batch, strict_course_report_valid,
 )
 from simulation.isaaclab.stair_disk_recovery import wait_for_archive_space
+from simulation.isaaclab.stair_slip import SAFE_GAIT_RULE_ID
 from simulation.isaaclab.stair_smoke import USD, json_value, write_json
 from simulation.isaaclab.stair_verification import actor_digest, canonical_digest, robust_plan, validate_verification
 from simulation.policy.training_prep.ppo_rollout import raw_action_distribution
@@ -1086,12 +1087,16 @@ def main():
     if args.until_complete:
         if args.resume:
             recorded_manifest = json.loads((output / "manifest.json").read_text())
+            previous_safe = recorded_manifest.get("gait_rule_id") == SAFE_GAIT_RULE_ID
+            if previous_safe != (GAIT_RULE_ID == SAFE_GAIT_RULE_ID):
+                parser.error("Resume with the original G1_STAIR_SAFE_FINISH setting; change rules in a fresh --phase-checkpoint run")
             try:
                 eval_count = nominal_width(recorded_manifest["continual"], continual_spec, args.resize_on_resume)
             except ValueError as exc:
                 parser.error(str(exc))
             previous_digest = recorded_manifest["source_sha256"].get(str(course_source))
-            if previous_digest not in (course_digest, LEGACY_COURSE_SHA256):
+            historical = previous_digest == LEGACY_COURSE_SHA256 and GAIT_RULE_ID != SAFE_GAIT_RULE_ID
+            if not historical and not compatible_course_source(previous_digest, course_digest, GAIT_RULE_ID):
                 parser.error("The saved run requires its original course and reward contract")
         else:
             (output / "rolling").mkdir()
@@ -1118,8 +1123,14 @@ def main():
         if args.until_complete:
             gait_config = output / f"{GAIT_RULE_ID}.json"
             gait_record = dict(gait_rule_id=GAIT_RULE_ID, course_source=str(course_source), course_sha256=course_digest)
-            if gait_config.is_file() and json.loads(gait_config.read_text()) != gait_record:
-                raise ValueError("The current gait rule differs from this continual run's committed rule")
+            if GAIT_RULE_ID == SAFE_GAIT_RULE_ID:
+                gait_record["slip_source_sha256"] = file_digest(Path(__file__).with_name("stair_slip.py"))
+            if gait_config.is_file():
+                stored = json.loads(gait_config.read_text())
+                if compatible_course_source(stored.get("course_sha256"), course_digest, GAIT_RULE_ID):
+                    stored["course_sha256"] = course_digest
+                if stored != gait_record:
+                    raise ValueError("The current gait rule differs from this continual run's committed rule")
             if not gait_config.is_file():
                 replace_json(gait_config, gait_record)
         if args.resume and (output / f"{GAIT_COMPLETION}.json").is_file():

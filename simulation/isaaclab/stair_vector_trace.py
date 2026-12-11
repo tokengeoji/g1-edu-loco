@@ -13,7 +13,7 @@ from tempfile import mkdtemp
 
 import numpy as np
 
-from simulation.isaaclab.stair_course import GAIT_RULE_ID, PHYSICS_DT, POLICY_STEPS, SUPPORT_STEPS, WEIGHTS
+from simulation.isaaclab.stair_course import PHYSICS_DT, POLICY_STEPS, SUPPORT_STEPS, WEIGHTS, common_gait_rule
 from simulation.isaaclab.stair_disk_recovery import measured_archive_write, note_archive_failure
 from simulation.isaaclab.stair_episode_archive import require_archive_space, restore_depth_history, write_episode_archive
 from simulation.isaaclab.stair_policy import DEPTH_HZ, PHYSICS_HZ
@@ -128,7 +128,7 @@ class VectorStairTrace:
 
     def __init__(self, output, *, run_id, seed, policy_mode, retain_milestones=True):
         if policy_mode not in {"ppo_sample", "student_mean", "teacher_mean", "challenger_mean",
-                               "recovery_candidate_mean", "mixed_robustness"}:
+                               "recovery_candidate_mean", "mixed_robustness", "scripted_diagnostic"}:
             raise ValueError("Unknown stair trace behavior provenance")
         self.output, self.run_id = Path(output), str(run_id)
         self.seed, self.policy_mode = int(seed), policy_mode
@@ -372,6 +372,7 @@ class VectorStairTrace:
                 initial_state={name: value[slot] for name, value in self.initial.items()},
                 last_accepted_state={name: value[slot] for name, value in final.items()},
                 course_geometry=self.courses[slot].metadata(), stream_rows=rows,
+                lane_world_y_m=float(self.env.lanes[slot]),
                 behavior_provenance=provenance.get(slot, {}),
                 rejected_candidate=self.rejected.get(slot, report.get("rejected_candidate")),
             )
@@ -382,7 +383,7 @@ class VectorStairTrace:
         receipt = json_value(dict(
             schema=1, archive_kind="all_started_episodes", status=status, error=error, lanes=lanes,
             run_id=self.run_id, seed=self.seed, policy_mode=self.policy_mode, physics_dt_s=PHYSICS_DT,
-            gait_rule_id=GAIT_RULE_ID, behavior_policy_sha256=self.behavior_sha, behavior_log_std=self.log_std,
+            gait_rule_id=common_gait_rule(self.courses), behavior_policy_sha256=self.behavior_sha, behavior_log_std=self.log_std,
             checkpoint_sha256=getattr(self, "checkpoint_sha256", None), checkpoint_path=self.verified_checkpoint_path,
             verification_trials=getattr(self, "verification_trials", None), reset_metadata=getattr(self.env, "reset_metadata", None),
             terrain_collision_inventory=self.sensor_inventory, excluded_foot_links=self.foot_assembly,
@@ -520,10 +521,11 @@ class VectorStairTrace:
     def _receipt(self, report, levels, events, touchdown, prefix, diagnostic):
         slot = report["slot"]
         return dict(
-            schema=1, gait_rule_id=GAIT_RULE_ID, run_id=self.run_id, seed=self.seed, policy_mode=self.policy_mode,
+            schema=1, gait_rule_id=self.courses[slot].gait_rule_id, run_id=self.run_id, seed=self.seed, policy_mode=self.policy_mode,
             behavior_policy_sha256=self.behavior_sha, behavior_log_std=self.log_std,
             checkpoint_sha256=getattr(self, "checkpoint_sha256", None),
-            slot=slot, course=report["course"], rise_m=report["rise_m"], going_m=self.courses[slot].going_m, course_geometry=self.courses[slot].metadata(),
+            slot=slot, course=report["course"], rise_m=report["rise_m"], going_m=self.courses[slot].going_m,
+            lane_world_y_m=float(self.env.lanes[slot]), course_geometry=self.courses[slot].metadata(),
             initial_state={name: value[slot] for name, value in self.initial.items()},
             accepted_ticks=report["accepted_ticks"], outcome=report["outcome"], physics_dt_s=PHYSICS_DT,
             support=report["support"], ordered_support_events=events, foot_touchdowns=touchdown,

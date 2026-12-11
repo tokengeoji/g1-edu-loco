@@ -8,7 +8,7 @@ import numpy as np
 import torch
 
 from simulation.isaaclab.stair_collect import COURSE_ORDER
-from simulation.isaaclab.stair_course import GAIT_RULE_ID
+from simulation.isaaclab.stair_course import common_gait_rule
 from simulation.isaaclab.stair_policy import PHYSICS_HZ, POLICY_HZ
 from simulation.isaaclab.stair_smoke import json_value
 from simulation.policy.training_prep.ppo_rollout import raw_action_distribution, stair_gae
@@ -175,7 +175,8 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
         cause = env.terminations[index]
         report = json_value(dict(
             slot=index, course=course.kind, rise_m=course.rise_m, going_m=course.going_m,
-            gait_rule_id=GAIT_RULE_ID,
+            lane_world_y_m=float(env.lanes[index]),
+            gait_rule_id=course.gait_rule_id,
             policy_steps=len(histories[index]), accepted_ticks=int(env.accepted_ticks[index]),
             candidate_ticks=int(env.accepted_ticks[index]) + int(rejected[index] is not None),
             outcome=cause or "collector_cut", terminal_cause=cause, batch_cut=cause is None,
@@ -191,7 +192,7 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
     if not math.isfinite(float(data["next_value"][valid].sum())):
         raise RuntimeError("Nonfinite bootstrap value in the collected trajectories")
     return {key: value[valid] for key, value in data.items()}, reports, dict(
-        engine_ticks=env.tick, cameras_at_start=measured_depth, gait_rule_id=GAIT_RULE_ID, reset_deltas=reset_deltas,
+        engine_ticks=env.tick, cameras_at_start=measured_depth, gait_rule_id=common_gait_rule(courses), reset_deltas=reset_deltas,
         partial_traces=[] if trace is None else trace.finish(reports),
         episode_archive=None if trace is None else trace.archive,
     )
@@ -294,7 +295,8 @@ def _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_actio
         accepted_ticks = int(env.accepted_ticks[index])
         reports.append(dict(
             slot=index, course=course.kind, rise_m=course.rise_m, going_m=course.going_m,
-            gait_rule_id=GAIT_RULE_ID,
+            lane_world_y_m=float(env.lanes[index]),
+            gait_rule_id=course.gait_rule_id,
             outcome=outcome, success=outcome == "complete",
             policy_steps=int(action_counts[index]), accepted_ticks=accepted_ticks,
             accepted_s=accepted_ticks / PHYSICS_HZ, reward=float(reward_totals[index]),
@@ -302,7 +304,7 @@ def _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_actio
         ))
     return reports, dict(
         engine_ticks=env.tick, depth_exposures=depth_exposures, cameras_at_start=measured_depth,
-        reset_profile=reset_profile, gait_rule_id=GAIT_RULE_ID,
+        reset_profile=reset_profile, gait_rule_id=common_gait_rule(courses),
         successful_lanes=sum(lane["success"] for lane in reports),
         partial_traces=[] if trace is None else trace.finish(reports),
         episode_archive=None if trace is None else trace.archive,

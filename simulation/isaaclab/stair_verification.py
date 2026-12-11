@@ -16,8 +16,9 @@ import time
 
 from simulation.isaaclab.stair_course import (
     COLLIDER_TOLERANCE_M, GAIT_RULE_ID, GEOMETRY_PROFILE, HEIGHTS_M, HOLD_STEPS, KINDS, PHYSICS_DT, TRAIN_GOINGS_M, Course,
-    strict_course_report_valid,
+    compatible_course_source, strict_course_report_valid,
 )
+from simulation.isaaclab.stair_slip_replay import verify_safe_archive
 
 PROTOCOL = "stair-mean-tread-going-250-300mm-v1"
 HELDOUT_GOINGS_M = (.265, .285)
@@ -154,7 +155,8 @@ def job_manifests(folder, references, cases, expected, model_sha, evaluator_sha)
                 or manifest["optimizer_updates"] != 0 or manifest["env_yaml_sha256"] != model_sha
                 or manifest["gait_rule_id"] != GAIT_RULE_ID
                 or manifest["source_sha256"]["simulation/isaaclab/stair_robustness.py"] != evaluator_sha
-                or manifest["source_sha256"]["simulation/isaaclab/stair_course.py"] != expected_course_sha
+                or not compatible_course_source(manifest["source_sha256"]["simulation/isaaclab/stair_course.py"],
+                                                expected_course_sha, GAIT_RULE_ID)
                 or any(manifest[key] != reference[key] for key in ("gpu", "isaac_sim", "torch"))
                 or gpu["device"] != "cuda:0" or gpu["pci_bus"].upper() != "00000000:67:00.0"):
             raise ValueError(f"Independent evaluator job provenance differs from the verification candidate: {path}")
@@ -220,6 +222,7 @@ def validate_verification(folder, plan):
             dataset = evidence_path(folder, path.parent / data["path"])
             if file_digest(dataset) != data["sha256"]:
                 raise ValueError(f"Linked actual simulator stream data changed: {dataset}")
+            verify_safe_archive(path, archive)
             caches[path] = digest, archive
         archive_sha, archive = caches[path]
         if (archive_sha != episode["archive_sha256"] or slot < 0 or slot >= len(archive["lanes"])

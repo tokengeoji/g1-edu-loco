@@ -19,6 +19,7 @@ from simulation.isaaclab.stair_contacts import (
 )
 from simulation.isaaclab.stair_course import Contact, CourseTracker
 from simulation.isaaclab.stair_policy import JointControl
+from simulation.isaaclab.stair_lane_layout import lane_center_y, lane_layout
 from simulation.mujoco.depth_profile import (
     CAMERA_RANGE_M, DEPTH_VGA_HFOV_DEG, DEPTH_VGA_VFOV_DEG, STEREO_BASELINE_M,
 )
@@ -128,7 +129,8 @@ class StereoDepth:
 
 def spawn_course(index, course):
     path = f"/World/Course{index}"
-    lane = 8.0 * index
+    layout = lane_layout()
+    lane = lane_center_y(index, layout)
     # MuJoCo uses 1.0 sliding friction in the LAB model. The actual shoe–stair
     # friction and the equivalence of the two solvers' material laws are UNKNOWN.
     material = sim_utils.RigidBodyMaterialCfg(static_friction=getattr(course, "terrain_static_friction", 1.),
@@ -153,7 +155,15 @@ def spawn_course(index, course):
     from simulation.isaaclab.stair_course import measure_tread_colliders
 
     measure = getattr(course, "measure_colliders", measure_tread_colliders)
-    course.collider_geometry = measure(get_context().get_stage(), paths, course, lane)
+    stage = get_context().get_stage()
+    course.collider_geometry = measure(stage, paths, course, lane)
+    from pxr import UsdGeom
+    first = (course.up_treads or course.down_treads)[0]
+    prim = stage.GetPrimAtPath(paths[first])
+    measured = float(UsdGeom.XformCache().GetLocalToWorldTransform(prim).ExtractTranslation()[1])
+    if abs(measured - lane) > 1e-6:
+        raise RuntimeError(f"Unexpected physical center for stair lane {index}: {measured}")
+    course.collider_geometry.update(lane_layout=layout, lane_world_y_m=measured)
     return lane, paths
 
 

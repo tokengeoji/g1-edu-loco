@@ -7,10 +7,12 @@ to the same sampled policy action. Course truth stays on the task side.
 """
 from dataclasses import dataclass
 import math
+import os
 
 import numpy as np
 
 from simulation.isaaclab.stair_contacts import FOOT_NAMES, MIN_TOP_NORMAL_Z
+from simulation.isaaclab.stair_slip import LoadedFootSlip, SAFE_GAIT_RULE_ID, slip_criteria, slip_report_valid
 from simulation.mujoco.terrain_scene import course_boxes, route_surface
 
 
@@ -28,7 +30,14 @@ SUPPORT_STEPS = round(.04 / PHYSICS_DT)
 MAX_SUPPORT_SLIP = .20
 SWING_STEPS = round(.02 / PHYSICS_DT)
 HOLD_STEPS = round(1. / PHYSICS_DT)
-GAIT_RULE_ID = "impact-free-balanced-route-v2"
+IMPACT_GAIT_RULE_ID = "impact-free-balanced-route-v2"
+# Exact previous 75-condition v2 source. Its default course, reward and guards are retained.
+PRIOR_IMPACT_COURSE_SHA256 = "eff9889da236288cca3bce713d3bc99ffadb0af001390c1c10807bac5478adeb"
+_safe_setting = os.environ.get("G1_STAIR_SAFE_FINISH", "0")
+if _safe_setting not in ("0", "1"):
+    raise ValueError("G1_STAIR_SAFE_FINISH must be 0 or 1")
+SAFE_FINISH = _safe_setting == "1"
+GAIT_RULE_ID = SAFE_GAIT_RULE_ID if SAFE_FINISH else IMPACT_GAIT_RULE_ID
 LEGACY_GAIT_RULE_ID = "legacy-unchecked-gait"
 MIN_SUPPORT_BODYWEIGHT = .1
 MIN_UPRIGHT = .8
@@ -43,15 +52,17 @@ WEIGHTS = {
     "finish": 4., "unfinished": -3., "hazard": -.5,
 }
 HAZARDS = {"hardware_limit_exceeded", "course_exit", "fall", "nonfoot_support", "backward_facing",
-           "body_collision", "foot_side_collision", "loss_of_balance"}
+           "body_collision", "foot_side_collision", "loss_of_balance", "loaded_foot_slip"}
 
 
-def strict_course_report_valid(support):
+def strict_course_report_valid(support, *, expected_rule_id=GAIT_RULE_ID):
     """Require positive coverage of all physical guard ticks for a clean completion."""
     ticks = support.get("accepted_steps")
     upright = support.get("min_torso_upright")
-    return (support.get("outcome") == "complete" and support.get("gait_rule_id") == GAIT_RULE_ID
+    return (expected_rule_id in (SAFE_GAIT_RULE_ID, IMPACT_GAIT_RULE_ID)
+            and support.get("outcome") == "complete" and support.get("gait_rule_id") == expected_rule_id
             and type(ticks) is int and ticks > 0
+            and (expected_rule_id != SAFE_GAIT_RULE_ID or slip_report_valid(support, ticks))
             and support.get("contact_balance_route_checked_ticks") == ticks
             and support.get("gait_checked_ticks") == ticks and support.get("route_exit_observed") is False
             and "forbidden_contact" in support and support["forbidden_contact"] is None
@@ -59,11 +70,22 @@ def strict_course_report_valid(support):
             and isinstance(upright, (int, float)) and math.isfinite(upright) and upright >= MIN_UPRIGHT)
 
 
+def common_gait_rule(courses):
+    rules = {course.gait_rule_id for course in courses}
+    if len(rules) != 1:
+        raise ValueError("A single simulator rollout must have one shared gait rule")
+    return rules.pop()
+
+
+def compatible_course_source(recorded_sha, current_sha, rule):
+    return recorded_sha == current_sha or (rule == IMPACT_GAIT_RULE_ID and recorded_sha == PRIOR_IMPACT_COURSE_SHA256)
+
+
 class Course:
     """Named MuJoCo-comparable boxes with full standalone and continuous routes."""
 
     def __init__(self, kind, rise_m, *, steps=4, going_m=.35, approach_m=.85, speed_m_s=.5,
-                 command_start_s=1.):
+                 command_start_s=1., safe_finish=SAFE_FINISH):
         if kind not in KINDS:
             raise ValueError(f"unknown course: {kind}")
         if (not isinstance(steps, int) or steps < 1
@@ -72,6 +94,10 @@ class Course:
         if not math.isfinite(command_start_s) or command_start_s < 0:
             raise ValueError("course command start time must be finite and nonnegative")
         self.kind = kind
+        if type(safe_finish) is not bool:
+            raise ValueError("safe_finish requires a boolean")
+        self.safe_finish = safe_finish
+        self.gait_rule_id = SAFE_GAIT_RULE_ID if safe_finish else IMPACT_GAIT_RULE_ID
         self.rise_m = rise_m
         self.going_m = going_m
         self.collider_geometry = None
@@ -136,7 +162,8 @@ class Course:
             "physics_dt_s": PHYSICS_DT, "policy_dt_s": POLICY_DT,
             "reward_weights": dict(self.reward_weights), "support_min_bodyweight_fraction": MIN_SUPPORT_BODYWEIGHT,
             "support_min_s": .04, "support_max_tangential_speed_m_s": MAX_SUPPORT_SLIP,
-            "gait_rule_id": GAIT_RULE_ID, "nonfoot_support_min_bodyweight_fraction": MIN_SUPPORT_BODYWEIGHT,
+            "gait_rule_id": self.gait_rule_id, "nonfoot_support_min_bodyweight_fraction": MIN_SUPPORT_BODYWEIGHT,
+            **({"loaded_slip_criteria": slip_criteria()} if self.safe_finish else {}),
             "gait_violation_min_s": SUPPORT_STEPS * PHYSICS_DT, "course_heading": [1., 0., 0.],
             "terrain_collision_rule": "first positive normal force on any non-sole link or non-top sole contact",
             "foot_top_min_normal_z": MIN_TOP_NORMAL_Z, "min_torso_upright": MIN_UPRIGHT,
@@ -320,6 +347,7 @@ class CourseTracker:
         self.min_upright = None
         self.route_exit_observed = False
         self.guard_ticks = 0
+        self.slip = LoadedFootSlip() if course.safe_finish else None
 
     @property
     def elapsed_s(self):
@@ -527,7 +555,9 @@ class CourseTracker:
             if nonfoot_impact is not None and collision == "foot_side_collision":
                 self.forbidden_contact["simultaneous_body_contact"] = nonfoot_impact
         load = force.sum(axis=0)
-        foot_slip = load_weighted_speed(load, speed_force.sum(axis=0))
+        weighted_speed = speed_force.sum(axis=0)
+        foot_slip = load_weighted_speed(load, weighted_speed)
+        slip_violation = self.slip.observe(self.tick, load, weighted_speed, self.threshold) if self.slip else None
         ankle_risk = risk[self.ankle_indices].max(axis=1)
         course_force = force.copy()
         course_force[self.surfaces[FLOOR]] = 0.
@@ -569,6 +599,8 @@ class CourseTracker:
             reason = "loss_of_balance"
         elif gait_reason:
             reason = gait_reason
+        elif slip_violation:
+            reason = "loaded_foot_slip"
         else:
             raw_terms["approach"] = self._approach(
                 foot_xyz, contacting, swing_support_force, touchdown_force, velocity_command[0] > 0
@@ -598,7 +630,8 @@ class CourseTracker:
 
         return {
             "outcome": self.outcome, "accepted_steps": self.tick, "accepted_time_s": self.elapsed_s,
-            "gait_rule_id": GAIT_RULE_ID, "gait_checked_ticks": self.tick, "gait_violation": self.gait_violation,
+            "gait_rule_id": self.course.gait_rule_id, "gait_checked_ticks": self.tick, "gait_violation": self.gait_violation,
+            **(self.slip.report() if self.slip else {}),
             "contact_balance_route_checked_ticks": self.guard_ticks, "min_torso_upright": self.min_upright,
             "forbidden_contact": self.forbidden_contact, "route_exit_observed": self.route_exit_observed,
             "nonfoot_peak_upward_load_n": self.nonfoot_peak_n,
