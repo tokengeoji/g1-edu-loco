@@ -1530,8 +1530,6 @@ def main():
                                   partial_traces=metadata.get("partial_traces", [])), digest=behavior_digest,
                     retry_unconfirmed=index % args.eval_every == 0,
                 )
-                if receipt is not None and not receipt.with_name("confirmation.json").is_file():
-                    repeat_chain(receipt, checkpoint_path)
             # Inference buffers must become ordinary tensors before the autograd pass.
             batch = {key: tensor.clone() if torch.is_inference(tensor) else tensor for key, tensor in batch.items()}
             samples = {key: tensor.detach().cpu().numpy() for key, tensor in batch.items()}
@@ -1558,6 +1556,7 @@ def main():
                                                           progress, recovery=recovery)
                 emit(dict(event="ppo_rollout_retry", reason=str(exc), **progress))
                 replace_json(output / "session.json", progress)
+                repeat_chain(receipt, checkpoint_path)
                 continue
             steps_this_update = stats.pop("optimizer_steps")
             if recovery is not None:
@@ -1580,6 +1579,11 @@ def main():
             else:
                 save_checkpoint(output / f"checkpoint-{index:04d}.pt", net, critic, log_std, optimizer, progress)
             emit(result)
+            # Sampled milestones hold a hard link to their exact behavior weights.
+            # Persist the optimizer step before potentially long physics confirmations.
+            # On restart milestones.pending() picks up an interrupted confirmation.
+            if args.until_complete:
+                repeat_chain(receipt, checkpoint_path)
             checkpoint_path = evaluate_if_due(checkpoint_path)
         progress["status"] = "completed"
     except KeyboardInterrupt:
