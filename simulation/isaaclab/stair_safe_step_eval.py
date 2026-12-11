@@ -13,6 +13,7 @@ from random import Random
 import numpy as np
 
 from simulation.isaaclab.stair_vision_probe import MODES, LANDMARK, PhysicsTrace, arr, digest
+from simulation.isaaclab.stair_command import FORWARD_INTERVALS, OPERATOR_CLOCK_PROTOCOL, command_protocol, operator_clock_command
 
 KINDS = ("up", "down", "continuous")
 SEEDS = (90413, 91189)
@@ -21,6 +22,25 @@ NOMINAL_GOINGS = (.25, .26, .275, .29, .30)
 
 
 def trial_grid(block):
+    if block == "distance20":
+        rows = []
+        for kind, repeat, near in product(KINDS, (0, 1), (True, False)):
+            edge, opposite = (.59, 1.11) if near else (1.11, .59)
+            distance = "near" if near else "far"
+            seed = SEEDS[repeat]
+            key = f"{block}/{kind}/{seed}/{distance}"
+            for mode in MODES:
+                rows.append(dict(case_id=f"{key}/{mode}", pair_id=key, course=kind, seed=seed,
+                    mode=mode, distance=distance, rise_m=.20, going_m=.275,
+                    first_riser_x_m=edge, opposite_x_m=opposite,
+                    first_tread_z_m=.60 if kind == "down" else .20, start_surface_z_m=.80 if kind == "down" else 0.,
+                    reset_delta=dict(x_m=(.014 if repeat else -.014), y_m=0., yaw_rad=0.),
+                    friction=(1., 1.), delay_exposures=0, first_stair_contact=None, first_riser_collision=None,
+                    landmark=LANDMARK))
+        Random(85109).shuffle(rows)
+        for i, row in enumerate(rows):
+            row["slot"] = i
+        return rows
     nominal = block.startswith("nominal")
     rows = []
     if nominal:
@@ -84,8 +104,10 @@ def record_pixel_bounds(env, axial, meta, sampled):
 
 class EvaluationTrace(PhysicsTrace):
     """Record the physical witness required to independently grade first-step clearance and loading."""
-    def __init__(self, env, rows):
+    def __init__(self, env, rows, *, archive_poses=False):
         super().__init__(env, rows)
+        self.archive_poses = archive_poses
+        self.torso_poses = [[] for row in rows]
         self.surfaces = sorted(set.union(*(set(course.surface_names) for course in env.courses)))
         self.surface_index = {name: i for i, name in enumerate(self.surfaces)}
         self.first_step_loads = [[] for _ in rows]
@@ -98,7 +120,10 @@ class EvaluationTrace(PhysicsTrace):
     def substep(self, env, admitted, action_tick, requested, applied, contacts, nonfoot, heading, contact_points):
         super().substep(env, admitted, action_tick, requested, applied, contacts, nonfoot, heading, contact_points)
         poses = arr(env.state["foot_pose"])
+        torso = arr(env.state["torso_pose"]) if self.archive_poses else None
         for lane in np.flatnonzero(admitted):
+            if self.archive_poses:
+                self.torso_poses[lane].append(torso[lane].copy())
             forces = np.zeros((2,len(self.surfaces),3), dtype=np.float64)
             for contact in contacts[lane]:
                 f = forces[contact.foot, self.surface_index[contact.surface]]
@@ -108,6 +133,14 @@ class EvaluationTrace(PhysicsTrace):
                     f[2] += contact.normal_n * contact.slip_m_s
             self.first_step_loads[lane].append(forces)
             self.first_step_poses[lane].append(poses[lane].copy())
+
+    def accepted_physics(self):
+        counts = [len(row) for row in self.first_step_loads]
+        slots = np.repeat(np.arange(len(counts), dtype=np.int16), counts)
+        combine = lambda values: np.concatenate([np.asarray(rows) for rows in values if len(rows)])
+        return dict(physics_slot=slots, physics_accepted_tick=combine([np.arange(1,n+1) for n in counts]),
+                    physics_foot_pose=combine(self.first_step_poses), physics_torso_pose=combine(self.torso_poses),
+                    physics_foot_surface_load=combine(self.first_step_loads))
 
     def score_first_steps(self, courses, rows):
         from simulation.isaaclab.stair_first_step_credit import first_step_credit
@@ -134,7 +167,8 @@ def execute(args, rows):
     from simulation.policy.training_prep.stair_network import StairMeanPolicy
     from pxr import UsdGeom, UsdPhysics, UsdShade
     n = len(rows)
-    use_cf = args.block.startswith("heldout")
+    use_cf = not args.block.startswith("nominal")
+    external = command_protocol() == OPERATOR_CLOCK_PROTOCOL
     cfg_path = Path("/workspace/stair-model")
     def course(row, edge_key):
         result = Course(row["course"],row["rise_m"], going_m=row["going_m"],approach_m=row[edge_key])
@@ -162,7 +196,7 @@ def execute(args, rows):
         if not row["terrain"]["visible"]:
             raise ValueError("Collision terrain invisible to renderer")
     env.reset(reset_deltas=[r["reset_delta"] for r in rows])
-    trace=EvaluationTrace(env, rows)
+    trace=EvaluationTrace(env, rows, archive_poses=external)
     state=env.state["root"].clone()
     state[:,1]-=env.lanes_t
     initial=arr(torch.cat((state,env.state["q"],env.state["dq"]),dim=1))
@@ -206,6 +240,9 @@ def execute(args, rows):
         capture(env)
         for _ in range(max(round(c.horizon_s*50) for c in courses)):
             signals=env.observe()
+            if external and not np.array_equal(arr(signals["command"])[env.active],
+                    np.tile(operator_clock_command(env.tick), (int(env.active.sum()), 1))):
+                raise ValueError("Active actor received a command outside the common operator clock")
             states=[pol.observe(env.tick,**signals) for pol in policies]
             body,depth=states[0]
             if any(not torch.equal(body,other[0]) for other in states[1:]):
@@ -234,6 +271,8 @@ def execute(args, rows):
                    support=env.trackers[i].report(), terminal_guard=env.trackers[i].forbidden_contact)
     trace.score_first_steps(courses, rows)
     arrays={k:np.asarray(v) for part in (trace.data,actions,pixels) for k,v in part.items()}
+    if external:
+        arrays.update(trace.accepted_physics())
     np.savez_compressed(args.output/"results.npz",**arrays)
     with (args.output/"results.npz").open("rb") as f:
         data_sha=file_digest(f,"sha256").hexdigest()
@@ -241,6 +280,8 @@ def execute(args, rows):
         raise ValueError("A valid ray reached the nearest adjacent floor")
     doc=dict(block=args.block,checkpoint_sha256=sha,checkpoint_ppo_updates=weights["progress"]["ppo_updates"],
              results_sha256=data_sha,gait_rule_id=GAIT_RULE_ID,dt_s=.002,lanes=rows,landmark=LANDMARK,
+             command_protocol=command_protocol(), operator_clock_forward_intervals=FORWARD_INTERVALS if external else None,
+             surface_names=trace.surfaces, foot_surface_load_features=("normal_n","top_normal_n","top_normal_times_slip_n_m_s"),
              toe_landmarks_foot_local_m=arr(trace.toes),modes=MODES,
              isolation=dict(max_abs_valid_ray_world_y_minus_lane_m=float(arrays["max_abs_world_y_minus_lane"].max()),
                             nearest_neighbor_floor_edge_from_lane_center_m=4.1,
@@ -256,7 +297,7 @@ def main():
     from isaaclab.app import AppLauncher
     import traceback
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--block",choices=("nominal0","nominal1","heldout10","heldout20"),required=True)
+    parser.add_argument("--block",choices=("nominal0","nominal1","heldout10","heldout20","distance20"),required=True)
     parser.add_argument("--checkpoint",type=Path,required=True)
     parser.add_argument("--sha256",required=True)
     parser.add_argument("--output",type=Path,required=True)
@@ -270,7 +311,7 @@ def main():
             with (args.output / "results.npz").open("rb") as stream:
                 raw_sha = file_digest(stream, "sha256").hexdigest()
             if (record["checkpoint_sha256"] != args.sha256 or record["block"] != args.block or
-                    record["results_sha256"] != raw_sha):
+                    record["results_sha256"] != raw_sha or record.get("command_protocol","arrival-latched-v1") != command_protocol()):
                 raise ValueError("The existing evaluation block has a different identity or checksum")
             return
         args.output.mkdir(exist_ok=False)

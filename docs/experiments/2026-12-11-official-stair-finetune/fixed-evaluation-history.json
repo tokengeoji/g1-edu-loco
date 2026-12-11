@@ -1,0 +1,46 @@
+{
+  "experiment": "isaac-g1-official-stair-ft-v1",
+  "seed": 31001,
+  "gait_rule_id": "impact-free-balanced-route-slip-v3",
+  "command_protocol": "operator-clock-v1",
+  "evaluations": [
+    {
+      "ppo_update": 0,
+      "checkpoint_sha256": "268040a94d8fdb031802bf235dc4fa7cd4a007f2f18b06439e8ab083eb15d10e",
+      "receipt_sha256": "86d5550bf5d79093ecaa849bd087cb724e32d1ec1549fcf68381fdb07dedeea4",
+      "dataset_sha256": "58b4dd73c30feadc4a4c0bb6a4a37373a5c0aa9da46c6120089d641c14389e0f",
+      "trials": 75,
+      "first_tread_or_lip": 44,
+      "safe_complete": 0,
+      "courses": {
+        "up": {
+          "trials": 25,
+          "safe_complete": 0,
+          "first_tread_or_lip": 18,
+          "terminal_reasons": {
+            "foot_side_collision": 25
+          }
+        },
+        "down": {
+          "trials": 25,
+          "safe_complete": 0,
+          "first_tread_or_lip": 11,
+          "terminal_reasons": {
+            "foot_side_collision": 12,
+            "loaded_foot_slip": 2,
+            "hardware_limit_exceeded": 4,
+            "course_exit": 7
+          }
+        },
+        "continuous": {
+          "trials": 25,
+          "safe_complete": 0,
+          "first_tread_or_lip": 15,
+          "terminal_reasons": {
+            "foot_side_collision": 25
+          }
+        }
+      }
+    }
+  ]
+}

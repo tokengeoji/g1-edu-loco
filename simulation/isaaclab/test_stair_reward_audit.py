@@ -41,3 +41,6 @@ class RewardAuditTest(unittest.TestCase):
             self.assertAlmostEqual(result["max_continuous_fast_slip_m"], .002)
             self.assertAlmostEqual(result["lanes"][0]["longest_fast_slip_s"], .004)
             self.assertEqual(result["completes_without_loaded_overspeed"], 0)
+            geometry["command_protocol"] = "operator-clock-v1"
+            receipt.write_text(json.dumps(record))
+            self.assertIn("unexpected_command_cue", audit(receipt)["lanes"][0]["findings"])

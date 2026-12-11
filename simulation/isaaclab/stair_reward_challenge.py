@@ -12,7 +12,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--suite", choices=("main", "gentle_march"), default="main")
+    parser.add_argument("--suite", choices=("main", "gentle_march", "official_audit"), default="main")
+    parser.add_argument("--run-id", default="reward-challenge-103")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
     from isaaclab.app import AppLauncher
@@ -36,6 +37,9 @@ def main():
         profiles = ["natural", "hold", "single_lift", "march", "collapse", "hold_then_collapse"]
         if args.suite == "gentle_march":
             profiles = ["gentle_20", "gentle_40", "gentle_60"]
+        if args.suite == "official_audit":
+            profiles = ["natural", "hold", "single_lift", "march", "gentle_20", "gentle_40", "gentle_60",
+                        "lateral_drag_mild", "lateral_drag_strong", "collapse", "hold_then_collapse"]
         cases = [(kind, profile) for kind in ("up", "down") for profile in profiles]
         courses = [Course(kind, .10, going_m=.275) for kind, _ in cases]
         env = StairVectorEnv(courses, load_config(model), USD, "cuda:0",
@@ -79,6 +83,14 @@ def main():
                             offset(row, side+"_hip_pitch_joint", -.52*a)
                             offset(row, side+"_knee_joint", .96*a)
                             offset(row, side+"_ankle_pitch_joint", -.44*a)
+                    elif profile.startswith("lateral_drag_"):
+                        # Request lateral spreading while the soles start loaded.
+                        # The archive records actual tangential slip and all guard events.
+                        magnitude = .12 if profile == "lateral_drag_mild" else .28
+                        spread = magnitude * np.sin(t * tau * .8) * min(t / .3, 1.)
+                        for side, direction in (("left", 1.), ("right", -1.)):
+                            offset(row, side+"_hip_roll_joint", direction * spread)
+                            offset(row, side+"_ankle_roll_joint", -direction * spread)
                     elif profile in ("collapse", "hold_then_collapse"):
                         onset = 0. if profile == "collapse" else 2.
                         strength = min(max((t-onset)/.4, 0.), 1.)
@@ -88,13 +100,14 @@ def main():
                 return action
 
         digest = sha256(args.checkpoint.read_bytes()).hexdigest()
-        trace = VectorStairTrace(args.output/"traces", run_id="reward-challenge-103", seed=seed,
+        trace = VectorStairTrace(args.output/"traces", run_id=args.run_id, seed=seed,
                                  policy_mode="scripted_diagnostic", retain_milestones=False)
         trace.checkpoint_path = str(args.checkpoint.resolve())
         trace.checkpoint_sha256 = digest
         trace.lane_provenance = {i:dict(scripted_control=profile, frozen_parent=digest) for i, (_,profile) in enumerate(cases)}
         rows, clocks = evaluate_vector_rollout(env, courses, Controller(), inputs, trace=trace)
-        result = dict(seed=seed, checkpoint_sha256=digest, optimizer_updates=0,
+        result = dict(seed=seed, checkpoint_sha256=digest, optimizer_updates=0, suite=args.suite,
+                      command_protocol=courses[0].command_protocol, gait_rule_id=env.trackers[0].report()["gait_rule_id"],
                       toe_local_m=toe_landmarks(read_sole_shapes(env.stage, env.robot_prim_path)).tolist(),
                       cases=[dict(slot=i, direction=k, profile=p) for i,(k,p) in enumerate(cases)],
                       episodes=rows, archive=clocks["episode_archive"])

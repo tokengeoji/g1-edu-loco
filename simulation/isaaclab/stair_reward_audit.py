@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+from simulation.isaaclab.stair_command import ARRIVAL_PROTOCOL, OPERATOR_CLOCK_PROTOCOL, operator_clock_command
 
 
 def longest_fast_slip(fast, speeds, dt):
@@ -82,11 +83,21 @@ def audit(receipt_path):
             if abs(charged["finish"] - (weights["finish"] if completed else 0.)) > 1e-5:
                 findings.append("finish_credit_mismatch")
             command = commands[actions]
-            seconds = action_ticks[actions] * dt
-            moving = seconds >= cfg["command_start_s"]
-            if support["landing_first_reached_s"] is not None:
-                moving &= seconds < support["landing_first_reached_s"]
-            if not np.allclose(command[:, 0], moving * cfg["speed_m_s"], rtol=0, atol=1e-6) or np.any(command[:, 1:]):
+            protocol = cfg.get("command_protocol", ARRIVAL_PROTOCOL)
+            if protocol == OPERATOR_CLOCK_PROTOCOL:
+                if dt != .002:
+                    raise ValueError("Unexpected operator command clock")
+                expected = np.asarray([operator_clock_command(t) for t in action_ticks[actions]]).reshape(-1, 3)
+            elif protocol == ARRIVAL_PROTOCOL:
+                seconds = action_ticks[actions] * dt
+                moving = seconds >= cfg["command_start_s"]
+                if support["landing_first_reached_s"] is not None:
+                    moving &= seconds < support["landing_first_reached_s"]
+                expected = np.zeros_like(command)
+                expected[:, 0] = moving * cfg["speed_m_s"]
+            else:
+                raise ValueError(f"Unknown archived command protocol {protocol!r}")
+            if not np.allclose(command, expected, rtol=0, atol=1e-6):
                 findings.append("unexpected_command_cue")
             lanes.append(dict(slot=slot, course=lane["course"], rise_m=lane["rise_m"], going_m=lane["going_m"],
                               outcome=lane["outcome"], loaded_slip_m=distance, peak_loaded_speed_m_s=float(loaded_speed.max(initial=0)),
