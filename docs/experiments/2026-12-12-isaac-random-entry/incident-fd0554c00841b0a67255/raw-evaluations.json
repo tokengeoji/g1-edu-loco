@@ -1,0 +1,3055 @@
+{
+  "incident": "fd0554c00841b0a67255",
+  "incident_utc": "2026-12-12T04:24:29Z",
+  "incident_file_sha256": "e44d3c06be1a1526770129da6202943221ef4c8c2576bff37b3756f72082e639",
+  "comparison": "PPO230 used the fixed operator clock; only PPO232 and PPO233 share the current randomized entry protocol. The progress alert scored safe finishes, clear ordered first support, then total ordered levels. Distinct first contact and first-surface definitions are preserved.",
+  "checks": "Hashes of checkpoints, contact archives and receipts; deterministic policy means; 75 distinct 5 heights \u00d7 5 depths \u00d7 3 courses; raw per-lane accepted clocks and terminal action; raw normal/force/point matching for forbidden contacts; replay of each loaded-foot slip and all 1-second safe finishes; step-1 load support replay. Foot region is from the contact point in the robot ankle frame, toe x>0.11 m, heel x<\u22120.04 m. First encounter can be on a later tread. Downhill includes the departure lip.",
+  "panels": [
+    {
+      "ppo_update": 230,
+      "seed": 31001,
+      "mode": "operator-clock-v1",
+      "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/683555461f1376ae6ca245ce0b400717531e40908591247952914c0fc68b42cf/receipt.json",
+      "receipt_sha256": "683555461f1376ae6ca245ce0b400717531e40908591247952914c0fc68b42cf",
+      "dataset_sha256": "b11e5d20c7bc7a45ed2c687517279d9b745e1e1751ab3da0feb55e9fe693336c",
+      "source_score_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/fixed-evaluation-metrics/checkpoints/00000230-683555461f1376ae6ca245ce0b400717531e40908591247952914c0fc68b42cf.json",
+      "source_score_sha256": "5f24044405abb74daa01860540e8c842e281871e59efa7aa552206dd08037fd7",
+      "checkpoint_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/trace-checkpoints/c3ecef5ef1c7a0c3eb3b2870055a9442ccff640949577202e202fc9a0d1c7020.pt",
+      "checkpoint_sha256": "c3ecef5ef1c7a0c3eb3b2870055a9442ccff640949577202e202fc9a0d1c7020",
+      "physics_dt_s": 0.002,
+      "overall": {
+        "trials": 75,
+        "first_contact": 75,
+        "first_collision": 58,
+        "safe_complete": 0,
+        "first_stable": 11,
+        "ordered_first_support_clear": 11,
+        "ordered_levels": 20,
+        "failures_before_any_stair_contact": {},
+        "terminal_outcomes": {
+          "course_exit": 1,
+          "foot_side_collision": 71,
+          "loaded_foot_slip": 3
+        },
+        "all_collision_surfaces": {
+          "iic_tread_1": 35,
+          "iic_tread_2": 7,
+          "iic_tread_3": 5,
+          "iic_upper_approach": 24
+        },
+        "first_collision_surfaces": {
+          "iic_tread_1": 35,
+          "iic_upper_approach": 21,
+          "iic_tread_2": 2
+        },
+        "first_collision_foot_region": {
+          "toe": 37,
+          "heel": 21
+        },
+        "first_collision_lateralities": {
+          "right": 58
+        },
+        "first_collision_during_positive_request_held": 0,
+        "final_on_first_tread_or_down_departure": 59,
+        "first_stair_encounter_later_treads_only": 2,
+        "first_contact_collision_later_treads_only": 2,
+        "slip_terminal_before_stair_contact": 0
+      },
+      "by_course": {
+        "up": {
+          "trials": 25,
+          "first_contact": 25,
+          "first_collision": 20,
+          "safe_complete": 0,
+          "first_stable": 5,
+          "ordered_first_support_clear": 5,
+          "ordered_levels": 9,
+          "failures_before_any_stair_contact": {},
+          "terminal_outcomes": {
+            "foot_side_collision": 25
+          },
+          "all_collision_surfaces": {
+            "iic_tread_1": 19,
+            "iic_tread_2": 2,
+            "iic_tread_3": 4
+          },
+          "first_collision_surfaces": {
+            "iic_tread_1": 19,
+            "iic_tread_2": 1
+          },
+          "first_collision_foot_region": {
+            "toe": 20
+          },
+          "first_collision_lateralities": {
+            "right": 20
+          },
+          "first_collision_during_positive_request_held": 0,
+          "final_on_first_tread_or_down_departure": 19,
+          "first_stair_encounter_later_treads_only": 1,
+          "first_contact_collision_later_treads_only": 1,
+          "slip_terminal_before_stair_contact": 0
+        },
+        "down": {
+          "trials": 25,
+          "first_contact": 25,
+          "first_collision": 21,
+          "safe_complete": 0,
+          "first_stable": 1,
+          "ordered_first_support_clear": 1,
+          "ordered_levels": 4,
+          "failures_before_any_stair_contact": {},
+          "terminal_outcomes": {
+            "course_exit": 1,
+            "foot_side_collision": 24
+          },
+          "all_collision_surfaces": {
+            "iic_upper_approach": 24
+          },
+          "first_collision_surfaces": {
+            "iic_upper_approach": 21
+          },
+          "first_collision_foot_region": {
+            "heel": 21
+          },
+          "first_collision_lateralities": {
+            "right": 21
+          },
+          "first_collision_during_positive_request_held": 0,
+          "final_on_first_tread_or_down_departure": 24,
+          "first_stair_encounter_later_treads_only": 0,
+          "first_contact_collision_later_treads_only": 0,
+          "slip_terminal_before_stair_contact": 0
+        },
+        "continuous": {
+          "trials": 25,
+          "first_contact": 25,
+          "first_collision": 17,
+          "safe_complete": 0,
+          "first_stable": 5,
+          "ordered_first_support_clear": 5,
+          "ordered_levels": 7,
+          "failures_before_any_stair_contact": {},
+          "terminal_outcomes": {
+            "foot_side_collision": 22,
+            "loaded_foot_slip": 3
+          },
+          "all_collision_surfaces": {
+            "iic_tread_1": 16,
+            "iic_tread_2": 5,
+            "iic_tread_3": 1
+          },
+          "first_collision_surfaces": {
+            "iic_tread_1": 16,
+            "iic_tread_2": 1
+          },
+          "first_collision_foot_region": {
+            "toe": 17
+          },
+          "first_collision_lateralities": {
+            "right": 17
+          },
+          "first_collision_during_positive_request_held": 0,
+          "final_on_first_tread_or_down_departure": 16,
+          "first_stair_encounter_later_treads_only": 1,
+          "first_contact_collision_later_treads_only": 1,
+          "slip_terminal_before_stair_contact": 0
+        }
+      },
+      "first_contact_collision_events": [
+        {
+          "slot": 0,
+          "course": "up",
+          "height_mm": 50,
+          "depth_mm": 250,
+          "impact_time_s": 2.35,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 910.47,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1449,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 1,
+          "course": "down",
+          "height_mm": 50,
+          "depth_mm": 250,
+          "impact_time_s": 2.446,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 128.39,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0552,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 2,
+          "course": "continuous",
+          "height_mm": 50,
+          "depth_mm": 250,
+          "impact_time_s": 2.348,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 896.39,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 3,
+          "course": "up",
+          "height_mm": 65,
+          "depth_mm": 250,
+          "impact_time_s": 2.38,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 982.36,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1449,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 4,
+          "course": "down",
+          "height_mm": 65,
+          "depth_mm": 250,
+          "impact_time_s": 2.47,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 214.76,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0552,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 5,
+          "course": "continuous",
+          "height_mm": 65,
+          "depth_mm": 250,
+          "impact_time_s": 2.376,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 910.02,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1449,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 6,
+          "course": "up",
+          "height_mm": 100,
+          "depth_mm": 250,
+          "impact_time_s": 2.422,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 1079.97,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1448,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 7,
+          "course": "down",
+          "height_mm": 100,
+          "depth_mm": 250,
+          "impact_time_s": 2.532,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 360.02,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0553,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 8,
+          "course": "continuous",
+          "height_mm": 100,
+          "depth_mm": 250,
+          "impact_time_s": 2.424,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 861.25,
+          "normal_z": 0.93701,
+          "local_foot_x_m": 0.1416,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 10,
+          "course": "down",
+          "height_mm": 150,
+          "depth_mm": 250,
+          "impact_time_s": 2.57,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 513.38,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0554,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 12,
+          "course": "up",
+          "height_mm": 200,
+          "depth_mm": 250,
+          "impact_time_s": 2.582,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_2",
+          "normal_n": 945.45,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1451,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 13,
+          "course": "down",
+          "height_mm": 200,
+          "depth_mm": 250,
+          "impact_time_s": 2.606,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 702.97,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0556,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 14,
+          "course": "continuous",
+          "height_mm": 200,
+          "depth_mm": 250,
+          "impact_time_s": 2.578,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_2",
+          "normal_n": 886.61,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 15,
+          "course": "up",
+          "height_mm": 50,
+          "depth_mm": 260,
+          "impact_time_s": 2.344,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 896.77,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 17,
+          "course": "continuous",
+          "height_mm": 50,
+          "depth_mm": 260,
+          "impact_time_s": 2.352,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 895.28,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 18,
+          "course": "up",
+          "height_mm": 65,
+          "depth_mm": 260,
+          "impact_time_s": 2.376,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 853.93,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1449,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 21,
+          "course": "up",
+          "height_mm": 100,
+          "depth_mm": 260,
+          "impact_time_s": 2.432,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 921.5,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1447,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 22,
+          "course": "down",
+          "height_mm": 100,
+          "depth_mm": 260,
+          "impact_time_s": 2.532,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 405.6,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0553,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 23,
+          "course": "continuous",
+          "height_mm": 100,
+          "depth_mm": 260,
+          "impact_time_s": 2.418,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 1068.36,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1448,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 25,
+          "course": "down",
+          "height_mm": 150,
+          "depth_mm": 260,
+          "impact_time_s": 2.566,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 536.33,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0554,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 28,
+          "course": "down",
+          "height_mm": 200,
+          "depth_mm": 260,
+          "impact_time_s": 2.586,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 687.81,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0556,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 30,
+          "course": "up",
+          "height_mm": 50,
+          "depth_mm": 275,
+          "impact_time_s": 2.346,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 913.06,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 31,
+          "course": "down",
+          "height_mm": 50,
+          "depth_mm": 275,
+          "impact_time_s": 2.468,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 156.08,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0552,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 32,
+          "course": "continuous",
+          "height_mm": 50,
+          "depth_mm": 275,
+          "impact_time_s": 2.344,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 862.7,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1449,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 33,
+          "course": "up",
+          "height_mm": 65,
+          "depth_mm": 275,
+          "impact_time_s": 2.388,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 664.95,
+          "normal_z": 0.93637,
+          "local_foot_x_m": 0.1416,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 34,
+          "course": "down",
+          "height_mm": 65,
+          "depth_mm": 275,
+          "impact_time_s": 2.486,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 277.31,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0552,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 35,
+          "course": "continuous",
+          "height_mm": 65,
+          "depth_mm": 275,
+          "impact_time_s": 2.366,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 945.89,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 36,
+          "course": "up",
+          "height_mm": 100,
+          "depth_mm": 275,
+          "impact_time_s": 2.412,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 764.61,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1449,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 37,
+          "course": "down",
+          "height_mm": 100,
+          "depth_mm": 275,
+          "impact_time_s": 2.532,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 411.49,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0553,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 40,
+          "course": "down",
+          "height_mm": 150,
+          "depth_mm": 275,
+          "impact_time_s": 2.58,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 498.69,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0553,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 42,
+          "course": "up",
+          "height_mm": 200,
+          "depth_mm": 275,
+          "impact_time_s": 2.386,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 430.87,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1449,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 43,
+          "course": "down",
+          "height_mm": 200,
+          "depth_mm": 275,
+          "impact_time_s": 2.6,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 676.07,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0555,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 45,
+          "course": "up",
+          "height_mm": 50,
+          "depth_mm": 290,
+          "impact_time_s": 2.338,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 891.47,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 47,
+          "course": "continuous",
+          "height_mm": 50,
+          "depth_mm": 290,
+          "impact_time_s": 2.344,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 859.04,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 48,
+          "course": "up",
+          "height_mm": 65,
+          "depth_mm": 290,
+          "impact_time_s": 2.37,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 928.34,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 50,
+          "course": "continuous",
+          "height_mm": 65,
+          "depth_mm": 290,
+          "impact_time_s": 2.382,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 1204.88,
+          "normal_z": 0.54746,
+          "local_foot_x_m": 0.1446,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 51,
+          "course": "up",
+          "height_mm": 100,
+          "depth_mm": 290,
+          "impact_time_s": 2.43,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 696.02,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1448,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 52,
+          "course": "down",
+          "height_mm": 100,
+          "depth_mm": 290,
+          "impact_time_s": 2.534,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 386.87,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0553,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 53,
+          "course": "continuous",
+          "height_mm": 100,
+          "depth_mm": 290,
+          "impact_time_s": 2.388,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 809.33,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 55,
+          "course": "down",
+          "height_mm": 150,
+          "depth_mm": 290,
+          "impact_time_s": 2.576,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 70.19,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0556,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 57,
+          "course": "up",
+          "height_mm": 200,
+          "depth_mm": 290,
+          "impact_time_s": 2.378,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 360.38,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1449,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 58,
+          "course": "down",
+          "height_mm": 200,
+          "depth_mm": 290,
+          "impact_time_s": 2.578,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 602.47,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0555,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 59,
+          "course": "continuous",
+          "height_mm": 200,
+          "depth_mm": 290,
+          "impact_time_s": 2.378,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 403.19,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1449,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 60,
+          "course": "up",
+          "height_mm": 50,
+          "depth_mm": 300,
+          "impact_time_s": 2.334,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 866.61,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 61,
+          "course": "down",
+          "height_mm": 50,
+          "depth_mm": 300,
+          "impact_time_s": 2.43,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 509.99,
+          "normal_z": 0.53198,
+          "local_foot_x_m": -0.0542,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 62,
+          "course": "continuous",
+          "height_mm": 50,
+          "depth_mm": 300,
+          "impact_time_s": 2.336,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 881.37,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 63,
+          "course": "up",
+          "height_mm": 65,
+          "depth_mm": 300,
+          "impact_time_s": 2.358,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 843.29,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 64,
+          "course": "down",
+          "height_mm": 65,
+          "depth_mm": 300,
+          "impact_time_s": 2.49,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 292.63,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0552,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 65,
+          "course": "continuous",
+          "height_mm": 65,
+          "depth_mm": 300,
+          "impact_time_s": 2.366,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 911.74,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 66,
+          "course": "up",
+          "height_mm": 100,
+          "depth_mm": 300,
+          "impact_time_s": 2.386,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 762.01,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 67,
+          "course": "down",
+          "height_mm": 100,
+          "depth_mm": 300,
+          "impact_time_s": 2.524,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 352.09,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0553,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 68,
+          "course": "continuous",
+          "height_mm": 100,
+          "depth_mm": 300,
+          "impact_time_s": 2.384,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 586.13,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1449,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 69,
+          "course": "up",
+          "height_mm": 150,
+          "depth_mm": 300,
+          "impact_time_s": 2.41,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 175.17,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1451,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 70,
+          "course": "down",
+          "height_mm": 150,
+          "depth_mm": 300,
+          "impact_time_s": 2.568,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 495.32,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0554,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 71,
+          "course": "continuous",
+          "height_mm": 150,
+          "depth_mm": 300,
+          "impact_time_s": 2.396,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 618.5,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1449,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 72,
+          "course": "up",
+          "height_mm": 200,
+          "depth_mm": 300,
+          "impact_time_s": 2.388,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 397.61,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 73,
+          "course": "down",
+          "height_mm": 200,
+          "depth_mm": 300,
+          "impact_time_s": 2.582,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 598.31,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0555,
+          "actor_vx_m_s": 0.5
+        },
+        {
+          "slot": 74,
+          "course": "continuous",
+          "height_mm": 200,
+          "depth_mm": 300,
+          "impact_time_s": 2.39,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 347.28,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1449,
+          "actor_vx_m_s": 0.5
+        }
+      ],
+      "precontact_slips": {
+        "by_foot": {},
+        "by_reason": {},
+        "operator_zero": 0,
+        "actor_zero_despite_positive_request": 0
+      },
+      "loaded_slip_terminal_events": [
+        {
+          "slot": 11,
+          "course": "continuous",
+          "height_mm": 150,
+          "depth_mm": 250,
+          "time_s": 3.122,
+          "before_any_stair_contact": false,
+          "foot": "left",
+          "loaded_surfaces": [
+            "iic_tread_2"
+          ],
+          "operator_vx_m_s": 0.5,
+          "actor_vx_m_s": 0.5,
+          "phase": "operator_clock",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 0.5313,
+          "contiguous_path_mm": 9.76,
+          "contiguous_duration_ms": 10
+        },
+        {
+          "slot": 20,
+          "course": "continuous",
+          "height_mm": 65,
+          "depth_mm": 260,
+          "time_s": 2.402,
+          "before_any_stair_contact": false,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_tread_1"
+          ],
+          "operator_vx_m_s": 0.5,
+          "actor_vx_m_s": 0.5,
+          "phase": "operator_clock",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 1.6233,
+          "contiguous_path_mm": 10.36,
+          "contiguous_duration_ms": 6
+        },
+        {
+          "slot": 38,
+          "course": "continuous",
+          "height_mm": 100,
+          "depth_mm": 275,
+          "time_s": 2.538,
+          "before_any_stair_contact": false,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_tread_1"
+          ],
+          "operator_vx_m_s": 0.5,
+          "actor_vx_m_s": 0.5,
+          "phase": "operator_clock",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 0.9706,
+          "contiguous_path_mm": 9.87,
+          "contiguous_duration_ms": 8
+        }
+      ]
+    },
+    {
+      "ppo_update": 232,
+      "seed": 31001,
+      "mode": "random-speed-entry-v3",
+      "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/c88e63d2a318e28e47dce39930cea3c7892547bf4dee526988e135b9a3b9bdb2/receipt.json",
+      "receipt_sha256": "c88e63d2a318e28e47dce39930cea3c7892547bf4dee526988e135b9a3b9bdb2",
+      "dataset_sha256": "ab424cca74261cf0465879c0eedfb6ef0cda28f20169c71338d5898d77bfc241",
+      "source_score_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/curriculum-evaluations/random-speed-entry-v3/00000232-e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294.json",
+      "source_score_sha256": "e8605212b2b10f8803ec03b193bf6866e4f2feb589827bba32efce2fd6ec7436",
+      "checkpoint_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/trace-checkpoints/e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294.pt",
+      "checkpoint_sha256": "e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294",
+      "physics_dt_s": 0.002,
+      "overall": {
+        "trials": 75,
+        "first_contact": 45,
+        "first_collision": 17,
+        "safe_complete": 4,
+        "first_stable": 24,
+        "ordered_first_support_clear": 18,
+        "ordered_levels": 41,
+        "failures_before_any_stair_contact": {
+          "loaded_foot_slip": 15,
+          "deadline": 11,
+          "hardware_limit_exceeded": 4
+        },
+        "terminal_outcomes": {
+          "complete": 4,
+          "deadline": 12,
+          "foot_side_collision": 32,
+          "hardware_limit_exceeded": 4,
+          "loaded_foot_slip": 23
+        },
+        "all_collision_surfaces": {
+          "iic_tread_1": 13,
+          "iic_tread_2": 12,
+          "iic_tread_3": 1,
+          "iic_upper_approach": 6
+        },
+        "first_collision_surfaces": {
+          "iic_tread_1": 7,
+          "iic_upper_approach": 6,
+          "iic_tread_2": 4
+        },
+        "first_collision_foot_region": {
+          "heel": 5,
+          "toe": 10,
+          "midsole": 2
+        },
+        "first_collision_lateralities": {
+          "left": 10,
+          "right": 7
+        },
+        "first_collision_during_positive_request_held": 9,
+        "final_on_first_tread_or_down_departure": 19,
+        "first_stair_encounter_later_treads_only": 4,
+        "first_contact_collision_later_treads_only": 4,
+        "slip_terminal_before_stair_contact": 15
+      },
+      "by_course": {
+        "up": {
+          "trials": 25,
+          "first_contact": 16,
+          "first_collision": 5,
+          "safe_complete": 0,
+          "first_stable": 9,
+          "ordered_first_support_clear": 5,
+          "ordered_levels": 9,
+          "failures_before_any_stair_contact": {
+            "loaded_foot_slip": 4,
+            "deadline": 5
+          },
+          "terminal_outcomes": {
+            "deadline": 6,
+            "foot_side_collision": 12,
+            "loaded_foot_slip": 7
+          },
+          "all_collision_surfaces": {
+            "iic_tread_1": 8,
+            "iic_tread_2": 4
+          },
+          "first_collision_surfaces": {
+            "iic_tread_1": 4,
+            "iic_tread_2": 1
+          },
+          "first_collision_foot_region": {
+            "heel": 1,
+            "toe": 4
+          },
+          "first_collision_lateralities": {
+            "left": 4,
+            "right": 1
+          },
+          "first_collision_during_positive_request_held": 2,
+          "final_on_first_tread_or_down_departure": 8,
+          "first_stair_encounter_later_treads_only": 1,
+          "first_contact_collision_later_treads_only": 1,
+          "slip_terminal_before_stair_contact": 4
+        },
+        "down": {
+          "trials": 25,
+          "first_contact": 15,
+          "first_collision": 6,
+          "safe_complete": 4,
+          "first_stable": 9,
+          "ordered_first_support_clear": 8,
+          "ordered_levels": 26,
+          "failures_before_any_stair_contact": {
+            "loaded_foot_slip": 6,
+            "hardware_limit_exceeded": 4
+          },
+          "terminal_outcomes": {
+            "complete": 4,
+            "foot_side_collision": 9,
+            "hardware_limit_exceeded": 4,
+            "loaded_foot_slip": 8
+          },
+          "all_collision_surfaces": {
+            "iic_tread_1": 1,
+            "iic_tread_2": 2,
+            "iic_upper_approach": 6
+          },
+          "first_collision_surfaces": {
+            "iic_upper_approach": 6
+          },
+          "first_collision_foot_region": {
+            "heel": 4,
+            "midsole": 2
+          },
+          "first_collision_lateralities": {
+            "left": 2,
+            "right": 4
+          },
+          "first_collision_during_positive_request_held": 2,
+          "final_on_first_tread_or_down_departure": 7,
+          "first_stair_encounter_later_treads_only": 0,
+          "first_contact_collision_later_treads_only": 0,
+          "slip_terminal_before_stair_contact": 6
+        },
+        "continuous": {
+          "trials": 25,
+          "first_contact": 14,
+          "first_collision": 6,
+          "safe_complete": 0,
+          "first_stable": 6,
+          "ordered_first_support_clear": 5,
+          "ordered_levels": 6,
+          "failures_before_any_stair_contact": {
+            "loaded_foot_slip": 5,
+            "deadline": 6
+          },
+          "terminal_outcomes": {
+            "deadline": 6,
+            "foot_side_collision": 11,
+            "loaded_foot_slip": 8
+          },
+          "all_collision_surfaces": {
+            "iic_tread_1": 4,
+            "iic_tread_2": 6,
+            "iic_tread_3": 1
+          },
+          "first_collision_surfaces": {
+            "iic_tread_2": 3,
+            "iic_tread_1": 3
+          },
+          "first_collision_foot_region": {
+            "toe": 6
+          },
+          "first_collision_lateralities": {
+            "left": 4,
+            "right": 2
+          },
+          "first_collision_during_positive_request_held": 5,
+          "final_on_first_tread_or_down_departure": 4,
+          "first_stair_encounter_later_treads_only": 3,
+          "first_contact_collision_later_treads_only": 3,
+          "slip_terminal_before_stair_contact": 5
+        }
+      },
+      "first_contact_collision_events": [
+        {
+          "slot": 9,
+          "course": "up",
+          "height_mm": 150,
+          "depth_mm": 250,
+          "impact_time_s": 2.948,
+          "foot": "left",
+          "region": "heel",
+          "surface": "iic_tread_1",
+          "normal_n": 1238.77,
+          "normal_z": 0.92618,
+          "local_foot_x_m": -0.0483,
+          "actor_vx_m_s": 0.3386,
+          "selected_foot": "right",
+          "entry_reason": "swing_monitor",
+          "positive_request_withheld": false
+        },
+        {
+          "slot": 10,
+          "course": "down",
+          "height_mm": 150,
+          "depth_mm": 250,
+          "impact_time_s": 3.104,
+          "foot": "left",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 386.22,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0554,
+          "actor_vx_m_s": 0.0,
+          "selected_foot": "right",
+          "entry_reason": "first_tread_localization_lost",
+          "positive_request_withheld": true
+        },
+        {
+          "slot": 11,
+          "course": "continuous",
+          "height_mm": 150,
+          "depth_mm": 250,
+          "impact_time_s": 3.362,
+          "foot": "left",
+          "region": "toe",
+          "surface": "iic_tread_2",
+          "normal_n": 893.82,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1449,
+          "actor_vx_m_s": 0.0,
+          "selected_foot": "left",
+          "entry_reason": "settle_first_foot",
+          "positive_request_withheld": true
+        },
+        {
+          "slot": 14,
+          "course": "continuous",
+          "height_mm": 200,
+          "depth_mm": 250,
+          "impact_time_s": 3.084,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_2",
+          "normal_n": 1322.6,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.3923,
+          "selected_foot": "left",
+          "entry_reason": "swing_monitor",
+          "positive_request_withheld": false
+        },
+        {
+          "slot": 18,
+          "course": "up",
+          "height_mm": 65,
+          "depth_mm": 260,
+          "impact_time_s": 2.672,
+          "foot": "left",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 177.19,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1451,
+          "actor_vx_m_s": 0.0,
+          "selected_foot": "right",
+          "entry_reason": "low_toe_at_lip",
+          "positive_request_withheld": true
+        },
+        {
+          "slot": 22,
+          "course": "down",
+          "height_mm": 100,
+          "depth_mm": 260,
+          "impact_time_s": 2.546,
+          "foot": "right",
+          "region": "midsole",
+          "surface": "iic_upper_approach",
+          "normal_n": 180.82,
+          "normal_z": 0.94897,
+          "local_foot_x_m": -0.0023,
+          "actor_vx_m_s": 0.3987,
+          "selected_foot": "right",
+          "entry_reason": "swing_monitor",
+          "positive_request_withheld": false
+        },
+        {
+          "slot": 24,
+          "course": "up",
+          "height_mm": 150,
+          "depth_mm": 260,
+          "impact_time_s": 3.1,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_2",
+          "normal_n": 1153.72,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.3964,
+          "selected_foot": "left",
+          "entry_reason": "swing_monitor",
+          "positive_request_withheld": false
+        },
+        {
+          "slot": 28,
+          "course": "down",
+          "height_mm": 200,
+          "depth_mm": 260,
+          "impact_time_s": 2.65,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 473.26,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0554,
+          "actor_vx_m_s": 0.4275,
+          "selected_foot": "right",
+          "entry_reason": "swing_monitor",
+          "positive_request_withheld": false
+        },
+        {
+          "slot": 30,
+          "course": "up",
+          "height_mm": 50,
+          "depth_mm": 275,
+          "impact_time_s": 2.662,
+          "foot": "left",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 504.32,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.4216,
+          "selected_foot": "right",
+          "entry_reason": "swing_monitor",
+          "positive_request_withheld": false
+        },
+        {
+          "slot": 43,
+          "course": "down",
+          "height_mm": 200,
+          "depth_mm": 275,
+          "impact_time_s": 2.606,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 454.81,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0554,
+          "actor_vx_m_s": 0.4284,
+          "selected_foot": "right",
+          "entry_reason": "swing_monitor",
+          "positive_request_withheld": false
+        },
+        {
+          "slot": 44,
+          "course": "continuous",
+          "height_mm": 200,
+          "depth_mm": 275,
+          "impact_time_s": 2.624,
+          "foot": "left",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 491.47,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.0,
+          "selected_foot": "right",
+          "entry_reason": "low_toe_at_lip",
+          "positive_request_withheld": true
+        },
+        {
+          "slot": 53,
+          "course": "continuous",
+          "height_mm": 100,
+          "depth_mm": 290,
+          "impact_time_s": 2.612,
+          "foot": "left",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 996.57,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.0,
+          "selected_foot": "right",
+          "entry_reason": "low_toe_at_lip",
+          "positive_request_withheld": true
+        },
+        {
+          "slot": 54,
+          "course": "up",
+          "height_mm": 150,
+          "depth_mm": 290,
+          "impact_time_s": 2.722,
+          "foot": "left",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 992.57,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.0,
+          "selected_foot": "right",
+          "entry_reason": "low_toe_at_lip",
+          "positive_request_withheld": true
+        },
+        {
+          "slot": 55,
+          "course": "down",
+          "height_mm": 150,
+          "depth_mm": 290,
+          "impact_time_s": 3.014,
+          "foot": "left",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 142.91,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0556,
+          "actor_vx_m_s": 0.0,
+          "selected_foot": "right",
+          "entry_reason": "first_tread_localization_lost",
+          "positive_request_withheld": true
+        },
+        {
+          "slot": 56,
+          "course": "continuous",
+          "height_mm": 150,
+          "depth_mm": 290,
+          "impact_time_s": 2.654,
+          "foot": "left",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 962.99,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.0,
+          "selected_foot": "right",
+          "entry_reason": "low_toe_at_lip",
+          "positive_request_withheld": true
+        },
+        {
+          "slot": 59,
+          "course": "continuous",
+          "height_mm": 200,
+          "depth_mm": 290,
+          "impact_time_s": 3.328,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_2",
+          "normal_n": 926.32,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1448,
+          "actor_vx_m_s": 0.0,
+          "selected_foot": "left",
+          "entry_reason": "low_toe_at_lip",
+          "positive_request_withheld": true
+        },
+        {
+          "slot": 70,
+          "course": "down",
+          "height_mm": 150,
+          "depth_mm": 300,
+          "impact_time_s": 2.584,
+          "foot": "right",
+          "region": "midsole",
+          "surface": "iic_upper_approach",
+          "normal_n": 186.22,
+          "normal_z": 0.94228,
+          "local_foot_x_m": 0.015,
+          "actor_vx_m_s": 0.4584,
+          "selected_foot": "right",
+          "entry_reason": "swing_monitor",
+          "positive_request_withheld": false
+        }
+      ],
+      "precontact_slips": {
+        "by_foot": {
+          "left": 5,
+          "right": 10
+        },
+        "by_reason": {
+          "observed_approach": 14,
+          "waiting_for_liftoff": 1
+        },
+        "operator_zero": 0,
+        "actor_zero_despite_positive_request": 0
+      },
+      "loaded_slip_terminal_events": [
+        {
+          "slot": 0,
+          "course": "up",
+          "height_mm": 50,
+          "depth_mm": 250,
+          "time_s": 1.594,
+          "before_any_stair_contact": true,
+          "foot": "left",
+          "loaded_surfaces": [
+            "iic_approach"
+          ],
+          "operator_vx_m_s": 0.2687,
+          "actor_vx_m_s": 0.2687,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 1.1373,
+          "contiguous_path_mm": 10.73,
+          "contiguous_duration_ms": 8
+        },
+        {
+          "slot": 1,
+          "course": "down",
+          "height_mm": 50,
+          "depth_mm": 250,
+          "time_s": 1.62,
+          "before_any_stair_contact": true,
+          "foot": "left",
+          "loaded_surfaces": [
+            "iic_upper_approach"
+          ],
+          "operator_vx_m_s": 0.2558,
+          "actor_vx_m_s": 0.2558,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 1.4806,
+          "contiguous_path_mm": 10.02,
+          "contiguous_duration_ms": 6
+        },
+        {
+          "slot": 2,
+          "course": "continuous",
+          "height_mm": 50,
+          "depth_mm": 250,
+          "time_s": 1.426,
+          "before_any_stair_contact": true,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_approach"
+          ],
+          "operator_vx_m_s": 0.3238,
+          "actor_vx_m_s": 0.3238,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 0.6209,
+          "contiguous_path_mm": 9.88,
+          "contiguous_duration_ms": 14
+        },
+        {
+          "slot": 3,
+          "course": "up",
+          "height_mm": 65,
+          "depth_mm": 250,
+          "time_s": 2.692,
+          "before_any_stair_contact": false,
+          "foot": "left",
+          "loaded_surfaces": [
+            "iic_tread_1"
+          ],
+          "operator_vx_m_s": 0.3029,
+          "actor_vx_m_s": 0.3029,
+          "phase": "swing_monitor",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 0.3109,
+          "contiguous_path_mm": 9.43,
+          "contiguous_duration_ms": 14
+        },
+        {
+          "slot": 5,
+          "course": "continuous",
+          "height_mm": 65,
+          "depth_mm": 250,
+          "time_s": 1.454,
+          "before_any_stair_contact": true,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_approach"
+          ],
+          "operator_vx_m_s": 0.311,
+          "actor_vx_m_s": 0.311,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 0.5161,
+          "contiguous_path_mm": 9.05,
+          "contiguous_duration_ms": 14
+        },
+        {
+          "slot": 8,
+          "course": "continuous",
+          "height_mm": 100,
+          "depth_mm": 250,
+          "time_s": 3.002,
+          "before_any_stair_contact": false,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_tread_1"
+          ],
+          "operator_vx_m_s": 0.308,
+          "actor_vx_m_s": 0.0,
+          "phase": "first_tread_localization_lost",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 1.9406,
+          "contiguous_path_mm": 12.56,
+          "contiguous_duration_ms": 6
+        },
+        {
+          "slot": 12,
+          "course": "up",
+          "height_mm": 200,
+          "depth_mm": 250,
+          "time_s": 1.536,
+          "before_any_stair_contact": true,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_approach"
+          ],
+          "operator_vx_m_s": 0.2544,
+          "actor_vx_m_s": 0.2544,
+          "phase": "observed_approach",
+          "exceeded": [
+            "rolling_excess_path"
+          ],
+          "speed_m_s": 0.2621,
+          "contiguous_path_mm": 8.85,
+          "contiguous_duration_ms": 16
+        },
+        {
+          "slot": 13,
+          "course": "down",
+          "height_mm": 200,
+          "depth_mm": 250,
+          "time_s": 1.566,
+          "before_any_stair_contact": true,
+          "foot": "left",
+          "loaded_surfaces": [
+            "iic_upper_approach"
+          ],
+          "operator_vx_m_s": 0.2509,
+          "actor_vx_m_s": 0.2509,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 0.8107,
+          "contiguous_path_mm": 10.08,
+          "contiguous_duration_ms": 10
+        },
+        {
+          "slot": 16,
+          "course": "down",
+          "height_mm": 50,
+          "depth_mm": 260,
+          "time_s": 1.63,
+          "before_any_stair_contact": true,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_upper_approach"
+          ],
+          "operator_vx_m_s": 0.2745,
+          "actor_vx_m_s": 0.2745,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 1.3901,
+          "contiguous_path_mm": 9.07,
+          "contiguous_duration_ms": 6
+        },
+        {
+          "slot": 19,
+          "course": "down",
+          "height_mm": 65,
+          "depth_mm": 260,
+          "time_s": 1.49,
+          "before_any_stair_contact": true,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_upper_approach"
+          ],
+          "operator_vx_m_s": 0.2709,
+          "actor_vx_m_s": 0.2709,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 1.0587,
+          "contiguous_path_mm": 10.88,
+          "contiguous_duration_ms": 10
+        },
+        {
+          "slot": 20,
+          "course": "continuous",
+          "height_mm": 65,
+          "depth_mm": 260,
+          "time_s": 1.654,
+          "before_any_stair_contact": true,
+          "foot": "left",
+          "loaded_surfaces": [
+            "iic_approach"
+          ],
+          "operator_vx_m_s": 0.277,
+          "actor_vx_m_s": 0.277,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 1.1509,
+          "contiguous_path_mm": 11.19,
+          "contiguous_duration_ms": 8
+        },
+        {
+          "slot": 26,
+          "course": "continuous",
+          "height_mm": 150,
+          "depth_mm": 260,
+          "time_s": 3.654,
+          "before_any_stair_contact": false,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_tread_2"
+          ],
+          "operator_vx_m_s": 0.2766,
+          "actor_vx_m_s": 0.2766,
+          "phase": "first_transfer_observed",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 0.5933,
+          "contiguous_path_mm": 9.69,
+          "contiguous_duration_ms": 10
+        },
+        {
+          "slot": 27,
+          "course": "up",
+          "height_mm": 200,
+          "depth_mm": 260,
+          "time_s": 1.56,
+          "before_any_stair_contact": true,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_approach"
+          ],
+          "operator_vx_m_s": 0.2536,
+          "actor_vx_m_s": 0.2536,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 0.0948,
+          "contiguous_path_mm": 9.14,
+          "contiguous_duration_ms": 20
+        },
+        {
+          "slot": 29,
+          "course": "continuous",
+          "height_mm": 200,
+          "depth_mm": 260,
+          "time_s": 1.554,
+          "before_any_stair_contact": true,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_approach"
+          ],
+          "operator_vx_m_s": 0.2506,
+          "actor_vx_m_s": 0.2506,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 0.4916,
+          "contiguous_path_mm": 9.31,
+          "contiguous_duration_ms": 14
+        },
+        {
+          "slot": 33,
+          "course": "up",
+          "height_mm": 65,
+          "depth_mm": 275,
+          "time_s": 3.046,
+          "before_any_stair_contact": false,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_tread_1"
+          ],
+          "operator_vx_m_s": 0.4915,
+          "actor_vx_m_s": 0.4915,
+          "phase": "first_transfer_observed",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 1.263,
+          "contiguous_path_mm": 11.07,
+          "contiguous_duration_ms": 8
+        },
+        {
+          "slot": 37,
+          "course": "down",
+          "height_mm": 100,
+          "depth_mm": 275,
+          "time_s": 6.202,
+          "before_any_stair_contact": false,
+          "foot": "left",
+          "loaded_surfaces": [
+            "iic_landing"
+          ],
+          "operator_vx_m_s": 0.0,
+          "actor_vx_m_s": 0.0,
+          "phase": "operator_stop",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 0.3999,
+          "contiguous_path_mm": 9.07,
+          "contiguous_duration_ms": 14
+        },
+        {
+          "slot": 49,
+          "course": "down",
+          "height_mm": 65,
+          "depth_mm": 290,
+          "time_s": 3.852,
+          "before_any_stair_contact": false,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_tread_1"
+          ],
+          "operator_vx_m_s": 0.2634,
+          "actor_vx_m_s": 0.2634,
+          "phase": "first_transfer_observed",
+          "exceeded": [
+            "contiguous_path",
+            "rolling_excess_path"
+          ],
+          "speed_m_s": 1.1466,
+          "contiguous_path_mm": 10.0,
+          "contiguous_duration_ms": 8
+        },
+        {
+          "slot": 50,
+          "course": "continuous",
+          "height_mm": 65,
+          "depth_mm": 290,
+          "time_s": 2.726,
+          "before_any_stair_contact": false,
+          "foot": "left",
+          "loaded_surfaces": [
+            "iic_tread_1"
+          ],
+          "operator_vx_m_s": 0.3346,
+          "actor_vx_m_s": 0.3346,
+          "phase": "swing_monitor",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 1.0975,
+          "contiguous_path_mm": 10.59,
+          "contiguous_duration_ms": 8
+        },
+        {
+          "slot": 58,
+          "course": "down",
+          "height_mm": 200,
+          "depth_mm": 290,
+          "time_s": 1.562,
+          "before_any_stair_contact": true,
+          "foot": "left",
+          "loaded_surfaces": [
+            "iic_upper_approach"
+          ],
+          "operator_vx_m_s": 0.2612,
+          "actor_vx_m_s": 0.2612,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 0.9753,
+          "contiguous_path_mm": 9.54,
+          "contiguous_duration_ms": 8
+        },
+        {
+          "slot": 60,
+          "course": "up",
+          "height_mm": 50,
+          "depth_mm": 300,
+          "time_s": 2.986,
+          "before_any_stair_contact": false,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_tread_1"
+          ],
+          "operator_vx_m_s": 0.3774,
+          "actor_vx_m_s": 0.3774,
+          "phase": "swing_monitor",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 1.1721,
+          "contiguous_path_mm": 9.96,
+          "contiguous_duration_ms": 8
+        },
+        {
+          "slot": 61,
+          "course": "down",
+          "height_mm": 50,
+          "depth_mm": 300,
+          "time_s": 1.576,
+          "before_any_stair_contact": true,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_upper_approach"
+          ],
+          "operator_vx_m_s": 0.2872,
+          "actor_vx_m_s": 0.2872,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path",
+            "rolling_excess_path"
+          ],
+          "speed_m_s": 1.3266,
+          "contiguous_path_mm": 11.47,
+          "contiguous_duration_ms": 8
+        },
+        {
+          "slot": 65,
+          "course": "continuous",
+          "height_mm": 65,
+          "depth_mm": 300,
+          "time_s": 2.212,
+          "before_any_stair_contact": true,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_approach"
+          ],
+          "operator_vx_m_s": 0.3478,
+          "actor_vx_m_s": 0.3478,
+          "phase": "waiting_for_liftoff",
+          "exceeded": [
+            "rolling_excess_path"
+          ],
+          "speed_m_s": 0.374,
+          "contiguous_path_mm": 0.75,
+          "contiguous_duration_ms": 2
+        },
+        {
+          "slot": 66,
+          "course": "up",
+          "height_mm": 100,
+          "depth_mm": 300,
+          "time_s": 1.434,
+          "before_any_stair_contact": true,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_approach"
+          ],
+          "operator_vx_m_s": 0.2868,
+          "actor_vx_m_s": 0.2868,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 0.5697,
+          "contiguous_path_mm": 9.27,
+          "contiguous_duration_ms": 14
+        }
+      ]
+    },
+    {
+      "ppo_update": 233,
+      "seed": 31001,
+      "mode": "random-speed-entry-v3",
+      "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/b26f0165f86f00ad525872b6b6720983f43124500cc83cc37a01ffcfc7cffa38/receipt.json",
+      "receipt_sha256": "b26f0165f86f00ad525872b6b6720983f43124500cc83cc37a01ffcfc7cffa38",
+      "dataset_sha256": "3666ef40c6268cfe4dbfa62b4634c1ae3d0354ab4112ccf0012c2127b97de0e8",
+      "source_score_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/curriculum-evaluations/random-speed-entry-v3/00000233-458da1a64ebcb6500e86d83e3daf01c5a669b1d8ba482720095626b89ecfde4c.json",
+      "source_score_sha256": "ff18efe59bba2718344ff25cdfe876060f338494445bd5b48ff8699a9e74605d",
+      "checkpoint_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/trace-checkpoints/458da1a64ebcb6500e86d83e3daf01c5a669b1d8ba482720095626b89ecfde4c.pt",
+      "checkpoint_sha256": "458da1a64ebcb6500e86d83e3daf01c5a669b1d8ba482720095626b89ecfde4c",
+      "physics_dt_s": 0.002,
+      "overall": {
+        "trials": 75,
+        "first_contact": 47,
+        "first_collision": 20,
+        "safe_complete": 3,
+        "first_stable": 19,
+        "ordered_first_support_clear": 12,
+        "ordered_levels": 32,
+        "failures_before_any_stair_contact": {
+          "loaded_foot_slip": 17,
+          "deadline": 7,
+          "hardware_limit_exceeded": 4
+        },
+        "terminal_outcomes": {
+          "complete": 3,
+          "deadline": 8,
+          "foot_side_collision": 36,
+          "hardware_limit_exceeded": 4,
+          "loaded_foot_slip": 24
+        },
+        "all_collision_surfaces": {
+          "iic_landing": 1,
+          "iic_tread_1": 18,
+          "iic_tread_2": 8,
+          "iic_tread_3": 1,
+          "iic_upper_approach": 8
+        },
+        "first_collision_surfaces": {
+          "iic_upper_approach": 8,
+          "iic_tread_1": 9,
+          "iic_tread_2": 3
+        },
+        "first_collision_foot_region": {
+          "heel": 4,
+          "toe": 12,
+          "midsole": 4
+        },
+        "first_collision_lateralities": {
+          "left": 8,
+          "right": 12
+        },
+        "first_collision_during_positive_request_held": 9,
+        "final_on_first_tread_or_down_departure": 26,
+        "first_stair_encounter_later_treads_only": 3,
+        "first_contact_collision_later_treads_only": 3,
+        "slip_terminal_before_stair_contact": 17
+      },
+      "by_course": {
+        "up": {
+          "trials": 25,
+          "first_contact": 18,
+          "first_collision": 6,
+          "safe_complete": 0,
+          "first_stable": 8,
+          "ordered_first_support_clear": 3,
+          "ordered_levels": 8,
+          "failures_before_any_stair_contact": {
+            "loaded_foot_slip": 3,
+            "deadline": 4
+          },
+          "terminal_outcomes": {
+            "deadline": 4,
+            "foot_side_collision": 15,
+            "loaded_foot_slip": 6
+          },
+          "all_collision_surfaces": {
+            "iic_tread_1": 11,
+            "iic_tread_2": 4
+          },
+          "first_collision_surfaces": {
+            "iic_tread_1": 4,
+            "iic_tread_2": 2
+          },
+          "first_collision_foot_region": {
+            "toe": 6
+          },
+          "first_collision_lateralities": {
+            "left": 2,
+            "right": 4
+          },
+          "first_collision_during_positive_request_held": 3,
+          "final_on_first_tread_or_down_departure": 11,
+          "first_stair_encounter_later_treads_only": 2,
+          "first_contact_collision_later_treads_only": 2,
+          "slip_terminal_before_stair_contact": 3
+        },
+        "down": {
+          "trials": 25,
+          "first_contact": 13,
+          "first_collision": 8,
+          "safe_complete": 3,
+          "first_stable": 5,
+          "ordered_first_support_clear": 5,
+          "ordered_levels": 18,
+          "failures_before_any_stair_contact": {
+            "loaded_foot_slip": 8,
+            "hardware_limit_exceeded": 4
+          },
+          "terminal_outcomes": {
+            "complete": 3,
+            "foot_side_collision": 10,
+            "hardware_limit_exceeded": 4,
+            "loaded_foot_slip": 8
+          },
+          "all_collision_surfaces": {
+            "iic_landing": 1,
+            "iic_tread_2": 1,
+            "iic_upper_approach": 8
+          },
+          "first_collision_surfaces": {
+            "iic_upper_approach": 8
+          },
+          "first_collision_foot_region": {
+            "heel": 4,
+            "midsole": 4
+          },
+          "first_collision_lateralities": {
+            "left": 2,
+            "right": 6
+          },
+          "first_collision_during_positive_request_held": 2,
+          "final_on_first_tread_or_down_departure": 8,
+          "first_stair_encounter_later_treads_only": 0,
+          "first_contact_collision_later_treads_only": 0,
+          "slip_terminal_before_stair_contact": 8
+        },
+        "continuous": {
+          "trials": 25,
+          "first_contact": 16,
+          "first_collision": 6,
+          "safe_complete": 0,
+          "first_stable": 6,
+          "ordered_first_support_clear": 4,
+          "ordered_levels": 6,
+          "failures_before_any_stair_contact": {
+            "loaded_foot_slip": 6,
+            "deadline": 3
+          },
+          "terminal_outcomes": {
+            "deadline": 4,
+            "foot_side_collision": 11,
+            "loaded_foot_slip": 10
+          },
+          "all_collision_surfaces": {
+            "iic_tread_1": 7,
+            "iic_tread_2": 3,
+            "iic_tread_3": 1
+          },
+          "first_collision_surfaces": {
+            "iic_tread_1": 5,
+            "iic_tread_2": 1
+          },
+          "first_collision_foot_region": {
+            "toe": 6
+          },
+          "first_collision_lateralities": {
+            "left": 4,
+            "right": 2
+          },
+          "first_collision_during_positive_request_held": 4,
+          "final_on_first_tread_or_down_departure": 7,
+          "first_stair_encounter_later_treads_only": 1,
+          "first_contact_collision_later_treads_only": 1,
+          "slip_terminal_before_stair_contact": 6
+        }
+      },
+      "first_contact_collision_events": [
+        {
+          "slot": 10,
+          "course": "down",
+          "height_mm": 150,
+          "depth_mm": 250,
+          "impact_time_s": 3.084,
+          "foot": "left",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 290.86,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0554,
+          "actor_vx_m_s": 0.0,
+          "selected_foot": "right",
+          "entry_reason": "first_tread_localization_lost",
+          "positive_request_withheld": true
+        },
+        {
+          "slot": 11,
+          "course": "continuous",
+          "height_mm": 150,
+          "depth_mm": 250,
+          "impact_time_s": 3.11,
+          "foot": "left",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 882.83,
+          "normal_z": 0.64415,
+          "local_foot_x_m": 0.1432,
+          "actor_vx_m_s": 0.0,
+          "selected_foot": "right",
+          "entry_reason": "realign_before_crossing",
+          "positive_request_withheld": true
+        },
+        {
+          "slot": 17,
+          "course": "continuous",
+          "height_mm": 50,
+          "depth_mm": 260,
+          "impact_time_s": 2.652,
+          "foot": "left",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 921.29,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.4233,
+          "selected_foot": "right",
+          "entry_reason": "swing_monitor",
+          "positive_request_withheld": false
+        },
+        {
+          "slot": 18,
+          "course": "up",
+          "height_mm": 65,
+          "depth_mm": 260,
+          "impact_time_s": 2.67,
+          "foot": "left",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 454.14,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1449,
+          "actor_vx_m_s": 0.0,
+          "selected_foot": "right",
+          "entry_reason": "low_toe_at_lip",
+          "positive_request_withheld": true
+        },
+        {
+          "slot": 22,
+          "course": "down",
+          "height_mm": 100,
+          "depth_mm": 260,
+          "impact_time_s": 2.57,
+          "foot": "right",
+          "region": "midsole",
+          "surface": "iic_upper_approach",
+          "normal_n": 191.35,
+          "normal_z": 0.94971,
+          "local_foot_x_m": 0.0044,
+          "actor_vx_m_s": 0.3987,
+          "selected_foot": "right",
+          "entry_reason": "swing_monitor",
+          "positive_request_withheld": false
+        },
+        {
+          "slot": 24,
+          "course": "up",
+          "height_mm": 150,
+          "depth_mm": 260,
+          "impact_time_s": 3.102,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_2",
+          "normal_n": 767.67,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1451,
+          "actor_vx_m_s": 0.3964,
+          "selected_foot": "left",
+          "entry_reason": "swing_monitor",
+          "positive_request_withheld": false
+        },
+        {
+          "slot": 28,
+          "course": "down",
+          "height_mm": 200,
+          "depth_mm": 260,
+          "impact_time_s": 2.626,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 639.23,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0554,
+          "actor_vx_m_s": 0.4275,
+          "selected_foot": "right",
+          "entry_reason": "swing_monitor",
+          "positive_request_withheld": false
+        },
+        {
+          "slot": 30,
+          "course": "up",
+          "height_mm": 50,
+          "depth_mm": 275,
+          "impact_time_s": 2.862,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 292.29,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1449,
+          "actor_vx_m_s": 0.0,
+          "selected_foot": "left",
+          "entry_reason": "low_toe_at_lip",
+          "positive_request_withheld": true
+        },
+        {
+          "slot": 43,
+          "course": "down",
+          "height_mm": 200,
+          "depth_mm": 275,
+          "impact_time_s": 2.62,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 477.19,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0554,
+          "actor_vx_m_s": 0.4284,
+          "selected_foot": "right",
+          "entry_reason": "swing_monitor",
+          "positive_request_withheld": false
+        },
+        {
+          "slot": 47,
+          "course": "continuous",
+          "height_mm": 50,
+          "depth_mm": 290,
+          "impact_time_s": 2.364,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 451.51,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.145,
+          "actor_vx_m_s": 0.3256,
+          "selected_foot": "left",
+          "entry_reason": "swing_monitor",
+          "positive_request_withheld": false
+        },
+        {
+          "slot": 48,
+          "course": "up",
+          "height_mm": 65,
+          "depth_mm": 290,
+          "impact_time_s": 2.378,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 450.45,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1449,
+          "actor_vx_m_s": 0.0,
+          "selected_foot": "right",
+          "entry_reason": "low_toe_at_lip",
+          "positive_request_withheld": true
+        },
+        {
+          "slot": 49,
+          "course": "down",
+          "height_mm": 65,
+          "depth_mm": 290,
+          "impact_time_s": 2.92,
+          "foot": "left",
+          "region": "midsole",
+          "surface": "iic_upper_approach",
+          "normal_n": 400.51,
+          "normal_z": 0.94965,
+          "local_foot_x_m": -0.0085,
+          "actor_vx_m_s": 0.0,
+          "selected_foot": "right",
+          "entry_reason": "first_tread_localization_lost",
+          "positive_request_withheld": true
+        },
+        {
+          "slot": 53,
+          "course": "continuous",
+          "height_mm": 100,
+          "depth_mm": 290,
+          "impact_time_s": 2.622,
+          "foot": "left",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 1110.34,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1449,
+          "actor_vx_m_s": 0.0,
+          "selected_foot": "right",
+          "entry_reason": "low_toe_at_lip",
+          "positive_request_withheld": true
+        },
+        {
+          "slot": 56,
+          "course": "continuous",
+          "height_mm": 150,
+          "depth_mm": 290,
+          "impact_time_s": 2.668,
+          "foot": "left",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 809.17,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1449,
+          "actor_vx_m_s": 0.0,
+          "selected_foot": "right",
+          "entry_reason": "low_toe_at_lip",
+          "positive_request_withheld": true
+        },
+        {
+          "slot": 59,
+          "course": "continuous",
+          "height_mm": 200,
+          "depth_mm": 290,
+          "impact_time_s": 3.344,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_2",
+          "normal_n": 866.81,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1448,
+          "actor_vx_m_s": 0.0,
+          "selected_foot": "left",
+          "entry_reason": "low_toe_at_lip",
+          "positive_request_withheld": true
+        },
+        {
+          "slot": 63,
+          "course": "up",
+          "height_mm": 65,
+          "depth_mm": 300,
+          "impact_time_s": 2.678,
+          "foot": "left",
+          "region": "toe",
+          "surface": "iic_tread_1",
+          "normal_n": 810.74,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1449,
+          "actor_vx_m_s": 0.25,
+          "selected_foot": "right",
+          "entry_reason": "swing_monitor",
+          "positive_request_withheld": false
+        },
+        {
+          "slot": 67,
+          "course": "down",
+          "height_mm": 100,
+          "depth_mm": 300,
+          "impact_time_s": 2.528,
+          "foot": "right",
+          "region": "midsole",
+          "surface": "iic_upper_approach",
+          "normal_n": 331.18,
+          "normal_z": 0.92764,
+          "local_foot_x_m": -0.0213,
+          "actor_vx_m_s": 0.4177,
+          "selected_foot": "left",
+          "entry_reason": "swing_monitor",
+          "positive_request_withheld": false
+        },
+        {
+          "slot": 69,
+          "course": "up",
+          "height_mm": 150,
+          "depth_mm": 300,
+          "impact_time_s": 3.2,
+          "foot": "right",
+          "region": "toe",
+          "surface": "iic_tread_2",
+          "normal_n": 1347.99,
+          "normal_z": 0.0,
+          "local_foot_x_m": 0.1449,
+          "actor_vx_m_s": 0.4235,
+          "selected_foot": "right",
+          "entry_reason": "swing_monitor",
+          "positive_request_withheld": false
+        },
+        {
+          "slot": 70,
+          "course": "down",
+          "height_mm": 150,
+          "depth_mm": 300,
+          "impact_time_s": 2.58,
+          "foot": "right",
+          "region": "midsole",
+          "surface": "iic_upper_approach",
+          "normal_n": 226.62,
+          "normal_z": 0.94979,
+          "local_foot_x_m": 0.0186,
+          "actor_vx_m_s": 0.4584,
+          "selected_foot": "right",
+          "entry_reason": "swing_monitor",
+          "positive_request_withheld": false
+        },
+        {
+          "slot": 73,
+          "course": "down",
+          "height_mm": 200,
+          "depth_mm": 300,
+          "impact_time_s": 2.612,
+          "foot": "right",
+          "region": "heel",
+          "surface": "iic_upper_approach",
+          "normal_n": 427.52,
+          "normal_z": 0.0,
+          "local_foot_x_m": -0.0553,
+          "actor_vx_m_s": 0.4173,
+          "selected_foot": "right",
+          "entry_reason": "swing_monitor",
+          "positive_request_withheld": false
+        }
+      ],
+      "precontact_slips": {
+        "by_foot": {
+          "left": 7,
+          "right": 10
+        },
+        "by_reason": {
+          "observed_approach": 14,
+          "waiting_for_liftoff": 1,
+          "swing_monitor": 1,
+          "realign_before_crossing": 1
+        },
+        "operator_zero": 0,
+        "actor_zero_despite_positive_request": 1
+      },
+      "loaded_slip_terminal_events": [
+        {
+          "slot": 0,
+          "course": "up",
+          "height_mm": 50,
+          "depth_mm": 250,
+          "time_s": 1.592,
+          "before_any_stair_contact": true,
+          "foot": "left",
+          "loaded_surfaces": [
+            "iic_approach"
+          ],
+          "operator_vx_m_s": 0.2687,
+          "actor_vx_m_s": 0.2687,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 1.1253,
+          "contiguous_path_mm": 10.64,
+          "contiguous_duration_ms": 8
+        },
+        {
+          "slot": 1,
+          "course": "down",
+          "height_mm": 50,
+          "depth_mm": 250,
+          "time_s": 1.594,
+          "before_any_stair_contact": true,
+          "foot": "left",
+          "loaded_surfaces": [
+            "iic_upper_approach"
+          ],
+          "operator_vx_m_s": 0.2558,
+          "actor_vx_m_s": 0.2558,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 1.1613,
+          "contiguous_path_mm": 11.24,
+          "contiguous_duration_ms": 8
+        },
+        {
+          "slot": 2,
+          "course": "continuous",
+          "height_mm": 50,
+          "depth_mm": 250,
+          "time_s": 1.442,
+          "before_any_stair_contact": true,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_approach"
+          ],
+          "operator_vx_m_s": 0.3238,
+          "actor_vx_m_s": 0.3238,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 0.5362,
+          "contiguous_path_mm": 9.17,
+          "contiguous_duration_ms": 14
+        },
+        {
+          "slot": 5,
+          "course": "continuous",
+          "height_mm": 65,
+          "depth_mm": 250,
+          "time_s": 2.926,
+          "before_any_stair_contact": false,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_tread_1"
+          ],
+          "operator_vx_m_s": 0.4698,
+          "actor_vx_m_s": 0.4698,
+          "phase": "swing_monitor",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 1.1577,
+          "contiguous_path_mm": 10.88,
+          "contiguous_duration_ms": 8
+        },
+        {
+          "slot": 8,
+          "course": "continuous",
+          "height_mm": 100,
+          "depth_mm": 250,
+          "time_s": 3.016,
+          "before_any_stair_contact": false,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_tread_1"
+          ],
+          "operator_vx_m_s": 0.308,
+          "actor_vx_m_s": 0.0,
+          "phase": "first_tread_localization_lost",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 1.8738,
+          "contiguous_path_mm": 12.28,
+          "contiguous_duration_ms": 6
+        },
+        {
+          "slot": 9,
+          "course": "up",
+          "height_mm": 150,
+          "depth_mm": 250,
+          "time_s": 3.228,
+          "before_any_stair_contact": false,
+          "foot": "left",
+          "loaded_surfaces": [
+            "iic_tread_1"
+          ],
+          "operator_vx_m_s": 0.3612,
+          "actor_vx_m_s": 0.3612,
+          "phase": "first_transfer_observed",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 0.7006,
+          "contiguous_path_mm": 9.04,
+          "contiguous_duration_ms": 14
+        },
+        {
+          "slot": 12,
+          "course": "up",
+          "height_mm": 200,
+          "depth_mm": 250,
+          "time_s": 1.522,
+          "before_any_stair_contact": true,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_approach"
+          ],
+          "operator_vx_m_s": 0.2544,
+          "actor_vx_m_s": 0.2544,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_duration"
+          ],
+          "speed_m_s": 0.2938,
+          "contiguous_path_mm": 8.68,
+          "contiguous_duration_ms": 22
+        },
+        {
+          "slot": 13,
+          "course": "down",
+          "height_mm": 200,
+          "depth_mm": 250,
+          "time_s": 1.568,
+          "before_any_stair_contact": true,
+          "foot": "left",
+          "loaded_surfaces": [
+            "iic_upper_approach"
+          ],
+          "operator_vx_m_s": 0.2509,
+          "actor_vx_m_s": 0.2509,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 0.827,
+          "contiguous_path_mm": 10.23,
+          "contiguous_duration_ms": 10
+        },
+        {
+          "slot": 14,
+          "course": "continuous",
+          "height_mm": 200,
+          "depth_mm": 250,
+          "time_s": 2.144,
+          "before_any_stair_contact": true,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_approach"
+          ],
+          "operator_vx_m_s": 0.3649,
+          "actor_vx_m_s": 0.3649,
+          "phase": "waiting_for_liftoff",
+          "exceeded": [
+            "rolling_excess_path"
+          ],
+          "speed_m_s": 0.1303,
+          "contiguous_path_mm": 1.88,
+          "contiguous_duration_ms": 6
+        },
+        {
+          "slot": 16,
+          "course": "down",
+          "height_mm": 50,
+          "depth_mm": 260,
+          "time_s": 1.6,
+          "before_any_stair_contact": true,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_upper_approach"
+          ],
+          "operator_vx_m_s": 0.2745,
+          "actor_vx_m_s": 0.2745,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 1.5525,
+          "contiguous_path_mm": 10.51,
+          "contiguous_duration_ms": 6
+        },
+        {
+          "slot": 19,
+          "course": "down",
+          "height_mm": 65,
+          "depth_mm": 260,
+          "time_s": 1.576,
+          "before_any_stair_contact": true,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_upper_approach"
+          ],
+          "operator_vx_m_s": 0.2709,
+          "actor_vx_m_s": 0.2709,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 1.415,
+          "contiguous_path_mm": 9.47,
+          "contiguous_duration_ms": 6
+        },
+        {
+          "slot": 20,
+          "course": "continuous",
+          "height_mm": 65,
+          "depth_mm": 260,
+          "time_s": 1.638,
+          "before_any_stair_contact": true,
+          "foot": "left",
+          "loaded_surfaces": [
+            "iic_approach"
+          ],
+          "operator_vx_m_s": 0.277,
+          "actor_vx_m_s": 0.277,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 1.4188,
+          "contiguous_path_mm": 9.79,
+          "contiguous_duration_ms": 6
+        },
+        {
+          "slot": 23,
+          "course": "continuous",
+          "height_mm": 100,
+          "depth_mm": 260,
+          "time_s": 3.034,
+          "before_any_stair_contact": false,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_tread_1"
+          ],
+          "operator_vx_m_s": 0.3913,
+          "actor_vx_m_s": 0.3913,
+          "phase": "swing_monitor",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 0.4475,
+          "contiguous_path_mm": 9.6,
+          "contiguous_duration_ms": 12
+        },
+        {
+          "slot": 27,
+          "course": "up",
+          "height_mm": 200,
+          "depth_mm": 260,
+          "time_s": 1.494,
+          "before_any_stair_contact": true,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_approach"
+          ],
+          "operator_vx_m_s": 0.2536,
+          "actor_vx_m_s": 0.2536,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 0.6528,
+          "contiguous_path_mm": 10.27,
+          "contiguous_duration_ms": 14
+        },
+        {
+          "slot": 29,
+          "course": "continuous",
+          "height_mm": 200,
+          "depth_mm": 260,
+          "time_s": 1.514,
+          "before_any_stair_contact": true,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_approach"
+          ],
+          "operator_vx_m_s": 0.2506,
+          "actor_vx_m_s": 0.2506,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 0.5914,
+          "contiguous_path_mm": 9.24,
+          "contiguous_duration_ms": 14
+        },
+        {
+          "slot": 37,
+          "course": "down",
+          "height_mm": 100,
+          "depth_mm": 275,
+          "time_s": 2.602,
+          "before_any_stair_contact": true,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_upper_approach"
+          ],
+          "operator_vx_m_s": 0.2998,
+          "actor_vx_m_s": 0.2998,
+          "phase": "swing_monitor",
+          "exceeded": [
+            "contiguous_duration"
+          ],
+          "speed_m_s": 0.0994,
+          "contiguous_path_mm": 2.09,
+          "contiguous_duration_ms": 22
+        },
+        {
+          "slot": 38,
+          "course": "continuous",
+          "height_mm": 100,
+          "depth_mm": 275,
+          "time_s": 3.042,
+          "before_any_stair_contact": false,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_tread_1"
+          ],
+          "operator_vx_m_s": 0.3568,
+          "actor_vx_m_s": 0.3568,
+          "phase": "swing_monitor",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 0.6974,
+          "contiguous_path_mm": 9.04,
+          "contiguous_duration_ms": 10
+        },
+        {
+          "slot": 46,
+          "course": "down",
+          "height_mm": 50,
+          "depth_mm": 290,
+          "time_s": 1.618,
+          "before_any_stair_contact": true,
+          "foot": "left",
+          "loaded_surfaces": [
+            "iic_upper_approach"
+          ],
+          "operator_vx_m_s": 0.2591,
+          "actor_vx_m_s": 0.2591,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 1.2352,
+          "contiguous_path_mm": 9.1,
+          "contiguous_duration_ms": 6
+        },
+        {
+          "slot": 54,
+          "course": "up",
+          "height_mm": 150,
+          "depth_mm": 290,
+          "time_s": 2.752,
+          "before_any_stair_contact": false,
+          "foot": "left",
+          "loaded_surfaces": [
+            "iic_tread_1"
+          ],
+          "operator_vx_m_s": 0.4629,
+          "actor_vx_m_s": 0.0,
+          "phase": "low_toe_at_lip",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 1.1088,
+          "contiguous_path_mm": 10.68,
+          "contiguous_duration_ms": 8
+        },
+        {
+          "slot": 58,
+          "course": "down",
+          "height_mm": 200,
+          "depth_mm": 290,
+          "time_s": 1.558,
+          "before_any_stair_contact": true,
+          "foot": "left",
+          "loaded_surfaces": [
+            "iic_upper_approach"
+          ],
+          "operator_vx_m_s": 0.2612,
+          "actor_vx_m_s": 0.2612,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 0.9324,
+          "contiguous_path_mm": 9.22,
+          "contiguous_duration_ms": 8
+        },
+        {
+          "slot": 60,
+          "course": "up",
+          "height_mm": 50,
+          "depth_mm": 300,
+          "time_s": 2.936,
+          "before_any_stair_contact": false,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_tread_1"
+          ],
+          "operator_vx_m_s": 0.3774,
+          "actor_vx_m_s": 0.3774,
+          "phase": "swing_monitor",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 1.1525,
+          "contiguous_path_mm": 10.09,
+          "contiguous_duration_ms": 8
+        },
+        {
+          "slot": 61,
+          "course": "down",
+          "height_mm": 50,
+          "depth_mm": 300,
+          "time_s": 1.572,
+          "before_any_stair_contact": true,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_upper_approach"
+          ],
+          "operator_vx_m_s": 0.2872,
+          "actor_vx_m_s": 0.2872,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 1.4849,
+          "contiguous_path_mm": 10.06,
+          "contiguous_duration_ms": 6
+        },
+        {
+          "slot": 62,
+          "course": "continuous",
+          "height_mm": 50,
+          "depth_mm": 300,
+          "time_s": 8.7,
+          "before_any_stair_contact": true,
+          "foot": "left",
+          "loaded_surfaces": [
+            "iic_approach"
+          ],
+          "operator_vx_m_s": 0.3522,
+          "actor_vx_m_s": 0.0,
+          "phase": "realign_before_crossing",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 0.6699,
+          "contiguous_path_mm": 9.67,
+          "contiguous_duration_ms": 12
+        },
+        {
+          "slot": 65,
+          "course": "continuous",
+          "height_mm": 65,
+          "depth_mm": 300,
+          "time_s": 1.456,
+          "before_any_stair_contact": true,
+          "foot": "right",
+          "loaded_surfaces": [
+            "iic_approach"
+          ],
+          "operator_vx_m_s": 0.3174,
+          "actor_vx_m_s": 0.3174,
+          "phase": "observed_approach",
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "speed_m_s": 0.2262,
+          "contiguous_path_mm": 9.17,
+          "contiguous_duration_ms": 18
+        }
+      ]
+    }
+  ]
+}

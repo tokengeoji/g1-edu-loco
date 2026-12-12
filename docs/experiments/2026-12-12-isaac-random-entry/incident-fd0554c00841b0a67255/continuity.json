@@ -1,0 +1,339 @@
+{
+  "automatic_github_index": {
+    "worker_published_utc": "2026-12-12T06:29:05.186426+00:00",
+    "repository": "tokengeoji/g1-edu-loco",
+    "branch": "jsj",
+    "commit": "4c04d59c8590a1986b651e091c23799a4a69fdb9",
+    "path": "docs/experiments/2026-12-11-official-stair-finetune/latest-checkpoint.json",
+    "blob_sha256": "b51a81d3f3434a407830f4e00cdc55739614ae2e593ffa6d1fff7bc89f8f2407",
+    "backup_status": "sha256_verified",
+    "effective_protocol_matches": true,
+    "weights_sha_and_bytes_match": true,
+    "identical_remote_file_on_branch_and_commit": true
+  },
+  "incident": "fd0554c00841b0a67255",
+  "run": "isaac-g1-official-stair-ft-v1",
+  "investigation_started": {
+    "session": {
+      "ppo_updates": 233,
+      "optimizer_steps": 4638,
+      "transitions": 2495599,
+      "checkpoint_sequence": 233,
+      "rollouts_attempted": 234,
+      "rollout_retries": 0
+    },
+    "process": {
+      "utc": "2026-12-12T06:00:50+00:00",
+      "pid": 505564,
+      "process_start_ticks": "457302830",
+      "cpu_ticks": 606871,
+      "viewer": {
+        "state": "collecting",
+        "ppo_updates": 233,
+        "rollout": 234,
+        "active_envs": 6,
+        "simulation_time_s": 10.668
+      },
+      "supervisor": true,
+      "writer": true,
+      "restart_count": 0
+    }
+  },
+  "original_incident_utc": "2026-12-12T04:24:29Z",
+  "original_incident_checkpoint": "c3ecef5ef1c7a0c3eb3b2870055a9442ccff640949577202e202fc9a0d1c7020",
+  "original_incident_ppo": 230,
+  "process_continuity_scope": "Same trainer PID and start ticks during this inspection. The earlier incident used a preceding trainer process before the authorized curriculum transition.",
+  "updates": [
+    {
+      "verified_utc": "2026-12-12T06:05:09+00:00",
+      "parent_checkpoint": {
+        "ppo_updates": 233,
+        "optimizer_steps": 4638,
+        "transitions": 2495599,
+        "checkpoint_sequence": 233,
+        "rollouts_attempted": 233,
+        "rollout_retries": 0,
+        "sha256": "458da1a64ebcb6500e86d83e3daf01c5a669b1d8ba482720095626b89ecfde4c",
+        "bytes": 18612873
+      },
+      "child_checkpoint": {
+        "ppo_updates": 234,
+        "optimizer_steps": 4658,
+        "transitions": 2512700,
+        "checkpoint_sequence": 234,
+        "rollouts_attempted": 234,
+        "rollout_retries": 0,
+        "sha256": "f7b396fdd94558f4080117fe75f99478656def4f981f942d2c24180a9fec5762",
+        "bytes": 18612873,
+        "immutable_local_pin": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/fd0554c00841b0a67255/investigation/main-0234.pt"
+      },
+      "optimizer_step_delta": 20,
+      "sampled_transitions": 17101,
+      "training_command_curriculum": "random-speed-entry-v3",
+      "command_seed": 31001,
+      "requested_forward_range_m_s": [
+        0.25063928961753845,
+        0.4992557466030121
+      ],
+      "tensor_changes": {
+        "actor": {
+          "changed_tensors": 8,
+          "total_tensors": 8,
+          "max_abs_delta": 3.6679208278656006e-05
+        },
+        "encoder": {
+          "changed_tensors": 8,
+          "total_tensors": 8,
+          "max_abs_delta": 3.8566067814826965e-05
+        },
+        "critic": {
+          "changed_tensors": 6,
+          "total_tensors": 6,
+          "max_abs_delta": 3.97413969039917e-05
+        },
+        "log_std": {
+          "changed_tensors": 1,
+          "total_tensors": 1,
+          "max_abs_delta": 8.106231689453125e-06
+        },
+        "adam_exp_avg": {
+          "changed_tensors": 23,
+          "total_tensors": 23,
+          "max_abs_delta": 0.07562484592199326
+        },
+        "adam_exp_avg_sq": {
+          "changed_tensors": 23,
+          "total_tensors": 23,
+          "max_abs_delta": 0.00011038966476917267
+        }
+      },
+      "causally_linked_raw_training_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/76c2b87d0e47975da5c79169239d2b4685495b5ca2f3e9484265bf99961c848d/receipt.json",
+      "receipt_sha256": "76c2b87d0e47975da5c79169239d2b4685495b5ca2f3e9484265bf99961c848d",
+      "dataset_sha256": "af0af105fcdaf46659a933c388236e8611f98f535c0703f3f4f928943a3d89b8",
+      "sampled_rollout_id": "isaac-g1-official-stair-ft-v1/rollout-00000234-primary",
+      "sampled_episodes": 75,
+      "training_outcomes": {
+        "foot_side_collision": 32,
+        "loaded_foot_slip": 30,
+        "complete": 1,
+        "deadline": 6,
+        "hardware_limit_exceeded": 4,
+        "incomplete_descent": 1,
+        "course_exit": 1
+      },
+      "process_after": {
+        "utc": "2026-12-12T06:05:09+00:00",
+        "pid": 505564,
+        "process_start_ticks": "457302830",
+        "cpu_ticks": 651455,
+        "viewer": {
+          "state": "confirming_sampled_progress",
+          "ppo_updates": 234,
+          "rollout": 234,
+          "active_envs": 75,
+          "simulation_time_s": 0.034
+        },
+        "supervisor": true,
+        "writer": true,
+        "restart_count": 0
+      }
+    },
+    {
+      "verified_utc": "2026-12-12T06:21:53+00:00",
+      "parent_checkpoint": {
+        "ppo_updates": 234,
+        "optimizer_steps": 4658,
+        "transitions": 2512700,
+        "checkpoint_sequence": 234,
+        "rollouts_attempted": 234,
+        "rollout_retries": 0,
+        "sha256": "f7b396fdd94558f4080117fe75f99478656def4f981f942d2c24180a9fec5762",
+        "bytes": 18612873
+      },
+      "child_checkpoint": {
+        "ppo_updates": 235,
+        "optimizer_steps": 4678,
+        "transitions": 2523980,
+        "checkpoint_sequence": 235,
+        "rollouts_attempted": 235,
+        "rollout_retries": 0,
+        "sha256": "a14046c2a5be68eb624757530c93cc729fb7cac93be801c8219234cfd23258f4",
+        "bytes": 18612873,
+        "immutable_local_pin": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/fd0554c00841b0a67255/investigation/main-0235.pt"
+      },
+      "optimizer_step_delta": 20,
+      "sampled_transitions": 11280,
+      "training_command_curriculum": "random-speed-entry-v3",
+      "command_seed": 31001,
+      "requested_forward_range_m_s": [
+        0.2535720467567444,
+        0.498936265707016
+      ],
+      "tensor_changes": {
+        "actor": {
+          "changed_tensors": 8,
+          "total_tensors": 8,
+          "max_abs_delta": 3.322213888168335e-05
+        },
+        "encoder": {
+          "changed_tensors": 8,
+          "total_tensors": 8,
+          "max_abs_delta": 4.2378902435302734e-05
+        },
+        "critic": {
+          "changed_tensors": 6,
+          "total_tensors": 6,
+          "max_abs_delta": 3.8494355976581573e-05
+        },
+        "log_std": {
+          "changed_tensors": 1,
+          "total_tensors": 1,
+          "max_abs_delta": 5.9604644775390625e-06
+        },
+        "adam_exp_avg": {
+          "changed_tensors": 23,
+          "total_tensors": 23,
+          "max_abs_delta": 0.10825994610786438
+        },
+        "adam_exp_avg_sq": {
+          "changed_tensors": 23,
+          "total_tensors": 23,
+          "max_abs_delta": 7.705111056566238e-05
+        }
+      },
+      "causally_linked_raw_training_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/814c2e540c4bd20ef6f271546541d083e24e2a73dd45187e07b906d8825154b5/receipt.json",
+      "receipt_sha256": "814c2e540c4bd20ef6f271546541d083e24e2a73dd45187e07b906d8825154b5",
+      "dataset_sha256": "6185c50e8de84c158d8c5d1624729f04ed7f1fe37c3160f20f02cb3d7e61b267",
+      "sampled_rollout_id": "isaac-g1-official-stair-ft-v1/rollout-00000235-primary",
+      "sampled_episodes": 75,
+      "training_outcomes": {
+        "foot_side_collision": 36,
+        "loaded_foot_slip": 28,
+        "hardware_limit_exceeded": 6,
+        "course_exit": 1,
+        "complete": 3,
+        "deadline": 1
+      },
+      "process_after": {
+        "utc": "2026-12-12T06:21:53+00:00",
+        "pid": 505564,
+        "process_start_ticks": "457302830",
+        "cpu_ticks": 808499,
+        "viewer": {
+          "state": "confirming_sampled_progress",
+          "ppo_updates": 235,
+          "rollout": 235,
+          "active_envs": 75,
+          "simulation_time_s": 0.0
+        },
+        "supervisor": true,
+        "writer": true,
+        "restart_count": 0
+      }
+    }
+  ],
+  "drive_backups": [
+    {
+      "ppo_updates": 233,
+      "file_name": "g1-official-stair-ppo-0233-seq-233.pt",
+      "sha256": "458da1a64ebcb6500e86d83e3daf01c5a669b1d8ba482720095626b89ecfde4c",
+      "bytes": 18612873,
+      "sha256_matches_local": true,
+      "size_matches_local": true,
+      "parent_is_designated_private_folder": true,
+      "permission_roles_on_file": [
+        "owner"
+      ],
+      "permission_roles_on_folder": [
+        "owner"
+      ],
+      "file_shared": false,
+      "folder_shared": false,
+      "readback_utc": "2026-12-12 06:00:02 UTC",
+      "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/drive-verified/233-458da1a64ebcb6500e86d83e3daf01c5a669b1d8ba482720095626b89ecfde4c.json",
+      "local_receipt_sha256": "b96c4c65b7b30847f1b63724914fd8becb0a703ebcae794e73874fa31c272b0b",
+      "worker_verified_utc": "2026-12-12T05:38:14.883709+00:00",
+      "origin": "curriculum_first_update"
+    },
+    {
+      "ppo_updates": 235,
+      "file_name": "g1-official-stair-ppo-0235-seq-235.pt",
+      "sha256": "a14046c2a5be68eb624757530c93cc729fb7cac93be801c8219234cfd23258f4",
+      "bytes": 18612873,
+      "sha256_matches_local": true,
+      "size_matches_local": true,
+      "parent_is_designated_private_folder": true,
+      "permission_roles_on_file": [
+        "owner"
+      ],
+      "permission_roles_on_folder": [
+        "owner"
+      ],
+      "file_shared": false,
+      "folder_shared": false,
+      "matching_files_in_folder": 1,
+      "readback_utc": "2026-12-12 06:27:28 UTC",
+      "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/drive-verified/235-a14046c2a5be68eb624757530c93cc729fb7cac93be801c8219234cfd23258f4.json",
+      "local_receipt_sha256": "489be219e8631d2cd9755d341d57072cd48b6f310ad99d05f887afa1ea1b5e51",
+      "worker_verified_utc": "2026-12-12T06:28:40.022558+00:00",
+      "origin": "regular_every_five_updates"
+    }
+  ],
+  "regular_publisher": {
+    "cadence_updates": 5,
+    "ppo": 235,
+    "periodic_publisher_log": "/workspace/runs/isaac-g1-official-stair-ft-v1/publisher.log",
+    "observed_publish_utc": "2026-12-12T06:21:56.436574+00:00",
+    "downloadable_mirror_sha256": "a14046c2a5be68eb624757530c93cc729fb7cac93be801c8219234cfd23258f4",
+    "bytes": 18612873,
+    "record_base_command_protocol": "operator-clock-v1",
+    "record_has_curriculum": true,
+    "recorded_training_command_protocol": "random-speed-entry-v3",
+    "recorded_training_command_curriculum": {
+      "schema": 1,
+      "mode": "random-speed-entry-v3",
+      "parent_update": 232,
+      "parent_sha256": "e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294"
+    },
+    "actual_sampled_curriculum": "random-speed-entry-v3",
+    "local_queue_cleared_after_verified_upload": true,
+    "incident_initiated_transfers": 0,
+    "automatic_retry_log": [
+      {
+        "utc": "2026-12-12T06:23:09.354668+00:00",
+        "detail": "File-reference transfer request to the connector file service could not be sent"
+      },
+      {
+        "utc": "2026-12-12T06:24:37.147761+00:00",
+        "detail": "File-reference transfer request to the connector file service could not be sent"
+      },
+      {
+        "utc": "2026-12-12T06:26:30.227457+00:00",
+        "detail": "Drive file metadata readback transport error"
+      }
+    ]
+  },
+  "at_verification": {
+    "utc": "2026-12-12T06:29:57+00:00",
+    "process_pid": 505564,
+    "process_start_ticks": "457302830",
+    "session_status": "training",
+    "checkpoint_sequence": 235,
+    "ppo_updates": 235,
+    "rollout_retries": 0,
+    "latest_viewer": {
+      "state": "evaluating",
+      "ppo_updates": 235,
+      "rollout": 235,
+      "active_envs": 9,
+      "simulation_time_s": 6.134
+    },
+    "worker_locks": {
+      "publisher": true,
+      "drive-backup": true,
+      "github-checkpoint-index": true
+    },
+    "supervisor": true,
+    "writer": true
+  }
+}

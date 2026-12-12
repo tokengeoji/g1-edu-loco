@@ -1,0 +1,116 @@
+diff --git a/simulation/isaaclab/stair_command.py b/simulation/isaaclab/stair_command.py
+index 931ea3e..7cd3ad8 100644
+--- a/simulation/isaaclab/stair_command.py
++++ b/simulation/isaaclab/stair_command.py
+@@ -3,6 +3,7 @@
+ import os
+ 
+ 
++SOFT_START_EVAL = "first-forward-ramp-eval"
+ ASCENT_SWEEP_EVAL = "ascent-foot-sweep-eval"
+ OPERATOR_CLOCK_PROTOCOL = "operator-clock-v1"
+ ARRIVAL_PROTOCOL = "arrival-latched-v1"
+diff --git a/simulation/isaaclab/stair_entry_evaluation.py b/simulation/isaaclab/stair_entry_evaluation.py
+index 43543c6..ed31f0c 100644
+--- a/simulation/isaaclab/stair_entry_evaluation.py
++++ b/simulation/isaaclab/stair_entry_evaluation.py
+@@ -5,10 +5,10 @@ import json
+ import os
+ from pathlib import Path
+ 
+-from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL, OPERATOR_CLOCK_PROTOCOL
++from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL, OPERATOR_CLOCK_PROTOCOL, SOFT_START_EVAL
+ 
+ ENTRY_ARMS = ("random-speed-entry-v1", "random-speed-entry-v2", "random-speed-entry-v3")
+-SCORED_ENTRY_ARMS = (*ENTRY_ARMS, ASCENT_SWEEP_EVAL)
++SCORED_ENTRY_ARMS = (*ENTRY_ARMS, ASCENT_SWEEP_EVAL, SOFT_START_EVAL)
+ ARMS = ("fixed", "random-speed-v1", ENTRY_ARMS[0])
+ 
+ 
+diff --git a/simulation/isaaclab/stair_soft_start_eval.py b/simulation/isaaclab/stair_soft_start_eval.py
+new file mode 100644
+index 0000000..f8ab15e
+--- /dev/null
++++ b/simulation/isaaclab/stair_soft_start_eval.py
+@@ -0,0 +1,34 @@
++# Author: Codex (IIC)
++"""A single frozen-policy ablation of the first forward request's rise time."""
++from simulation.isaaclab.stair_command import FORWARD_INTERVALS, SOFT_START_EVAL
++from simulation.isaaclab.stair_random_command import EpisodeCommands, ORDINAL_ENTRY, relative_ankle_poses
++
++
++def launch_gain(tick):
++    elapsed = tick - FORWARD_INTERVALS[0][0]
++    if elapsed < 0 or elapsed >= 250:
++        return 1.
++    u = elapsed / 250
++    return u * u * (3. - 2. * u)
++
++
++class FrozenSoftStart(EpisodeCommands):
++    def __init__(self, count, camera, spec):
++        if spec["mode"] != SOFT_START_EVAL:
++            raise ValueError("Unexpected frozen experiment")
++        super().__init__(count, camera, {**spec, "mode": ORDINAL_ENTRY})
++        self.spec = dict(spec)
++
++    def capture(self, tick, axial, state, active):
++        self.gate.active_indices = active.nonzero()[0]
++        self.gate.capture(tick, axial.detach().cpu().numpy(), state["torso_pose"][:, 3:].detach().cpu().numpy(),
++                          relative_ankle_poses(state))
++
++    def command(self, env, gravity, angular):
++        command = super().command(env, gravity, angular)
++        gain = launch_gain(env.tick)
++        if gain == 1.:
++            return command
++        applied = command.clone()
++        applied[:, 0] *= gain
++        return applied
+diff --git a/simulation/isaaclab/stair_vector_collect.py b/simulation/isaaclab/stair_vector_collect.py
+index 1aaa46f..de2b8c7 100644
+--- a/simulation/isaaclab/stair_vector_collect.py
++++ b/simulation/isaaclab/stair_vector_collect.py
+@@ -7,7 +7,7 @@ import math
+ import numpy as np
+ import torch
+ 
+-from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL
++from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL, SOFT_START_EVAL
+ from simulation.isaaclab.stair_collect import COURSE_ORDER
+ from simulation.isaaclab.stair_course import common_gait_rule
+ from simulation.isaaclab.stair_policy import PHYSICS_HZ, POLICY_HZ
+@@ -244,7 +244,10 @@ def _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_actio
+     count = len(courses)
+     horizon = max(round(course.horizon_s * POLICY_HZ) for course in courses)
+     env.reset(reset_profile=reset_profile)
+-    if command_experiment is not None and command_experiment.get("mode") == ASCENT_SWEEP_EVAL:
++    if command_experiment is not None and command_experiment.get("mode") == SOFT_START_EVAL:
++        from simulation.isaaclab.stair_soft_start_eval import FrozenSoftStart
++        env.command_source = FrozenSoftStart(count, env.cfg["scene"]["camera"], command_experiment)
++    elif command_experiment is not None and command_experiment.get("mode") == ASCENT_SWEEP_EVAL:
+         from simulation.isaaclab.stair_entry_sweep_evaluation import FrozenSweepCommands
+         env.command_source = FrozenSweepCommands(count, env.cfg["scene"]["camera"], command_experiment)
+     else:
+diff --git a/simulation/isaaclab/stair_vector_trace.py b/simulation/isaaclab/stair_vector_trace.py
+index 242726e..ecda53e 100644
+--- a/simulation/isaaclab/stair_vector_trace.py
++++ b/simulation/isaaclab/stair_vector_trace.py
+@@ -13,7 +13,7 @@ from tempfile import mkdtemp
+ 
+ import numpy as np
+ 
+-from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL
++from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL, SOFT_START_EVAL
+ from simulation.isaaclab.stair_course import PHYSICS_DT, POLICY_STEPS, SUPPORT_STEPS, WEIGHTS, common_gait_rule
+ from simulation.isaaclab.stair_disk_recovery import measured_archive_write, note_archive_failure
+ from simulation.isaaclab.stair_episode_archive import require_archive_space, restore_depth_history, write_episode_archive
+@@ -245,7 +245,7 @@ class VectorStairTrace:
+                 for key in ("phase", "reason"):
+                     columns["entry_" + key] = np.asarray([source.gate.last[i][key] for i in slots], dtype="S64")
+                 numeric_fields = ("edge_m", "center_offset_m", "yaw_error_rad", "rise_m", "toe_clearance_m", "heel_clearance_m")
+-                if source.spec["mode"] in ("random-speed-entry-v2", "random-speed-entry-v3", ASCENT_SWEEP_EVAL):
++                if source.spec["mode"] in ("random-speed-entry-v2", "random-speed-entry-v3", ASCENT_SWEEP_EVAL, SOFT_START_EVAL):
+                     numeric_fields += ("first_tread_front_m", "first_tread_back_m", "first_tread_target_z_m", "target_last_optical_tick")
+                 for key in numeric_fields:
+                     columns["entry_" + key] = np.asarray([source.gate.last[i].get(key) for i in slots], dtype=np.float32)
