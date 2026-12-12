@@ -3,6 +3,7 @@
 import os
 
 
+ASCENT_SWEEP_EVAL = "ascent-foot-sweep-eval"
 OPERATOR_CLOCK_PROTOCOL = "operator-clock-v1"
 ARRIVAL_PROTOCOL = "arrival-latched-v1"
 # Half-open 500 Hz intervals. The script is identical for every robot and scene.

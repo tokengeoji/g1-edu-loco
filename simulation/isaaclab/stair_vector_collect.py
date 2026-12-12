@@ -7,6 +7,7 @@ import math
 import numpy as np
 import torch
 
+from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL
 from simulation.isaaclab.stair_collect import COURSE_ORDER
 from simulation.isaaclab.stair_course import common_gait_rule
 from simulation.isaaclab.stair_policy import PHYSICS_HZ, POLICY_HZ
@@ -243,7 +244,11 @@ def _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_actio
     count = len(courses)
     horizon = max(round(course.horizon_s * POLICY_HZ) for course in courses)
     env.reset(reset_profile=reset_profile)
-    _configure_commands(env, command_experiment)
+    if command_experiment is not None and command_experiment.get("mode") == ASCENT_SWEEP_EVAL:
+        from simulation.isaaclab.stair_entry_sweep_evaluation import FrozenSweepCommands
+        env.command_source = FrozenSweepCommands(count, env.cfg["scene"]["camera"], command_experiment)
+    else:
+        _configure_commands(env, command_experiment)
     policy.reset()
     if trace is not None:
         trace.start(env, net)

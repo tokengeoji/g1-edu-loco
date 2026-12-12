@@ -13,6 +13,7 @@ from tempfile import mkdtemp
 
 import numpy as np
 
+from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL
 from simulation.isaaclab.stair_course import PHYSICS_DT, POLICY_STEPS, SUPPORT_STEPS, WEIGHTS, common_gait_rule
 from simulation.isaaclab.stair_disk_recovery import measured_archive_write, note_archive_failure
 from simulation.isaaclab.stair_episode_archive import require_archive_space, restore_depth_history, write_episode_archive
@@ -244,7 +245,7 @@ class VectorStairTrace:
                 for key in ("phase", "reason"):
                     columns["entry_" + key] = np.asarray([source.gate.last[i][key] for i in slots], dtype="S64")
                 numeric_fields = ("edge_m", "center_offset_m", "yaw_error_rad", "rise_m", "toe_clearance_m", "heel_clearance_m")
-                if source.spec["mode"] in ("random-speed-entry-v2", "random-speed-entry-v3"):
+                if source.spec["mode"] in ("random-speed-entry-v2", "random-speed-entry-v3", ASCENT_SWEEP_EVAL):
                     numeric_fields += ("first_tread_front_m", "first_tread_back_m", "first_tread_target_z_m", "target_last_optical_tick")
                 for key in numeric_fields:
                     columns["entry_" + key] = np.asarray([source.gate.last[i].get(key) for i in slots], dtype=np.float32)

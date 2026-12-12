@@ -1,0 +1,96 @@
+{
+  "parent_ppo": 232,
+  "child_ppo": 233,
+  "parent_sha256": "e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294",
+  "child_sha256": "458da1a64ebcb6500e86d83e3daf01c5a669b1d8ba482720095626b89ecfde4c",
+  "optimizer_steps": 20,
+  "stochastic_transitions": 15491,
+  "parameters": {
+    "actor": {
+      "changed_tensors": 8,
+      "total_tensors": 8,
+      "max_abs_delta": 4.246458411216736e-05
+    },
+    "encoder": {
+      "changed_tensors": 8,
+      "total_tensors": 8,
+      "max_abs_delta": 4.1604042053222656e-05
+    },
+    "critic": {
+      "changed_tensors": 6,
+      "total_tensors": 6,
+      "max_abs_delta": 4.821084439754486e-05
+    },
+    "log_std": {
+      "changed_tensors": 1,
+      "total_tensors": 1,
+      "max_abs_delta": 9.298324584960938e-06
+    }
+  },
+  "command_experiment": {
+    "mode": "random-speed-entry-v3",
+    "rollout": 233,
+    "seed": 31001
+  },
+  "moving_requested_vx_range_m_s": [
+    0.25196415185928345,
+    0.4985233545303345
+  ],
+  "modified_command_decisions": 8701,
+  "phase_decisions": {
+    "approach": 6425,
+    "align": 168,
+    "step": 7874,
+    "traverse": 1024
+  },
+  "command_reasons": {
+    "operator_stop": 5758,
+    "observed_approach": 2660,
+    "clear_flat_corridor": 3,
+    "align_or_settle": 165,
+    "aligned_stance": 64,
+    "initialize_bounded_track": 64,
+    "waiting_for_liftoff": 1431,
+    "unobserved_entry": 15,
+    "swing_monitor": 1489,
+    "realign_before_crossing": 796,
+    "first_tread_localization_lost": 175,
+    "low_toe_at_lip": 1942,
+    "registered_descent_first_support_proxy": 9,
+    "first_transfer_observed": 903,
+    "bounded_first_support_proxy": 6,
+    "settle_first_foot": 11
+  },
+  "outcomes": {
+    "foot_side_collision": 37,
+    "complete": 1,
+    "loaded_foot_slip": 25,
+    "hardware_limit_exceeded": 4,
+    "deadline": 5,
+    "course_exit": 3
+  },
+  "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/446ad347fff1f016f27b4d83a461ec79a2d6bd52d3b71f1172a013d1e5f03449/receipt.json",
+  "receipt_sha256": "446ad347fff1f016f27b4d83a461ec79a2d6bd52d3b71f1172a013d1e5f03449",
+  "dataset_sha256": "0b5c666c5993a8714f735ce1d1394225bf934591c158572cb268ba727878745e",
+  "remote_backup": {
+    "sha256": "458da1a64ebcb6500e86d83e3daf01c5a669b1d8ba482720095626b89ecfde4c",
+    "bytes": 18612873,
+    "shared": false,
+    "local_validation_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/drive-verified/233-458da1a64ebcb6500e86d83e3daf01c5a669b1d8ba482720095626b89ecfde4c.json",
+    "receipt_sha256": "b96c4c65b7b30847f1b63724914fd8becb0a703ebcae794e73874fa31c272b0b",
+    "independent_drive_metadata_check": {
+      "checked_utc": "2026-12-12T05:38:43+00:00",
+      "sha256_matches": true,
+      "size_matches": true,
+      "parent_is_requested_folder": true,
+      "file_shared": false,
+      "folder_shared": false,
+      "file_permission_roles": [
+        "owner"
+      ],
+      "folder_permission_roles": [
+        "owner"
+      ]
+    }
+  }
+}

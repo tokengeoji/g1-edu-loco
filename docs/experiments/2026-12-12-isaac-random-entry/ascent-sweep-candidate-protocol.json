@@ -1,0 +1,55 @@
+{
+  "scope": "One frozen-model velocity-veto candidate; accepted PPO modes and the default comparison panels remain unchanged. Other components of v3, including downward transfer, first support and other command axes, are shared.",
+  "source": "Latest onboard stereo estimate of first ascending face and top; robot-local ankle poses and gravity, projected into the observed lip normal. True geometry and contact/force labels are only used for scoring.",
+  "thresholds": {
+    "policy_period_s": 0.02,
+    "motion_estimation_s": 0.04,
+    "required_consecutive_predictions": 2,
+    "first_tread_last_optical_max_age_s": 0.1,
+    "depth_frame_max_age_s": 0.05,
+    "min_upright_cosine": 0.94,
+    "min_forward_speed_relative_to_scene_and_opposite_heel_m_s": 0.18,
+    "max_first_lip_distance_m": 0.16,
+    "max_crossing_forecast_s": 0.12,
+    "min_toe_clearance_m": 0.013,
+    "foot_sphere_radius_m": 0.005
+  },
+  "prediction": "Project both toe spheres toward the first lip at measured speed with nonpositive measured acceleration. If deceleration stops the toe before the lip or its downward velocity would put it within 5 mm of the departure platform before crossing, no warning. Current and projected clearance must both be below threshold and both policy decisions must identify the same imminently crossing foot. Only positive forwarded vx may be suppressed; existing holds and lateral/yaw remain.",
+  "development_225": {
+    "source": "Stable support and collision labels were used to inspect error modes for the refinements on this one panel. These are descriptive in-sample results.",
+    "ascent_trials": 50,
+    "first_impact_collisions": 14,
+    "stable_first_supports": 15,
+    "successive_checks": [
+      {
+        "rule": "constant speed, one decision",
+        "added_same_foot_warning_20_to_200ms": 2,
+        "stable_first_lanes_with_added_hold": 10
+      },
+      {
+        "rule": "account for forefoot deceleration and return to departure floor, one decision",
+        "added_same_foot_warning_20_to_200ms": 2,
+        "stable_first_lanes_with_added_hold": 4
+      },
+      {
+        "rule": "same prediction twice on consecutive controls (launched)",
+        "added_same_foot_warning_20_to_200ms": 2,
+        "stable_first_lanes_with_added_hold": 0
+      }
+    ]
+  },
+  "independent_screen": "The candidate was frozen before scoring separate v3 PPO232 trajectories. PPO225 and PPO232 share 75 stair cases and speed seed 31001 and are not independent terrain or seed generalization tests.",
+  "native_225": {
+    "arm": "ascent-foot-sweep-eval",
+    "source_ppo": 225,
+    "optimizer_steps": 0,
+    "seed": 31001,
+    "rollout": 0,
+    "main_directory": "/workspace/runs/isaac-g1-random-entry-0225/ascent-foot-sweep-eval",
+    "launch_source": "/workspace/runs/isaac-g1-random-entry-0225/ascent-foot-sweep-eval/launch-source/stair_entry_sweep_evaluation.py",
+    "launch_sha256": "868990967a2545c42ea09eedd0f8092f36f5073fc0e076dde6dc12510b53fdc6",
+    "current_sha256": "32a2f9eb396089a753c0039cf0b3a10ba73ad8ba39587f38dc5251ad8d5b5b3a",
+    "same_prediction_and_command_decision_class_ast": true,
+    "post_launch_change": "String mode name moved to common ASCENT_SWEEP_EVAL constant; both decision class definitions compared structurally identical."
+  }
+}

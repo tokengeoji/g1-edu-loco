@@ -14,7 +14,7 @@ import numpy as np
 from simulation.isaaclab.stair_approach_speed_score import hash_json, require
 from simulation.isaaclab.stair_command import OPERATOR_CLOCK_PROTOCOL, operator_clock_command
 from simulation.isaaclab.stair_course import HEIGHTS_M, KINDS, TRAIN_GOINGS_M
-from simulation.isaaclab.stair_entry_evaluation import ARMS, ENTRY_ARMS
+from simulation.isaaclab.stair_entry_evaluation import ARMS, ENTRY_ARMS, SCORED_ENTRY_ARMS
 from simulation.isaaclab.stair_episode_archive import file_sha256
 from simulation.isaaclab.stair_entry_transfer_audit import assess_claim
 from simulation.isaaclab.stair_first_contact import classify_first_contact
@@ -45,9 +45,9 @@ def load(arm_path):
         actions = read("action", "slot episode_tick accepted_tick terminal_cause command body_history depth_history_sha256")
         if source["arm"] != "fixed":
             actions.update(read("action", "requested_command"))
-        if source["arm"] in ENTRY_ARMS:
+        if source["arm"] in SCORED_ENTRY_ARMS:
             actions.update(read("action", "entry_phase entry_reason entry_swing_foot entry_toe_clearance_m entry_edge_m entry_center_offset_m entry_yaw_error_rad"))
-        if source["arm"] in ENTRY_ARMS[1:] and "action_entry_first_tread_front_m" in data.files:
+        if source["arm"] in SCORED_ENTRY_ARMS[1:] and "action_entry_first_tread_front_m" in data.files:
             actions.update(read("action", "entry_first_tread_front_m entry_first_tread_back_m "
                                          "entry_first_tread_target_z_m entry_target_last_optical_tick"))
         actions["raw_action"] = data["action_raw_action"]
@@ -112,7 +112,7 @@ def grade(arm_path, *, fingerprint_actions=False):
             require(np.array_equal(trial["requested_command"], asked), "Requested clock history differs between seed replay and raw")
             require(np.array_equal(np.asarray(cfg["speed_targets_m_s"], dtype=np.float32), schedule.targets[i]),
                     "Wrong lane's targets archived")
-        if arm in ENTRY_ARMS:
+        if arm in SCORED_ENTRY_ARMS:
             phases.update(v.decode() for v in trial["entry_phase"])
             reasons.update(v.decode() for v in trial["entry_reason"])
             require(dict(phases) == metadata["phase_decisions"][i], "Missing or mislabeled readiness decisions")
@@ -142,7 +142,7 @@ def grade(arm_path, *, fingerprint_actions=False):
         actual_release_y_m = actual_release_yaw_deg = None
         phase_at_contact = reason_at_contact = None
         witness_transfer = verdict = None
-        if arm in ENTRY_ARMS:
+        if arm in SCORED_ENTRY_ARMS:
             if first_index is not None:
                 phase_at_contact = trial["entry_phase"][first_index].decode()
                 reason_at_contact = trial["entry_reason"][first_index].decode()
@@ -188,7 +188,7 @@ def grade(arm_path, *, fingerprint_actions=False):
                         measured_body_relative_target_z_m=float(trial["entry_first_tread_target_z_m"][claim_index]))
         post_support_steps = 0 if support["tick"] is None else int((action_ticks >= support["tick"]).sum())
         first_reason_after_support = None
-        if arm in ENTRY_ARMS and post_support_steps:
+        if arm in SCORED_ENTRY_ARMS and post_support_steps:
             first_reason_after_support = trial["entry_reason"][np.searchsorted(action_ticks, support["tick"])].decode()
         premature_transfer = transferred is not None and (transfer_foot_support_tick is None or transferred < transfer_foot_support_tick)
         lateral_m = yaw_deg = None
@@ -203,7 +203,7 @@ def grade(arm_path, *, fingerprint_actions=False):
             transfer_evidence=json.dumps(witness_transfer, sort_keys=True, allow_nan=False) if witness_transfer else "",
             traverse_before_verified_first_support=premature_transfer,
             transfer_status=verdict["status"] if verdict else None,
-            reached_before_entry_authorized=bool(arm in ENTRY_ARMS and first_tick is not None and (released is None or first_tick<released)),
+            reached_before_entry_authorized=bool(arm in SCORED_ENTRY_ARMS and first_tick is not None and (released is None or first_tick<released)),
             entry_phase_at_contact=phase_at_contact, entry_reason_at_contact=reason_at_contact,
             first_contact_tick=first_tick, first_stair_observed=bool(first["first_stair_contact_observed"]),
             first_collision=bool(first["collision_on_first_stair_contact"]),
@@ -270,10 +270,10 @@ def counts(rows):
         lanes_traverse_authorized=sum(r["traverse_authorized_tick"] is not None for r in rows),
         traverse_after_verified_same_foot_support=sum(r["traverse_authorized_tick"] is not None
                                               and not r["traverse_before_verified_first_support"] for r in rows),
-        ended_without_traverse_authorization=sum(r["arm"] in ENTRY_ARMS and r["traverse_authorized_tick"] is None for r in rows),
-        verified_support_without_transfer=sum(r["arm"] in ENTRY_ARMS and r["stable_first_support"]
+        ended_without_traverse_authorization=sum(r["arm"] in SCORED_ENTRY_ARMS and r["traverse_authorized_tick"] is None for r in rows),
+        verified_support_without_transfer=sum(r["arm"] in SCORED_ENTRY_ARMS and r["stable_first_support"]
                                              and r["traverse_authorized_tick"] is None for r in rows),
-        missed_support_with_three_following_decisions=sum(r["arm"] in ENTRY_ARMS and r["stable_first_support"]
+        missed_support_with_three_following_decisions=sum(r["arm"] in SCORED_ENTRY_ARMS and r["stable_first_support"]
                                              and r["traverse_authorized_tick"] is None and r["decisions_after_first_support"]>=3 for r in rows),
         traverse_before_verified_first_support=sum(r["traverse_before_verified_first_support"] for r in rows),
         reached_before_entry_authorized=sum(r["reached_before_entry_authorized"] for r in rows),

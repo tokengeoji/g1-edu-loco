@@ -5,9 +5,10 @@ import json
 import os
 from pathlib import Path
 
-from simulation.isaaclab.stair_command import OPERATOR_CLOCK_PROTOCOL
+from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL, OPERATOR_CLOCK_PROTOCOL
 
 ENTRY_ARMS = ("random-speed-entry-v1", "random-speed-entry-v2", "random-speed-entry-v3")
+SCORED_ENTRY_ARMS = (*ENTRY_ARMS, ASCENT_SWEEP_EVAL)
 ARMS = ("fixed", "random-speed-v1", ENTRY_ARMS[0])
 
 
@@ -49,7 +50,7 @@ def run(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--arm", choices=(*ARMS, *ENTRY_ARMS[1:]), required=True)
+    parser.add_argument("--arm", choices=(*ARMS, *SCORED_ENTRY_ARMS[1:]), required=True)
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--sha256", required=True)
     parser.add_argument("--update", type=int, required=True)

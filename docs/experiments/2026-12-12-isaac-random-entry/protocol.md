@@ -45,3 +45,13 @@ mkdir "$review_dir/native-225-source"
 patch -d "$review_dir" -p0 < docs/experiments/2026-12-12-isaac-random-entry/causal-replay-sources.patch
 sha256sum "$review_dir/replay_dropout.py" "$review_dir"/native-225-source/*.py
 ```
+
+233회차의 추가 검증은 훈련과 다른 전진 속도열을 쓰기 위해 평가 시드 31002를 지정했다. 같은 75개 계단 치수와 고정 가중치로 실행한다. 아래 명령에서 출력은 비어 있는 새 디렉터리로 지정한다. 양발 충돌 예측 비교는 위의 225회차 명령에서 별도로 `--arm ascent-foot-sweep-eval`을 사용할 수 있다.
+
+```bash
+digest=458da1a64ebcb6500e86d83e3daf01c5a669b1d8ba482720095626b89ecfde4c
+/isaac-sim/python.sh -m simulation.isaaclab.stair_entry_evaluation \
+  --arm random-speed-entry-v3 --update 233 --seed 31002 --rollout 0 \
+  --checkpoint "/workspace/runs/isaac-g1-official-stair-ft-v1/curriculum-handover-v3/$digest.pt" --sha256 "$digest" \
+  --output /workspace/runs/isaac-g1-random-entry-0233-seed31002-reproduction/random-speed-entry-v3
+```
