@@ -119,7 +119,8 @@ class StairPolicy:
 
 
 class VirtualG1:
-    def __init__(self, xml, terrain, cfg, terrain_settings, configure_scene=None, initial_y_m=0., initial_knee_offset_rad=0.):
+    def __init__(self, xml, terrain, cfg, terrain_settings, configure_scene=None, initial_y_m=0., initial_knee_offset_rad=0.,
+                 *, urdf_path=None, reference_xml=None):
         # MuJoCo 3.2.3 loads into the instance. Newer bindings return a new spec.
         spec = mujoco.MjSpec()
         loaded = spec.from_file(str(Path(xml).resolve()))
@@ -148,7 +149,7 @@ class VirtualG1:
         def setting(key):
             return np.array([resolve(group[key], name) for group, name in zip(gains, JOINTS)])
         self.kp, self.kd = setting("stiffness"), setting("damping")
-        limits = G1JointLimits.from_model(model, JOINTS)
+        limits = G1JointLimits.from_model(model, JOINTS, urdf_path, reference_xml=reference_xml)
         self.limits = replace(limits, velocity=np.minimum(limits.velocity, setting("velocity_limit_sim")),
                               effort=np.minimum(limits.effort, setting("effort_limit_sim")))
         self.audit = G1LimitAudit(JOINTS)
@@ -204,7 +205,7 @@ class VirtualG1:
             self.trace_command = cmd
         return (self.default + self.action_scale * action) * SIGNS, depth
 
-    def step(self, target):
+    def step(self, target, *, before_substep=None, after_accepted_substep=None):
         if self.limit_stop_time is not None:
             return False
         model, data = self.model, self.data
@@ -226,6 +227,8 @@ class VirtualG1:
             self.command_clips["torque_joint_substeps"] += int(np.count_nonzero(np.abs(effort - applied_effort) > 1e-10))
             if trace is not None:
                 trace.physics.begin(self)
+            if before_substep is not None:
+                before_substep()
             self.checkpoint.save(data)
             data.ctrl[self.motor] = applied_effort
             mujoco.mj_step(model, data)
@@ -240,6 +243,8 @@ class VirtualG1:
                     self.checkpoint.restore(data)
             if not accepted:
                 return False
+            if after_accepted_substep is not None and after_accepted_substep():
+                break
             if getattr(self, "descent", None) is not None:
                 self.descent.observe(model, data)
                 if self.descent.floor_contact_s is not None:

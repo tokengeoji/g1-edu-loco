@@ -211,3 +211,7 @@ git pull --ff-only origin jsj
 <a id="어떤-모델과-가중치가-동작하나"></a>
 
 [Unitree 공식 G1 모델·보행 정책·학습 구성](../locomotion-training-data.md) · [이 PC의 환경 점검과 문제 해결](reference.md) · [실기체 사용 가이드](../real/README.md)
+
+### Unitree 평지 접근에서 Stair로 전환
+
+지정된 별도 Linux Sim PC에서 평지 정렬과 정책 전환을 검증한다. PPO 210 체크포인트 해시, 네 정렬 조건, 전체 75개 계단 조건, 미끄럼 실패 처리, 실행 명령과 장비별 결과를 실험 기록에서 확인할 수 있다. [전환 시험 안내](../experiments/2026-12-12-stair-entry/README.md)

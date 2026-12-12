@@ -19,8 +19,8 @@ def _reference_file():
 
 
 @lru_cache(maxsize=1)
-def _reference():
-    path = _reference_file()
+def _reference(path=None):
+    path = _reference_file() if path is None else Path(path)
     if sha256(path.read_bytes()).hexdigest() != ROBOT_SHA256:
         raise ValueError("The reference G1 MJCF differs from the pinned Unitree model")
     return mujoco.MjModel.from_xml_path(str(path))
@@ -51,8 +51,8 @@ def _mesh_rows(model, mesh, kind):
     return getattr(model, f"mesh_{kind}")[start:start + count]
 
 
-def verify_robot_model(model):
-    reference = _reference()
+def verify_robot_model(model, reference_xml=None):
+    reference = _reference(reference_xml)
     # Resolve names independently: inserting world terrain shifts geom and mesh IDs.
     expected_bodies = np.arange(1, reference.nbody)
     joint_names = [reference.joint(i).name for i in range(reference.njnt)]

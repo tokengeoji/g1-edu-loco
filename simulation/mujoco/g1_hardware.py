@@ -37,7 +37,7 @@ class G1JointLimits:
     effort: np.ndarray
 
     @classmethod
-    def from_model(cls, model, joint_names, urdf_path=None):
+    def from_model(cls, model, joint_names, urdf_path=None, *, reference_xml=None):
         if urdf_path is None:
             installed = Path("/opt/unitree_rl_gym") / URDF_RELATIVE
             vendored = Path(__file__).resolve().parents[1] / "vendor/unitree_rl_gym" / URDF_RELATIVE
@@ -49,7 +49,7 @@ class G1JointLimits:
         names = tuple(joint_names)
         if len(names) != 29 or set(names) != joints.keys() or model.nu != 29:
             raise ValueError("Expected one motor for each named G1 EDU joint")
-        verify_robot_model(model)
+        verify_robot_model(model, reference_xml)
         disabled = mujoco.mjtDisableBit
         if model.opt.disableflags & (disabled.mjDSBL_CONSTRAINT | disabled.mjDSBL_LIMIT | disabled.mjDSBL_CLAMPCTRL):
             raise ValueError("G1 hardware checks require active joint and control limits")
