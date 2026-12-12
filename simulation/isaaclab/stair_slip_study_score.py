@@ -14,9 +14,13 @@ ARMS = ("prior-twist-v1", "material-displacement-v2")
 
 
 def count(rows):
-    return dict(n=len(rows),stable_first_support=sum(r["first_stable_support"] for r in rows),
-                all_four_ordered=sum(r["all_four_ordered"] for r in rows),safe_complete=sum(r["safe_complete"] for r in rows),
-                first_collision=sum(r["first_collision"] for r in rows), outcomes=dict(Counter(r["outcome"] for r in rows)))
+    outcome = dict(n=len(rows),stable_first_support=sum(r["first_stable_support"] for r in rows),
+                   all_four_ordered=sum(r["all_four_ordered"] for r in rows),safe_complete=sum(r["safe_complete"] for r in rows),
+                   first_collision=sum(r["first_collision"] for r in rows), outcomes=dict(Counter(r["outcome"] for r in rows)))
+    if rows and all("first_stair_observed" in r for r in rows):
+        outcome["reached_first_stair"] = reached = sum(r["first_stair_observed"] for r in rows)
+        outcome["first_collision_per_reached"] = outcome["first_collision"]/reached if reached else None
+    return outcome
 
 
 def physical_hit(receipt):
@@ -119,7 +123,7 @@ def frozen(study):
             raise ValueError("Different frozen physical starting states")
     replace_json(study/"frozen-detector-comparison.json",dict(fully_complete=len(results)==2,source=source,stats=grouped,
                  identical_initials=initial,lanes={k:[{f:r[f] for f in ("slot","course","rise_m","going_m","first_collision",
-                      "first_stable_support","all_four_ordered","safe_complete","outcome","terminal_tick")} for r in entries]
+                      "first_stair_observed","first_stable_support","all_four_ordered","safe_complete","outcome","terminal_tick")} for r in entries]
                                                    for k,entries in results.items()}))
 
 

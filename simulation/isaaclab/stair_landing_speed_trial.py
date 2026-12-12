@@ -10,7 +10,6 @@ import numpy as np
 import torch
 
 from simulation.isaaclab.stair_contact_motion import MATERIAL, RULE_IDS, configured_estimator, rotation_wxyz
-from simulation.isaaclab.stair_course import HAZARDS
 from simulation.isaaclab.stair_safe_step_train import rollout_gae
 from simulation.isaaclab.stair_train import atomic_write, file_digest, make_critic, ppo_update, replace_json
 from simulation.isaaclab.stair_verification import actor_digest
@@ -31,12 +30,17 @@ def touchdown_events(receipt):
         raise ValueError("Physical archive differs from receipt")
     with np.load(data, allow_pickle=False) as archive:
         a = {key: archive[key] for key in ("physics_slot", "physics_foot_surface_load", "physics_foot_pose",
-             "physics_foot_vel", "contact_slot", "contact_points", "contact_sensor_id", "contact_accepted_tick")}
+             "physics_foot_vel", "contact_slot", "contact_points", "contact_sensor_id", "contact_accepted_tick",
+             "action_slot", "action_terminal_cause", "action_accepted_tick")}
     events = []
     for lane in record["lanes"]:
         slot = lane["slot"]
-        if (lane["support"]["slip_rule_id"] != RULE_IDS[MATERIAL]
-                or lane["outcome"] not in HAZARDS | {"deadline", "complete"}
+        hits = np.flatnonzero(a["action_slot"] == slot)
+        if (len(hits) != lane["policy_steps"] or not hits.size
+                or a["action_terminal_cause"][hits[-1]] != lane["outcome"]
+                or int(a["action_accepted_tick"][hits[-1]]) != lane["accepted_ticks"]
+                or lane["support"]["slip_rule_id"] != RULE_IDS[MATERIAL]
+                or not lane["outcome"] or lane["outcome"] == "collector_cut"
                 or lane["support"]["outcome"] != lane["outcome"]
                 or lane["support"]["accepted_steps"] != lane["accepted_ticks"]):
             raise ValueError("Treatment requires fully terminated material-displacement rollouts")

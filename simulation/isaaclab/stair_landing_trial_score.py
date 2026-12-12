@@ -41,7 +41,9 @@ def verify_update(study):
     origin = json.loads(Path(collection['receipt']).read_text())
     parent = Path(origin['checkpoint_path'])
     require(file_digest(parent) == matched['parent_sha256'], 'Incorrect common source weight')
-    parent_state = torch.load(parent, map_location='cpu', weights_only=True)['progress']
+    parent_weights = torch.load(parent, map_location='cpu', weights_only=True)
+    parent_state = parent_weights['progress']
+    parameter_changes = {}
     equal_budgets = []
     for arm in ('control', 'treatment'):
         spec = matched[arm]
@@ -50,6 +52,18 @@ def verify_update(study):
         state = torch.load(child, map_location='cpu', weights_only=True)
         require(state['experiment_arm'] == arm and state['parent_sha256'] == matched['parent_sha256']
                 and actor_digest(state['mean_policy']) == spec['actor_sha256'], 'Wrong arm, parent, or actor bytes')
+        changes = {}
+        for name, key, prefix in (('actor', 'mean_policy', 'actor.'), ('depth_encoder', 'mean_policy', 'encoder.'),
+                                  ('critic', 'critic', ''), ('log_std', 'log_std', None)):
+            if prefix is None:
+                pairs = [(state[key], parent_weights[key])]
+            else:
+                pairs = [(value, parent_weights[key][param]) for param,value in state[key].items()
+                         if param.startswith(prefix)]
+            require(len(pairs) > 0, f'No source parameters matched {name}')
+            changes[name] = dict(total=len(pairs), changed=sum(not torch.equal(a,b) for a,b in pairs),
+                                 max_abs_delta=max(float((a-b).abs().max()) for a,b in pairs))
+        parameter_changes[arm] = changes
         progress = state['progress']
         budget = (progress['ppo_updates'] - parent_state['ppo_updates'],
                   progress['optimizer_steps'] - parent_state['optimizer_steps'],
@@ -58,6 +72,7 @@ def verify_update(study):
                 and budget[2] == matched['transitions'] > 0, 'Wrong update budget')
         equal_budgets.append(budget)
     require(equal_budgets[0] == equal_budgets[1], 'Unequal training budgets')
+    matched['parameter_changes_from_parent'] = parameter_changes
     return matched, equal_budgets[0]
 
 
@@ -138,6 +153,7 @@ def aggregate(rows):
                 median_peak_advance_m=center(r['max_advance_m'] for r in rows),
                 median_longest_requested_forward_hold_s=center(r['longest_requested_hold_s'] for r in rows),
                 median_base_evaluation_return=center(r['reward'] for r in rows),
+                sum_base_evaluation_return=float(sum(r['reward'] for r in rows)),
                 outcomes=dict(Counter(r['outcome'] for r in rows)),
                 landing=dict(total_reloads=len(events), episodes_with_reload=sum(bool(r['touchdowns']) for r in rows),
                              first_tread_reloads=len(first),
@@ -169,11 +185,22 @@ def compare(study):
         target[arm] = trial
     pairs = list(zip(rows['control'], rows['treatment'], strict=True))
     common = [(a,b) for a,b in pairs if a['first_stair_observed'] and b['first_stair_observed']]
+    common_reloads = [(a['first_tread_reload'], b['first_tread_reload']) for a,b in pairs
+                      if a['first_tread_reload'] and b['first_tread_reload']]
+    changes = Counter((a['outcome'],b['outcome']) for a,b in pairs)
     paired = dict(both_reached=len(common),
                   only_control_reached=sum(a['first_stair_observed'] and not b['first_stair_observed'] for a,b in pairs),
                   only_treatment_reached=sum(b['first_stair_observed'] and not a['first_stair_observed'] for a,b in pairs),
                   avoided_first_hit_both_reached=sum(a['first_collision'] and not b['first_collision'] for a,b in common),
                   new_first_hit_both_reached=sum(b['first_collision'] and not a['first_collision'] for a,b in common),
+                  gained_safe=sum(not a['safe_complete'] and b['safe_complete'] for a,b in pairs),
+                  lost_safe=sum(a['safe_complete'] and not b['safe_complete'] for a,b in pairs),
+                  outcome_changes=[dict(control=a,treatment=b,count=n) for (a,b),n in sorted(changes.items())],
+                  common_first_tread_reloads=len(common_reloads),
+                  median_paired_first_tread_preload_delta_m_s=center(b['preimpact_m_s']-a['preimpact_m_s']
+                                                                  for a,b in common_reloads),
+                  median_paired_first_tread_load_delta_m_s=center(b['material_contact_m_s']-a['material_contact_m_s']
+                                                               for a,b in common_reloads),
                   gained_stable_first=sum(not a['stable_first_support'] and b['stable_first_support'] for a,b in pairs),
                   lost_stable_first=sum(a['stable_first_support'] and not b['stable_first_support'] for a,b in pairs),
                   control_treatment_same_reset_depth=sum(a['initial_depth_sha256']==b['initial_depth_sha256'] for a,b in pairs))
@@ -181,6 +208,7 @@ def compare(study):
         estimator=MATERIAL, training=dict(protocol=SPEC, seed=seed, pooled_episodes=matched['episodes'],
             optimizer_steps_per_arm=budget[1], transitions_per_arm=budget[2], batch_sha256=matched['batch_sha256'],
             physical_receipt_sha256=matched['physical_receipt_sha256'], penalized_actions=matched['penalized_actions'],
+            parameter_changes_from_parent=matched['parameter_changes_from_parent'],
             reward_delta=matched['reward_delta'], rewards={k:matched[k]['reward_sum'] for k in ('control','treatment')}),
         conditions_per_arm=75, reset_depth_matches_parent=agreement, seals=seals, counts=stats,
         paired=paired, target_up_5cm_26cm=target, rows=rows)
