@@ -4,12 +4,12 @@
   "command_protocol": "operator-clock-v1",
   "geometry_profile": "tread-going-250-300mm-rise-50-200mm-v2",
   "gait_rule_id": "impact-free-balanced-route-slip-v3",
-  "ppo_updates": 265,
-  "checkpoint_sequence": 265,
-  "sha256": "a4fdbc6cbbc6866e6057a6cd3bc1d57c2fc0c5411ae83fc30b39bb5f7c9c3d08",
-  "bytes": 18612809,
-  "checkpoint_name": "g1-official-stair-ppo-0265-seq-265.pt",
-  "verified_utc": "2026-12-12T12:00:50.883134+00:00",
+  "ppo_updates": 266,
+  "checkpoint_sequence": 266,
+  "sha256": "f0fcdde0922b6cf31bc9575709b9c07ba4d494310c4dd9e95d80502802dab97b",
+  "bytes": 18613577,
+  "checkpoint_name": "g1-official-stair-ppo-0266-seq-266.pt",
+  "verified_utc": "2026-12-12T12:38:59.312936+00:00",
   "private_backup_status": "sha256_verified",
   "training_command_protocol": "random-speed-entry-v3",
   "training_command_curriculum": {
@@ -17,5 +17,29 @@
     "mode": "random-speed-entry-v3",
     "parent_update": 232,
     "parent_sha256": "e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294"
+  },
+  "training_heading_reward": {
+    "schema": 1,
+    "parent_update": 265,
+    "parent_sha256": "a4fdbc6cbbc6866e6057a6cd3bc1d57c2fc0c5411ae83fc30b39bb5f7c9c3d08",
+    "config": {
+      "mode": "straight-stair-heading-v1",
+      "axis_world_xy": [
+        1.0,
+        0.0
+      ],
+      "filter_time_constant_s": 0.2,
+      "yaw_deadband_deg": 1.0,
+      "yaw_saturation_deg": 12.0,
+      "yaw_max_cost_per_s": 0.1,
+      "drift_deadband_m": 0.04,
+      "drift_saturation_m": 0.12,
+      "drift_max_cost_per_s": 0.08,
+      "sway_deadband_m": 0.02,
+      "sway_saturation_m": 0.08,
+      "sway_max_cost_per_s": 0.04,
+      "peak_decay_time_s": 0.8,
+      "command_gate": "external straight forward request"
+    }
   }
 }
