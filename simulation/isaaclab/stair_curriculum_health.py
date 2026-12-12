@@ -33,14 +33,42 @@ def _verify_file(path, digest):
     _require(_file_sha(path, _identity(path)) == digest, f"Hash mismatch for {path}")
 
 
+def _read_json(path):
+    stamp = _identity(path)
+    payload = path.read_bytes()
+    return json.loads(payload), (path, stamp, sha256(payload).hexdigest())
+
+
+class _MetadataChurn(Exception):
+    """The bytes matched, but the file metadata kept changing during the recheck."""
+
+
+def _check_snapshot(path, stamp, digest):
+    current = _identity(path)
+    if current == stamp:
+        return
+    # Creating/removing a backup hard link changes ctime even for immutable bytes.
+    # Keep ctime in the cache key: a same-size edit can also restore the old mtime.
+    message = f"Evidence changed during verification: {path}"
+    for _ in range(2):
+        _require(current[:-1] == stamp[:-1], message)
+        _require(_file_sha(path, current) == digest, f"Hash mismatch for {path}")
+        after = _identity(path)
+        if after == current:
+            return
+        current = after
+    _require(current[:-1] == stamp[:-1], message)
+    raise _MetadataChurn(f"Metadata still changing for {path}")
+
+
 _verified = {}
 
 
-def _panel(training, path, manifest, scope, update):
+def _panel(training, path, manifest, manifest_snapshot, scope, update):
     saved = _verified.get(path)
-    if saved and scope == saved[0] and all(_identity(file) == stamp for file, stamp in saved[1]):
+    if saved and scope == saved[0] and all(_identity(file) == stamp for file, stamp, _ in saved[1]):
         return saved[2]
-    panel = json.loads(path.read_text())
+    panel, panel_snapshot = _read_json(path)
     digest = _sha(panel["checkpoint_sha256"])
     _require(path.name == f"{update:08d}-{digest}.json" and panel["ppo_updates"] == update
              and (update != scope["parent_update"] or digest == scope["parent_sha256"]), "Panel/checkpoint mismatch")
@@ -53,9 +81,8 @@ def _panel(training, path, manifest, scope, update):
     receipt = (native / raw["receipt_path"]).resolve()
     tail = Path("all-rollouts") / rdigest / "receipt.json"
     _require(receipt in ((native/tail).resolve(), (prepared/tail).resolve()), "Unrelated native receipt")
-    payload = receipt.read_bytes()
-    _require(sha256(payload).hexdigest() == rdigest, "Receipt hash mismatch")
-    record = json.loads(payload)
+    record, receipt_snapshot = _read_json(receipt)
+    _require(receipt_snapshot[2] == rdigest, "Receipt hash mismatch")
     _require(panel["command_experiment"] == spec and record["policy_mode"] == "student_mean"
              and record["status"] == "recorded" and record["archive_kind"] == "all_started_episodes"
              and record["checkpoint_sha256"] == digest and record["seed"] == spec["seed"]
@@ -66,8 +93,8 @@ def _panel(training, path, manifest, scope, update):
     checkpoint = Path(record["checkpoint_path"])
     _require(checkpoint in (native.parent / "trace-checkpoints" / (digest+".pt"),
                             prepared.parent / "trace-checkpoints" / (digest+".pt")), "Unrelated checkpoint path")
-    files = (path, training/"manifest.json", receipt, dataset, checkpoint)
-    observed = [(file, _identity(file)) for file in files]
+    observed = (panel_snapshot, manifest_snapshot, receipt_snapshot,
+                (dataset, _identity(dataset), data_digest), (checkpoint, _identity(checkpoint), digest))
     _verify_file(dataset, data_digest)
     _verify_file(checkpoint, digest)
     cells, lanes, courses = panel["cells"], record["lanes"], manifest["courses"]
@@ -122,7 +149,9 @@ def _panel(training, path, manifest, scope, update):
                 safe_complete_rate=outcomes["complete"]/len(lanes), first_stair_contact_observed=reached,
                 collision_on_first_stair_contact=collisions, first_contact_collision_rate=collisions/reached if reached else None,
                 collision_free_first_contacts=reached-collisions, first_stable=first_stable, terminal_causes=dict(outcomes))
-    _require(all(_identity(file) == stamp for file, stamp in observed), "Evidence changed during verification")
+    for file, stamp, expected_digest in observed:
+        _check_snapshot(file, stamp, expected_digest)
+    # Cache the original stamps so a subsequent metadata change triggers verification again.
     _verified[path] = (scope, observed, result)
     return result
 
@@ -132,7 +161,7 @@ def curriculum_progress(training, session, prior, review_interval=25):
     phase = session["training_command_curriculum"]
     scope = None
     try:
-        manifest = json.loads((training / "manifest.json").read_text())
+        manifest, manifest_snapshot = _read_json(training / "manifest.json")
         mode, parent, digest = phase["mode"], phase["parent_update"], _sha(phase["parent_sha256"])
         _require(phase.get("schema") == 1 and isinstance(mode, str) and re.fullmatch(r"[a-z][a-z0-9-]*", mode)
                  and type(parent) is int and 0 <= parent <= session["ppo_updates"], "Invalid active curriculum")
@@ -164,7 +193,7 @@ def curriculum_progress(training, session, prior, review_interval=25):
                                 expected_update=update, last_review_update=last_review)
                 return progress, False
             _require(len(matches) == 1, "Multiple checkpoints for one phase/update")
-            measure = _panel(training, matches[0], manifest, scope, update)
+            measure = _panel(training, matches[0], manifest, manifest_snapshot, scope, update)
             score = [measure[key] for key in ("safe_complete", "collision_free_first_contacts", "first_stable")]
             if best is None or score > best:
                 best, last_gain = score, update
@@ -173,6 +202,10 @@ def curriculum_progress(training, session, prior, review_interval=25):
         alert = progress["update"] - max(last_gain, last_review) >= review_interval
         progress.update(status="verified", last_review_update=progress["update"] if alert else last_review)
         return progress, alert
+    except _MetadataChurn as error:
+        retained = dict(prior) if prior.get("scope") == scope else {}
+        return dict(retained, scope=scope, status="awaiting_stable_evidence",
+                    expected_update=update, error=str(error)), False
     except (OSError, ValueError, KeyError, TypeError, IndexError) as error:
         retained = dict(prior) if scope and prior.get("scope") == scope else {}
         return dict(retained, scope=scope, status="invalid_evaluation_evidence", error=str(error)), False

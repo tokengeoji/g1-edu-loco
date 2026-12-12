@@ -1,0 +1,11 @@
+--- a/health_watch.py
++++ b/health_watch.py
+@@ -333,7 +333,7 @@
+         fixed, plateau = learning_progress(previous)
+         state['fixed_evaluation'] = fixed
+         if session.get('training_command_curriculum'):
+-            from simulation.isaaclab.stair_curriculum_health import curriculum_progress
++            from curriculum_evidence_watch import curriculum_progress
+             state['evaluation'], plateau = curriculum_progress(TRAIN, session, previous.get('evaluation', {}))
+             if not kind and state['evaluation']['status'] in ('missing_panel', 'invalid_evaluation_evidence'):
+                 kind = 'curriculum_evaluation_evidence'

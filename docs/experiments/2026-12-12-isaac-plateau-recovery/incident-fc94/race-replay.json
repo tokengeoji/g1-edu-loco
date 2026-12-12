@@ -1,0 +1,276 @@
+{
+  "run": "isaac-g1-official-stair-ft-v1-material-v2",
+  "incident": "fc94e58331181302d569",
+  "method": "Real material 285 and 286 panels copied into private inodes. The copies retain original dataset and checkpoint bytes. Each copy gets a new receipt SHA-256 after replacing its absolute checkpoint path. A full checkpoint digest read then triggers either link+unlink or a one-byte write restoring the same size and mtime before the verifier resumes. Each scenario polls twice.",
+  "trial_panels": {
+    "285": {
+      "original_score_sha256": "1e533efc9cf39fbea1c487c321658375327f55c79561a46aaa0a36df758adabd",
+      "original_receipt_sha256": "26e361bb8d9c8004e468c00a16b9c1522c7afe9974939bf8965b5eb25e4424e2",
+      "checkpoint_sha256": "2bc813365c80c228294d1d16eae10284886c39da77021e4d19f83118fe71f6f8",
+      "dataset_sha256": "873b2e89cd1886387d6ac484ff10f2b9db5fb835bea1baa478ede04eb91388f7"
+    },
+    "286": {
+      "original_score_sha256": "54aaa783bae49d18896052d0d494addcdaab445a5df7c22ae1cf25770827126b",
+      "original_receipt_sha256": "5234fc37027489dcbc211bfd270a5059dbd75850e8ce7e7f062bbc608eaab325",
+      "checkpoint_sha256": "d955d232b5ef3ea21b59ad4a7bb93997b12d06c86c368d5bdcb3977430012bd2",
+      "dataset_sha256": "83b1e0c4aaf8504e810f10131167ab964f8fb9d2a4dcce6e737a110d76ecee2a"
+    }
+  },
+  "runs": {
+    "before": {
+      "verifier_sha256": "aa0eb465dfe5b8b3cfdaf0c399bf4e47267118022d5d8bc8122acdec59b06188",
+      "full_results": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/health-incidents/fc94e58331181302d569/investigation/race/before/results.json",
+      "full_results_sha256": "9936f5fbdf1a0c6593fe477894e80930336c5c7789508bcd724050ace015dc61",
+      "cases": [
+        {
+          "published_panels": [
+            285
+          ],
+          "update_examined": 285,
+          "action": "link_unlink",
+          "checkpoint_before_sha256": "2bc813365c80c228294d1d16eae10284886c39da77021e4d19f83118fe71f6f8",
+          "checkpoint_after_sha256": "2bc813365c80c228294d1d16eae10284886c39da77021e4d19f83118fe71f6f8",
+          "first_poll": {
+            "status": "invalid_evaluation_evidence",
+            "error": "Evidence changed during verification"
+          },
+          "next_poll": {
+            "status": "awaiting_panel",
+            "update": 285,
+            "expected_update": 286,
+            "score": [
+              2,
+              24,
+              18
+            ]
+          },
+          "same_inode": true,
+          "same_size": true,
+          "same_mtime": true,
+          "ctime_changed": true,
+          "links": [
+            1,
+            2,
+            1
+          ]
+        },
+        {
+          "published_panels": [
+            285
+          ],
+          "update_examined": 285,
+          "action": "flip_byte_restore_mtime",
+          "checkpoint_before_sha256": "2bc813365c80c228294d1d16eae10284886c39da77021e4d19f83118fe71f6f8",
+          "checkpoint_after_sha256": "d812e5c591623dd81622f35ba663ed3e62b7504eb4c741d65239fa186b7850d7",
+          "first_poll": {
+            "status": "invalid_evaluation_evidence",
+            "error": "Evidence changed during verification"
+          },
+          "next_poll": {
+            "status": "invalid_evaluation_evidence",
+            "error": "Hash mismatch for <private-copy>/trace-checkpoints/2bc813365c80c228294d1d16eae10284886c39da77021e4d19f83118fe71f6f8.pt"
+          },
+          "same_inode": true,
+          "same_size": true,
+          "same_mtime": true,
+          "ctime_changed": true,
+          "links": [
+            1,
+            1
+          ]
+        },
+        {
+          "published_panels": [
+            285,
+            286
+          ],
+          "update_examined": 286,
+          "action": "link_unlink",
+          "checkpoint_before_sha256": "d955d232b5ef3ea21b59ad4a7bb93997b12d06c86c368d5bdcb3977430012bd2",
+          "checkpoint_after_sha256": "d955d232b5ef3ea21b59ad4a7bb93997b12d06c86c368d5bdcb3977430012bd2",
+          "first_poll": {
+            "status": "invalid_evaluation_evidence",
+            "error": "Evidence changed during verification"
+          },
+          "next_poll": {
+            "status": "verified",
+            "update": 286,
+            "score": [
+              2,
+              31,
+              25
+            ]
+          },
+          "same_inode": true,
+          "same_size": true,
+          "same_mtime": true,
+          "ctime_changed": true,
+          "links": [
+            1,
+            2,
+            1
+          ]
+        },
+        {
+          "published_panels": [
+            285,
+            286
+          ],
+          "update_examined": 286,
+          "action": "flip_byte_restore_mtime",
+          "checkpoint_before_sha256": "d955d232b5ef3ea21b59ad4a7bb93997b12d06c86c368d5bdcb3977430012bd2",
+          "checkpoint_after_sha256": "86e26ad38ff9966fd57e7cc4986f62c1ab81e031fa4255cc5cebc69b5acf5397",
+          "first_poll": {
+            "status": "invalid_evaluation_evidence",
+            "error": "Evidence changed during verification"
+          },
+          "next_poll": {
+            "status": "invalid_evaluation_evidence",
+            "error": "Hash mismatch for <private-copy>/trace-checkpoints/d955d232b5ef3ea21b59ad4a7bb93997b12d06c86c368d5bdcb3977430012bd2.pt"
+          },
+          "same_inode": true,
+          "same_size": true,
+          "same_mtime": true,
+          "ctime_changed": true,
+          "links": [
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    "after": {
+      "verifier_sha256": "a5cb0d2a419f328b446e13dd086d839c1714d0c8e3ecb2275d9fd56e8b97265c",
+      "full_results": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/health-incidents/fc94e58331181302d569/investigation/race/after-final/results.json",
+      "full_results_sha256": "9664812f6da83f6360233072b7cac9693104f91fd8b5ae464a496e8083bcce9b",
+      "cases": [
+        {
+          "published_panels": [
+            285
+          ],
+          "update_examined": 285,
+          "action": "link_unlink",
+          "checkpoint_before_sha256": "2bc813365c80c228294d1d16eae10284886c39da77021e4d19f83118fe71f6f8",
+          "checkpoint_after_sha256": "2bc813365c80c228294d1d16eae10284886c39da77021e4d19f83118fe71f6f8",
+          "first_poll": {
+            "status": "awaiting_panel",
+            "update": 285,
+            "expected_update": 286,
+            "score": [
+              2,
+              24,
+              18
+            ]
+          },
+          "next_poll": {
+            "status": "awaiting_panel",
+            "update": 285,
+            "expected_update": 286,
+            "score": [
+              2,
+              24,
+              18
+            ]
+          },
+          "same_inode": true,
+          "same_size": true,
+          "same_mtime": true,
+          "ctime_changed": true,
+          "links": [
+            1,
+            2,
+            1
+          ]
+        },
+        {
+          "published_panels": [
+            285
+          ],
+          "update_examined": 285,
+          "action": "flip_byte_restore_mtime",
+          "checkpoint_before_sha256": "2bc813365c80c228294d1d16eae10284886c39da77021e4d19f83118fe71f6f8",
+          "checkpoint_after_sha256": "d812e5c591623dd81622f35ba663ed3e62b7504eb4c741d65239fa186b7850d7",
+          "first_poll": {
+            "status": "invalid_evaluation_evidence",
+            "error": "Hash mismatch for <private-copy>/trace-checkpoints/2bc813365c80c228294d1d16eae10284886c39da77021e4d19f83118fe71f6f8.pt"
+          },
+          "next_poll": {
+            "status": "invalid_evaluation_evidence",
+            "error": "Hash mismatch for <private-copy>/trace-checkpoints/2bc813365c80c228294d1d16eae10284886c39da77021e4d19f83118fe71f6f8.pt"
+          },
+          "same_inode": true,
+          "same_size": true,
+          "same_mtime": true,
+          "ctime_changed": true,
+          "links": [
+            1,
+            1
+          ]
+        },
+        {
+          "published_panels": [
+            285,
+            286
+          ],
+          "update_examined": 286,
+          "action": "link_unlink",
+          "checkpoint_before_sha256": "d955d232b5ef3ea21b59ad4a7bb93997b12d06c86c368d5bdcb3977430012bd2",
+          "checkpoint_after_sha256": "d955d232b5ef3ea21b59ad4a7bb93997b12d06c86c368d5bdcb3977430012bd2",
+          "first_poll": {
+            "status": "verified",
+            "update": 286,
+            "score": [
+              2,
+              31,
+              25
+            ]
+          },
+          "next_poll": {
+            "status": "verified",
+            "update": 286,
+            "score": [
+              2,
+              31,
+              25
+            ]
+          },
+          "same_inode": true,
+          "same_size": true,
+          "same_mtime": true,
+          "ctime_changed": true,
+          "links": [
+            1,
+            2,
+            1
+          ]
+        },
+        {
+          "published_panels": [
+            285,
+            286
+          ],
+          "update_examined": 286,
+          "action": "flip_byte_restore_mtime",
+          "checkpoint_before_sha256": "d955d232b5ef3ea21b59ad4a7bb93997b12d06c86c368d5bdcb3977430012bd2",
+          "checkpoint_after_sha256": "86e26ad38ff9966fd57e7cc4986f62c1ab81e031fa4255cc5cebc69b5acf5397",
+          "first_poll": {
+            "status": "invalid_evaluation_evidence",
+            "error": "Hash mismatch for <private-copy>/trace-checkpoints/d955d232b5ef3ea21b59ad4a7bb93997b12d06c86c368d5bdcb3977430012bd2.pt"
+          },
+          "next_poll": {
+            "status": "invalid_evaluation_evidence",
+            "error": "Hash mismatch for <private-copy>/trace-checkpoints/d955d232b5ef3ea21b59ad4a7bb93997b12d06c86c368d5bdcb3977430012bd2.pt"
+          },
+          "same_inode": true,
+          "same_size": true,
+          "same_mtime": true,
+          "ctime_changed": true,
+          "links": [
+            1,
+            1
+          ]
+        }
+      ]
+    }
+  }
+}

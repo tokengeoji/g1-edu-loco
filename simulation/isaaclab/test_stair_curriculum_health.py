@@ -1,11 +1,25 @@
 # Author: Codex (IIC)
 from hashlib import sha256
 import json
+import os
+import time
 from pathlib import Path
 
 import pytest
 
 from simulation.isaaclab.stair_curriculum_health import curriculum_progress
+
+
+def churn_link(path, alias):
+    # Some filesystems give several consecutive syscalls the same ctime.
+    before = path.stat().st_ctime_ns
+    for _ in range(200):
+        os.link(path, alias)
+        alias.unlink()
+        if path.stat().st_ctime_ns != before:
+            return
+        time.sleep(.005)
+    pytest.fail("Filesystem did not advance ctime during hard-link creation/removal")
 
 
 def write(path, data):
@@ -95,3 +109,74 @@ def test_wrong_evidence_never_alerts(tmp_path, bad):
         (panel.parent/("00000011-"+"0"*64+".json")).write_bytes(panel.read_bytes())
     state, alert = curriculum_progress(tmp_path, session, {}, review_interval=1)
     assert not alert and state["status"] in ("missing_panel","invalid_evaluation_evidence")
+
+
+@pytest.mark.parametrize("artifact", ["dataset", "checkpoint"])
+@pytest.mark.parametrize("change", ["link_unlink", "same_size_corruption", "replace_inode"])
+def test_change_between_hash_and_panel_seal(tmp_path, monkeypatch, artifact, change):
+    from simulation.isaaclab import stair_curriculum_health as health
+
+    manifest, session = setup_run(tmp_path)
+    phase = session["training_command_curriculum"]
+    panel, receipt = make_panel(tmp_path, manifest, phase, 10)
+    target = (receipt.parent / "episodes.npz" if artifact == "dataset"
+              else tmp_path / "trace-checkpoints" / (phase["parent_sha256"] + ".pt"))
+    session["ppo_updates"] = 10
+    original = health._verify_file
+    alias = tmp_path / "backup"
+    observed = []
+
+    def change_after_hash(path, expected):
+        original(path, expected)
+        if path != target or observed:
+            return
+        before = path.stat()
+        if change == "link_unlink":
+            churn_link(path, alias)
+        elif change == "same_size_corruption":
+            payload = path.read_bytes()
+            path.write_bytes(bytes([payload[0] ^ 1]) + payload[1:])
+            os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+            if path.stat().st_ctime_ns == before.st_ctime_ns:
+                churn_link(path, alias)
+        else:
+            alias.write_bytes(path.read_bytes())
+            alias.replace(path)
+        observed.append(path)
+
+    monkeypatch.setattr(health, "_verify_file", change_after_hash)
+    state, alert = curriculum_progress(tmp_path, session, {})
+    assert observed == [target] and not alert
+    if change == "link_unlink":
+        assert state["status"] == "verified" and state["primary"]["score_path"] == str(panel)
+        assert curriculum_progress(tmp_path, session, state) == (state, False)
+    else:
+        assert state["status"] == "invalid_evaluation_evidence" and "primary" not in state
+        if change == "same_size_corruption":
+            assert curriculum_progress(tmp_path, session, state)[0]["status"] == "invalid_evaluation_evidence"
+
+
+def test_continuous_link_churn_waits_for_a_verified_snapshot(tmp_path, monkeypatch):
+    from simulation.isaaclab import stair_curriculum_health as health
+
+    manifest, session = setup_run(tmp_path)
+    phase = session["training_command_curriculum"]
+    make_panel(tmp_path, manifest, phase, 10)
+    _, receipt = make_panel(tmp_path, manifest, phase, 11)
+    dataset = receipt.parent / "episodes.npz"
+    prior, _ = curriculum_progress(tmp_path, dict(session, ppo_updates=10), {})
+    original = health._file_sha
+
+    def link_after_every_hash(path, stamp):
+        value = original(path, stamp)
+        if path == dataset:
+            churn_link(path, tmp_path / "backup")
+        return value
+
+    with monkeypatch.context() as patch:
+        patch.setattr(health, "_file_sha", link_after_every_hash)
+        state, alert = curriculum_progress(tmp_path, session, prior)
+    assert not alert and state["status"] == "awaiting_stable_evidence" and state["expected_update"] == 11
+    assert state["primary"] == prior["primary"] and state["last_review_update"] == 10
+    finished, _ = curriculum_progress(tmp_path, session, state)
+    assert finished["status"] == "verified" and finished["update"] == 11
