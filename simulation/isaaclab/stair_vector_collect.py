@@ -10,6 +10,7 @@ import torch
 from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL
 from simulation.isaaclab.stair_collect import COURSE_ORDER
 from simulation.isaaclab.stair_course import common_gait_rule
+from simulation.isaaclab.stair_heading_reward import HEADING_REWARD_SPEC, HEADING_TERMS, StairHeadingReward
 from simulation.isaaclab.stair_policy import PHYSICS_HZ, POLICY_HZ
 from simulation.isaaclab.stair_smoke import json_value
 from simulation.policy.training_prep.ppo_rollout import raw_action_distribution, stair_gae
@@ -74,10 +75,12 @@ def _qualified_support_levels(env):
 @torch.inference_mode(False)
 @torch.no_grad()
 def collect_vector_rollout(env, courses, policy_steps, critic, log_std, net, policy,
-                           *, viewer=None, on_slot=None, trace=None, reset_deltas=None, command_experiment=None):
+                           *, viewer=None, on_slot=None, trace=None, reset_deltas=None, command_experiment=None,
+                           heading_penalty=False):
     """Hold policy weights fixed while a group runs one episode per lane."""
     with trace if trace is not None else nullcontext():
-        return _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, viewer, on_slot, trace, reset_deltas, command_experiment)
+        return _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, viewer, on_slot, trace,
+                               reset_deltas, command_experiment, heading_penalty)
 
 
 def _advance(env, raw, capture, trace):
@@ -86,7 +89,8 @@ def _advance(env, raw, capture, trace):
     return env.advance(raw, after_substep=capture, trace=trace)
 
 
-def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, viewer, on_slot, trace, reset_deltas, command_experiment):
+def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, viewer, on_slot, trace,
+                    reset_deltas, command_experiment, heading_penalty):
     horizon = max(round(course.horizon_s * POLICY_HZ) for course in courses)
     limit = horizon if policy_steps is None else min(horizon, policy_steps)
     count = len(courses)
@@ -95,8 +99,9 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
     _configure_commands(env, command_experiment)
     env.camera.reset()
     policy.reset()
+    heading = StairHeadingReward(env.state["torso_pose"].cpu().numpy(), env.lanes) if heading_penalty else None
     if trace is not None:
-        trace.start(env, net, log_std)
+        trace.start(env, net, log_std, **({"heading_penalty": True} if heading_penalty else {}))
     first_riser_x = env.state["torso_pose"].new_tensor([course.truth["start_x_m"] for course in courses])
     rows = defaultdict(list)
     histories = [[] for _ in courses]
@@ -107,13 +112,21 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
     def capture(world):
         _capture_policy_depth(world, policy, viewer, measured_depth, trace)
 
+    torso_poses = []
+
+    def capture_heading(world):
+        # The env replaces its accepted state tensor at each 2 ms substep.
+        torso_poses.append(world.state["torso_pose"])
+        capture(world)
+
     capture(env)
     for _ in range(limit):
         active_before = env.active.copy()
         start_tick = env.tick
         valid = torch.as_tensor(active_before, device=env.device)
         before_first_riser = (env.state["torso_pose"][:, 0] < first_riser_x).clone()
-        episode_tick = torch.as_tensor(env.accepted_ticks.copy(), device=env.device)
+        start_accepted = env.accepted_ticks.copy()
+        episode_tick = torch.as_tensor(start_accepted, device=env.device)
         support_levels = _qualified_support_levels(env)
         signals = env.observe()
         body, depth = policy.observe(start_tick, **signals)
@@ -136,7 +149,17 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
             slots = np.flatnonzero(active_before)
             trace.prepare_action(slots, policy, body=body, depth=depth, raw=raw, mean=mean, log_prob=log_prob,
                                  start_tick=start_tick, command=signals["command"], signals=signals)
-        step = _advance(env, raw, capture, trace)
+        torso_poses.clear()
+        if heading_penalty:
+            source = getattr(env, "command_source", None)
+            requested = source.nominal if source is not None else signals["command"].cpu().numpy()
+        step = _advance(env, raw, capture_heading if heading_penalty else capture, trace)
+        if heading_penalty:
+            penalties = heading.action_penalties(torch.stack(torso_poses).cpu().numpy(),
+                                                 env.accepted_ticks - start_accepted, requested)
+            for slot in np.flatnonzero(active_before):
+                step["reward_terms"][slot].update(zip(HEADING_TERMS, penalties[slot].tolist()))
+            rows["heading_penalty"].append(body.new_tensor(penalties.sum(axis=1)))
         if trace is not None:
             trace.action(slots, policy, body=body, depth=depth, raw=raw, mean=mean, log_prob=log_prob,
                          start_tick=start_tick, accepted=env.accepted_ticks, command=signals["command"], step=step)
@@ -209,6 +232,7 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
         raise RuntimeError("Nonfinite bootstrap value in the collected trajectories")
     return {key: value[valid] for key, value in data.items()}, reports, dict(
         **_command_metadata(env), engine_ticks=env.tick, cameras_at_start=measured_depth, gait_rule_id=common_gait_rule(courses), reset_deltas=reset_deltas,
+        **({"heading_penalty_enabled": True, "heading_reward": HEADING_REWARD_SPEC} if heading_penalty else {}),
         partial_traces=[] if trace is None else trace.finish(reports),
         episode_archive=None if trace is None else trace.archive,
     )

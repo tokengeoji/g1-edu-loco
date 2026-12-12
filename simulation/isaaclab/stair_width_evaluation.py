@@ -11,7 +11,7 @@ import sys
 from tempfile import mkdtemp
 
 
-def isolated_rollout(output, model, label, seed, mode, count, checkpoint, digest, *, reset_deltas=None, first_burst_speed=None, command_experiment=None):
+def isolated_rollout(output, model, label, seed, mode, count, checkpoint, digest, *, reset_deltas=None, first_burst_speed=None, command_experiment=None, heading_penalty=False):
     from simulation.isaaclab.stair_train import complete_conditions, initial_batch, pin_trace_checkpoint, replace_json
 
     checkpoint = pin_trace_checkpoint(output, checkpoint, digest)
@@ -24,6 +24,10 @@ def isolated_rollout(output, model, label, seed, mode, count, checkpoint, digest
         if first_burst_speed is not None:
             raise ValueError("Conflicting command overrides")
         request["command_experiment"] = command_experiment
+    if heading_penalty:
+        if mode != "ppo_sample":
+            raise ValueError("The heading training reward applies only to sampled rollouts")
+        request["heading_penalty_enabled"] = True
     if first_burst_speed is not None:
         if mode != "student_mean":
             raise ValueError("First-burst comparison requires frozen mean actions")
@@ -116,7 +120,7 @@ def main():
             torch.manual_seed(request["seed"])
             _, reports, metadata = collect_vector_rollout(
                 env, courses, None, critic, weights["log_std"].to(device), actor, policy, trace=trace, reset_deltas=request.get("reset_deltas"),
-                command_experiment=request.get("command_experiment"),
+                command_experiment=request.get("command_experiment"), heading_penalty=request.get("heading_penalty_enabled", False),
             )
         else:
             reports, metadata = evaluate_vector_rollout(env, courses, actor, policy, trace=trace, command_experiment=request.get("command_experiment"))

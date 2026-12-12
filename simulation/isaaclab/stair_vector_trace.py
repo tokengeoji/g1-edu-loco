@@ -15,6 +15,7 @@ import numpy as np
 
 from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL
 from simulation.isaaclab.stair_course import PHYSICS_DT, POLICY_STEPS, SUPPORT_STEPS, WEIGHTS, common_gait_rule
+from simulation.isaaclab.stair_heading_reward import HEADING_REWARD_SPEC, HEADING_TERMS
 from simulation.isaaclab.stair_disk_recovery import measured_archive_write, note_archive_failure
 from simulation.isaaclab.stair_episode_archive import require_archive_space, restore_depth_history, write_episode_archive
 from simulation.isaaclab.stair_policy import DEPTH_HZ, PHYSICS_HZ
@@ -178,7 +179,7 @@ class VectorStairTrace:
                 rmtree(self.directory)
             self.directory = None
 
-    def start(self, env, net, log_std=None):
+    def start(self, env, net, log_std=None, *, heading_penalty=False):
         expect_log_std = self.policy_mode in {"ppo_sample", "mixed_robustness"}
         if (log_std is not None) != expect_log_std:
             raise ValueError("PPO trace provenance requires the behavior log standard deviation")
@@ -192,6 +193,8 @@ class VectorStairTrace:
             self.verified_checkpoint_path = str(checkpoint)
         self.log_std = None if log_std is None else _numpy(log_std)
         self.initial = {name: _numpy(value) for name, value in env.state.items()}
+        self.heading_penalty = heading_penalty
+        self.reward_names = tuple(WEIGHTS) + (HEADING_TERMS if heading_penalty else ())
         self.courses = tuple(env.courses)
         self.surface_names = tuple(sorted({surface for course in self.courses for surface in course.surface_names}))
         self.nonfoot_links = tuple(name for name in env.terrain_sensor_links if name not in env.excluded_foot_links)
@@ -217,6 +220,8 @@ class VectorStairTrace:
 
     def course_metadata(self, slot):
         meta = self.courses[slot].metadata()
+        if self.heading_penalty:
+            meta["heading_reward"] = HEADING_REWARD_SPEC
         source = getattr(self.env, "command_source", None)
         if source is not None:
             meta.update(command_protocol=source.spec["mode"], command_experiment=source.spec,
@@ -291,12 +296,12 @@ class VectorStairTrace:
             name: np.full_like(columns["raw_action"], np.nan) for name in TARGET_FIELDS
         }
         rewards = [reward_terms[slot] for slot in slots]
-        if any(set(terms) - WEIGHTS.keys() for terms in rewards):
+        if any(set(terms).difference(self.reward_names) for terms in rewards):
             raise RuntimeError("Encountered an unknown measured reward term")
         self.actions.append(
             slots, **columns, **targets, accepted_tick=accepted[slots],
-            reward_terms=np.asarray([[terms.get(name, 0.) for name in WEIGHTS] for terms in rewards], dtype=np.float64),
-            reward_term_present=np.asarray([[name in terms for name in WEIGHTS] for terms in rewards], dtype=bool),
+            reward_terms=np.asarray([[terms.get(name, 0.) for name in self.reward_names] for terms in rewards], dtype=np.float64),
+            reward_term_present=np.asarray([[name in terms for name in self.reward_names] for terms in rewards], dtype=bool),
             terminal_cause=np.asarray([terminal[slot] or "" for slot in slots], dtype="U64"),
             interval_complete=np.full(len(slots), completed, dtype=bool),
             targets_valid=np.full(len(slots), targets_ready, dtype=bool),
@@ -412,7 +417,7 @@ class VectorStairTrace:
             terrain_collision_inventory=self.sensor_inventory, excluded_foot_links=self.foot_assembly,
             terrain_sensor_links=self.env.terrain_sensor_links, surface_names=self.surface_names,
             physics_joint_order=getattr(getattr(self.env, "robot", None), "joint_names", None),
-            nonfoot_link_order=self.nonfoot_links, contact_point_features=CONTACT_FEATURES, reward_names=tuple(WEIGHTS),
+            nonfoot_link_order=self.nonfoot_links, contact_point_features=CONTACT_FEATURES, reward_names=self.reward_names,
             foot_surface_load_features=("normal_n", "top_normal_n", "top_normal_times_slip_n_m_s"),
             depth_history_encoding="exact indexed processed exposures plus SHA-256 of actual actor depth input",
         ))
@@ -555,6 +560,7 @@ class VectorStairTrace:
             positive_prefix=prefix, failure_diagnostics=diagnostic,
             terrain_collision_inventory=self.sensor_inventory, excluded_foot_links=self.foot_assembly,
             surface_names=self.surface_names, nonfoot_link_order=self.nonfoot_links,
+            **({"reward_names": self.reward_names} if self.heading_penalty else {}),
             foot_surface_load_features=("normal_n", "top_normal_n", "top_normal_times_slip_n_m_s"),
             **levels,
         )

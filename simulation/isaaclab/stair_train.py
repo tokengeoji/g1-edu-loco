@@ -1381,6 +1381,12 @@ def main():
             if not official or not args.until_complete or args.num_envs < required_width:
                 raise ValueError("Stair command curriculum requires the parallel official fine-tuning run")
             progress["training_command_curriculum"] = curriculum
+        from simulation.isaaclab.stair_heading_phase import load_heading_phase
+        heading_phase = load_heading_phase(output, progress, checkpoint_path, file_digest)
+        if heading_phase is not None:
+            if not curriculum or curriculum["mode"] != "random-speed-entry-v3":
+                raise ValueError("Heading reward requires the straight random-speed entry course")
+            progress["training_heading_reward"] = heading_phase
 
         def trace_for(label, seed, mode, checkpoint_path, checkpoint_sha256):
             from simulation.isaaclab.stair_vector_trace import VectorStairTrace
@@ -1434,18 +1440,20 @@ def main():
                     viewer.update_status(state="confirming_sampled_progress", ppo_updates=progress["ppo_updates"])
                 repeat_seed = int(sha256(label.encode()).hexdigest()[:15], 16)
                 reset_deltas = record["metadata"].get("reset_deltas")
+                repeat_heading = record["metadata"].get("heading_penalty_enabled", False)
                 if width != args.num_envs:
                     from simulation.isaaclab.stair_width_evaluation import isolated_rollout
 
                     reports, metadata = isolated_rollout(output, args.model, label, repeat_seed,
                                                          "ppo_sample", width, pinned, digest, reset_deltas=reset_deltas,
-                                                         command_experiment=repeated_command)
+                                                         command_experiment=repeated_command, heading_penalty=repeat_heading)
                 else:
                     with torch.random.fork_rng(devices=[torch.device(args.device).index]):
                         torch.manual_seed(repeat_seed)
                         _, reports, metadata = collect_vector_rollout(
                             env, courses, None, value, deviation, actor, vector_policy, viewer=viewer, reset_deltas=reset_deltas,
-                            command_experiment=repeated_command, trace=trace_for(label, repeat_seed, "ppo_sample", pinned, digest),
+                            command_experiment=repeated_command, heading_penalty=repeat_heading,
+                            trace=trace_for(label, repeat_seed, "ppo_sample", pinned, digest),
                         )
                 metadata.update(seed=repeat_seed, physical_envs=width, run_id=f"{output.parent.name}/{label}",
                                 partial_trace_index=str(output / "partial-traces/best.json"))
@@ -1711,6 +1719,7 @@ def main():
                 batch, slots, metadata = collect_vector_rollout(
                     env, courses, args.policy_steps_per_slot, critic, log_std, net, vector_policy,
                     viewer=viewer, on_slot=record_slot, command_experiment=train_command,
+                    heading_penalty=heading_phase is not None,
                     reset_deltas=sample_approach_offsets(args.seed, index, len(courses)) if varying_approach else None,
                     trace=trace_for(label, args.seed, "ppo_sample", checkpoint_path, behavior_digest) if args.until_complete else None,
                 )
@@ -1731,6 +1740,7 @@ def main():
                                   policy="raw Gaussian behavior", rng="checkpoint torch_rng and cuda_rng",
                                   reset_profile="release", reset_deltas=metadata.get("reset_deltas"),
                                   command_experiment=train_command,
+                                  heading_penalty_enabled=heading_phase is not None,
                                   run_id=f"{output.parent.name}/{label}",
                                   partial_trace_index=str(output / "partial-traces/best.json"),
                                   partial_traces=metadata.get("partial_traces", [])), digest=behavior_digest,
@@ -1739,6 +1749,9 @@ def main():
             # Inference buffers must become ordinary tensors before the autograd pass.
             batch = {key: tensor.clone() if torch.is_inference(tensor) else tensor for key, tensor in batch.items()}
             samples = {key: tensor.detach().cpu().numpy() for key, tensor in batch.items()}
+            if heading_phase is not None and progress["ppo_updates"] == heading_phase["parent_update"]:
+                # Preserve the first paired update's minibatch RNG after action sampling.
+                samples["ppo_cuda_rng"] = torch.cuda.get_rng_state(args.device).numpy()
             if args.until_complete:
                 rolling = output / "rolling"
                 estimated = sum(value.nbytes for value in samples.values()) + 64 * 1024 * 1024

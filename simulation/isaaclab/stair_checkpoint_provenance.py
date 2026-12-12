@@ -26,6 +26,11 @@ def public_command_fields(record, *, include_base=False):
             schema=1, mode=mode, parent_update=parent, parent_sha256=digest))
     if "training_command_protocol" in record and record["training_command_protocol"] != fields["training_command_protocol"]:
         raise ValueError("Recorded and effective training command protocols disagree")
+    if "training_heading_reward" in record:
+        from simulation.isaaclab.stair_heading_phase import validate_heading_phase
+        phase = record["training_heading_reward"]
+        validate_heading_phase(phase, record["ppo_updates"])
+        fields["training_heading_reward"] = phase
     return fields
 
 
