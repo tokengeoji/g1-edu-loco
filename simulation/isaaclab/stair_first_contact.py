@@ -10,8 +10,8 @@ import numpy as np
 from simulation.isaaclab.stair_contacts import FOOT_NAMES, MIN_TOP_NORMAL_Z
 
 
-def classify_first_contact(lane, names, links, ticks, sensors, surfaces, points):
-    """Group every simultaneous positive contact before deciding where the first encounter occurred."""
+def first_stair_contact_mask(lane, names, ticks, sensors, surfaces, points):
+    """Select every positive tread or descending departure-lip contact at the first observed tick."""
     scene = lane["course_geometry"]
     treads = [name for name in scene["surface_names"] if name.startswith(("iic_tread_", "iic_down_tread_"))]
     if "iic_tread_1" not in treads:
@@ -24,9 +24,15 @@ def classify_first_contact(lane, names, links, ticks, sensors, surfaces, points)
                   & (np.abs(points[:, 1] - scene["geometry"]["start_x_m"]) <= .02))
     raw = (points[:, 0] > 0.) & (is_tread | is_lip)
     first_tick = int(ticks[raw].min()) if raw.any() else None
-    at_first = raw & (ticks == first_tick) if first_tick is not None else np.zeros(len(points), dtype=bool)
+    return raw & (ticks == first_tick) if first_tick is not None else raw
+
+
+def classify_first_contact(lane, names, links, ticks, sensors, surfaces, points):
+    """Group every simultaneous positive contact before deciding where the first encounter occurred."""
+    at_first = first_stair_contact_mask(lane, names, ticks, sensors, surfaces, points)
+    first_tick = int(ticks[at_first][0]) if at_first.any() else None
     first_surfaces = sorted({names[i] for i in surfaces[at_first]})
-    later_only = bool(first_surfaces and "iic_tread_1" not in first_surfaces and not is_lip[at_first].any())
+    later_only = bool(first_surfaces and "iic_tread_1" not in first_surfaces and "iic_upper_approach" not in first_surfaces)
     end = lane["accepted_ticks"]
     guard = lane["support"].get("forbidden_contact")
     collision = lane["outcome"] in ("foot_side_collision", "body_collision")
@@ -48,6 +54,17 @@ def classify_first_contact(lane, names, links, ticks, sensors, surfaces, points)
                 collision_on_first_stair_contact=int(first_collision),
                 first_stair_contact_later_treads_only=int(later_only),
                 collision_on_first_stair_contact_later_treads_only=int(first_collision and later_only))
+
+
+def first_stair_contact_records(lane, names, links, ticks, sensors, surfaces, points):
+    mask = first_stair_contact_mask(lane, names, ticks, sensors, surfaces, points)
+    events = []
+    for i in np.flatnonzero(mask):
+        pt, sensor = points[i], sensors[i]
+        kind = "nonfoot" if sensor >= len(FOOT_NAMES) else "top" if pt[6] >= MIN_TOP_NORMAL_Z else "side"
+        events.append(dict(tick=int(ticks[i]), link=links[sensor], surface=names[surfaces[i]], kind=kind,
+                           point_w=pt[1:4].tolist(), normal_w=pt[4:7].tolist(), normal_n=float(pt[0])))
+    return events
 
 
 def analyze(receipt):

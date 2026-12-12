@@ -18,6 +18,7 @@ from simulation.isaaclab.stair_command import OPERATOR_CLOCK_PROTOCOL, command_p
 from simulation.isaaclab.stair_departure_lip_reward import analyze_departure_impulses
 from simulation.isaaclab.stair_episode_archive import file_sha256
 from simulation.isaaclab.stair_official import MODE
+from simulation.isaaclab.stair_safe_step_archive import first_support_timing, recorded_episode
 from simulation.isaaclab.stair_safe_step_train import analyze_archive, assign_rewards, rollout_gae
 from simulation.isaaclab.stair_slip import SAFE_GAIT_RULE_ID
 from simulation.isaaclab.stair_train import (
@@ -159,8 +160,41 @@ def without_approach_credit(batch, receipt):
     return dict(batch, reward=adjusted, advantage=adv, returns=ret), evidence
 
 
+def ordered_landing_events(receipt):
+    """Award a single extra half point when the first legal foothold precedes any farther tread contact."""
+    record, path, receipt_sha = recorded_episode(receipt)
+    names = record["surface_names"]
+    first = names.index("iic_tread_1")
+    farther = [i for i, name in enumerate(names)
+               if i != first and name.startswith(("iic_tread_", "iic_down_tread_"))]
+    events = []
+    with np.load(path, allow_pickle=False) as archive:
+        slots = archive["physics_slot"]
+        ticks = archive["physics_accepted_tick"]
+        loads = archive["physics_foot_surface_load"]
+        for lane in record["lanes"]:
+            take = slots == lane["slot"]
+            lane_ticks, lane_loads = ticks[take], loads[take]
+            times_key = "descent_support_times_s" if lane["course"] == "down" else "ascent_support_times_s"
+            if not lane["support"].get(times_key):
+                raise ValueError("Missing online foothold times for the physical reward replay")
+            timing = first_support_timing(lane, lane_ticks, lane_loads[:, :, first, :], record["physics_dt_s"])
+            tick = timing["tick"]
+            early_contact = tick is not None and bool((lane_loads[lane_ticks <= tick][:, :, farther, 0] > 0).any())
+            qualifies = tick is not None and not early_contact
+            events.append(dict(slot=lane["slot"], course=lane["course"], rise_m=lane["rise_m"],
+                               going_m=lane["going_m"], outcome=lane["outcome"], first_support=timing,
+                               farther_contact_before_or_at_support=early_contact,
+                               credit_tick=tick if qualifies else None, reward_delta=.5 if qualifies else 0.))
+    return dict(archive_sha256=receipt_sha, dataset_sha256=record["dataset"]["sha256"],
+                checkpoint_sha256=record["checkpoint_sha256"], lanes=events,
+                reward_feature="first_ordered_landing", nonzero_episodes=sum(e["reward_delta"] > 0 for e in events),
+                total_reward_delta=sum(e["reward_delta"] for e in events))
+
+
 def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_deficit_only=False,
-        departure_lip_impulse=False, treatment_lr_scale=None, actor_gae_lambda=None, remove_approach=False):
+        departure_lip_impulse=False, treatment_lr_scale=None, actor_gae_lambda=None, remove_approach=False,
+        first_ordered_landing=False):
     """Start both arms from the saved policy and Adam state at every learning rate trial."""
     if GAIT_RULE_ID != SAFE_GAIT_RULE_ID or command_protocol() != OPERATOR_CLOCK_PROTOCOL:
         raise ValueError("The experiment requires the official command and safe-finish contract")
@@ -181,9 +215,12 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_def
     if provenance["checkpoint_sha256"] != zero_sha:
         raise ValueError("The bootstrap provenance no longer matches the run")
     if sum((first_riser_deficit_only, departure_lip_impulse, treatment_lr_scale is not None,
-            actor_gae_lambda is not None, remove_approach)) > 1:
+            actor_gae_lambda is not None, remove_approach, first_ordered_landing)) > 1:
         raise ValueError("Select one isolated intervention")
-    if remove_approach:
+    if first_ordered_landing:
+        events = ordered_landing_events(archive)
+        feature_inputs = dict(first_ordered_landing_bonus=.5)
+    elif remove_approach:
         events = None
         feature_inputs = dict(control_approach_weight=.25, treatment_approach_weight=0.)
     elif actor_gae_lambda is not None:
@@ -331,6 +368,8 @@ def main():
                           help="Change the treatment policy advantage trace while retaining the original critic targets")
     features.add_argument("--remove-approach", action="store_true",
                           help="Remove approach credit from each action using its archived physics reward components")
+    features.add_argument("--first-ordered-landing", action="store_true",
+                          help="Add a single half point at the first verified foothold without skipping a tread")
     parser.add_argument("--wait-for-sample", action="store_true")
     parser.add_argument("--fit", action="store_true")
     parser.add_argument("--landmark-receipt", type=Path)
@@ -338,12 +377,12 @@ def main():
     args = parser.parse_args()
     if args.fit:
         if (not args.departure_lip_impulse and args.treatment_lr_scale is None and args.actor_gae_lambda is None
-                and not args.remove_approach and not args.landmark_receipt):
+                and not args.remove_approach and not args.first_ordered_landing and not args.landmark_receipt):
             parser.error("--fit requires the native --landmark-receipt")
         result = fit(args.output.resolve(), args.landmark_receipt, torch.device(args.device),
                      first_riser_deficit_only=args.first_riser_deficit_only, departure_lip_impulse=args.departure_lip_impulse,
                      treatment_lr_scale=args.treatment_lr_scale, actor_gae_lambda=args.actor_gae_lambda,
-                     remove_approach=args.remove_approach)
+                     remove_approach=args.remove_approach, first_ordered_landing=args.first_ordered_landing)
         print(json.dumps({k: v for k, v in result.items() if k != "children"}), flush=True)
         return
     if args.wait_for_sample:

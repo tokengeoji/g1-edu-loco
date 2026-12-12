@@ -3,13 +3,30 @@ import unittest
 
 import numpy as np
 
-from simulation.isaaclab.stair_first_contact import classify_first_contact
+from simulation.isaaclab.stair_first_contact import classify_first_contact, first_stair_contact_records
 from simulation.isaaclab.stair_contact_progress import add_ordered_support, review_history
+from simulation.isaaclab.stair_vision_metrics import contact_order
 
 
 class FirstContactTests(unittest.TestCase):
     names = ["iic_tread_1", "iic_tread_2", "iic_upper_approach", "iic_floor"]
     links = ["left_ankle_roll_link", "right_ankle_roll_link", "right_knee_link"]
+
+    def test_raw_rewards_first_contact_includes_lip_witness_and_same_tick_tread(self):
+        lane = dict(course="down", course_geometry=dict(surface_names=self.names, geometry=dict(start_x_m=.85)))
+        ticks = np.array([1, 2, 3, 4, 4, 5])
+        sensors = np.array([1, 1, 1, 0, 1, 2])
+        surfaces = np.array([2, 2, 2, 0, 2, 1])
+        # Departure-platform top, distant side, and zero force near the edge precede the actual encounter.
+        points = np.zeros((6, 8))
+        points[:,0] = [100., 10., 0., 100., 15., 40.]
+        points[:,1] = [.85, .50, .85, .85, .85, 1.]
+        points[:,6] = [1., 0., 0., 1., 0., 1.]
+        events = first_stair_contact_records(lane, self.names, self.links, ticks, sensors, surfaces, points)
+        self.assertEqual(len(events), 2)
+        self.assertEqual({e["tick"] for e in events}, {4})
+        first = min(events, key=contact_order)
+        self.assertEqual((first["surface"], first["kind"], first["link"]), ("iic_upper_approach", "side", self.links[1]))
 
     def classify(self, events, collision=None, levels=0):
         ticks = np.asarray([r[0] for r in events], dtype=int)

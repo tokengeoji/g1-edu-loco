@@ -7,6 +7,7 @@ from unittest import TestCase
 import numpy as np
 
 from simulation.isaaclab.stair_course import Course, GAIT_RULE_ID, HEIGHTS_M, KINDS, TRAIN_GOINGS_M, geometry_batch, initial_batch
+from simulation.isaaclab.stair_episode_analysis import measured_course_checks
 from simulation.isaaclab.stair_safe_step_archive import recorded_course
 from simulation.isaaclab.stair_slip import SAFE_GAIT_RULE_ID, LoadedFootSlip
 from simulation.isaaclab.stair_train import complete_conditions, condition_witnesses
@@ -14,6 +15,35 @@ from simulation.isaaclab.stair_verification import HELDOUT_GOINGS_M, TRIALS_PER_
 
 
 class GoingTests(TestCase):
+    def test_exit_replay_checks_each_foot_and_matches_online_boundary_inclusion(self):
+        course = Course("down", .05, going_m=.25)
+        geom = course.truth
+        center_y = -8.
+        torso = [1., center_y]
+        x_end = geom["landing_end_x_m"]
+        for side in (0, 1):
+            for x, local_y, boundary in ((x_end + .002, 0., "far"), (course.start_bound - .001, 0., "rear"),
+                                         (1., .75, "side"), (x_end, 0., None), (course.start_bound, 0., None)):
+                feet = [torso, torso]
+                feet[side] = [x, center_y + local_y]
+                result = measured_course_checks(geom, torso, center_y, np.zeros(2), feet)
+                label = ("left", "right")[side]
+                expected = [] if boundary is None else [f"{label}_foot_{boundary}_boundary"]
+                self.assertEqual(result["failed_checks"], expected)
+                self.assertEqual(not result["failed_checks"], course.inside([x, local_y]))
+        feet = [[1., course.half_width], [1., -course.half_width]]
+        result = measured_course_checks(geom, [1., 0.], 0., np.array([0., 2.]), feet)
+        self.assertCountEqual(result["failed_checks"], ["loaded_floor_top", "left_foot_side_boundary", "right_foot_side_boundary"])
+        self.assertFalse(course.inside(feet[0]))
+
+    def test_legacy_exit_replay_marks_missing_foot_and_floor_evidence_unknown(self):
+        course = Course("up", .1)
+        result = measured_course_checks(course.truth, [1., 1.], 0., None)
+        self.assertEqual(result["failed_checks"], ["side_boundary"])
+        self.assertIsNone(result["checks"]["loaded_floor_top"])
+        self.assertIsNone(result["checks"]["left_foot_side_boundary"])
+        self.assertIsNone(result["feet"]["right"])
+
     def test_audit_reconstructs_heldout_boxes_from_recorded_scene(self):
         for kind, edge in (("up", .80), ("down", .90), ("continuous", 1.11)):
             with self.subTest(kind=kind):

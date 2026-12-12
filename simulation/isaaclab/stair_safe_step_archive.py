@@ -7,9 +7,10 @@ from pathlib import Path
 
 import numpy as np
 
-from simulation.isaaclab.stair_contacts import FOOT_NAMES, MIN_TOP_NORMAL_Z
 from simulation.isaaclab.stair_course import Course, HAZARDS, MAX_SUPPORT_SLIP, SUPPORT_STEPS
 from simulation.isaaclab.stair_episode_archive import file_sha256
+from simulation.isaaclab.stair_episode_analysis import measured_course_checks
+from simulation.isaaclab.stair_first_contact import first_stair_contact_records
 from simulation.isaaclab.stair_lane_layout import recorded_lane_y
 from simulation.isaaclab.stair_vision_metrics import contact_order, foot_metrics
 
@@ -39,15 +40,6 @@ def recorded_episode(receipt):
     if file_sha256(dataset) != manifest["dataset"]["sha256"]:
         raise ValueError("Raw episode hash mismatch")
     return manifest, dataset, file_sha256(receipt)
-
-
-def point_record(m, ids, arrays, index):
-    slots,ticks,bodies,surfaces,points=arrays
-    pt=points[index]
-    return dict(tick=int(ticks[index]), link=m["terrain_sensor_links"][bodies[index]],
-                surface=m["surface_names"][surfaces[index]],point_w=pt[1:4].tolist(),
-                normal_w=pt[4:7].tolist(),normal_n=float(pt[0]),
-                kind=("nonfoot" if bodies[index]>=len(FOOT_NAMES) else "top" if pt[6]>=MIN_TOP_NORMAL_Z else "side"))
 
 
 def command_window(action_ticks, command, ticks, stop):
@@ -127,13 +119,9 @@ def analyze(receipt, toe_manifest):
         boxes={b["name"]:b for b in c.boxes}
         flight=c.up_treads + c.down_treads
         edge=cfg["geometry"]["start_x_m"]
-        targets=np.array([m["surface_names"].index(s) for s in flight])
-        approach = ((surf == m["surface_names"].index(c.approach_name)) & (abs(point[:,1]-edge) <= .02)
-                    & ((point[:,6] < MIN_TOP_NORMAL_Z) | (link >= len(FOOT_NAMES))))
-        obs=np.flatnonzero(loaded & (slots==i) & (np.isin(surf,targets) | (approach if c.kind=="down" else False)))
-        first_contacts = [] if not len(obs) else [
-            point_record(m, i, pts, int(index)) for index in obs[ct[obs] == ct[obs].min()]
-        ]
+        lane_contacts = slots == i
+        first_contacts = first_stair_contact_records(lane, m["surface_names"], m["terrain_sensor_links"],
+            ct[lane_contacts], link[lane_contacts], surf[lane_contacts], point[lane_contacts])
         first = min(first_contacts, key=contact_order, default=None)
         guard=sup.get("forbidden_contact")
         final_surface=guard["surface"] if guard else None
@@ -165,8 +153,14 @@ def analyze(receipt, toe_manifest):
                 edge,b["pos"][2]+b["size"][2],c.spawn_floor_z,m["physics_dt_s"],
                 views["physics_foot_surface_load"][ids][before,side,:,1].sum(axis=1)>1)
         rejected=lane["rejected_candidate"]
+        exit_checks = None
+        if lane["outcome"] == "course_exit":
+            floor = m["surface_names"].index("iic_floor")
+            exit_checks = measured_course_checks(cfg["geometry"], views["physics_torso_pose"][ids[-1]],
+                centers[i], views["physics_foot_surface_load"][ids[-1], :, floor, 1], f[-1])
         out.append(dict(slot=i,course=c.kind,rise_m=c.rise_m,going_m=c.going_m,outcome=lane["outcome"],
             failed_contact=guard,failed_surface_geometry=bounds,
+            course_exit_checks=exit_checks,
             joint_limit_violations=(rejected or {}).get("violations"),first_stair_contact=first,
             first_stair_contacts=first_contacts,
             initial_torso_to_first_edge_m=edge-lane["initial_state"]["torso_pose"][0],

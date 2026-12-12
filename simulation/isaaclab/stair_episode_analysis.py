@@ -13,7 +13,7 @@ import numpy as np
 from simulation.isaaclab.stair_course import GAIT_RULE_ID, HEIGHTS_M, HOLD_STEPS, KINDS, MAX_SUPPORT_SLIP, MIN_UPRIGHT, SUPPORT_STEPS, strict_course_report_valid
 
 
-ANALYSIS_VERSION = 4
+ANALYSIS_VERSION = 5
 SCHEMA_VERSION = 3
 CONDITION_REPEAT_CASES = Path("reliability/condition-repeats/cases")
 PHYSICS = ("accepted_tick", "action_tick", "ascent_levels", "descent_levels", "torso_pose", "torso_vel", "foot_pose",
@@ -93,20 +93,31 @@ def measured_footstrike(lane, physics, actions, mask, joints, time_step, center_
     return result
 
 
-def measured_course_checks(geom, pose, center_y, floor_load):
-    x, lateral = float(pose[0]), float(pose[1] - center_y)
+def measured_course_checks(geom, pose, center_y, floor_load, foot_pose=None):
+    """Replay the tracker’s torso, ankle-link and floor boundary checks on an accepted tick."""
+    center_y = float(center_y)
     start = geom.get("approach_start_x_m", geom.get("upper_start_x_m"))
     end, width = geom.get("landing_end_x_m"), geom.get("width_m")
-    flags = dict(
-        rear_boundary=None if start is None else x < start,
-        far_boundary=None if end is None else x > end,
-        side_boundary=None if width is None else abs(lateral) >= width / 2,
-        loaded_floor_top=None if floor_load is None else bool(np.any(floor_load)),
-    )
+
+    def position_checks(point):
+        x, lateral = float(point[0]), float(point[1]) - center_y
+        margins = dict(rear=None if start is None else x - start, far=None if end is None else end - x,
+                       side=None if width is None else width / 2 - abs(lateral))
+        checks = dict(rear_boundary=None if start is None else x < start,
+                      far_boundary=None if end is None else x > end,
+                      side_boundary=None if width is None else abs(lateral) >= width / 2)
+        return dict(x_m=x, y_from_centerline_m=lateral, margins_m=margins, checks=checks)
+
+    torso = position_checks(pose)
+    flags = dict(torso["checks"], loaded_floor_top=None if floor_load is None else bool(np.any(floor_load)))
+    feet = {}
+    for index, side in enumerate(("left", "right")):
+        foot = feet[side] = None if foot_pose is None else position_checks(foot_pose[index])
+        for boundary in torso["checks"]:
+            flags[f"{side}_foot_{boundary}"] = None if foot is None else foot["checks"][boundary]
     return dict(failed_checks=[name for name, value in flags.items() if value], checks=flags,
-                torso_x_m=x, torso_y_from_centerline_m=lateral,
-                margins_m=dict(rear=None if start is None else x - start, far=None if end is None else end - x,
-                               side=None if width is None else width / 2 - abs(lateral)),
+                torso_x_m=torso["x_m"], torso_y_from_centerline_m=torso["y_from_centerline_m"],
+                margins_m=torso["margins_m"], feet=feet,
                 floor_top_load_n=None if floor_load is None else floor_load.tolist())
 
 
@@ -256,7 +267,8 @@ def analyze_episode(report, physics, actions, surfaces, joints):
                   peak_top_load_n_per_foot=top.sum(axis=2).max(axis=0).tolist())
     if result["outcome"] == "course_exit":
         floor = top[-1, :, surfaces.index("iic_floor")] if "iic_floor" in surfaces else None
-        result["course_exit_checks"] = measured_course_checks(geom, pose[-1], center_y, floor)
+        feet = physics["foot_pose"][-1] if "foot_pose" in physics else None
+        result["course_exit_checks"] = measured_course_checks(geom, pose[-1], center_y, floor, feet)
     if "width_m" in geom:
         result["terminal_lateral_margin_from_reset_m"] = geom["width_m"] / 2 - abs(result["terminal_lateral_from_reset_m"])
         result["terminal_lateral_from_centerline_m"] = float(pose[-1, 1] - center_y)

@@ -13,7 +13,7 @@ import torch
 
 from simulation.isaaclab import stair_official as official
 from simulation.isaaclab.stair_episode_archive import file_sha256
-from simulation.isaaclab.stair_official_reward_ab import without_approach_credit
+from simulation.isaaclab.stair_official_reward_ab import ordered_landing_events, without_approach_credit
 from simulation.isaaclab.stair_slip import SAFE_GAIT_RULE_ID
 from simulation.isaaclab.stair_train import INITIAL_STD, replace_json, sync_directory
 from simulation.isaaclab.stair_verification import actor_digest
@@ -53,6 +53,28 @@ class OfficialBoundaries(TestCase):
         self.assertEqual([row["approach_credit"] for row in evidence], [.125, .25])
         with self.assertRaises(ValueError):
             without_approach_credit(dict(batch, accepted_tick=torch.tensor([3, 5])), receipt)
+
+    def test_first_foothold_is_paid_once_and_requires_ordered_contact(self):
+        ticks = np.arange(1, 22)
+        lanes, loads = [], []
+        for slot, later_tick in enumerate((None, 20, 21)):
+            force = np.zeros((21, 2, 2, 3))
+            force[:, :, 0, :2] = 100.
+            if later_tick:
+                force[later_tick - 1, 1, 1, 0] = 1.
+            loads.append(force)
+            lanes.append(dict(slot=slot, course="up", rise_m=.2, going_m=.25, accepted_ticks=21,
+                              outcome="collector_cut", support=dict(support_threshold_n=30.,
+                              ascent_support_times_s=[[.04, .04]])))
+        path = self.output / "loads.npz"
+        np.savez(path, physics_slot=np.repeat(np.arange(3), 21), physics_accepted_tick=np.tile(ticks, 3),
+                 physics_foot_surface_load=np.concatenate(loads))
+        receipt = self.output / "receipt.json"
+        receipt.write_text(json.dumps(dict(surface_names=["iic_tread_1", "iic_tread_2"], physics_dt_s=.002,
+                               lanes=lanes, dataset=dict(path=path.name, sha256=file_sha256(path)), checkpoint_sha256="test")))
+        result = ordered_landing_events(receipt)
+        self.assertEqual([row["credit_tick"] for row in result["lanes"]], [20, None, 20])
+        self.assertEqual(result["total_reward_delta"], 1.)
 
     def test_zero_rejects_nonempty_adam_wrong_import_or_old_progress(self):
         official.validate_zero(self.payload, self.actor, INITIAL_STD)
