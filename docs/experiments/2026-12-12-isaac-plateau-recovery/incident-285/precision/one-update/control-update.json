@@ -1,0 +1,55 @@
+{
+  "parent": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/trace-checkpoints/d955d232b5ef3ea21b59ad4a7bb93997b12d06c86c368d5bdcb3977430012bd2.pt",
+  "parent_sha256": "d955d232b5ef3ea21b59ad4a7bb93997b12d06c86c368d5bdcb3977430012bd2",
+  "child": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/precision/control-287/eval-v3/trace-checkpoints/8e04052259508c7bdbc21d28b10bc4520d0301741a46cdff4ed7fd7066194c49.pt",
+  "child_sha256": "8e04052259508c7bdbc21d28b10bc4520d0301741a46cdff4ed7fd7066194c49",
+  "bytes": 18613961,
+  "ppo_updates": [
+    286,
+    287
+  ],
+  "adam_steps": [
+    5698,
+    5718
+  ],
+  "new_transitions": 13250,
+  "trainable_parameters": {
+    "actor": {
+      "changed": 8,
+      "tensors": 8,
+      "max_abs_change": 1.638568937778473e-05
+    },
+    "encoder": {
+      "changed": 8,
+      "tensors": 8,
+      "max_abs_change": 3.419816493988037e-05
+    },
+    "critic": {
+      "changed": 6,
+      "tensors": 6,
+      "max_abs_change": 1.5962868928909302e-05
+    },
+    "log_std": {
+      "changed": 1,
+      "tensors": 1,
+      "max_abs_change": 9.5367431640625e-06
+    }
+  },
+  "gait_rule_id": "impact-free-balanced-route-slip-material-v4",
+  "slip_rule_id": "per-foot-loaded-slip-500hz-material-displacement-v2",
+  "command_protocol": "random-speed-entry-v3",
+  "learning_rate": 4.6875e-07,
+  "exact_kl": 0.004934822209179401,
+  "episodes": 75,
+  "sampled_terminal_reasons": {
+    "loaded_foot_slip": 31,
+    "deadline": 2,
+    "foot_side_collision": 35,
+    "hardware_limit_exceeded": 4,
+    "complete": 2,
+    "course_exit": 1
+  },
+  "episode_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/partial-traces/all-rollouts/75bbdafe4412cfc00c67da7eaba34b83ba5e0b46f96b8cd6336282d9551b85bf/receipt.json",
+  "receipt_sha256": "75bbdafe4412cfc00c67da7eaba34b83ba5e0b46f96b8cd6336282d9551b85bf",
+  "dataset_sha256": "79df863b79fa5580c17dc6f1cddaaeb19e76a9cb2d4b6924a2000d745cb904b2"
+}

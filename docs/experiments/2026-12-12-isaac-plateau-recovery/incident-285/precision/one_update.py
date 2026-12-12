@@ -2,6 +2,7 @@
 
 from argparse import ArgumentParser
 from collections import Counter
+from functools import cache
 from hashlib import file_digest
 import json
 from pathlib import Path
@@ -109,17 +110,30 @@ def independently_score(path, arm, update, outdir):
     return score
 
 
-def command_data(panel):
-    receipt = Path(panel["receipt"])
+@cache
+def command_data(receipt_path):
+    receipt = Path(receipt_path)
     manifest = json.loads(receipt.read_bytes())
     with np.load(receipt.parent / manifest["dataset"]["path"], allow_pickle=False) as z:
         s, t, c = (z["action_" + k] for k in ("slot", "episode_tick", "requested_command"))
-    return [(t[s == i], c[s == i]) for i in range(75)]
+        ds, dt = z["depth_slot"], z["depth_exposure_tick"]
+        if not np.array_equal(s[t == 0], np.arange(75)) or not np.array_equal(ds[dt == 0], np.arange(75)):
+            raise ValueError("Expected one initial policy and camera observation per lane")
+        body = z["action_body_history"][t == 0]
+        depth = z["depth_processed"][dt == 0]
+    states = {}
+    for field in ("root", "foot_pose", "torso_pose", "q", "dq", "torque"):
+        value = np.asarray([r["initial_state"][field] for r in manifest["lanes"]], dtype=np.float64)
+        if field in ("root", "foot_pose", "torso_pose"):
+            y = np.asarray([r["lane_world_y_m"] for r in manifest["lanes"]], dtype=np.float64)
+            value[..., 1] -= y[:, None] if field == "foot_pose" else y
+        states[field] = value
+    return [(t[s == i], c[s == i]) for i in range(75)], body, depth, states
 
 
 def paired_trials(old, new):
-    a = command_data(old)
-    b = command_data(new)
+    a, body_a, depth_a, pose_a = command_data(old["receipt"])
+    b, body_b, depth_b, pose_b = command_data(new["receipt"])
     count = 0
     for i, ((ta, ca), (tb, cb)) in enumerate(zip(a, b, strict=True)):
         n = min(len(ta), len(tb))
@@ -138,6 +152,11 @@ def paired_trials(old, new):
         flips[f"{left['first_collision']} -> {right['first_collision']}"] += 1
     return dict(
         matching_conditions=equal_settings,
+        initial_local_state_max_absolute_delta={
+            k: float(np.max(abs(pose_a[k] - pose_b[k]))) for k in pose_a
+        },
+        first_actor_body_max_absolute_delta=float(np.max(abs(body_a - body_b))),
+        first_depth_processed_max_absolute_delta=float(np.max(abs(depth_a - depth_b))),
         requested_commands_exact_on_common_steps=count,
         first_collision_transition_counts=dict(flips),
         terminal_transition_counts=dict(changes),

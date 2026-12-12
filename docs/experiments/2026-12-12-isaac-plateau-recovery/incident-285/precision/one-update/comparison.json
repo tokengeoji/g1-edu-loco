@@ -1,0 +1,872 @@
+{
+  "guard": "impact-free-balanced-route-slip-material-v4",
+  "training_setup": {
+    "matching_manifest_fields": [
+      "hyperparameters",
+      "env_yaml_sha256",
+      "seed",
+      "gait_rule_id",
+      "material_phase",
+      "joints",
+      "live_joint_axes"
+    ],
+    "hyperparameters": {
+      "gamma": 1.0,
+      "gae_lambda": 0.95,
+      "learning_rate": 3e-05,
+      "clip": 0.2,
+      "epochs": 5,
+      "minibatches": 4,
+      "target_kl": 0.01,
+      "max_ppo_attempts": 6,
+      "ppo_backtrack_factor": 0.25,
+      "entropy_coefficient": 0.006,
+      "initial_std": [
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806,
+        0.05000000074505806
+      ]
+    },
+    "matching_sampled_course_slots": 75,
+    "shared_286_checkpoint": "d955d232b5ef3ea21b59ad4a7bb93997b12d06c86c368d5bdcb3977430012bd2",
+    "training_command": {
+      "mode": "random-speed-entry-v3",
+      "rollout": 287,
+      "seed": 31001
+    },
+    "paired_training_reset_deltas_exact": true
+  },
+  "seed": 31001,
+  "rollout": 0,
+  "update_pair": [
+    286,
+    287
+  ],
+  "cross_layout_paired": [
+    {
+      "matching_conditions": 75,
+      "initial_local_state_max_absolute_delta": {
+        "root": 1.1920928955078125e-06,
+        "foot_pose": 2.6702880859375e-05,
+        "torso_pose": 7.62939453125e-06,
+        "q": 0.0,
+        "dq": 0.0,
+        "torque": 0.0
+      },
+      "first_actor_body_max_absolute_delta": 0.0,
+      "first_depth_processed_max_absolute_delta": 0.080283522605896,
+      "requested_commands_exact_on_common_steps": 16491,
+      "first_collision_transition_counts": {
+        "0 -> 0": 50,
+        "1 -> 1": 12,
+        "0 -> 1": 8,
+        "1 -> 0": 5
+      },
+      "terminal_transition_counts": {
+        "loaded_foot_slip -> loaded_foot_slip": 15,
+        "deadline -> deadline": 6,
+        "complete -> complete": 2,
+        "foot_side_collision -> foot_side_collision": 24,
+        "loaded_foot_slip -> foot_side_collision": 5,
+        "foot_side_collision -> hardware_limit_exceeded": 3,
+        "foot_side_collision -> loaded_foot_slip": 3,
+        "deadline -> foot_side_collision": 3,
+        "foot_side_collision -> deadline": 5,
+        "hardware_limit_exceeded -> foot_side_collision": 2,
+        "hardware_limit_exceeded -> hardware_limit_exceeded": 3,
+        "course_exit -> course_exit": 1,
+        "incomplete_descent -> incomplete_descent": 1,
+        "loaded_foot_slip -> deadline": 2
+      }
+    },
+    {
+      "matching_conditions": 75,
+      "initial_local_state_max_absolute_delta": {
+        "root": 1.1920928955078125e-06,
+        "foot_pose": 2.6702880859375e-05,
+        "torso_pose": 7.62939453125e-06,
+        "q": 0.0,
+        "dq": 0.0,
+        "torque": 0.0
+      },
+      "first_actor_body_max_absolute_delta": 0.0,
+      "first_depth_processed_max_absolute_delta": 0.080283522605896,
+      "requested_commands_exact_on_common_steps": 15378,
+      "first_collision_transition_counts": {
+        "0 -> 0": 46,
+        "1 -> 1": 14,
+        "1 -> 0": 12,
+        "0 -> 1": 3
+      },
+      "terminal_transition_counts": {
+        "loaded_foot_slip -> loaded_foot_slip": 10,
+        "deadline -> loaded_foot_slip": 1,
+        "deadline -> deadline": 6,
+        "foot_side_collision -> complete": 3,
+        "foot_side_collision -> foot_side_collision": 33,
+        "foot_side_collision -> loaded_foot_slip": 7,
+        "hardware_limit_exceeded -> foot_side_collision": 1,
+        "hardware_limit_exceeded -> hardware_limit_exceeded": 2,
+        "loaded_foot_slip -> foot_side_collision": 4,
+        "foot_side_collision -> deadline": 5,
+        "complete -> complete": 1,
+        "foot_side_collision -> hardware_limit_exceeded": 1,
+        "loaded_foot_slip -> deadline": 1
+      }
+    }
+  ],
+  "per_layout": {
+    "control": {
+      "metrics": {
+        "attempts": {
+          "before": 75,
+          "after": 75
+        },
+        "reached": {
+          "before": 48,
+          "after": 54
+        },
+        "first_collision": {
+          "before": 17,
+          "after": 26
+        },
+        "first_stable": {
+          "before": 25,
+          "after": 22
+        },
+        "four_ascent": {
+          "before": 0,
+          "after": 0
+        },
+        "four_descent": {
+          "before": 3,
+          "after": 1
+        },
+        "safe_completions": {
+          "before": 2,
+          "after": 1
+        },
+        "mean_return": {
+          "before": -3.255965995587458,
+          "after": -3.437258758985219
+        }
+      },
+      "course": [
+        {
+          "up": {
+            "attempts": 25,
+            "reached": 17,
+            "first_collision": 6,
+            "first_stable": 9,
+            "four_ascent": 0,
+            "four_descent": 0,
+            "safe_completions": 0,
+            "terminal_causes": {
+              "loaded_foot_slip": 7,
+              "deadline": 5,
+              "foot_side_collision": 13
+            },
+            "mean_return": -3.3751500666446823
+          },
+          "down": {
+            "attempts": 25,
+            "reached": 13,
+            "first_collision": 4,
+            "first_stable": 9,
+            "four_ascent": 0,
+            "four_descent": 3,
+            "safe_completions": 2,
+            "terminal_causes": {
+              "loaded_foot_slip": 8,
+              "complete": 2,
+              "foot_side_collision": 8,
+              "hardware_limit_exceeded": 5,
+              "course_exit": 1,
+              "incomplete_descent": 1
+            },
+            "mean_return": -2.6203370359181877
+          },
+          "continuous": {
+            "attempts": 25,
+            "reached": 18,
+            "first_collision": 7,
+            "first_stable": 7,
+            "four_ascent": 0,
+            "four_descent": 0,
+            "safe_completions": 0,
+            "terminal_causes": {
+              "deadline": 4,
+              "foot_side_collision": 14,
+              "loaded_foot_slip": 7
+            },
+            "mean_return": -3.7724108841995045
+          }
+        },
+        {
+          "up": {
+            "attempts": 25,
+            "reached": 19,
+            "first_collision": 11,
+            "first_stable": 7,
+            "four_ascent": 0,
+            "four_descent": 0,
+            "safe_completions": 0,
+            "terminal_causes": {
+              "loaded_foot_slip": 3,
+              "deadline": 3,
+              "foot_side_collision": 18,
+              "hardware_limit_exceeded": 1
+            },
+            "mean_return": -3.449593728683545
+          },
+          "down": {
+            "attempts": 25,
+            "reached": 16,
+            "first_collision": 7,
+            "first_stable": 7,
+            "four_ascent": 0,
+            "four_descent": 1,
+            "safe_completions": 1,
+            "terminal_causes": {
+              "loaded_foot_slip": 7,
+              "foot_side_collision": 15,
+              "hardware_limit_exceeded": 2,
+              "complete": 1
+            },
+            "mean_return": -3.108715801224682
+          },
+          "continuous": {
+            "attempts": 25,
+            "reached": 19,
+            "first_collision": 8,
+            "first_stable": 8,
+            "four_ascent": 0,
+            "four_descent": 0,
+            "safe_completions": 0,
+            "terminal_causes": {
+              "deadline": 4,
+              "foot_side_collision": 16,
+              "loaded_foot_slip": 5
+            },
+            "mean_return": -3.7534667470474288
+          }
+        }
+      ],
+      "focused_up": [
+        {
+          "attempts": 1,
+          "reached": 1,
+          "first_collision": 1,
+          "first_stable": 0,
+          "four_ascent": 0,
+          "four_descent": 0,
+          "safe_completions": 0,
+          "terminal_causes": {
+            "foot_side_collision": 1
+          },
+          "mean_return": -3.5593145111071847
+        },
+        {
+          "attempts": 1,
+          "reached": 1,
+          "first_collision": 1,
+          "first_stable": 0,
+          "four_ascent": 0,
+          "four_descent": 0,
+          "safe_completions": 0,
+          "terminal_causes": {
+            "foot_side_collision": 1
+          },
+          "mean_return": -3.559020902130829
+        }
+      ],
+      "focused_up_witness": [
+        {
+          "slot": 15,
+          "outcome": "foot_side_collision",
+          "accepted_ticks": 1448,
+          "recorded_contact": {
+            "accepted_tick": 1448,
+            "cause": "foot_side_collision",
+            "link": "right_ankle_roll_link",
+            "normal_n": 798.6030883789062,
+            "normal_w": [
+              -0.9999999403953552,
+              0.0,
+              0.0
+            ],
+            "point_w": [
+              0.8500000238418579,
+              120.03705596923828,
+              0.046360477805137634
+            ],
+            "separation_m": 0.0001419740729033947,
+            "surface": "iic_tread_1",
+            "time_s": 2.896
+          },
+          "local_contact_xyz_m": [
+            0.8500000238418579,
+            0.03705596923828125,
+            0.046360477805137634
+          ],
+          "slip_witness": null,
+          "max_loaded_burst_mm": [
+            0.3269510551191241,
+            0.8325925930033274
+          ],
+          "max_loaded_burst_ms": [
+            2.0,
+            4.0
+          ],
+          "ordered_ascent": 0,
+          "stable_hold_s": 0.0
+        },
+        {
+          "slot": 15,
+          "outcome": "foot_side_collision",
+          "accepted_ticks": 1491,
+          "recorded_contact": {
+            "accepted_tick": 1491,
+            "cause": "foot_side_collision",
+            "link": "right_ankle_roll_link",
+            "normal_n": 465.8858337402344,
+            "normal_w": [
+              -0.938857913017273,
+              0.0,
+              0.34430480003356934
+            ],
+            "point_w": [
+              0.8500000238418579,
+              119.98451232910156,
+              0.05000000074505806
+            ],
+            "separation_m": 0.0008246805518865585,
+            "surface": "iic_tread_1",
+            "time_s": 2.982
+          },
+          "local_contact_xyz_m": [
+            0.8500000238418579,
+            -0.0154876708984375,
+            0.05000000074505806
+          ],
+          "slip_witness": null,
+          "max_loaded_burst_mm": [
+            0.41752453490403474,
+            1.0442874475994113
+          ],
+          "max_loaded_burst_ms": [
+            4.0,
+            6.0
+          ],
+          "ordered_ascent": 0,
+          "stable_hold_s": 0.0
+        }
+      ],
+      "causes": [
+        {
+          "loaded_foot_slip": 22,
+          "deadline": 9,
+          "complete": 2,
+          "foot_side_collision": 35,
+          "hardware_limit_exceeded": 5,
+          "course_exit": 1,
+          "incomplete_descent": 1
+        },
+        {
+          "loaded_foot_slip": 15,
+          "deadline": 7,
+          "foot_side_collision": 49,
+          "hardware_limit_exceeded": 3,
+          "complete": 1
+        }
+      ],
+      "update": {
+        "parent": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/trace-checkpoints/d955d232b5ef3ea21b59ad4a7bb93997b12d06c86c368d5bdcb3977430012bd2.pt",
+        "parent_sha256": "d955d232b5ef3ea21b59ad4a7bb93997b12d06c86c368d5bdcb3977430012bd2",
+        "child": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/precision/control-287/eval-v3/trace-checkpoints/8e04052259508c7bdbc21d28b10bc4520d0301741a46cdff4ed7fd7066194c49.pt",
+        "child_sha256": "8e04052259508c7bdbc21d28b10bc4520d0301741a46cdff4ed7fd7066194c49",
+        "bytes": 18613961,
+        "ppo_updates": [
+          286,
+          287
+        ],
+        "adam_steps": [
+          5698,
+          5718
+        ],
+        "new_transitions": 13250,
+        "trainable_parameters": {
+          "actor": {
+            "changed": 8,
+            "tensors": 8,
+            "max_abs_change": 1.638568937778473e-05
+          },
+          "encoder": {
+            "changed": 8,
+            "tensors": 8,
+            "max_abs_change": 3.419816493988037e-05
+          },
+          "critic": {
+            "changed": 6,
+            "tensors": 6,
+            "max_abs_change": 1.5962868928909302e-05
+          },
+          "log_std": {
+            "changed": 1,
+            "tensors": 1,
+            "max_abs_change": 9.5367431640625e-06
+          }
+        },
+        "gait_rule_id": "impact-free-balanced-route-slip-material-v4",
+        "slip_rule_id": "per-foot-loaded-slip-500hz-material-displacement-v2",
+        "command_protocol": "random-speed-entry-v3",
+        "learning_rate": 4.6875e-07,
+        "exact_kl": 0.004934822209179401,
+        "episodes": 75,
+        "sampled_terminal_reasons": {
+          "loaded_foot_slip": 31,
+          "deadline": 2,
+          "foot_side_collision": 35,
+          "hardware_limit_exceeded": 4,
+          "complete": 2,
+          "course_exit": 1
+        },
+        "episode_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/partial-traces/all-rollouts/75bbdafe4412cfc00c67da7eaba34b83ba5e0b46f96b8cd6336282d9551b85bf/receipt.json",
+        "receipt_sha256": "75bbdafe4412cfc00c67da7eaba34b83ba5e0b46f96b8cd6336282d9551b85bf",
+        "dataset_sha256": "79df863b79fa5580c17dc6f1cddaaeb19e76a9cb2d4b6924a2000d745cb904b2"
+      },
+      "strict_receipts": [
+        "5234fc37027489dcbc211bfd270a5059dbd75850e8ce7e7f062bbc608eaab325",
+        "48262b2936de73724a764109b28cd8cbf3a643d0f83f639c49dff30a41e53c35"
+      ],
+      "strict_datasets": [
+        "83b1e0c4aaf8504e810f10131167ab964f8fb9d2a4dcce6e737a110d76ecee2a",
+        "2f8c8eca42394aae9bb13853d3ab3c8f26803df4e184f9f794a083738c26ff6b"
+      ],
+      "behavior": [
+        "87eb30d751c8c0c0105e4dc5e5cd57a2de457c5edc3c9ce4fcdb124ed881bcb0",
+        "224dfa7f24c3094652c757ed73aad194f45485a2ab1ae7ca195fd6f9e381281d"
+      ],
+      "matching_conditions": 75,
+      "initial_local_state_max_absolute_delta": {
+        "root": 0.0,
+        "foot_pose": 0.0,
+        "torso_pose": 0.0,
+        "q": 0.0,
+        "dq": 0.0,
+        "torque": 0.0
+      },
+      "first_actor_body_max_absolute_delta": 0.0,
+      "first_depth_processed_max_absolute_delta": 0.080283522605896,
+      "requested_commands_exact_on_common_steps": 14805,
+      "first_collision_transition_counts": {
+        "0 -> 0": 44,
+        "1 -> 1": 12,
+        "0 -> 1": 14,
+        "1 -> 0": 5
+      },
+      "terminal_transition_counts": {
+        "loaded_foot_slip -> loaded_foot_slip": 13,
+        "deadline -> deadline": 4,
+        "complete -> foot_side_collision": 2,
+        "foot_side_collision -> foot_side_collision": 29,
+        "loaded_foot_slip -> foot_side_collision": 8,
+        "foot_side_collision -> hardware_limit_exceeded": 1,
+        "deadline -> foot_side_collision": 5,
+        "hardware_limit_exceeded -> foot_side_collision": 3,
+        "hardware_limit_exceeded -> hardware_limit_exceeded": 2,
+        "course_exit -> foot_side_collision": 1,
+        "foot_side_collision -> complete": 1,
+        "foot_side_collision -> deadline": 2,
+        "incomplete_descent -> foot_side_collision": 1,
+        "foot_side_collision -> loaded_foot_slip": 2,
+        "loaded_foot_slip -> deadline": 1
+      }
+    },
+    "compact": {
+      "metrics": {
+        "attempts": {
+          "before": 75,
+          "after": 75
+        },
+        "reached": {
+          "before": 50,
+          "after": 52
+        },
+        "first_collision": {
+          "before": 20,
+          "after": 17
+        },
+        "first_stable": {
+          "before": 22,
+          "after": 25
+        },
+        "four_ascent": {
+          "before": 0,
+          "after": 0
+        },
+        "four_descent": {
+          "before": 3,
+          "after": 4
+        },
+        "safe_completions": {
+          "before": 2,
+          "after": 4
+        },
+        "mean_return": {
+          "before": -3.174189938569194,
+          "after": -2.9593367968261273
+        }
+      },
+      "course": [
+        {
+          "up": {
+            "attempts": 25,
+            "reached": 17,
+            "first_collision": 6,
+            "first_stable": 6,
+            "four_ascent": 0,
+            "four_descent": 0,
+            "safe_completions": 0,
+            "terminal_causes": {
+              "loaded_foot_slip": 6,
+              "deadline": 6,
+              "foot_side_collision": 12,
+              "hardware_limit_exceeded": 1
+            },
+            "mean_return": -3.354539070752123
+          },
+          "down": {
+            "attempts": 25,
+            "reached": 15,
+            "first_collision": 6,
+            "first_stable": 9,
+            "four_ascent": 0,
+            "four_descent": 3,
+            "safe_completions": 2,
+            "terminal_causes": {
+              "loaded_foot_slip": 8,
+              "complete": 2,
+              "foot_side_collision": 9,
+              "hardware_limit_exceeded": 4,
+              "course_exit": 1,
+              "incomplete_descent": 1
+            },
+            "mean_return": -2.53449152216973
+          },
+          "continuous": {
+            "attempts": 25,
+            "reached": 18,
+            "first_collision": 8,
+            "first_stable": 7,
+            "four_ascent": 0,
+            "four_descent": 0,
+            "safe_completions": 0,
+            "terminal_causes": {
+              "deadline": 7,
+              "foot_side_collision": 13,
+              "loaded_foot_slip": 4,
+              "hardware_limit_exceeded": 1
+            },
+            "mean_return": -3.6335392227857324
+          }
+        },
+        {
+          "up": {
+            "attempts": 25,
+            "reached": 17,
+            "first_collision": 8,
+            "first_stable": 9,
+            "four_ascent": 0,
+            "four_descent": 0,
+            "safe_completions": 0,
+            "terminal_causes": {
+              "loaded_foot_slip": 2,
+              "deadline": 6,
+              "foot_side_collision": 17
+            },
+            "mean_return": -3.31267292174262
+          },
+          "down": {
+            "attempts": 25,
+            "reached": 16,
+            "first_collision": 4,
+            "first_stable": 10,
+            "four_ascent": 0,
+            "four_descent": 4,
+            "safe_completions": 4,
+            "terminal_causes": {
+              "loaded_foot_slip": 8,
+              "complete": 4,
+              "foot_side_collision": 10,
+              "hardware_limit_exceeded": 3
+            },
+            "mean_return": -1.9070357032901686
+          },
+          "continuous": {
+            "attempts": 25,
+            "reached": 19,
+            "first_collision": 5,
+            "first_stable": 6,
+            "four_ascent": 0,
+            "four_descent": 0,
+            "safe_completions": 0,
+            "terminal_causes": {
+              "loaded_foot_slip": 8,
+              "foot_side_collision": 11,
+              "deadline": 6
+            },
+            "mean_return": -3.6583017654455894
+          }
+        }
+      ],
+      "focused_up": [
+        {
+          "attempts": 1,
+          "reached": 1,
+          "first_collision": 0,
+          "first_stable": 0,
+          "four_ascent": 0,
+          "four_descent": 0,
+          "safe_completions": 0,
+          "terminal_causes": {
+            "loaded_foot_slip": 1
+          },
+          "mean_return": -3.5465163891605824
+        },
+        {
+          "attempts": 1,
+          "reached": 1,
+          "first_collision": 1,
+          "first_stable": 0,
+          "four_ascent": 0,
+          "four_descent": 0,
+          "safe_completions": 0,
+          "terminal_causes": {
+            "foot_side_collision": 1
+          },
+          "mean_return": -3.5394000755014283
+        }
+      ],
+      "focused_up_witness": [
+        {
+          "slot": 15,
+          "outcome": "loaded_foot_slip",
+          "accepted_ticks": 1479,
+          "recorded_contact": null,
+          "local_contact_xyz_m": null,
+          "slip_witness": {
+            "accepted_tick": 1479,
+            "cause": "loaded_foot_slip",
+            "contiguous_path_m": 0.009083402261125716,
+            "contiguous_ticks": 3,
+            "exceeded": [
+              "contiguous_path"
+            ],
+            "foot": "right",
+            "rolling_excess_path_m": 0.008723402261125715,
+            "speed_m_s": 1.4553908861373075,
+            "time_s": 2.958,
+            "top_load_n": 42.78779983520508
+          },
+          "max_loaded_burst_mm": [
+            0.0,
+            9.083402261125716
+          ],
+          "max_loaded_burst_ms": [
+            0.0,
+            6.0
+          ],
+          "ordered_ascent": 0,
+          "stable_hold_s": 0.0
+        },
+        {
+          "slot": 15,
+          "outcome": "foot_side_collision",
+          "accepted_ticks": 1461,
+          "recorded_contact": {
+            "accepted_tick": 1461,
+            "cause": "foot_side_collision",
+            "link": "right_ankle_roll_link",
+            "normal_n": 845.9918823242188,
+            "normal_w": [
+              -0.7026927471160889,
+              0.0,
+              0.7114934921264648
+            ],
+            "point_w": [
+              0.8500000238418579,
+              0.03147079050540924,
+              0.049999237060546875
+            ],
+            "separation_m": -4.513747990131378e-05,
+            "surface": "iic_tread_1",
+            "time_s": 2.922
+          },
+          "local_contact_xyz_m": [
+            0.8500000238418579,
+            0.03147079050540924,
+            0.049999237060546875
+          ],
+          "slip_witness": null,
+          "max_loaded_burst_mm": [
+            0.0,
+            1.0765028603819118
+          ],
+          "max_loaded_burst_ms": [
+            0.0,
+            6.0
+          ],
+          "ordered_ascent": 0,
+          "stable_hold_s": 0.0
+        }
+      ],
+      "causes": [
+        {
+          "loaded_foot_slip": 18,
+          "deadline": 13,
+          "complete": 2,
+          "foot_side_collision": 34,
+          "hardware_limit_exceeded": 6,
+          "course_exit": 1,
+          "incomplete_descent": 1
+        },
+        {
+          "loaded_foot_slip": 18,
+          "deadline": 12,
+          "complete": 4,
+          "foot_side_collision": 38,
+          "hardware_limit_exceeded": 3
+        }
+      ],
+      "update": {
+        "parent": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-compact-286-one-update/training/trace-checkpoints/d955d232b5ef3ea21b59ad4a7bb93997b12d06c86c368d5bdcb3977430012bd2.pt",
+        "parent_sha256": "d955d232b5ef3ea21b59ad4a7bb93997b12d06c86c368d5bdcb3977430012bd2",
+        "child": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-compact-286-one-update/training/trace-checkpoints/512ab93386734421d3a04dfacfa6351f5bdf72b4ce8a716d610c52e38a198904.pt",
+        "child_sha256": "512ab93386734421d3a04dfacfa6351f5bdf72b4ce8a716d610c52e38a198904",
+        "bytes": 18614217,
+        "ppo_updates": [
+          286,
+          287
+        ],
+        "adam_steps": [
+          5698,
+          5718
+        ],
+        "new_transitions": 15046,
+        "trainable_parameters": {
+          "actor": {
+            "changed": 8,
+            "tensors": 8,
+            "max_abs_change": 2.1643005311489105e-05
+          },
+          "encoder": {
+            "changed": 8,
+            "tensors": 8,
+            "max_abs_change": 2.8371810913085938e-05
+          },
+          "critic": {
+            "changed": 6,
+            "tensors": 6,
+            "max_abs_change": 1.757219433784485e-05
+          },
+          "log_std": {
+            "changed": 1,
+            "tensors": 1,
+            "max_abs_change": 8.821487426757812e-06
+          }
+        },
+        "gait_rule_id": "impact-free-balanced-route-slip-material-v4",
+        "slip_rule_id": "per-foot-loaded-slip-500hz-material-displacement-v2",
+        "command_protocol": "random-speed-entry-v3",
+        "learning_rate": 4.6875e-07,
+        "exact_kl": 0.005240198690444231,
+        "episodes": 75,
+        "sampled_terminal_reasons": {
+          "loaded_foot_slip": 20,
+          "incomplete_descent": 1,
+          "foot_side_collision": 41,
+          "course_exit": 2,
+          "deadline": 3,
+          "hardware_limit_exceeded": 4,
+          "complete": 4
+        },
+        "episode_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-compact-286-one-update/training/partial-traces/all-rollouts/739b55f06834b816371fc8d12d7af11f45ba7a559fc6fc380d175c8e96f77f46/receipt.json",
+        "receipt_sha256": "739b55f06834b816371fc8d12d7af11f45ba7a559fc6fc380d175c8e96f77f46",
+        "dataset_sha256": "46c4ee23bb77e413e1ff40db313bdf02ea3b44bca94806da16f49c372a4e5647"
+      },
+      "strict_receipts": [
+        "2e5fe7b8ba5ec9f2c5eb91fc53e9e595ef2ac9ba011a48cdda5a5482b84ba341",
+        "5e5433d35e96a74c132493df9cbd0ac59e76899bc610a2a5927b88750b5fd83c"
+      ],
+      "strict_datasets": [
+        "a966dfc5c91bbf4aead5220689d7d08bf4f6b44173f08e225fdbd5d5172eadf1",
+        "f1c048c76c5c2abcbafcdf489e4aef5250477a19ff2f4739b80963f3b9c3a270"
+      ],
+      "behavior": [
+        "87eb30d751c8c0c0105e4dc5e5cd57a2de457c5edc3c9ce4fcdb124ed881bcb0",
+        "2c8d93fc935219ca3be212a09c8a71099f63b9ecd9be500140124071ae929570"
+      ],
+      "matching_conditions": 75,
+      "initial_local_state_max_absolute_delta": {
+        "root": 0.0,
+        "foot_pose": 0.0,
+        "torso_pose": 0.0,
+        "q": 0.0,
+        "dq": 0.0,
+        "torque": 0.0
+      },
+      "first_actor_body_max_absolute_delta": 0.0,
+      "first_depth_processed_max_absolute_delta": 0.0,
+      "requested_commands_exact_on_common_steps": 18761,
+      "first_collision_transition_counts": {
+        "0 -> 0": 49,
+        "1 -> 1": 11,
+        "1 -> 0": 9,
+        "0 -> 1": 6
+      },
+      "terminal_transition_counts": {
+        "loaded_foot_slip -> loaded_foot_slip": 12,
+        "deadline -> loaded_foot_slip": 2,
+        "deadline -> deadline": 9,
+        "complete -> complete": 2,
+        "foot_side_collision -> foot_side_collision": 26,
+        "foot_side_collision -> loaded_foot_slip": 4,
+        "hardware_limit_exceeded -> foot_side_collision": 3,
+        "loaded_foot_slip -> foot_side_collision": 6,
+        "hardware_limit_exceeded -> hardware_limit_exceeded": 3,
+        "deadline -> foot_side_collision": 2,
+        "course_exit -> foot_side_collision": 1,
+        "foot_side_collision -> deadline": 3,
+        "foot_side_collision -> complete": 1,
+        "incomplete_descent -> complete": 1
+      }
+    }
+  }
+}
