@@ -1,0 +1,70 @@
+--- a/simulation/isaaclab/stair_train.py
++++ b/simulation/isaaclab/stair_train.py
+@@ -1130,6 +1130,10 @@
+         continual_spec.update(initialization_mode=stair_official.MODE, command_protocol=origin["command_protocol"])
+     from simulation.isaaclab.stair_lane_layout import lane_layout
+     layout_phase = (recorded_manifest or {}).get("layout_phase")
++    bound = (recorded_manifest or {}).get("bounded_layout_experiment")
++    if bound and (not layout_phase or bound["parent_sha256"] != layout_phase["parent_sha256"]
++                  or bound["target_update"] != layout_phase["parent_update"] + 1 or bound["allowed_attempts"] != 3):
++        parser.error("A bounded compact experiment must stop after exactly one accepted update")
+     if lane_layout() == "compact-yz-v1":
+         if (not args.resume or not material_phase or not layout_phase
+                 or layout_phase["to_layout"] != lane_layout() or args.num_envs != 75):
+@@ -1703,6 +1707,38 @@
+                             completion_checkpoint_sha256=result["checkpoint_sha256"])
+             return True
+ 
++        def finish_bounded(checkpoint):
++            if not bound or progress["ppo_updates"] < bound["target_update"]:
++                return False
++            if progress["ppo_updates"] != bound["target_update"]:
++                raise ValueError("Bounded PPO checkpoint is past its target update")
++            index = progress["ppo_updates"]
++            name = f"compact-accepted-{index}"
++            sha = file_digest(checkpoint)
++            proof = dict(ppo_updates=index, parent_sha256=bound["parent_sha256"], checkpoint_sha256=sha,
++                         size_bytes=checkpoint.stat().st_size, checkpoint=str(output / (name + ".pt")),
++                         optimizer_steps=progress["optimizer_steps"], transitions=progress["transitions"],
++                         rollouts_attempted=progress["rollouts_attempted"], gait_rule_id=GAIT_RULE_ID,
++                         layout=layout_phase["to_layout"])
++            preserve_milestone(output, checkpoint, name, proof)
++            if file_digest(output / (name + ".pt")) != sha or json.loads((output / (name + ".json")).read_bytes()) != proof:
++                raise ValueError("Bounded result is inconsistent with its pinned checkpoint")
++            progress["status"] = "evaluating_bounded_result"
++            replace_json(output / "session.json", progress)
++            # Both final panels use the frozen accepted weights, with no second PPO call.
++            evaluate_if_due(checkpoint, force=True)
++            scores = output / "curriculum-evaluations" / curriculum["mode"] / f"{index:08d}-{sha}.json"
++            nominal = json.loads((output / "latest-evaluation.json").read_bytes())
++            if (not scores.is_file() or nominal["ppo_updates"] != index or nominal["checkpoint_sha256"] != sha
++                    or len(nominal["primary"]) != eval_count):
++                raise ValueError("Missing independent bounded frozen evaluation")
++            replace_json(output / "compact-experiment-complete.json", dict(proof, curriculum_scores=str(scores),
++                         nominal_scores=str(output / "latest-evaluation.json")))
++            progress["status"] = "bounded_experiment_complete"
++            return True
++
++        if finish_bounded(checkpoint_path):
++            return
+         if official:
+             official_boundary(checkpoint_path)
+         if args.resume:
+@@ -1828,6 +1864,8 @@
+                                                           progress, recovery=recovery)
+                 emit(dict(event="ppo_rollout_retry", reason=str(exc), **progress))
+                 replace_json(output / "session.json", progress)
++                if bound and index >= bound["starting_rollout"] + bound["allowed_attempts"]:
++                    raise ValueError("Bounded compact experiment exhausted its PPO retry budget")
+                 service_partial_checks(milestones, checkpoint_path, repeat_milestone,
+                                        interleave=args.interleave_partial_checks, event="ppo_retry", receipt=receipt)
+                 continue
+@@ -1853,6 +1891,8 @@
+                 save_checkpoint(output / f"checkpoint-{index:04d}.pt", net, critic, log_std, optimizer, progress)
+             emit(result)
+             # Sampled milestones hold a hard link to their exact behavior weights.
++            if finish_bounded(checkpoint_path):
++                return
+             # Persist the optimizer step before potentially long physics confirmations.
+             # On restart milestones.pending() picks up an interrupted confirmation.
+             if official and progress["ppo_updates"] == 1:
