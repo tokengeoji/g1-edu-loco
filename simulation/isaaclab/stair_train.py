@@ -680,6 +680,29 @@ class RobustFinish:
         self.emit(dict(event="robust_candidate_queued", candidate=str(candidate_path), checkpoint_sha256=digest,
                        ppo_updates=nominal["ppo_updates"], plan_sha256=self.plan_sha))
 
+    def _curriculum_completion(self, checkpoint, digest):
+        marker = self.output / "training-command-curriculum.json"
+        if not marker.exists():
+            return True, []
+        from simulation.isaaclab.stair_width_evaluation import isolated_rollout
+        curriculum = json.loads(marker.read_text())
+        state = torch.load(checkpoint, weights_only=True, map_location="cpu")["progress"]
+        if state.get("training_command_curriculum") != curriculum:
+            return False, []
+        courses = initial_batch(75)
+        records = []
+        for schedule_seed in (31002, 31003):
+            spec = dict(mode=curriculum["mode"], seed=schedule_seed, rollout=0)
+            label = f"completion-{spec['mode']}-{digest[:12]}-{schedule_seed}"
+            reports, meta = isolated_rollout(self.output, self.model, label, schedule_seed, "student_mean", 75,
+                                             checkpoint, digest, command_experiment=spec)
+            covered, required = complete_conditions(reports, courses)
+            records.append(dict(command_experiment=spec, safe_complete=sum(r["outcome"] == "complete" for r in reports),
+                                trials=len(reports), archive=meta["episode_archive"]))
+            if covered != required:
+                return False, records
+        return True, records
+
     def verified(self):
         if not self.plan_matches:
             return None
@@ -696,6 +719,13 @@ class RobustFinish:
             self.reviews[key] = result["passed"]
             if result["passed"]:
                 checkpoint = receipt.with_name("behavior.pt")
+                allowed, checks = self._curriculum_completion(checkpoint, result["checkpoint_sha256"])
+                if not allowed:
+                    self.emit(dict(event="curriculum_completion_unconfirmed", checkpoint_sha256=result["checkpoint_sha256"],
+                                   command_checks=checks))
+                    continue
+                if checks:
+                    result["curriculum_completion_checks"] = checks
                 name = f"{ROBUST_COMPLETION}-{result['checkpoint_sha256']}"
                 result.update(gait_rule_id=GAIT_RULE_ID, event="robust_verified", confirmed=True,
                               verification=str(receipt), plan=str(self.root / "plan.json"), completion_checkpoint=f"{name}.pt")
@@ -1342,6 +1372,13 @@ def main():
                              checkpoint_sha256=file_digest(checkpoint_path),
                              source_commit=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()))
 
+        from simulation.isaaclab.stair_random_command import load_curriculum
+        curriculum = load_curriculum(output, progress, checkpoint_path, file_digest)
+        if curriculum:
+            if not official or not args.until_complete or args.num_envs < required_width:
+                raise ValueError("Stair command curriculum requires the parallel official fine-tuning run")
+            progress["training_command_curriculum"] = curriculum
+
         def trace_for(label, seed, mode, checkpoint_path, checkpoint_sha256):
             from simulation.isaaclab.stair_vector_trace import VectorStairTrace
 
@@ -1352,7 +1389,7 @@ def main():
             return trace
 
         def evaluate(weights, *, label, checkpoint_path, checkpoint_sha256, policy_mode="student_mean",
-                     count=None):
+                     count=None, command_experiment=None):
             width = eval_count if count is None else count
             if viewer is not None:
                 viewer.update_status(ppo_updates=progress["ppo_updates"], physical_envs=args.num_envs,
@@ -1361,9 +1398,10 @@ def main():
                 from simulation.isaaclab.stair_width_evaluation import isolated_rollout
 
                 return isolated_rollout(output, args.model, label, args.seed, policy_mode, width,
-                                        checkpoint_path, checkpoint_sha256)
+                                        checkpoint_path, checkpoint_sha256, command_experiment=command_experiment)
             trace = trace_for(label, args.seed, policy_mode, checkpoint_path, checkpoint_sha256)
-            reports, metadata = evaluate_vector_rollout(env, courses, weights, vector_policy, viewer=viewer, trace=trace)
+            reports, metadata = evaluate_vector_rollout(env, courses, weights, vector_policy, viewer=viewer, trace=trace,
+                                                        command_experiment=command_experiment)
             metadata.update(run_id=f"{output.parent.name}/{label}", physical_envs=width,
                             partial_trace_index=str(output / "partial-traces/best.json"))
             return reports, metadata
@@ -1391,17 +1429,19 @@ def main():
                     viewer.update_status(state="confirming_sampled_progress", ppo_updates=progress["ppo_updates"])
                 repeat_seed = int(sha256(label.encode()).hexdigest()[:15], 16)
                 reset_deltas = record["metadata"].get("reset_deltas")
+                repeated_command = record["metadata"].get("command_experiment")
                 if width != args.num_envs:
                     from simulation.isaaclab.stair_width_evaluation import isolated_rollout
 
                     reports, metadata = isolated_rollout(output, args.model, label, repeat_seed,
-                                                         "ppo_sample", width, pinned, digest, reset_deltas=reset_deltas)
+                                                         "ppo_sample", width, pinned, digest, reset_deltas=reset_deltas,
+                                                         command_experiment=repeated_command)
                 else:
                     with torch.random.fork_rng(devices=[torch.device(args.device).index]):
                         torch.manual_seed(repeat_seed)
                         _, reports, metadata = collect_vector_rollout(
                             env, courses, None, value, deviation, actor, vector_policy, viewer=viewer, reset_deltas=reset_deltas,
-                            trace=trace_for(label, repeat_seed, "ppo_sample", pinned, digest),
+                            command_experiment=repeated_command, trace=trace_for(label, repeat_seed, "ppo_sample", pinned, digest),
                         )
                 metadata.update(seed=repeat_seed, physical_envs=width, run_id=f"{output.parent.name}/{label}",
                                 partial_trace_index=str(output / "partial-traces/best.json"))
@@ -1433,8 +1473,37 @@ def main():
                 repeat_milestone(full_candidate, checkpoint)
             return additional
 
+        def evaluate_curriculum(checkpoint):
+            from simulation.isaaclab.stair_first_contact import analyze
+            index = progress["ppo_updates"]
+            digest = file_digest(checkpoint)
+            root = output / "curriculum-evaluations"
+            if curriculum.get("previous"):
+                root = root / curriculum["mode"]
+            record = root / f"{index:08d}-{digest}.json"
+            if record.exists():
+                return
+            record.parent.mkdir(parents=True, exist_ok=True)
+            spec = dict(mode=curriculum["mode"], seed=args.seed, rollout=0)
+            reports, meta = evaluate(net, label=f"{curriculum['mode']}-{index:08d}-{digest[:12]}",
+                                     checkpoint_path=checkpoint, checkpoint_sha256=digest, command_experiment=spec)
+            raw = meta["episode_archive"]
+            contacts = analyze(Path(meta["partial_trace_index"]).parent / raw["receipt_path"])
+            cells = [dict(course=r["course"], rise_m=r["rise_m"], going_m=r["going_m"], outcome=r["outcome"],
+                          first_stable=(r["support"]["descent_levels" if r["course"] == "down" else "ascent_levels"] >= 1),
+                          reward=r["reward"], **contact)
+                     for r, contact in zip(reports, contacts, strict=True)]
+            replace_json(record, dict(ppo_updates=index, checkpoint_sha256=digest, command_experiment=spec,
+                         trials=len(cells), safe_completions=sum(r["outcome"] == "complete" for r in cells),
+                         reached=sum(r["first_stair_contact_observed"] for r in cells),
+                         first_collisions=sum(r["collision_on_first_stair_contact"] for r in cells),
+                         terminal_causes=dict(Counter(r["outcome"] for r in cells)), cells=cells, raw=raw))
+
         def evaluate_if_due(checkpoint, *, force=False):
             index = progress["ppo_updates"]
+            if curriculum and (index in (curriculum["parent_update"], curriculum["parent_update"] + 1)
+                               or index % args.eval_every == 0):
+                evaluate_curriculum(checkpoint)
             if not args.until_complete or (not force and (index == 0 or index % args.eval_every)):
                 return checkpoint
 
@@ -1600,6 +1669,7 @@ def main():
                 viewer.update_status(rollout=index, ppo_updates=progress["ppo_updates"],
                                      physical_envs=args.num_envs, state="collecting")
             metadata = {}
+            train_command = dict(mode=curriculum["mode"], seed=args.seed, rollout=index) if curriculum else None
             if args.num_envs == 1:
                 batch, slots = collect_rollout(env, courses, args.policy_steps_per_slot, critic, log_std,
                                                on_slot=record_slot)
@@ -1608,7 +1678,7 @@ def main():
                 behavior_digest = file_digest(checkpoint_path) if args.until_complete else None
                 batch, slots, metadata = collect_vector_rollout(
                     env, courses, args.policy_steps_per_slot, critic, log_std, net, vector_policy,
-                    viewer=viewer, on_slot=record_slot,
+                    viewer=viewer, on_slot=record_slot, command_experiment=train_command,
                     reset_deltas=sample_approach_offsets(args.seed, index, len(courses)) if varying_approach else None,
                     trace=trace_for(label, args.seed, "ppo_sample", checkpoint_path, behavior_digest) if args.until_complete else None,
                 )
@@ -1628,6 +1698,7 @@ def main():
                     metadata=dict(ppo_updates=progress["ppo_updates"], rollout=index, physical_envs=len(courses),
                                   policy="raw Gaussian behavior", rng="checkpoint torch_rng and cuda_rng",
                                   reset_profile="release", reset_deltas=metadata.get("reset_deltas"),
+                                  command_experiment=train_command,
                                   run_id=f"{output.parent.name}/{label}",
                                   partial_trace_index=str(output / "partial-traces/best.json"),
                                   partial_traces=metadata.get("partial_traces", [])), digest=behavior_digest,

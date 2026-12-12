@@ -214,6 +214,14 @@ class VectorStairTrace:
             **source,
         )
 
+    def course_metadata(self, slot):
+        meta = self.courses[slot].metadata()
+        source = getattr(self.env, "command_source", None)
+        if source is not None:
+            meta.update(command_protocol=source.spec["mode"], command_experiment=source.spec,
+                        speed_targets_m_s=source.schedule.targets[slot].tolist())
+        return meta
+
     def prepare_action(self, slots, policy, *, body, depth, raw, mean, log_prob, start_tick, command, signals=None):
         if self.pending is not None:
             raise RuntimeError("Previous stair inference is still open")
@@ -226,6 +234,20 @@ class VectorStairTrace:
             depth_history_frame_ids=np.broadcast_to(policy.depth_frame_ids, (len(slots), 8)),
             depth_history_frame_ticks=np.broadcast_to(policy.depth_frame_ticks, (len(slots), 8)),
         )
+        source = getattr(self.env, "command_source", None)
+        if source is not None:
+            columns["requested_command"] = source.nominal[slots]
+            if source.gate is not None:
+                feet = [source.gate.last[i].get("swing_foot") for i in slots]
+                columns["entry_swing_foot"] = np.asarray([-1 if foot is None else foot for foot in feet], dtype=np.int8)
+                columns["entry_stable_support_proxy"] = np.asarray([source.gate.last[i]["stable_support_proxy"] for i in slots], dtype=bool)
+                for key in ("phase", "reason"):
+                    columns["entry_" + key] = np.asarray([source.gate.last[i][key] for i in slots], dtype="S64")
+                numeric_fields = ("edge_m", "center_offset_m", "yaw_error_rad", "rise_m", "toe_clearance_m", "heel_clearance_m")
+                if source.spec["mode"] == "random-speed-entry-v2":
+                    numeric_fields += ("first_tread_front_m", "first_tread_back_m", "first_tread_target_z_m", "target_last_optical_tick")
+                for key in numeric_fields:
+                    columns["entry_" + key] = np.asarray([source.gate.last[i].get(key) for i in slots], dtype=np.float32)
         if log_prob is not None:
             values = _numpy(log_prob[slots])
             columns.update(old_log_prob=values, log_prob_valid=np.isfinite(values))
@@ -371,7 +393,7 @@ class VectorStairTrace:
             lane.update(
                 initial_state={name: value[slot] for name, value in self.initial.items()},
                 last_accepted_state={name: value[slot] for name, value in final.items()},
-                course_geometry=self.courses[slot].metadata(), stream_rows=rows,
+                course_geometry=self.course_metadata(slot), stream_rows=rows,
                 lane_world_y_m=float(self.env.lanes[slot]),
                 behavior_provenance=provenance.get(slot, {}),
                 rejected_candidate=self.rejected.get(slot, report.get("rejected_candidate")),
@@ -525,7 +547,7 @@ class VectorStairTrace:
             behavior_policy_sha256=self.behavior_sha, behavior_log_std=self.log_std,
             checkpoint_sha256=getattr(self, "checkpoint_sha256", None),
             slot=slot, course=report["course"], rise_m=report["rise_m"], going_m=self.courses[slot].going_m,
-            lane_world_y_m=float(self.env.lanes[slot]), course_geometry=self.courses[slot].metadata(),
+            lane_world_y_m=float(self.env.lanes[slot]), course_geometry=self.course_metadata(slot),
             initial_state={name: value[slot] for name, value in self.initial.items()},
             accepted_ticks=report["accepted_ticks"], outcome=report["outcome"], physics_dt_s=PHYSICS_DT,
             support=report["support"], ordered_support_events=events, foot_touchdowns=touchdown,

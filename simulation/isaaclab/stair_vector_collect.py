@@ -37,6 +37,9 @@ def _capture_policy_depth(world, policy, viewer, measured_depth, trace=None):
         viewer.prepare(world.state["torso_pose"][slot])
     axial, camera_meta = world.camera.read(world.sim, world.state["torso_pose"])
     policy.capture(axial, world.tick)
+    source = getattr(world, "command_source", None)
+    if source is not None:
+        source.capture(world.tick, axial, world.state["torso_pose"][:, 3:], world.active)
     if trace is not None:
         trace.depth(world, policy, camera_meta, axial)
     if len(measured_depth) < 3:
@@ -49,6 +52,17 @@ def _capture_policy_depth(world, policy, viewer, measured_depth, trace=None):
     return True
 
 
+def _configure_commands(env, spec):
+    if spec is not None:
+        from simulation.isaaclab.stair_random_command import EpisodeCommands
+        env.command_source = EpisodeCommands(len(env.courses), env.cfg["scene"]["camera"], spec)
+
+
+def _command_metadata(env):
+    source = getattr(env, "command_source", None)
+    return {} if source is None else {"command_experiment": source.metadata()}
+
+
 def _qualified_support_levels(env):
     return torch.as_tensor([
         sum(flight.levels for flight in (tracker.up, tracker.down) if flight is not None)
@@ -59,10 +73,10 @@ def _qualified_support_levels(env):
 @torch.inference_mode(False)
 @torch.no_grad()
 def collect_vector_rollout(env, courses, policy_steps, critic, log_std, net, policy,
-                           *, viewer=None, on_slot=None, trace=None, reset_deltas=None):
+                           *, viewer=None, on_slot=None, trace=None, reset_deltas=None, command_experiment=None):
     """Hold policy weights fixed while a group runs one episode per lane."""
     with trace if trace is not None else nullcontext():
-        return _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, viewer, on_slot, trace, reset_deltas)
+        return _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, viewer, on_slot, trace, reset_deltas, command_experiment)
 
 
 def _advance(env, raw, capture, trace):
@@ -71,12 +85,13 @@ def _advance(env, raw, capture, trace):
     return env.advance(raw, after_substep=capture, trace=trace)
 
 
-def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, viewer, on_slot, trace, reset_deltas):
+def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, viewer, on_slot, trace, reset_deltas, command_experiment):
     horizon = max(round(course.horizon_s * POLICY_HZ) for course in courses)
     limit = horizon if policy_steps is None else min(horizon, policy_steps)
     count = len(courses)
     log_std = log_std.detach().clone()
     env.reset(reset_deltas=reset_deltas)
+    _configure_commands(env, command_experiment)
     env.camera.reset()
     policy.reset()
     if trace is not None:
@@ -192,7 +207,7 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
     if not math.isfinite(float(data["next_value"][valid].sum())):
         raise RuntimeError("Nonfinite bootstrap value in the collected trajectories")
     return {key: value[valid] for key, value in data.items()}, reports, dict(
-        engine_ticks=env.tick, cameras_at_start=measured_depth, gait_rule_id=common_gait_rule(courses), reset_deltas=reset_deltas,
+        **_command_metadata(env), engine_ticks=env.tick, cameras_at_start=measured_depth, gait_rule_id=common_gait_rule(courses), reset_deltas=reset_deltas,
         partial_traces=[] if trace is None else trace.finish(reports),
         episode_archive=None if trace is None else trace.archive,
     )
@@ -200,7 +215,7 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
 
 @torch.inference_mode(False)
 @torch.no_grad()
-def evaluate_vector_rollout(env, courses, net, policy, *, viewer=None, reset_profile="release", on_action=None, trace=None):
+def evaluate_vector_rollout(env, courses, net, policy, *, viewer=None, reset_profile="release", on_action=None, trace=None, command_experiment=None):
     """Run the exact policy mean to each lane's real task terminal.
 
     An optional action observer receives aligned active rows after physics. Its
@@ -219,15 +234,16 @@ def evaluate_vector_rollout(env, courses, net, policy, *, viewer=None, reset_pro
     with torch.random.fork_rng(devices=cuda_devices), (trace if trace is not None else nullcontext()):
         net.eval()
         try:
-            return _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_action, trace)
+            return _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_action, trace, command_experiment)
         finally:
             net.train(was_training)
 
 
-def _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_action, trace):
+def _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_action, trace, command_experiment):
     count = len(courses)
     horizon = max(round(course.horizon_s * POLICY_HZ) for course in courses)
     env.reset(reset_profile=reset_profile)
+    _configure_commands(env, command_experiment)
     policy.reset()
     if trace is not None:
         trace.start(env, net)
@@ -303,7 +319,7 @@ def _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_actio
             support=support, rejected_candidate=guards[index],
         ))
     return reports, dict(
-        engine_ticks=env.tick, depth_exposures=depth_exposures, cameras_at_start=measured_depth,
+        **_command_metadata(env), engine_ticks=env.tick, depth_exposures=depth_exposures, cameras_at_start=measured_depth,
         reset_profile=reset_profile, gait_rule_id=common_gait_rule(courses),
         successful_lanes=sum(lane["success"] for lane in reports),
         partial_traces=[] if trace is None else trace.finish(reports),

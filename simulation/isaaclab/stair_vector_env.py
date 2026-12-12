@@ -256,6 +256,7 @@ class StairVectorEnv:
             shapes = read_sole_shapes(self.stage, self.robot_prim_path)
             self.sole_shapes = [[(self.lanes_t.new_tensor(linear), self.lanes_t.new_tensor(shift), size, sphere)
                                  for linear, shift, size, sphere in foot] for foot in shapes]
+        self.command_source = None
         self.tick = 0
         self.active = np.ones(self.count, dtype=bool)
         self.active_t = torch.ones(self.count, dtype=torch.bool, device=self.device)
@@ -345,11 +346,14 @@ class StairVectorEnv:
         if self.tick % POLICY_TICKS:
             raise RuntimeError("Policy observation requested between control boundaries")
         state = self.state
-        command = state["q"].new_tensor([tracker.velocity_command(None) if active else (0., 0., 0.)
-                                         for active, tracker in zip(self.active, self.trackers)])
         quat = state["torso_pose"][:, 3:]
         gravity = quat_apply_inverse(quat, quat.new_tensor((0., 0., -1.)).expand(self.count, -1))
         angular = quat_apply_inverse(quat, state["torso_vel"][:, 3:])
+        if self.command_source is None:
+            command = state["q"].new_tensor([tracker.velocity_command(None) if active else (0., 0., 0.)
+                                             for active, tracker in zip(self.active, self.trackers)])
+        else:
+            command = self.command_source.command(self, gravity, angular)
         q = ((state["q"] - self.joints.q_default) * self.joints.sign)[:, self.joints.inverse_mapping]
         dq = (state["dq"] * self.joints.sign)[:, self.joints.inverse_mapping]
         return dict(angular=angular, gravity=gravity, command=command, q_rel=q, dq=dq)

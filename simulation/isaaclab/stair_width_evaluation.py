@@ -11,7 +11,7 @@ import sys
 from tempfile import mkdtemp
 
 
-def isolated_rollout(output, model, label, seed, mode, count, checkpoint, digest, *, reset_deltas=None, first_burst_speed=None):
+def isolated_rollout(output, model, label, seed, mode, count, checkpoint, digest, *, reset_deltas=None, first_burst_speed=None, command_experiment=None):
     from simulation.isaaclab.stair_train import complete_conditions, initial_batch, pin_trace_checkpoint, replace_json
 
     checkpoint = pin_trace_checkpoint(output, checkpoint, digest)
@@ -20,6 +20,10 @@ def isolated_rollout(output, model, label, seed, mode, count, checkpoint, digest
     job = Path(mkdtemp(prefix=f"{label}-", dir=root))
     request = dict(output=str(output), model=str(model.resolve()), run_id=f"{output.parent.name}/{label}",
                    seed=seed, mode=mode, count=count, reset_deltas=reset_deltas, checkpoint=str(checkpoint), checkpoint_sha256=digest)
+    if command_experiment is not None:
+        if first_burst_speed is not None:
+            raise ValueError("Conflicting command overrides")
+        request["command_experiment"] = command_experiment
     if first_burst_speed is not None:
         if mode != "student_mean":
             raise ValueError("First-burst comparison requires frozen mean actions")
@@ -112,9 +116,10 @@ def main():
             torch.manual_seed(request["seed"])
             _, reports, metadata = collect_vector_rollout(
                 env, courses, None, critic, weights["log_std"].to(device), actor, policy, trace=trace, reset_deltas=request.get("reset_deltas"),
+                command_experiment=request.get("command_experiment"),
             )
         else:
-            reports, metadata = evaluate_vector_rollout(env, courses, actor, policy, trace=trace)
+            reports, metadata = evaluate_vector_rollout(env, courses, actor, policy, trace=trace, command_experiment=request.get("command_experiment"))
         complete_conditions(reports, courses)
         metadata.update(physical_envs=len(courses), run_id=request["run_id"], seed=request["seed"],
                         partial_trace_index=str(trace_root / "best.json"), width_evaluation_dir=str(args.job))
