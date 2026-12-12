@@ -1,0 +1,115 @@
+{
+  "parent": "/workspace/runs/isaac-g1-official-stair-ft-v1/recovery-roadmap/ppo/parent-272.pt",
+  "parent_sha256": "4b8fe6f468395c2f5d31d3a6dd1a31c8eb195da12f542ce6496002c762fe225a",
+  "parent_update": 272,
+  "samples": "/workspace/runs/isaac-g1-official-stair-ft-v1/recovery-roadmap/ppo/samples-273.npz",
+  "sample_sha256": "3622e6be227b77351ca2ceb83d012fc0b2855d2f4b9fa836cabe5632a3876549",
+  "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/5e85dd45b48c8343947862d49b8b3c4e5ad528f3125b6b06bd6263b0f9744e3f/receipt.json",
+  "receipt_sha256": "5e85dd45b48c8343947862d49b8b3c4e5ad528f3125b6b06bd6263b0f9744e3f",
+  "raw": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/5e85dd45b48c8343947862d49b8b3c4e5ad528f3125b6b06bd6263b0f9744e3f/episodes.npz",
+  "raw_sha256": "3a0d883ebb8ce94ce96bdb8ff18a48a682578a6f7806959dc3a279cf6b7bdd52",
+  "seed": 31001,
+  "episodes": 75,
+  "training_outcomes": {
+    "loaded_foot_slip": 25,
+    "foot_side_collision": 39,
+    "course_exit": 2,
+    "deadline": 6,
+    "complete": 3
+  },
+  "transitions": 15747,
+  "rollout_actions_bit_exact": true,
+  "groups_only": {
+    "actor_sha256": "0d6c4f19ad618aa59ff99e8ab31e82896a60d7577b3e3cc63090a25715f22f92",
+    "trained_batch_value_mse": 0.23957476019859314,
+    "stats": {
+      "policy_loss": -0.002729258843464777,
+      "value_loss": 0.1222212128341198,
+      "entropy": -45.69718151092529,
+      "approx_kl": 0.0014846855530739132,
+      "ratio_clip_fraction": 0.007620666826551314,
+      "grad_norm": 29.075637912750246,
+      "optimizer_steps": 20,
+      "target_kl_reached": false,
+      "pre_update_log_prob_max_abs_error": 0.000110626220703125,
+      "pre_update_chunk_log_prob_max_abs_error": 0.000110626220703125,
+      "pre_update_log_prob_replay": "batched",
+      "post_update_exact_kl": 0.004353102762252092,
+      "rejected_ppo_candidates": [],
+      "optimizer_schedule": "official-split-adaptive-v1",
+      "proposed_policy_lr": 4.6875e-07,
+      "critic_lr": 4.6875e-07,
+      "critic_only": false,
+      "warmup_rollouts_remaining": 0,
+      "learning_rate": 4.6875e-07,
+      "next_learning_rate": 5.859375000000001e-07,
+      "max_actor_head_change": 1.166248694062233e-05,
+      "mean_action_std": 0.050051528960466385
+    }
+  },
+  "critic_rate_only": {
+    "actor_sha256": "0d6c4f19ad618aa59ff99e8ab31e82896a60d7577b3e3cc63090a25715f22f92",
+    "trained_batch_value_mse": 0.17493335902690887,
+    "stats": {
+      "policy_loss": -0.002729258843464777,
+      "value_loss": 0.11600031107664108,
+      "entropy": -45.69718151092529,
+      "approx_kl": 0.0014846855530739132,
+      "ratio_clip_fraction": 0.007620666826551314,
+      "grad_norm": 29.08042335510254,
+      "optimizer_steps": 20,
+      "target_kl_reached": false,
+      "pre_update_log_prob_max_abs_error": 0.000110626220703125,
+      "pre_update_chunk_log_prob_max_abs_error": 0.000110626220703125,
+      "pre_update_log_prob_replay": "batched",
+      "post_update_exact_kl": 0.004353102762252092,
+      "rejected_ppo_candidates": [],
+      "optimizer_schedule": "official-split-adaptive-v1",
+      "proposed_policy_lr": 4.6875e-07,
+      "critic_lr": 0.0003,
+      "critic_only": false,
+      "warmup_rollouts_remaining": 0,
+      "learning_rate": 4.6875e-07,
+      "next_learning_rate": 5.859375000000001e-07,
+      "max_actor_head_change": 1.166248694062233e-05,
+      "mean_action_std": 0.050051528960466385
+    }
+  },
+  "policy_rate_only": {
+    "actor_sha256": "6e485554fa6168d868b5856e004ace92079b60c8aa21e7a045c327e04ab3cb6e",
+    "trained_batch_value_mse": 0.23957476019859314,
+    "stats": {
+      "policy_loss": -0.006258022401016206,
+      "value_loss": 0.1222212128341198,
+      "entropy": -45.69707813262939,
+      "approx_kl": 0.006165245321422671,
+      "ratio_clip_fraction": 0.07889786820014706,
+      "grad_norm": 28.488427066802977,
+      "optimizer_steps": 20,
+      "target_kl_reached": false,
+      "pre_update_log_prob_max_abs_error": 0.000110626220703125,
+      "pre_update_chunk_log_prob_max_abs_error": 0.000110626220703125,
+      "pre_update_log_prob_replay": "batched",
+      "post_update_exact_kl": 0.0066641466692090034,
+      "rejected_ppo_candidates": [
+        {
+          "exact_kl": 0.018009763211011887,
+          "learning_rate": 1e-05
+        },
+        {
+          "exact_kl": 0.010587225668132305,
+          "learning_rate": 5e-06
+        }
+      ],
+      "optimizer_schedule": "official-split-adaptive-v1",
+      "proposed_policy_lr": 1e-05,
+      "critic_lr": 4.6875e-07,
+      "critic_only": false,
+      "warmup_rollouts_remaining": 0,
+      "learning_rate": 2.5e-06,
+      "next_learning_rate": 6.6666666666666675e-06,
+      "max_actor_head_change": 4.253163933753967e-05,
+      "mean_action_std": 0.05005192756652832
+    }
+  }
+}

@@ -1,0 +1,523 @@
+diff --git a/simulation/isaaclab/stair_entry_fixed_control.py b/simulation/isaaclab/stair_entry_fixed_control.py
+index 6aa40aa..4ee44ac 100644
+--- a/simulation/isaaclab/stair_entry_fixed_control.py
++++ b/simulation/isaaclab/stair_entry_fixed_control.py
+@@ -9,6 +9,7 @@ def train(args):
+     import hashlib
+     import torch
+     from omni.usd import get_context
++    from simulation.isaaclab.stair_ppo_optimizer import restore_ppo_optimizer
+     from simulation.isaaclab.stair_official import MODE
+     from simulation.isaaclab.stair_policy import StairInputs
+     from simulation.isaaclab.stair_train import (
+@@ -42,7 +43,7 @@ def train(args):
+     optimizer = torch.optim.Adam([*net.parameters(), *critic.parameters(), log_std])
+     net.load_state_dict(state["mean_policy"], strict=True)
+     critic.load_state_dict(state["critic"], strict=True)
+-    optimizer.load_state_dict(state["optimizer"])
++    restore_ppo_optimizer(optimizer, state["optimizer"], net, critic, log_std)
+ 
+     courses = initial_batch(75)
+     vector_policy = VectorStairInputs(args.model, len(courses), args.device)
+diff --git a/simulation/isaaclab/stair_heading_comparison.py b/simulation/isaaclab/stair_heading_comparison.py
+index f7f3981..e433445 100644
+--- a/simulation/isaaclab/stair_heading_comparison.py
++++ b/simulation/isaaclab/stair_heading_comparison.py
+@@ -9,6 +9,7 @@ from pathlib import Path
+ import numpy as np
+ import torch
+ 
++from simulation.isaaclab.stair_ppo_optimizer import restore_ppo_optimizer
+ from simulation.isaaclab.stair_safe_step_train import rollout_gae
+ from simulation.isaaclab.stair_heading_reward import HEADING_TERMS
+ from simulation.isaaclab.stair_train import (
+@@ -98,7 +99,7 @@ def fit(root, training, parent_sha, treatment_sha):
+         critic.load_state_dict(parent["critic"], strict=True)
+         scale = torch.nn.Parameter(parent["log_std"].to(device).clone())
+         optimizer = torch.optim.Adam([*net.parameters(), *critic.parameters(), scale])
+-        optimizer.load_state_dict(deepcopy(parent["optimizer"]))
++        restore_ppo_optimizer(optimizer, deepcopy(parent["optimizer"]), net, critic, scale)
+         torch.cuda.set_rng_state(start_rng, device)
+         data = batch
+         if arm == "control":
+diff --git a/simulation/isaaclab/stair_official_reward_ab.py b/simulation/isaaclab/stair_official_reward_ab.py
+index e9b0ae7..631680f 100644
+--- a/simulation/isaaclab/stair_official_reward_ab.py
++++ b/simulation/isaaclab/stair_official_reward_ab.py
+@@ -14,6 +14,7 @@ import time
+ import numpy as np
+ import torch
+ 
++from simulation.isaaclab.stair_ppo_optimizer import restore_ppo_optimizer
+ from simulation.isaaclab.stair_command import OPERATOR_CLOCK_PROTOCOL, command_protocol
+ from simulation.isaaclab.stair_departure_lip_reward import analyze_departure_impulses, analyze_rear_departure_cost
+ from simulation.isaaclab.stair_episode_archive import file_sha256
+@@ -291,7 +292,7 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_def
+             opt = torch.optim.Adam([*net.parameters(), *critic.parameters(), scale])
+             # CPU Adam may reuse the supplied moment tensors by reference.
+             # A treatment or retry must never inherit an earlier proposal's updates.
+-            opt.load_state_dict(deepcopy(saved["optimizer"]))
++            restore_ppo_optimizer(opt, deepcopy(saved["optimizer"]), net, critic, scale)
+             opt.param_groups[0]["lr"] = arm_rate
+             torch.manual_seed(minibatch_seed)
+             try:
+diff --git a/simulation/isaaclab/stair_official_verify.py b/simulation/isaaclab/stair_official_verify.py
+index 8c5d60b..c5a3821 100644
+--- a/simulation/isaaclab/stair_official_verify.py
++++ b/simulation/isaaclab/stair_official_verify.py
+@@ -109,8 +109,22 @@ def update_proof(base, candidate, run):
+         groups[group] = {key: float((b[key] - value).abs().max()) for key, value in a.items()}
+     state = after["optimizer"]["state"]
+     steps = [int(v["step"].item()) for v in state.values()]
+-    parameter_order = list(after["mean_policy"]) + ["critic." + k for k in after["critic"]] + ["log_std"]
+-    param_ids, = [group["params"] for group in after["optimizer"]["param_groups"]]
++    from simulation.isaaclab.stair_ppo_optimizer import MODE as ADAPTIVE, WARMUP_ROLLOUTS
++    layout = after["optimizer"]["param_groups"]
++    critic_names = ["critic." + k for k in after["critic"]]
++    warmup = len(layout) == 2
++    if warmup:
++        policy_group, critic_group = layout
++        if (policy_group.get("schedule") != ADAPTIVE or policy_group.get("role") != "actor_encoder_scale"
++                or critic_group.get("role") != "critic" or policy_group.get("warmup_remaining") != WARMUP_ROLLOUTS-1):
++            raise ValueError("Unexpected optimizer state for the official first warm-up")
++        parameter_order, param_ids = critic_names, critic_group["params"]
++        if len(policy_group["params"]) != len(after["mean_policy"])+1 or set(policy_group["params"]) & set(param_ids):
++            raise ValueError("First warm-up optimizer has an invalid frozen-parameter group")
++    else:
++        parameter_order = list(after["mean_policy"]) + critic_names + ["log_std"]
++        single, = layout
++        param_ids = single["params"]
+     moments = {}
+     for name, param_id in zip(parameter_order, param_ids, strict=True):
+         item = state[param_id]
+@@ -129,11 +143,19 @@ def update_proof(base, candidate, run):
+                     initial_lr=INITIAL_LR, accepted_lr=training["learning_rate"],
+                     next_learning_rate=training["next_learning_rate"],
+                     rejected_ppo_candidates=training["rejected_ppo_candidates"])
++    changed_groups = {"critic"} if warmup else set(groups)
++    weights_ok = all(
++        np.isfinite(delta) and (delta > 0 if group in changed_groups else delta == 0)
++        for group, changes in groups.items() for delta in changes.values())
++    expected_kl = training["post_update_exact_kl"]
++    evidence.update(first_update_role="critic_warmup" if warmup else "joint_ppo",
++                    updated_components=sorted(changed_groups))
+     evidence["passed"] = bool(after["progress"]["ppo_updates"] == 1 and before["progress"]["ppo_updates"] == 0
+-                              and not before["optimizer"]["state"] and steps == [step] * sum(map(len, groups.values()))
++                              and not before["optimizer"]["state"] and set(state) == set(param_ids)
++                              and steps == [step] * len(parameter_order)
+                               and all(m["finite"] and m["exp_avg_max_abs"] > 0 and m["exp_avg_sq_max"] > 0 for m in moments.values())
+-                              and step > 0 and all(all(np.isfinite(v) and v > 0 for v in g.values()) for g in groups.values())
+-                              and 0 <= training["post_update_exact_kl"] <= TARGET_KL)
++                              and step > 0 and weights_ok and training.get("critic_only", False) == warmup
++                              and (expected_kl == 0 if warmup else 0 <= expected_kl <= TARGET_KL))
+     return evidence
+ 
+ 
+diff --git a/simulation/isaaclab/stair_ppo_optimizer.py b/simulation/isaaclab/stair_ppo_optimizer.py
+new file mode 100644
+index 0000000..8031e6f
+--- /dev/null
++++ b/simulation/isaaclab/stair_ppo_optimizer.py
+@@ -0,0 +1,69 @@
++"""Optimizer state and KL scheduling for direct fine-tuning of the released Stair policy."""
++import math
++
++MODE = "official-split-adaptive-v1"
++POLICY_LR = 1e-5
++POLICY_LR_MAX = 3e-5
++POLICY_LR_MIN = 1e-8
++CRITIC_LR = 3e-4
++WARMUP_ROLLOUTS = 5
++BACKTRACK = .5
++
++
++def adaptive_settings():
++    return dict(learning_rate=POLICY_LR, initial_critic_learning_rate=CRITIC_LR,
++                policy_rate_min=POLICY_LR_MIN, policy_rate_max=POLICY_LR_MAX,
++                fresh_critic_only_rollouts=WARMUP_ROLLOUTS, ppo_backtrack_factor=BACKTRACK,
++                max_ppo_attempts=math.ceil(math.log2(POLICY_LR_MAX / POLICY_LR_MIN)) + 1)
++
++
++def is_adaptive(optimizer):
++    return optimizer.param_groups[0].get("schedule") == MODE
++
++
++def split_official_optimizer(optimizer, net, critic, log_std, *, fresh):
++    """Reassign live parameter objects, preserving their Adam steps and moments exactly."""
++    legacy, = optimizer.param_groups
++    actor_parameters = list(net.parameters())
++    critic_parameters = list(critic.parameters())
++    expected = [*actor_parameters, *critic_parameters, log_std]
++    if list(map(id, legacy["params"])) != list(map(id, expected)):
++        raise ValueError("Unknown legacy optimizer parameter order")
++    options = {k: v for k, v in legacy.items() if k not in {"params", "lr"}}
++    legacy.update(params=[*actor_parameters, log_std], lr=POLICY_LR, role="actor_encoder_scale",
++                  schedule=MODE, warmup_remaining=WARMUP_ROLLOUTS if fresh else 0)
++    optimizer.add_param_group(dict(options, params=critic_parameters, lr=CRITIC_LR, role="critic"))
++
++
++def restore_ppo_optimizer(optimizer, state, net, critic, log_std):
++    """Load a historical single-group or a saved adaptive checkpoint on the caller's device."""
++    groups = state["param_groups"]
++    if len(groups) == 2:
++        actor, value = groups
++        remaining = actor.get("warmup_remaining")
++        if (actor.get("schedule") != MODE or actor.get("role") != "actor_encoder_scale"
++                or value.get("role") != "critic" or type(remaining) is not int
++                or not 0 <= remaining <= WARMUP_ROLLOUTS
++                or not POLICY_LR_MIN <= actor["lr"] <= POLICY_LR_MAX or value["lr"] != CRITIC_LR):
++            raise ValueError("Unrecognized adaptive PPO checkpoint")
++        if not is_adaptive(optimizer):
++            split_official_optimizer(optimizer, net, critic, log_std, fresh=False)
++    elif len(groups) != 1 or is_adaptive(optimizer):
++        raise ValueError("Invalid PPO optimizer layout")
++    optimizer.load_state_dict(state)
++
++
++def finish_adaptive_step(optimizer, proposed, exact_kl, target, rejected):
++    policy = optimizer.param_groups[0]
++    if policy["warmup_remaining"]:
++        policy["warmup_remaining"] -= 1
++    elif rejected:
++        # Apply only a gradual correction to the durable proposal. Full-batch
++        # rollback/backtracking changes the actor rate for this candidate alone.
++        overshoot = rejected[0]["exact_kl"]
++        proposed /= 1.5 if overshoot is None or overshoot > 1.5 * target else 1.2
++    elif exact_kl < .5 * target:
++        proposed *= 1.25
++    if not math.isfinite(proposed):
++        raise ValueError("Nonfinite nominal policy step")
++    policy["lr"] = min(POLICY_LR_MAX, max(POLICY_LR_MIN, proposed))
+diff --git a/simulation/isaaclab/stair_safe_step_train.py b/simulation/isaaclab/stair_safe_step_train.py
+index 16b003b..055c6ae 100644
+--- a/simulation/isaaclab/stair_safe_step_train.py
++++ b/simulation/isaaclab/stair_safe_step_train.py
+@@ -8,6 +8,7 @@ from pathlib import Path
+ import numpy as np
+ import torch
+ 
++from simulation.isaaclab.stair_ppo_optimizer import restore_ppo_optimizer
+ from simulation.isaaclab.stair_course import GAIT_RULE_ID, POLICY_STEPS
+ from simulation.isaaclab.stair_first_step_credit import first_riser_deficit, first_step_credit
+ from simulation.isaaclab.stair_slip import LoadedFootSlip, SAFE_GAIT_RULE_ID
+@@ -195,7 +196,7 @@ def optimize(root, arm, model_dir, device):
+     critic.load_state_dict(parent["critic"],strict=True)
+     log_std = torch.nn.Parameter(parent["log_std"].to(device))
+     optimizer = torch.optim.Adam([*net.parameters(),*critic.parameters(),log_std],lr=LEARNING_RATE)
+-    optimizer.load_state_dict(parent["optimizer"])
++    restore_ppo_optimizer(optimizer, parent["optimizer"], net, critic, log_std)
+     teacher = StairMeanPolicy(model_dir).to(device).eval().requires_grad_(False)
+     torch.set_rng_state(sampled["torch_rng"])
+     torch.cuda.set_rng_state(sampled["cuda_rng"],device)
+diff --git a/simulation/isaaclab/stair_train.py b/simulation/isaaclab/stair_train.py
+index 9d263e0..0f21ccd 100644
+--- a/simulation/isaaclab/stair_train.py
++++ b/simulation/isaaclab/stair_train.py
+@@ -32,6 +32,9 @@ from simulation.isaaclab.stair_course import (
+     GAIT_RULE_ID, HAZARDS, HEIGHTS_M, HOLD_STEPS, KINDS, LEGACY_GAIT_RULE_ID, PHYSICS_DT, POLICY_STEPS,
+     GEOMETRY_PROFILE, TRAIN_GOINGS_M, compatible_course_source, geometry_batch as initial_batch, strict_course_report_valid,
+ )
++from simulation.isaaclab.stair_ppo_optimizer import (
++    BACKTRACK as ADAPTIVE_BACKTRACK, MODE as OFFICIAL_OPTIMIZER, POLICY_LR_MIN, adaptive_settings, finish_adaptive_step, is_adaptive, restore_ppo_optimizer, split_official_optimizer,
++)
+ from simulation.isaaclab.stair_disk_recovery import wait_for_archive_space
+ from simulation.isaaclab.stair_slip import SAFE_GAIT_RULE_ID
+ from simulation.isaaclab.stair_smoke import USD, json_value, write_json
+@@ -102,6 +105,8 @@ def check_behavior_log_prob(net, log_std, batch, logp):
+ 
+ def fit_ppo(net, critic, log_std, optimizer, batch, indices, advantages, teacher_mean=None):
+     parameters = [*net.parameters(), *critic.parameters(), log_std]
++    adaptive = is_adaptive(optimizer)
++    warmup = adaptive and optimizer.param_groups[0]["warmup_remaining"] > 0
+     metrics = []
+     target_kl_reached = False
+     for _ in range(EPOCHS):
+@@ -131,12 +136,19 @@ def fit_ppo(net, critic, log_std, optimizer, batch, indices, advantages, teacher
+             kl = (torch.expm1(log_ratio) - log_ratio).mean()
+             if not all(torch.isfinite(t).item() for t in (loss, kl)):
+                 raise RuntimeError("Nonfinite PPO loss or KL")
+-            if kl.item() > TARGET_KL and metrics:
++            # The adaptive contract retries the entire sealed 20-minibatch proposal at
++            # a smaller actor rate. A noisy minibatch must not truncate critic fitting.
++            if not adaptive and kl.item() > TARGET_KL and metrics:
+                 target_kl_reached = True
+                 break
+             optimizer.zero_grad(set_to_none=True)
+-            loss.backward()
+-            norm = nn.utils.clip_grad_norm_(parameters, 1., error_if_nonfinite=True)
++            (value_loss if warmup else loss).backward()
++            if adaptive:
++                norms = [nn.utils.clip_grad_norm_(group["params"], 1., error_if_nonfinite=True)
++                         for group in optimizer.param_groups]
++                norm = torch.linalg.vector_norm(torch.stack([n.to(value.device) for n in norms]))
++            else:
++                norm = nn.utils.clip_grad_norm_(parameters, 1., error_if_nonfinite=True)
+             optimizer.step()
+             if not all(p.isfinite().all().item() for p in parameters):
+                 raise RuntimeError("Nonfinite PPO parameters")
+@@ -184,7 +196,15 @@ def ppo_update(net, critic, log_std, optimizer, batch, *, teacher=None):
+     rng = torch.cuda.get_rng_state(device) if device.type == "cuda" else torch.get_rng_state()
+     starting_head = net.actor[-1].weight.detach().clone()
+     rejected = []
+-    for attempt in range(PPO_MAX_ATTEMPTS):
++    adaptive = is_adaptive(optimizer)
++    proposed = float(optimizer.param_groups[0]["lr"])
++    warmup = adaptive and optimizer.param_groups[0]["warmup_remaining"] > 0
++    attempts = PPO_MAX_ATTEMPTS
++    if adaptive:
++        # Always admit a proposal at the configured minimum before discarding an
++        # entire on-policy batch, including when the durable rate has recovered.
++        attempts = max(1, math.ceil(math.log2(proposed / POLICY_LR_MIN)) + 1)
++    for attempt in range(attempts):
+         stats = fit_ppo(net, critic, log_std, optimizer, batch, indices, advantage, teacher_mean)
+         with torch.no_grad():
+             updated = [distribution(net, log_std, batch, part) for part in parts]
+@@ -193,7 +213,12 @@ def ppo_update(net, critic, log_std, optimizer, batch, *, teacher=None):
+             accepted_rate = float(optimizer.param_groups[0]["lr"])
+             # Recover the step size gradually after a backtrack. Each following
+             # proposal is still checked against the same full-rollout KL limit.
+-            if teacher is not None:
++            if adaptive:
++                finish_adaptive_step(optimizer, proposed, exact_kl, TARGET_KL, rejected)
++                teacher_stats.update(optimizer_schedule=OFFICIAL_OPTIMIZER, proposed_policy_lr=proposed,
++                                     critic_lr=optimizer.param_groups[1]["lr"], critic_only=warmup,
++                                     warmup_rollouts_remaining=optimizer.param_groups[0]["warmup_remaining"])
++            elif teacher is not None:
+                 factor = min(1.5, max(.8, math.sqrt(.75 * TARGET_KL / max(exact_kl, 1e-12))))
+                 for group in optimizer.param_groups:
+                     group["lr"] = min(LEARNING_RATE, group["lr"] * factor)
+@@ -216,9 +241,12 @@ def ppo_update(net, critic, log_std, optimizer, batch, *, teacher=None):
+             torch.cuda.set_rng_state(rng, device)
+         else:
+             torch.set_rng_state(rng)
+-        if attempt + 1 < PPO_MAX_ATTEMPTS:
+-            for group in optimizer.param_groups:
+-                group["lr"] *= PPO_BACKTRACK_FACTOR ** (attempt + 1)
++        if attempt + 1 < attempts:
++            if adaptive:
++                optimizer.param_groups[0]["lr"] = max(POLICY_LR_MIN, proposed * ADAPTIVE_BACKTRACK ** (attempt + 1))
++            else:
++                for group in optimizer.param_groups:
++                    group["lr"] *= PPO_BACKTRACK_FACTOR ** (attempt + 1)
+     raise PPOUpdateRejected(f"No PPO candidate stayed within KL {TARGET_KL}: {rejected}")
+ 
+ 
+@@ -1052,6 +1080,10 @@ def main():
+     parser.add_argument("--policy-steps-per-slot", type=int, help="Optional diagnostic cut shorter than a full task")
+     parser.add_argument("--num-envs", type=int, default=1, help="Parallel robot count. One uses the original serial collector.")
+     parser.add_argument("--benchmark", action="store_true", help="Collect rollouts and measure throughput without Adam updates")
++    parser.add_argument("--adaptive-official-ppo", action="store_true",
++                        help="Use separate policy and critic Adam rates, adaptive exact-KL steps and fresh-only critic warm-up")
++    parser.add_argument("--optimizer-parent-sha256",
++                        help="Bind first optimizer migration to this exact durable official checkpoint")
+     parser.add_argument("--official-init", action="store_true",
+                         help="Fine-tune the verified author ONNX actor and encoder with fresh critic and Adam")
+     parser.add_argument("--phase-checkpoint", type=Path,
+@@ -1094,6 +1126,12 @@ def main():
+     if args.resume and args.official_init and not saved_official:
+         parser.error("This resume target was initialized with a different policy")
+     official = args.official_init or bool(saved_official)
++    if args.optimizer_parent_sha256 and not (args.adaptive_official_ppo and args.resume):
++        parser.error("--optimizer-parent-sha256 accompanies a controlled adaptive resume")
++    if args.adaptive_official_ppo and not official:
++        parser.error("Adaptive official PPO requires the verified official actor and encoder")
++    recorded_schedule = (recorded_manifest or {}).get("hyperparameters", {}).get("optimizer_schedule")
++    adaptive_requested = args.adaptive_official_ppo or recorded_schedule == OFFICIAL_OPTIMIZER
+     origin = None
+     if official:
+         from simulation.isaaclab import stair_official
+@@ -1270,7 +1308,7 @@ def main():
+             critic.load_state_dict(checkpoint["critic"], strict=True)
+             with torch.no_grad():
+                 log_std.copy_(checkpoint["log_std"])
+-            optimizer.load_state_dict(checkpoint["optimizer"])
++            restore_ppo_optimizer(optimizer, checkpoint["optimizer"], net, critic, log_std)
+             rng_state = checkpoint["torch_rng"], checkpoint["cuda_rng"]
+             torch.set_rng_state(rng_state[0])
+             torch.cuda.set_rng_state(rng_state[1], device=args.device)
+@@ -1320,6 +1358,10 @@ def main():
+             env = StairVectorEnv(courses, policy.cfg, USD, args.device, camera_factory=make_cameras)
+             axes = env.joints.verify_axes(env.robot, env.sim, omni.usd.get_context().get_stage(), env.robot_prim_path)
+         if not args.resume:
++            optimizer_settings = dict(learning_rate=optimizer.param_groups[0]["lr"], max_ppo_attempts=PPO_MAX_ATTEMPTS,
++                                      ppo_backtrack_factor=PPO_BACKTRACK_FACTOR)
++            if adaptive_requested:
++                optimizer_settings = adaptive_settings()
+             write_json(output / "manifest.json", dict(
+                 argv=sys.argv, started_utc=datetime.now(timezone.utc).isoformat(), gpu=gpu,
+                 source_commit=subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip(),
+@@ -1338,9 +1380,10 @@ def main():
+                 initial_checkpoint=parent, benchmark=args.benchmark, live_url=viewer.url if viewer else None,
+                 slot_policy_steps=args.policy_steps_per_slot, courses=[course.metadata() for course in courses],
+                 live_joint_axes=axes, joints=env.joints.contract(), env_yaml_sha256=continual_spec["env_yaml_sha256"],
+-                hyperparameters=dict(gamma=1., gae_lambda=.95, learning_rate=optimizer.param_groups[0]["lr"], clip=CLIP,
++                hyperparameters=dict(optimizer_schedule=OFFICIAL_OPTIMIZER if adaptive_requested else "legacy",
++                                     gamma=1., gae_lambda=.95, clip=CLIP,
+                                      epochs=EPOCHS, minibatches=MINIBATCHES, target_kl=TARGET_KL,
+-                                     max_ppo_attempts=PPO_MAX_ATTEMPTS, ppo_backtrack_factor=PPO_BACKTRACK_FACTOR,
++                                     **optimizer_settings,
+                                      entropy_coefficient=ENTROPY_COEFFICIENT, initial_std=log_std.detach().exp().tolist()),
+             ))
+         # Sim/renderer initialization may consume RNG. Start the first new rollout
+@@ -1654,6 +1697,19 @@ def main():
+ 
+         if official:
+             official_boundary(checkpoint_path)
++        if adaptive_requested and not is_adaptive(optimizer):
++            parent_sha = file_digest(checkpoint_path)
++            if args.optimizer_parent_sha256 and parent_sha != args.optimizer_parent_sha256:
++                raise ValueError("Durable checkpoint advanced before requested optimizer migration")
++            split_official_optimizer(optimizer, net, critic, log_std, fresh=progress["ppo_updates"] == 0)
++            progress.update(optimizer_parent_sha256=parent_sha, optimizer_parent_update=progress["ppo_updates"],
++                            optimizer_schedule=OFFICIAL_OPTIMIZER)
++            emit(dict(event="official_optimizer_activated", schedule=OFFICIAL_OPTIMIZER, settings=adaptive_settings(),
++                      parent_ppo_updates=progress["ppo_updates"], parent_sha256=parent_sha,
++                      policy_lr=optimizer.param_groups[0]["lr"], critic_lr=optimizer.param_groups[1]["lr"],
++                      warmup_rollouts_remaining=optimizer.param_groups[0]["warmup_remaining"]))
++        elif args.optimizer_parent_sha256 and progress.get("optimizer_parent_sha256") != args.optimizer_parent_sha256:
++            raise ValueError("Adaptive checkpoint descends from a different optimizer migration")
+         if args.resume:
+             if (recovery_decision is not None
+                     and recovery_decision["evaluation"].get("gait_rule_id") == GAIT_RULE_ID):
+diff --git a/simulation/isaaclab/test_stair_ppo_optimizer.py b/simulation/isaaclab/test_stair_ppo_optimizer.py
+new file mode 100644
+index 0000000..166b62c
+--- /dev/null
++++ b/simulation/isaaclab/test_stair_ppo_optimizer.py
+@@ -0,0 +1,136 @@
++"""Adaptive rollback, checkpoint migration and fresh-only warm-up contracts."""
++from copy import deepcopy
++from unittest import TestCase
++from unittest.mock import patch
++
++import torch
++from torch import nn
++
++from simulation.isaaclab.stair_train import PPOUpdateRejected, distribution, ppo_update
++from simulation.isaaclab.stair_ppo_optimizer import (
++    CRITIC_LR, POLICY_LR, WARMUP_ROLLOUTS, finish_adaptive_step, restore_ppo_optimizer, split_official_optimizer,
++)
++
++
++class SmallPolicy(nn.Module):
++    def __init__(self):
++        super().__init__()
++        self.encoder = nn.Linear(3, 3)
++        self.actor = nn.Sequential(nn.Linear(7, 29))
++
++    def forward(self, body, depth):
++        return self.actor(torch.cat((body, self.encoder(depth)), dim=-1))
++
++
++def fixture():
++    net, critic = SmallPolicy(), nn.Sequential(nn.Linear(4, 1))
++    scale = nn.Parameter(torch.zeros(29))
++    opt = torch.optim.Adam([*net.parameters(), *critic.parameters(), scale])
++    return net, critic, scale, opt
++
++
++def batch_for(net, critic, scale):
++    batch = dict(body_history=torch.randn(16, 4), depth_history=torch.randn(16, 3), critic_input=torch.randn(16, 4),
++                 returns=torch.randn(16), advantage=torch.randn(16))
++    with torch.no_grad():
++        dist = distribution(net, scale, batch, slice(None))
++        batch["raw_action"] = dist.sample()
++        batch["old_log_prob"] = dist.log_prob(batch["raw_action"])
++        batch["value"] = critic(batch["critic_input"]).flatten()
++    return batch
++
++
++class AdaptivePPO(TestCase):
++    def setUp(self):
++        torch.manual_seed(137)
++
++    def test_warmup_fits_only_critic_despite_nonzero_policy_gradient(self):
++        net, critic, scale, opt = fixture()
++        split_official_optimizer(opt, net, critic, scale, fresh=True)
++        actor_before = deepcopy(net.state_dict())
++        value_before = deepcopy(critic.state_dict())
++        for left in range(WARMUP_ROLLOUTS - 1, -1, -1):
++            stats = ppo_update(net, critic, scale, opt, batch_for(net, critic, scale))
++            self.assertTrue(stats["critic_only"])
++            self.assertEqual(stats["warmup_rollouts_remaining"], left)
++            self.assertEqual(stats["post_update_exact_kl"], 0)
++            self.assertTrue(all(torch.equal(a, net.state_dict()[k]) for k, a in actor_before.items()))
++            self.assertTrue(torch.equal(scale.detach(), torch.zeros(29)))
++        self.assertFalse(torch.equal(value_before["0.weight"], critic[0].weight))
++        self.assertNotIn(scale, opt.state)
++        self.assertFalse(ppo_update(net, critic, scale, opt, batch_for(net, critic, scale))["critic_only"])
++        self.assertIn(scale, opt.state)
++
++    def test_old_moments_split_and_new_checkpoint_load_exactly(self):
++        net, critic, scale, opt = fixture()
++        ppo_update(net, critic, scale, opt, batch_for(net, critic, scale))
++        old = {p:deepcopy(s) for p,s in opt.state.items()}
++        split_official_optimizer(opt, net, critic, scale, fresh=False)
++        self.assertEqual(opt.param_groups[0]["warmup_remaining"], 0)
++        for p, state in old.items():
++            for key, expected in state.items():
++                torch.testing.assert_close(opt.state[p][key], expected, rtol=0, atol=0)
++        n, c, s, recovered = fixture()
++        restore_ppo_optimizer(recovered, deepcopy(opt.state_dict()), n, c, s)
++        self.assertEqual(recovered.state_dict()["param_groups"], opt.state_dict()["param_groups"])
++        for p, q in zip([*net.parameters(),*critic.parameters(),scale], [*n.parameters(),*c.parameters(),s], strict=True):
++            for key in opt.state[p]:
++                self.assertTrue(torch.equal(opt.state[p][key], recovered.state[q][key]))
++
++    def test_rejected_candidates_only_change_the_policy_proposal(self):
++        n, c, s, opt = fixture()
++        split_official_optimizer(opt, n, c, s, fresh=False)
++        batch = batch_for(n, c, s)
++        from simulation.isaaclab import stair_train
++        # Force one full, rejected update and compare the accepted branch with an
++        # independent one-shot proposal at half rate using the same RNG and parameters.
++        before = deepcopy((n, c, s, opt))
++        rng = torch.get_rng_state()
++        real = stair_train.kl_divergence
++        results = [torch.full((len(batch["returns"]),), .02)]
++        def exact(old, new):
++            return results.pop() if results else real(old, new)
++        with patch.object(stair_train, "kl_divergence", side_effect=exact):
++            actual = ppo_update(n, c, s, opt, batch)
++        other_n, other_c, other_s, other_opt = before
++        other_opt.param_groups[0]["lr"] = POLICY_LR / 2
++        torch.set_rng_state(rng)
++        baseline = ppo_update(other_n, other_c, other_s, other_opt, batch)
++        self.assertEqual(actual["optimizer_steps"], baseline["optimizer_steps"])
++        self.assertEqual(len(actual["rejected_ppo_candidates"]), 1)
++        self.assertEqual(actual["learning_rate"], POLICY_LR / 2)
++        self.assertEqual(actual["next_learning_rate"], POLICY_LR / 1.5)
++        self.assertEqual(actual["critic_lr"], CRITIC_LR)
++        for a,b in zip([*n.parameters(), *c.parameters(), s], [*other_n.parameters(), *other_c.parameters(), other_s], strict=True):
++            self.assertTrue(torch.equal(a,b))
++            for key in opt.state[a]:
++                self.assertTrue(torch.equal(opt.state[a][key], other_opt.state[b][key]))
++
++    def test_exhausted_proposals_restore_parameters_moments_and_rng(self):
++        net, critic, scale, opt = fixture()
++        split_official_optimizer(opt, net, critic, scale, fresh=False)
++        ppo_update(net, critic, scale, opt, batch_for(net, critic, scale))
++        # Start near the scheduler floor so two failing candidates exercise full rollback.
++        opt.param_groups[0]["lr"] = 2e-8
++        batch = batch_for(net, critic, scale)
++        snapshot = deepcopy(opt.state_dict())
++        params = [*net.parameters(), *critic.parameters(), scale]
++        weights = [p.detach().clone() for p in params]
++        rng = torch.get_rng_state()
++        with patch("simulation.isaaclab.stair_train.kl_divergence", return_value=torch.full((16,), .02)):
++            with self.assertRaises(PPOUpdateRejected):
++                ppo_update(net, critic, scale, opt, batch)
++        self.assertTrue(torch.equal(rng, torch.get_rng_state()))
++        self.assertTrue(all(torch.equal(p, w) for p, w in zip(params, weights, strict=True)))
++        current = opt.state_dict()
++        self.assertEqual(current["param_groups"], snapshot["param_groups"])
++        for key, state in snapshot["state"].items():
++            for field, expected in state.items():
++                self.assertTrue(torch.equal(current["state"][key][field], expected))
++
++    def test_small_accepted_exact_kl_increases_policy_rate(self):
++        n,c,s,opt = fixture()
++        split_official_optimizer(opt,n,c,s,fresh=False)
++        finish_adaptive_step(opt, POLICY_LR, .001, .01, [])
++        self.assertEqual(opt.param_groups[0]["lr"], POLICY_LR*1.25)
++        self.assertEqual(opt.param_groups[1]["lr"], CRITIC_LR)

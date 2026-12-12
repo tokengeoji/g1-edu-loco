@@ -4,7 +4,7 @@ from collections import defaultdict
 from dataclasses import asdict
 
 import numpy as np
-from pxr import PhysxSchema, Usd, UsdGeom, UsdPhysics
+from pxr import PhysxSchema, UsdGeom, UsdPhysics
 import torch
 
 import isaaclab.sim as sim_utils
@@ -18,13 +18,15 @@ from simulation.isaaclab.stair_contacts import (
     terrain_collision_inventory, terrain_contact_links, torso_forward_projection, upward_normal_load,
 )
 from simulation.isaaclab.stair_course import Contact, CourseTracker
+from simulation.isaaclab.stair_domain import StairDomain, domain_profile, prepare_friction
+from simulation.isaaclab.stair_dynamics import configured_reset_profile
+from simulation.isaaclab.stair_sole_geometry import read_sole_shapes, sole_lower_z, sole_tensors
 from simulation.isaaclab.stair_env import DT, POLICY_TICKS, spawn_course
 from simulation.isaaclab.stair_policy import JointControl, POLICY_HZ
 
 
 ENV_ROOT = "/World/StairVector"
 PARKED_X_M = -20.0
-RESET_PROFILES = ("release", "release_grounded", "unitree_grounded")
 
 
 def robot_path(index):
@@ -44,60 +46,6 @@ def isolate_collisions(stage, scene_path, count):
         colliders.CreateExpansionRuleAttr().Set("expandPrims")
         colliders.CreateIncludesRel().SetTargets([robot_path(index), f"/World/Course{index}"])
         group.CreateFilteredGroupsRel().SetTargets([path])
-
-
-def read_sole_shapes(stage, robot):
-    """Read enabled native collision primitives, in the frame of each foot link."""
-    cache = UsdGeom.XformCache()
-    feet = []
-    for name in FOOT_NAMES:
-        link = stage.GetPrimAtPath(f"{robot}/{name}")
-        if not link.IsValid():
-            raise RuntimeError(f"Missing USD foot link at {robot}/{name}")
-        link_from_world = cache.GetLocalToWorldTransform(link).GetInverse()
-        shapes = []
-        for prim in Usd.PrimRange(link, Usd.TraverseInstanceProxies()):
-            if not prim.HasAPI(UsdPhysics.CollisionAPI) or not UsdPhysics.CollisionAPI(prim).GetCollisionEnabledAttr().Get():
-                continue
-            # Gf uses row vectors. This removes all authored link/robot transforms.
-            transform = np.asarray(cache.GetLocalToWorldTransform(prim) * link_from_world)
-            linear, shift = transform[:3, :3].copy(), transform[3, :3].copy()
-            if not np.isfinite(transform).all():
-                raise RuntimeError(f"Nonfinite USD collider transform at {prim.GetPath()}")
-            if prim.IsA(UsdGeom.Cube):
-                size = float(UsdGeom.Cube(prim).GetSizeAttr().Get()) / 2
-                sphere = False
-            elif prim.IsA(UsdGeom.Sphere):
-                size = float(UsdGeom.Sphere(prim).GetRadiusAttr().Get())
-                sphere = True
-                gram = linear @ linear.T
-                if not np.allclose(gram, np.eye(3) * gram[0, 0], rtol=1e-6, atol=1e-8):
-                    raise RuntimeError(f"Nonuniform USD sphere scale at {prim.GetPath()}")
-            else:
-                raise RuntimeError(f"Unsupported sole collider at {prim.GetPath()}: {prim.GetTypeName()}")
-            if not np.isfinite(size) or size <= 0:
-                raise RuntimeError(f"Invalid sole collider dimensions at {prim.GetPath()}")
-            shapes.append((linear, shift, size, sphere))
-        if not shapes:
-            raise RuntimeError(f"No enabled sole collider at {robot}/{name}")
-        feet.append(shapes)
-    return feet
-
-
-def sole_lower_z(foot_pose, feet):
-    """World-up support point of each enabled sole in the live link pose."""
-    upwards = foot_pose.new_tensor((0., 0., 1.)).expand(*foot_pose.shape[:-1], 3)
-    in_link = quat_apply_inverse(foot_pose[..., 3:], upwards)
-    bottom = []
-    for index, shapes in enumerate(feet):
-        direction = in_link[:, index]
-        candidates = []
-        for linear, shift, size, sphere in shapes:
-            along_world_z = direction @ linear.T
-            extension = along_world_z.norm(dim=1) if sphere else along_world_z.abs().sum(dim=1)
-            candidates.append(direction @ shift - size * extension)
-        bottom.append(foot_pose[:, index, 2] + torch.stack(candidates).amin(dim=0))
-    return torch.stack(bottom, dim=1)
 
 
 class StairVectorEnv:
@@ -126,6 +74,8 @@ class StairVectorEnv:
         for index in range(self.count):
             UsdGeom.Xform.Define(stage, robot_path(index).rsplit("/", 1)[0])
         layouts = [spawn_course(index, course) for index, course in enumerate(courses)]
+        dr = domain_profile()
+        materials = prepare_friction(stage, layouts) if dr == "terrain-friction-v1" else []
         self.lanes = np.asarray([lane for lane, _ in layouts], dtype=np.float32)
         self.lanes_t = torch.as_tensor(self.lanes, device=self.device)
         robot_cfg = UNITREE_G1_29DOF_CFG.replace(prim_path=f"{ENV_ROOT}/env_.*/Robot")
@@ -166,6 +116,7 @@ class StairVectorEnv:
         self.excluded_foot_links = FOOT_NAMES
         self.terrain_sensor_links = terrain_contact_links(self.terrain_collision_inventory)
         self.contact_views = self._make_contact_views(layouts)
+        self.domain = None if dr == "off" else StairDomain(self, dr, materials)
 
     def _make_contact_views(self, layouts):
         groups = defaultdict(list)
@@ -251,13 +202,16 @@ class StairVectorEnv:
         all_state = torch.cat([v.reshape(self.count, -1) for v in candidate.values()], dim=1)
         return out_of_bounds | ~torch.isfinite(all_state).all(dim=1)
 
-    def reset(self, *, reset_profile="release", reset_deltas=None):
-        if reset_profile not in RESET_PROFILES:
-            raise ValueError(f"Unknown parallel reset profile: {reset_profile!r}")
+    def reset(self, *, reset_profile=None, reset_deltas=None, training_domain=None):
+        if training_domain is not None and self.domain is None:
+            raise ValueError("A domain sampling identity was supplied to a nominal simulator")
+        domain_receipt = None
+        self.dense_signal = None
+        if self.domain is not None:
+            reset_deltas, domain_receipt = self.domain.reset(training_domain, reset_deltas)
+        reset_profile = configured_reset_profile(reset_profile)
         if reset_profile != "release" and self.sole_shapes is None:
-            shapes = read_sole_shapes(self.stage, self.robot_prim_path)
-            self.sole_shapes = [[(self.lanes_t.new_tensor(linear), self.lanes_t.new_tensor(shift), size, sphere)
-                                 for linear, shift, size, sphere in foot] for foot in shapes]
+            self.sole_shapes = sole_tensors(self.stage, self.robot_prim_path, self.lanes_t)
         self.command_source = None
         self.tick = 0
         self.active = np.ones(self.count, dtype=bool)
@@ -300,7 +254,7 @@ class StairVectorEnv:
         if self._invalid(self.state).any() or (measured - height).abs().max() > 1e-5:
             raise RuntimeError("Invalid live reset state in the parallel scene")
         self.reset_metadata = dict(
-            profile=reset_profile, support_height_m=floors.tolist(),
+            profile=reset_profile, dynamics=self.joints.dynamics.copy(), support_height_m=floors.tolist(),
             torso_height_m=self.state["torso_pose"][:, 2].tolist(),
             sole_clearance_m=clearance,
             enabled_sole_shapes=None if clearance is None else [len(foot) for foot in self.sole_shapes],
@@ -309,6 +263,8 @@ class StairVectorEnv:
                 course.truth["start_x_m"] - x for course, x in zip(self.courses, self.state["torso_pose"][:, 0].tolist())
             ],
         )
+        if domain_receipt is not None:
+            self.reset_metadata["domain_randomization"] = domain_receipt
         self.previous_target = self.state["q"].clone()
         self.engine_start = self.sim.current_time_step_index
         return self.state
@@ -367,12 +323,7 @@ class StairVectorEnv:
         joint = self.joints
         mapped = joint.q_default + joint.scale * raw_action[:, joint.mapping] * joint.sign
         position = mapped.clamp(joint.lower, joint.upper)
-        delta = joint.speed.double() / POLICY_HZ
-        lower = self.previous_target.double() - delta
-        upper = self.previous_target.double() + delta
-        actual = position.double().clamp(lower, upper).float()
-        actual = torch.where((actual.double() < lower) | (actual.double() > upper),
-                             actual.nextafter(self.previous_target), actual).clamp(joint.lower, joint.upper)
+        actual = joint.limit_target(position, self.previous_target)
         self.previous_target = torch.where(self.active_t[:, None], actual, self.previous_target)
         return dict(mapped_target=mapped, position_target=position, applied_target=self.previous_target)
 
@@ -386,6 +337,8 @@ class StairVectorEnv:
             upright=upright, risk=risk, heading=torso_forward_projection(quat)[:, None],
             prior_foot_pose=before["foot_pose"].flatten(1), prior_foot_vel=before["foot_vel"].flatten(1),
         )
+        if self.dense_signal is not None and self.dense_signal.mode == "forward-speed-v1":
+            state_fields["torso_quat"] = quat
         chunks = [torch.cat(tuple(state_fields.values()), dim=1).flatten()]
         group_info = []
         for surfaces, ids, view in self.contact_views:
@@ -482,6 +435,8 @@ class StairVectorEnv:
                 (before["dq"] <= -self.joints.speed) & (limited < 0.))
             applied = torch.where(self.active_t[:, None] & ~driving, limited, 0.)
             self.view.set_dof_actuation_forces(applied.contiguous(), self.indices)
+            if self.domain is not None:
+                self.domain.push(self.tick + 1)
             self.sim.step(render=False)
             self.tick += 1
             if self.sim.current_time_step_index - self.engine_start != self.tick:
@@ -537,10 +492,27 @@ class StairVectorEnv:
                     nonfoot_upward_load_n=sum(loads.values()), nonfoot_support_by_link=loads,
                     nonfoot_impact=impacts[index],
                 )
+                gate = getattr(self.command_source, "gate", None)
+                aborts = getattr(gate, "aborted", None)
+                if reason is None and aborts is not None and aborts[index]:
+                    reason = "entry_reacquisition_failed"
+                    for name, value in self.trackers[index].terminate(reason).items():
+                        reward[name] += value
                 for name, value in reward.items():
                     terms[index][name] += value
                 if reason is not None:
                     terminals[index] = reason
+            if self.dense_signal is not None and admitted.any():
+                loads = np.asarray([tracker.value_load for tracker in self.trackers])
+                thresholds = np.asarray([tracker.threshold for tracker in self.trackers])
+                vx = states["torso_vel"][:,0]
+                if "torso_quat" in states:
+                    from simulation.isaaclab.stair_dense_signals import body_heading_velocity
+                    vx = body_heading_velocity(states["torso_quat"], states["torso_vel"])
+                costs = self.dense_signal.costs(states["prior_foot_pose"].reshape(self.count,2,7), pose,
+                                                loads, thresholds, vx, commands)
+                for slot in np.flatnonzero(admitted):
+                    terms[slot][self.dense_signal.mode] += float(costs[slot])
             if trace is not None:
                 trace.substep(self, admitted, action_tick, requested, applied, contacts,
                               nonfoot_by_link, states["heading"][:, 0], point_contacts)

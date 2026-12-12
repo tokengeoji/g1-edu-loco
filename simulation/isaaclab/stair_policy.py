@@ -10,6 +10,7 @@ import numpy as np
 import torch
 import yaml
 
+from simulation.isaaclab.stair_dynamics import configured_dynamics
 from simulation.mujoco.depth_profile import CAMERA_RANGE_M, quantize_depth_m
 from simulation.policy.prepare import FILES, verify
 from simulation.policy.training_prep.ppo_rollout import raw_action_distribution
@@ -232,7 +233,15 @@ class JointControl:
         self.scale = self._tensor([resolve_joint(cfg["actions"]["joint_pos"]["scale"], name) for name in self.names])
         self.kp, self.kd = gains("stiffness"), gains("damping")
         self.release_armature = gains("armature")
-        self.engine_armature = physx.joint_armature[0].clone()
+        self.dynamics = configured_dynamics()
+        self.asset_armature = physx.joint_armature[0].clone()
+        if self.dynamics["armature"] == "release":
+            robot.write_joint_armature_to_sim(self.release_armature)
+        readback = robot.root_physx_view.get_dof_armatures().to(self.device)
+        expected = self.release_armature if self.dynamics["armature"] == "release" else self.asset_armature
+        if not torch.equal(readback, expected.expand_as(readback)):
+            raise RuntimeError("Active PhysX joint armatures differ from the configured 29-axis values")
+        self.engine_armature = readback[0].clone()
         self.usd_pos = physx.joint_pos_limits[0].clone()
         self.usd_speed = physx.joint_vel_limits[0].clone()
         self.usd_torque = physx.joint_effort_limits[0].clone()
@@ -282,15 +291,21 @@ class JointControl:
             raise RuntimeError("Reset the controller to the actual initial joint positions")
         mapped = self.q_default + self.scale * raw_action[self.mapping] * self.sign
         position_limited = mapped.clamp(self.lower, self.upper)
-        delta = self.speed.double() / POLICY_HZ
-        lower = self.previous_target.double() - delta
-        upper = self.previous_target.double() + delta
-        actual = position_limited.double().clamp(lower, upper).float()
-        actual = torch.where((actual.double() < lower) | (actual.double() > upper),
-                             actual.nextafter(self.previous_target), actual)
-        actual = actual.clamp(self.lower, self.upper)
+        actual = self.limit_target(position_limited, self.previous_target)
         self.previous_target = actual
         return mapped, position_limited, actual
+
+    def limit_target(self, position_limited, previous):
+        """Limit the virtual equilibrium point; physical speed and torque are guarded separately."""
+        if self.dynamics["target_limit"] == "position-only":
+            return position_limited
+        delta = self.speed.double() / POLICY_HZ
+        lower = previous.double() - delta
+        upper = previous.double() + delta
+        actual = position_limited.double().clamp(lower, upper).float()
+        actual = torch.where((actual.double() < lower) | (actual.double() > upper),
+                             actual.nextafter(previous), actual)
+        return actual.clamp(self.lower, self.upper)
 
     def effort(self, q_engine, dq_engine):
         requested = self.kp * (self.previous_target - q_engine) - self.kd * dq_engine
@@ -330,11 +345,14 @@ class JointControl:
             lab_local_axes=self.lab_axes.tolist(), q_default_rad=self.q_default.tolist(),
             action_scale_rad=self.scale.tolist(), position_lower_rad=self.lower.tolist(),
             position_upper_rad=self.upper.tolist(), max_speed_rad_s=self.speed.tolist(),
-            max_target_delta_rad_per_20ms=(self.speed / POLICY_HZ).tolist(), max_motor_torque_nm=self.torque.tolist(),
+            max_target_delta_rad_per_20ms=((self.speed / POLICY_HZ).tolist()
+                                          if self.dynamics["target_limit"] == "position-and-slew" else None),
+            max_motor_torque_nm=self.torque.tolist(),
             kp_nm_per_rad=self.kp.tolist(), kd_nm_per_rad_s=self.kd.tolist(),
             initial_usd_position_bounds_rad=self.usd_pos.tolist(), initial_usd_speed_cap_rad_s=self.usd_speed.tolist(),
             initial_usd_torque_cap_nm=self.usd_torque.tolist(), release_armature=self.release_armature.tolist(),
-            physx_asset_armature=self.engine_armature.tolist(),
+            physx_asset_armature=self.asset_armature.tolist(), physx_active_armature=self.engine_armature.tolist(),
+            dynamics=self.dynamics.copy(),
         )
 
     def verify_axes(self, robot, sim, stage, robot_path):

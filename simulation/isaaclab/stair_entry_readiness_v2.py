@@ -58,6 +58,8 @@ class FirstTread:
 
 class BoundedStairEntryReadiness(StairEntryReadiness):
     """Causal visual/kinematic transfer estimate. True training success remains independently force-scored."""
+    max_target_age_ticks = 65
+
     def __init__(self, count, camera):
         super().__init__(count, camera)
         self.tread_depth = [None] * count
@@ -154,7 +156,7 @@ class BoundedStairEntryReadiness(StairEntryReadiness):
         z = np.minimum(toe[:, 2]-.005, heel[:, 2])
         self.crossed[i] |= ((lead >= target.front)
                             & (lead < target.back-.015) & (z > target.target_z-.025))
-        recent = (tick-target.last_observed_tick <= 65 and tick-self.frame_tick <= 25
+        recent = (tick-target.last_observed_tick <= self.max_target_age_ticks and tick-self.frame_tick <= 25
                   and self.valid_frame[i] and request[0] > 0 and np.linalg.norm(angular[:2]) < 1.7)
         qualifying = np.zeros(2, dtype=bool)
         checks = []

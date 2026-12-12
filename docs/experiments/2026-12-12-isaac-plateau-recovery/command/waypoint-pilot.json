@@ -1,0 +1,876 @@
+{
+  "mode": "random-speed-entry-v4",
+  "spec": {
+    "mode": "random-speed-entry-v4",
+    "rollout": 0,
+    "seed": 31001
+  },
+  "checkpoint_sha256": "6740de985b3c1943bb5f0c5892e24d9e42b68671c90bb32f2c36336044774385",
+  "seed": 31001,
+  "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/recovery-roadmap/command/v4/partial-traces/all-rollouts/aea74bb419031ce3e26ba7c4bef1365ae1f4b759eecd88594ed985d5f71c396c/receipt.json",
+  "receipt_sha256": "aea74bb419031ce3e26ba7c4bef1365ae1f4b759eecd88594ed985d5f71c396c",
+  "dataset_sha256": "1685a08b36249bfdba448d64ad0ebf70a6fafb13d4b0ad7c255df866f25cb610",
+  "overall": {
+    "trials": 75,
+    "reached": 55,
+    "first_collision": 25,
+    "first_stable": 22,
+    "safe": 0,
+    "reasons": {
+      "loaded_foot_slip": 28,
+      "foot_side_collision": 43,
+      "hardware_limit_exceeded": 1,
+      "incomplete_descent": 1,
+      "entry_reacquisition_failed": 2
+    },
+    "lanes_braked": 2,
+    "lanes_waypoint_hold": 2,
+    "lanes_retreated": 4,
+    "gates_transferred": 8,
+    "gates_transferred_verified": 8
+  },
+  "by_course": {
+    "up": {
+      "trials": 25,
+      "reached": 21,
+      "first_collision": 12,
+      "first_stable": 5,
+      "safe": 0,
+      "reasons": {
+        "loaded_foot_slip": 7,
+        "foot_side_collision": 17,
+        "entry_reacquisition_failed": 1
+      },
+      "lanes_braked": 0,
+      "lanes_waypoint_hold": 0,
+      "lanes_retreated": 1,
+      "gates_transferred": 1,
+      "gates_transferred_verified": 1
+    },
+    "down": {
+      "trials": 25,
+      "reached": 16,
+      "first_collision": 7,
+      "first_stable": 8,
+      "safe": 0,
+      "reasons": {
+        "loaded_foot_slip": 11,
+        "foot_side_collision": 12,
+        "hardware_limit_exceeded": 1,
+        "incomplete_descent": 1
+      },
+      "lanes_braked": 2,
+      "lanes_waypoint_hold": 2,
+      "lanes_retreated": 0,
+      "gates_transferred": 4,
+      "gates_transferred_verified": 4
+    },
+    "continuous": {
+      "trials": 25,
+      "reached": 18,
+      "first_collision": 6,
+      "first_stable": 9,
+      "safe": 0,
+      "reasons": {
+        "loaded_foot_slip": 10,
+        "foot_side_collision": 14,
+        "entry_reacquisition_failed": 1
+      },
+      "lanes_braked": 0,
+      "lanes_waypoint_hold": 0,
+      "lanes_retreated": 3,
+      "gates_transferred": 3,
+      "gates_transferred_verified": 3
+    }
+  },
+  "detailed_scores": "/workspace/runs/isaac-g1-official-stair-ft-v1/recovery-roadmap/command/v4-score.json",
+  "detailed_scores_sha256": "f5dee561fb15b2a64808bd7d8119f7c43341fdf3553d26b5b2fa72a394c2f3fb",
+  "cells": [
+    {
+      "slot": 0,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 1,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 2,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 3,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 4,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 5,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 6,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 7,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 8,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 9,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 10,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 11,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 12,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 13,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 14,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 15,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 16,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 17,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 18,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 19,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 20,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 21,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 22,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 23,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 24,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 25,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "outcome": "hardware_limit_exceeded",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 26,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 27,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 28,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 29,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 30,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 31,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 32,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 33,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 34,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "outcome": "incomplete_descent",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 35,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 36,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "outcome": "entry_reacquisition_failed",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 37,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 38,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 39,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 40,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 41,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 42,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 43,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 44,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 45,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 46,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 47,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 48,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 49,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 50,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 51,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 52,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 53,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "outcome": "entry_reacquisition_failed",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 54,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 55,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 56,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 57,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 58,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 59,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 60,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 61,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 62,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 63,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 64,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 65,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 66,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.3,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 67,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 68,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 69,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 70,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 71,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 72,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 73,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 74,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    }
+  ],
+  "waypoint_cases": [
+    {
+      "slot": 31,
+      "outcome": "loaded_foot_slip",
+      "first_waypoint_hold": {
+        "tick": 2750,
+        "torso_xyz": [
+          2.23828387260437,
+          248.31666564941406,
+          0.7985999584197998
+        ],
+        "body_displacement_x_m": 2.2422473640181124,
+        "odometry_m": 2.268153444080645,
+        "first_lip_odometry_m": 0.8679006492741235
+      },
+      "hold_s": 0.0,
+      "landing_observed_s": 5.24
+    },
+    {
+      "slot": 34,
+      "outcome": "incomplete_descent",
+      "first_waypoint_hold": {
+        "tick": 2730,
+        "torso_xyz": [
+          2.2292659282684326,
+          272.4224548339844,
+          0.8039072155952454
+        ],
+        "body_displacement_x_m": 2.233229419682175,
+        "odometry_m": 2.263222890455269,
+        "first_lip_odometry_m": 0.8587988681530968
+      },
+      "hold_s": 1.0,
+      "landing_observed_s": 5.26
+    }
+  ]
+}

@@ -32,6 +32,12 @@ from simulation.isaaclab.stair_course import (
     GAIT_RULE_ID, HAZARDS, HEIGHTS_M, HOLD_STEPS, KINDS, LEGACY_GAIT_RULE_ID, PHYSICS_DT, POLICY_STEPS,
     GEOMETRY_PROFILE, TRAIN_GOINGS_M, compatible_course_source, geometry_batch as initial_batch, strict_course_report_valid,
 )
+from simulation.isaaclab.stair_ppo_optimizer import (
+    BACKTRACK as ADAPTIVE_BACKTRACK, MODE as OFFICIAL_OPTIMIZER, POLICY_LR_MIN, adaptive_settings, finish_adaptive_step, is_adaptive, restore_ppo_optimizer, split_official_optimizer,
+)
+from simulation.isaaclab.stair_dynamics import configured_reset_profile, configured_dynamics
+from simulation.isaaclab.stair_domain import domain_profile
+from simulation.isaaclab.stair_signal_config import ppo_discount
 from simulation.isaaclab.stair_disk_recovery import wait_for_archive_space
 from simulation.isaaclab.stair_contact_motion import LEGACY, RULE_IDS, configured_estimator
 from simulation.isaaclab.stair_slip import SAFE_GAIT_RULE_ID
@@ -103,6 +109,8 @@ def check_behavior_log_prob(net, log_std, batch, logp):
 
 def fit_ppo(net, critic, log_std, optimizer, batch, indices, advantages, teacher_mean=None):
     parameters = [*net.parameters(), *critic.parameters(), log_std]
+    adaptive = is_adaptive(optimizer)
+    warmup = adaptive and optimizer.param_groups[0]["warmup_remaining"] > 0
     metrics = []
     target_kl_reached = False
     for _ in range(EPOCHS):
@@ -132,12 +140,19 @@ def fit_ppo(net, critic, log_std, optimizer, batch, indices, advantages, teacher
             kl = (torch.expm1(log_ratio) - log_ratio).mean()
             if not all(torch.isfinite(t).item() for t in (loss, kl)):
                 raise RuntimeError("Nonfinite PPO loss or KL")
-            if kl.item() > TARGET_KL and metrics:
+            # The adaptive contract retries the entire sealed 20-minibatch proposal at
+            # a smaller actor rate. A noisy minibatch must not truncate critic fitting.
+            if not adaptive and kl.item() > TARGET_KL and metrics:
                 target_kl_reached = True
                 break
             optimizer.zero_grad(set_to_none=True)
-            loss.backward()
-            norm = nn.utils.clip_grad_norm_(parameters, 1., error_if_nonfinite=True)
+            (value_loss if warmup else loss).backward()
+            if adaptive:
+                norms = [nn.utils.clip_grad_norm_(group["params"], 1., error_if_nonfinite=True)
+                         for group in optimizer.param_groups]
+                norm = torch.linalg.vector_norm(torch.stack([n.to(value.device) for n in norms]))
+            else:
+                norm = nn.utils.clip_grad_norm_(parameters, 1., error_if_nonfinite=True)
             optimizer.step()
             if not all(p.isfinite().all().item() for p in parameters):
                 raise RuntimeError("Nonfinite PPO parameters")
@@ -185,7 +200,15 @@ def ppo_update(net, critic, log_std, optimizer, batch, *, teacher=None):
     rng = torch.cuda.get_rng_state(device) if device.type == "cuda" else torch.get_rng_state()
     starting_head = net.actor[-1].weight.detach().clone()
     rejected = []
-    for attempt in range(PPO_MAX_ATTEMPTS):
+    adaptive = is_adaptive(optimizer)
+    proposed = float(optimizer.param_groups[0]["lr"])
+    warmup = adaptive and optimizer.param_groups[0]["warmup_remaining"] > 0
+    attempts = PPO_MAX_ATTEMPTS
+    if adaptive:
+        # Always admit a proposal at the configured minimum before discarding an
+        # entire on-policy batch, including when the durable rate has recovered.
+        attempts = max(1, math.ceil(math.log2(proposed / POLICY_LR_MIN)) + 1)
+    for attempt in range(attempts):
         stats = fit_ppo(net, critic, log_std, optimizer, batch, indices, advantage, teacher_mean)
         with torch.no_grad():
             updated = [distribution(net, log_std, batch, part) for part in parts]
@@ -194,7 +217,12 @@ def ppo_update(net, critic, log_std, optimizer, batch, *, teacher=None):
             accepted_rate = float(optimizer.param_groups[0]["lr"])
             # Recover the step size gradually after a backtrack. Each following
             # proposal is still checked against the same full-rollout KL limit.
-            if teacher is not None:
+            if adaptive:
+                finish_adaptive_step(optimizer, proposed, exact_kl, TARGET_KL, rejected)
+                teacher_stats.update(optimizer_schedule=OFFICIAL_OPTIMIZER, proposed_policy_lr=proposed,
+                                     critic_lr=optimizer.param_groups[1]["lr"], critic_only=warmup,
+                                     warmup_rollouts_remaining=optimizer.param_groups[0]["warmup_remaining"])
+            elif teacher is not None:
                 factor = min(1.5, max(.8, math.sqrt(.75 * TARGET_KL / max(exact_kl, 1e-12))))
                 for group in optimizer.param_groups:
                     group["lr"] = min(LEARNING_RATE, group["lr"] * factor)
@@ -217,9 +245,12 @@ def ppo_update(net, critic, log_std, optimizer, batch, *, teacher=None):
             torch.cuda.set_rng_state(rng, device)
         else:
             torch.set_rng_state(rng)
-        if attempt + 1 < PPO_MAX_ATTEMPTS:
-            for group in optimizer.param_groups:
-                group["lr"] *= PPO_BACKTRACK_FACTOR ** (attempt + 1)
+        if attempt + 1 < attempts:
+            if adaptive:
+                optimizer.param_groups[0]["lr"] = max(POLICY_LR_MIN, proposed * ADAPTIVE_BACKTRACK ** (attempt + 1))
+            else:
+                for group in optimizer.param_groups:
+                    group["lr"] *= PPO_BACKTRACK_FACTOR ** (attempt + 1)
     raise PPOUpdateRejected(f"No PPO candidate stayed within KL {TARGET_KL}: {rejected}")
 
 
@@ -612,10 +643,8 @@ def nominal_width(recorded, requested, resize):
 
 
 def make_critic(device):
-    from simulation.isaaclab.stair_collect import CRITIC_INPUT_DIM
-
-    return nn.Sequential(nn.Linear(CRITIC_INPUT_DIM, 256), nn.ELU(),
-                         nn.Linear(256, 128), nn.ELU(), nn.Linear(128, 1)).to(device)
+    from simulation.isaaclab.stair_critic_context import make_stair_critic
+    return make_stair_critic(device)
 
 
 def file_digest(path):
@@ -1053,6 +1082,10 @@ def main():
     parser.add_argument("--policy-steps-per-slot", type=int, help="Optional diagnostic cut shorter than a full task")
     parser.add_argument("--num-envs", type=int, default=1, help="Parallel robot count. One uses the original serial collector.")
     parser.add_argument("--benchmark", action="store_true", help="Collect rollouts and measure throughput without Adam updates")
+    parser.add_argument("--adaptive-official-ppo", action="store_true",
+                        help="Use separate policy and critic Adam rates, adaptive exact-KL steps and fresh-only critic warm-up")
+    parser.add_argument("--optimizer-parent-sha256",
+                        help="Bind first optimizer migration to this exact durable official checkpoint")
     parser.add_argument("--official-init", action="store_true",
                         help="Fine-tune the verified author ONNX actor and encoder with fresh critic and Adam")
     parser.add_argument("--phase-checkpoint", type=Path,
@@ -1095,6 +1128,12 @@ def main():
     if args.resume and args.official_init and not saved_official:
         parser.error("This resume target was initialized with a different policy")
     official = args.official_init or bool(saved_official)
+    if args.optimizer_parent_sha256 and not (args.adaptive_official_ppo and args.resume):
+        parser.error("--optimizer-parent-sha256 accompanies a controlled adaptive resume")
+    if args.adaptive_official_ppo and not official:
+        parser.error("Adaptive official PPO requires the verified official actor and encoder")
+    recorded_schedule = (recorded_manifest or {}).get("hyperparameters", {}).get("optimizer_schedule")
+    adaptive_requested = args.adaptive_official_ppo or recorded_schedule == OFFICIAL_OPTIMIZER
     origin = None
     if official:
         from simulation.isaaclab import stair_official
@@ -1119,9 +1158,41 @@ def main():
     if args.until_complete and not args.resume and args.initial_checkpoint is None and phase_parent is None and not official:
         parser.error("Start continual training from an existing checkpoint")
     continual_spec = dict(num_envs=args.num_envs, nominal_envs=required_width, seed=args.seed, eval_every=args.eval_every,
-                          approach_teacher=args.approach_teacher, reset_profile="release",
+                          approach_teacher=args.approach_teacher, reset_profile=configured_reset_profile(),
                           geometry_profile=GEOMETRY_PROFILE, tread_goings_m=list(TRAIN_GOINGS_M), riser_heights_m=list(HEIGHTS_M),
                           env_yaml_sha256=sha256((args.model / "params/env.yaml").read_bytes()).hexdigest())
+    from simulation.isaaclab.stair_dense_signals import dense_profile
+    dense = dense_profile()
+    if dense != "off":
+        if args.num_envs < 2:
+            parser.error("Dense training signals require the parallel Isaac collector")
+        continual_spec["dense_training_profile"] = dense
+    from simulation.isaaclab.stair_contact_curriculum import training_contact_mode
+    from simulation.isaaclab.stair_critic_context import MODE as extended_critic_mode
+    from simulation.isaaclab.stair_lane_layout import lane_layout
+    from simulation.isaaclab.stair_sensor_trial import stereo_profile
+    from simulation.isaaclab.stair_signal_config import reward_profile
+    noise = os.environ.get("G1_STAIR_OBS_NOISE", "clean")
+    context = os.environ.get("G1_STAIR_CRITIC_CONTEXT", "legacy")
+    if context not in ("legacy", extended_critic_mode):
+        parser.error("Unknown privileged critic context")
+    if args.num_envs == 1 and (noise != "clean" or stereo_profile() != "legacy"):
+        parser.error("Versioned stereo filters and actor sensor trials use the parallel camera pipeline")
+    factors = dict(critic_context=(context, "legacy"), actor_sensors=(noise, "clean"),
+                   stereo_filter=(stereo_profile(), "legacy"), lane_layout=(lane_layout(), "legacy"),
+                   training_contact=(training_contact_mode(), "strict"), reward_profile=(reward_profile(), "legacy"),
+                   discount=(ppo_discount(), 1.))
+    trial_factors = {name: value for name, (value, baseline) in factors.items() if value != baseline}
+    if trial_factors:
+        continual_spec["signal_factors"] = trial_factors
+    dr = domain_profile()
+    if dr != "off":
+        if args.num_envs < 2:
+            parser.error("Stair physics randomization requires parallel Isaac environments")
+        continual_spec["domain_randomization"] = dr
+    dynamics = configured_dynamics()
+    if dynamics["armature"] != "asset" or dynamics["target_limit"] != "position-and-slew":
+        continual_spec["dynamics"] = dynamics
     if official:
         continual_spec.update(initialization_mode=stair_official.MODE, command_protocol=origin["command_protocol"])
     if not args.resume:
@@ -1282,7 +1353,7 @@ def main():
             critic.load_state_dict(checkpoint["critic"], strict=True)
             with torch.no_grad():
                 log_std.copy_(checkpoint["log_std"])
-            optimizer.load_state_dict(checkpoint["optimizer"])
+            restore_ppo_optimizer(optimizer, checkpoint["optimizer"], net, critic, log_std)
             rng_state = checkpoint["torch_rng"], checkpoint["cuda_rng"]
             torch.set_rng_state(rng_state[0])
             torch.cuda.set_rng_state(rng_state[1], device=args.device)
@@ -1332,6 +1403,10 @@ def main():
             env = StairVectorEnv(courses, policy.cfg, USD, args.device, camera_factory=make_cameras)
             axes = env.joints.verify_axes(env.robot, env.sim, omni.usd.get_context().get_stage(), env.robot_prim_path)
         if not args.resume:
+            optimizer_settings = dict(learning_rate=optimizer.param_groups[0]["lr"], max_ppo_attempts=PPO_MAX_ATTEMPTS,
+                                      ppo_backtrack_factor=PPO_BACKTRACK_FACTOR)
+            if adaptive_requested:
+                optimizer_settings = adaptive_settings()
             write_json(output / "manifest.json", dict(
                 argv=sys.argv, started_utc=datetime.now(timezone.utc).isoformat(), gpu=gpu,
                 source_commit=subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip(),
@@ -1343,16 +1418,17 @@ def main():
                 seed=args.seed, public_weight_initialization=official, official_initialization=origin,
                 amp=False, physical_envs=args.num_envs,
                 gait_rule_id=GAIT_RULE_ID,
-                continual=continual_spec if args.until_complete else None,
+                continual=continual_spec if args.until_complete else None, signal_factors=trial_factors,
                 approach_teacher=dict(role="frozen pre-riser labeler for student observations",
                                       model_dir=str(args.model), used_in_evaluation=False) if args.approach_teacher else None,
                 recovery=recovery_config or None, phase_parent=phase_parent,
                 initial_checkpoint=parent, benchmark=args.benchmark, live_url=viewer.url if viewer else None,
                 slot_policy_steps=args.policy_steps_per_slot, courses=[course.metadata() for course in courses],
                 live_joint_axes=axes, joints=env.joints.contract(), env_yaml_sha256=continual_spec["env_yaml_sha256"],
-                hyperparameters=dict(gamma=1., gae_lambda=.95, learning_rate=optimizer.param_groups[0]["lr"], clip=CLIP,
+                hyperparameters=dict(optimizer_schedule=OFFICIAL_OPTIMIZER if adaptive_requested else "legacy",
+                                     gamma=ppo_discount(), gae_lambda=.95, clip=CLIP,
                                      epochs=EPOCHS, minibatches=MINIBATCHES, target_kl=TARGET_KL,
-                                     max_ppo_attempts=PPO_MAX_ATTEMPTS, ppo_backtrack_factor=PPO_BACKTRACK_FACTOR,
+                                     **optimizer_settings,
                                      entropy_coefficient=ENTROPY_COEFFICIENT, initial_std=log_std.detach().exp().tolist()),
             ))
         # Sim/renderer initialization may consume RNG. Start the first new rollout
@@ -1378,7 +1454,7 @@ def main():
         varying_approach = args.vary_training_approach or approach_schedule.is_file()
         if varying_approach:
             spec = dict(schema=1, distribution="uniform_integer_mm", min_x_mm=-200,
-                        max_x_mm=200, seed=args.seed, axes=["x"], eval_reset="release")
+                        max_x_mm=200, seed=args.seed, axes=["x"], eval_reset=configured_reset_profile())
             if approach_schedule.is_file():
                 if json.loads(approach_schedule.read_text())["spec"] != spec:
                     raise ValueError("The stored training approach schedule differs from this run")
@@ -1396,7 +1472,7 @@ def main():
         from simulation.isaaclab.stair_heading_phase import load_heading_phase
         heading_phase = load_heading_phase(output, progress, checkpoint_path, file_digest)
         if heading_phase is not None:
-            if not curriculum or curriculum["mode"] != "random-speed-entry-v3":
+            if not curriculum or curriculum["mode"] not in ("random-speed-entry-v3", "random-speed-entry-v4"):
                 raise ValueError("Heading reward requires the straight random-speed entry course")
             progress["training_heading_reward"] = heading_phase
 
@@ -1666,6 +1742,19 @@ def main():
 
         if official:
             official_boundary(checkpoint_path)
+        if adaptive_requested and not is_adaptive(optimizer):
+            parent_sha = file_digest(checkpoint_path)
+            if args.optimizer_parent_sha256 and parent_sha != args.optimizer_parent_sha256:
+                raise ValueError("Durable checkpoint advanced before requested optimizer migration")
+            split_official_optimizer(optimizer, net, critic, log_std, fresh=progress["ppo_updates"] == 0)
+            progress.update(optimizer_parent_sha256=parent_sha, optimizer_parent_update=progress["ppo_updates"],
+                            optimizer_schedule=OFFICIAL_OPTIMIZER)
+            emit(dict(event="official_optimizer_activated", schedule=OFFICIAL_OPTIMIZER, settings=adaptive_settings(),
+                      parent_ppo_updates=progress["ppo_updates"], parent_sha256=parent_sha,
+                      policy_lr=optimizer.param_groups[0]["lr"], critic_lr=optimizer.param_groups[1]["lr"],
+                      warmup_rollouts_remaining=optimizer.param_groups[0]["warmup_remaining"]))
+        elif args.optimizer_parent_sha256 and progress.get("optimizer_parent_sha256") != args.optimizer_parent_sha256:
+            raise ValueError("Adaptive checkpoint descends from a different optimizer migration")
         if args.resume:
             if (recovery_decision is not None
                     and recovery_decision["evaluation"].get("gait_rule_id") == GAIT_RULE_ID):
@@ -1731,7 +1820,8 @@ def main():
                 batch, slots, metadata = collect_vector_rollout(
                     env, courses, args.policy_steps_per_slot, critic, log_std, net, vector_policy,
                     viewer=viewer, on_slot=record_slot, command_experiment=train_command,
-                    heading_penalty=heading_phase is not None,
+                    heading_penalty=heading_phase is not None, training_identity=(args.seed, index),
+                    domain_identity=(args.seed, index) if dr != "off" else None,
                     reset_deltas=sample_approach_offsets(args.seed, index, len(courses)) if varying_approach else None,
                     trace=trace_for(label, args.seed, "ppo_sample", checkpoint_path, behavior_digest) if args.until_complete else None,
                 )
@@ -1750,8 +1840,10 @@ def main():
                     checkpoint_path, slots, gait_rule_id=GAIT_RULE_ID, mode="sampled", run=f"rollout-{index:08d}",
                     metadata=dict(ppo_updates=progress["ppo_updates"], rollout=index, physical_envs=len(courses),
                                   policy="raw Gaussian behavior", rng="checkpoint torch_rng and cuda_rng",
-                                  reset_profile="release", reset_deltas=metadata.get("reset_deltas"),
+                                  reset_profile=configured_reset_profile(), reset_deltas=metadata.get("reset_deltas"),
                                   command_experiment=train_command,
+                                  **({"training_domain": {"profile": dr, "seed": args.seed, "rollout": index},
+                                      "domain_evaluation": "nominal"} if dr != "off" else {}),
                                   heading_penalty_enabled=heading_phase is not None,
                                   run_id=f"{output.parent.name}/{label}",
                                   partial_trace_index=str(output / "partial-traces/best.json"),

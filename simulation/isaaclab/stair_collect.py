@@ -7,6 +7,7 @@ import torch
 
 from simulation.isaaclab.stair_policy import PHYSICS_HZ, POLICY_HZ, POLICY_TICKS
 from simulation.isaaclab.stair_smoke import json_value
+from simulation.isaaclab.stair_signal_config import ppo_discount
 from simulation.policy.training_prep.ppo_rollout import stair_gae
 
 
@@ -14,7 +15,7 @@ CRITIC_INPUT_DIM = 776
 COURSE_ORDER = ("up", "down", "continuous")
 
 
-def _critic_observation(observation, course, state, lane, tick):
+def _critic_observation(observation, course, state, lane, tick, critic=None, tracker=None):
     """Privileged task context for the critic; the actor only gets body and depth."""
     xyz = state["torso_pose"][:3]
     relative_xyz = xyz - xyz.new_tensor((0.0, lane, course.spawn_floor_z))
@@ -23,7 +24,13 @@ def _critic_observation(observation, course, state, lane, tick):
     course_features = xyz.new_tensor(
         (time_left, *(float(course.kind == kind) for kind in COURSE_ORDER), course.rise_m / 0.15)
     )
-    return torch.cat((observation["body_history"][0], course_features, scaled_xyz))
+    features = torch.cat((observation["body_history"][0], course_features, scaled_xyz))
+    from simulation.isaaclab.stair_critic_context import StairCritic, EXTENDED_WIDTH
+    if not isinstance(critic, StairCritic) or critic[0].in_features != EXTENDED_WIDTH:
+        return features
+    from simulation.isaaclab.stair_critic_context import append_context
+    return append_context(features[None], critic, state["torso_pose"][None], state["torso_vel"][None],
+                          state["foot_pose"][None], [course], [tracker])[0]
 
 
 def _value(critic, observation):
@@ -35,6 +42,9 @@ def _value(critic, observation):
 
 def _collect_slot(env, index, course, policy_steps, critic, log_std):
     state = env.reset(course, index)
+    from simulation.isaaclab.stair_contact_curriculum import BoundedContact, MODE, training_contact_mode
+    if training_contact_mode() == MODE:
+        env.tracker.training_contact = BoundedContact()
     initial_exposure = env.expose(state)
     if initial_exposure is None or initial_exposure["frame_id"] != 0:
         raise RuntimeError("Reset must supply an actual tick-zero depth exposure")
@@ -46,7 +56,7 @@ def _collect_slot(env, index, course, policy_steps, critic, log_std):
     for _ in range(policy_steps):
         start_tick = env.tick
         observation = env.observe(state)
-        critic_observation = _critic_observation(observation, course, state, env.lane, start_tick)
+        critic_observation = _critic_observation(observation, course, state, env.lane, start_tick, critic, env.tracker)
         value = _value(critic, critic_observation)
         action = env.act(state, log_std, observation=observation)
         terms = defaultdict(float)
@@ -86,7 +96,7 @@ def _collect_slot(env, index, course, policy_steps, critic, log_std):
             raise RuntimeError("The finite course horizon reached without task termination")
         # No action or PD target is sampled at this live successor.
         successor = env.observe(state)
-        final_bootstrap = _value(critic, _critic_observation(successor, course, state, env.lane, env.tick))
+        final_bootstrap = _value(critic, _critic_observation(successor, course, state, env.lane, env.tick, critic, env.tracker))
 
     slot = {key: torch.stack(values) for key, values in rows.items()}
     count = len(action_reports)
@@ -100,7 +110,7 @@ def _collect_slot(env, index, course, policy_steps, critic, log_std):
     # Compute GAE per reset while still using V(s') at a live collector cut.
     advantage, returns = stair_gae(
         reward[:, None], value[:, None], next_value[:, None], terminal[:, None],
-        torch.ones_like(terminal[:, None]), gamma=1.0, gae_lambda=0.95,
+        torch.ones_like(terminal[:, None]), gamma=ppo_discount(), gae_lambda=0.95,
     )
     slot.update(reward=reward, next_value=next_value, terminal=terminal, batch_cut=batch_cut,
                 advantage=advantage[:, 0], returns=returns[:, 0],

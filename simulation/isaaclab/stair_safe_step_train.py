@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from simulation.isaaclab.stair_ppo_optimizer import restore_ppo_optimizer
 from simulation.isaaclab.stair_course import GAIT_RULE_ID, POLICY_STEPS
 from simulation.isaaclab.stair_first_step_credit import first_riser_deficit, first_step_credit
 from simulation.isaaclab.stair_slip import LoadedFootSlip, SAFE_GAIT_RULE_ID
@@ -195,7 +196,7 @@ def optimize(root, arm, model_dir, device):
     critic.load_state_dict(parent["critic"],strict=True)
     log_std = torch.nn.Parameter(parent["log_std"].to(device))
     optimizer = torch.optim.Adam([*net.parameters(),*critic.parameters(),log_std],lr=LEARNING_RATE)
-    optimizer.load_state_dict(parent["optimizer"])
+    restore_ppo_optimizer(optimizer, parent["optimizer"], net, critic, log_std)
     teacher = StairMeanPolicy(model_dir).to(device).eval().requires_grad_(False)
     torch.set_rng_state(sampled["torch_rng"])
     torch.cuda.set_rng_state(sampled["cuda_rng"],device)

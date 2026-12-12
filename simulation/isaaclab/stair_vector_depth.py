@@ -6,6 +6,7 @@ import math
 import torch
 from torch.nn import functional as F
 
+from simulation.isaaclab.stair_sensor_trial import ActorSensorTrial, masked_blur, matching_right_depth, stereo_profile
 from simulation.isaaclab.stair_policy import (
     DEPTH_HIST_SLOTS, DEPTH_HZ, OBS_TERMS, OBS_WIDTHS, PHYSICS_HZ, POLICY_TICKS, load_config,
 )
@@ -24,6 +25,7 @@ class VectorStairDepth:
         from isaacsim.core.utils.prims import define_prim
 
         self.num_envs = num_envs
+        self.stereo_filter = stereo_profile()
         self.device = torch.device(device)
         pattern = camera_cfg["pattern_cfg"]
         self.h, self.w = pattern["height"], pattern["width"]
@@ -116,6 +118,8 @@ class VectorStairDepth:
         right_u = u - STEREO_BASELINE_M / z
         right_col = torch.nan_to_num(right_u * fx + cx, nan=-1., posinf=-1., neginf=-1.).floor().long()
         right_z = right[:, self.row_index, :].gather(2, right_col.clamp(0, right.shape[2] - 1))
+        if self.stereo_filter == "subpixel-v1":
+            right_z = matching_right_depth(right[:, self.row_index, :], right_u * fx + cx)
         valid = (torch.isfinite(z) & (z >= CAMERA_RANGE_M[0]) & (z <= CAMERA_RANGE_M[1])
                  & (u.abs() <= self.eye_tan_x) & (v.abs() <= self.eye_tan_y)
                  & (right_u.abs() <= self.eye_tan_x) & (right_col >= 0) & (right_col < right.shape[2])
@@ -134,15 +138,22 @@ class VectorStairInputs:
     def __init__(self, model_dir, num_envs, device):
         self.cfg = load_config(model_dir)
         self.num_envs = num_envs
+        self.stereo_filter = stereo_profile()
         self.device = torch.device(device)
         self.scales = tuple(self.cfg["observations"]["policy"][key]["scale"] or 1. for key in OBS_TERMS)
         pipeline = self.cfg["scene"]["camera"]["noise_pipeline"]
         self.far = pipeline["depth_normalization"]["depth_range"][1]
         kernel = torch.exp(-.5 * torch.arange(-1, 2, device=device, dtype=torch.float64).square())
         self.kernel = kernel / kernel.sum()
+        self.configure_trial("eval", 0, 0)
         self.reset()
 
+    def configure_trial(self, stage, seed, rollout):
+        self.sensor_trial = ActorSensorTrial(self.device, stage, seed, rollout)
+
     def reset(self):
+        self.previous_exposure = None
+        self.delivered = None
         self.histories = [deque(maxlen=8) for _ in OBS_TERMS]
         self.depth_history = deque(maxlen=37)
         self.previous = torch.zeros(self.num_envs, 29, device=self.device)
@@ -160,15 +171,29 @@ class VectorStairInputs:
         exactly_due = ((self.frame_id + 1) * PHYSICS_HZ + DEPTH_HZ - 1) // DEPTH_HZ
         if tick != exactly_due or axial.shape != (self.num_envs, 36, 64):
             raise ValueError(f"Wrong tiled depth shape or scheduled exposure tick {tick}; expected {exactly_due}")
+        axial = self.sensor_trial.depth(axial)
         valid = torch.isfinite(axial) & (axial >= CAMERA_RANGE_M[0]) & (axial <= CAMERA_RANGE_M[1])
         raw = ((axial.double() / DEPTH_UNIT_M).round() * DEPTH_UNIT_M).float()
         raw.masked_fill_(~valid, torch.nan)
-        image = raw[:, 18:, 16:48].nan_to_num(nan=self.far).clamp_max(self.far).double()
-        image = F.pad(image, (0, 0, 1, 1), mode="reflect").unfold(1, 3, 1) @ self.kernel
-        image = F.pad(image, (1, 1, 0, 0), mode="reflect").unfold(2, 3, 1) @ self.kernel
+        crop = raw[:, 18:, 16:48]
+        if self.stereo_filter == "masked-blur-v1":
+            image = masked_blur(crop, self.far, self.kernel)
+        else:
+            image = crop.nan_to_num(nan=self.far).clamp_max(self.far).double()
+            image = F.pad(image, (0, 0, 1, 1), mode="reflect").unfold(1, 3, 1) @ self.kernel
+            image = F.pad(image, (1, 1, 0, 0), mode="reflect").unfold(2, 3, 1) @ self.kernel
         normalized = (image / self.far).clamp(0., 1.).float()
         self.frame_id += 1
+        self.previous_exposure = self.latest
         self.latest = (self.frame_id, tick, normalized)
+        self.delivered = self.latest
+        if self.sensor_trial.enabled:
+            previous = self.previous_exposure or self.latest
+            delayed = self.sensor_trial.uniform(normalized[:,0,0]) < .5
+            image = torch.where(delayed[:,None,None], previous[2], normalized)
+            mask = delayed.cpu().numpy()
+            import numpy as np
+            self.delivered = (np.where(mask, previous[0], self.frame_id), np.where(mask, previous[1], tick), image)
         return raw, normalized
 
     @torch.no_grad()
@@ -177,13 +202,14 @@ class VectorStairInputs:
         if expected != tick or self.latest is None or self.exposure_due(tick):
             raise ValueError(f"Observation at {tick} requires current depth and policy tick {expected}")
         if not self.depth_history:
-            self.depth_history.extend([self.latest] * self.depth_history.maxlen)
+            self.depth_history.extend([self.delivered] * self.depth_history.maxlen)
         else:
-            self.depth_history.append(self.latest)
+            self.depth_history.append(self.delivered)
         selected = [self.depth_history[i] for i in DEPTH_HIST_SLOTS]
         depth_history = torch.stack([image for _, _, image in selected], dim=1)
         self.depth_frame_ids = tuple(frame_id for frame_id, _, _ in selected)
         self.depth_frame_ticks = tuple(frame_tick for _, frame_tick, _ in selected)
+        angular, gravity, q_rel, dq = self.sensor_trial.body(angular, gravity, q_rel, dq)
         terms = (angular, gravity, command, q_rel, dq, self.previous)
         for term, width, scale, history in zip(terms, OBS_WIDTHS, self.scales, self.histories):
             if term.shape != (self.num_envs, width):

@@ -125,6 +125,8 @@ def main():
             batch, reports, metadata = collect_vector_rollout(
                 env, courses, None, critic, weights["log_std"].to(device), actor, policy, trace=trace, reset_deltas=request.get("reset_deltas"),
                 command_experiment=request.get("command_experiment"), heading_penalty=request.get("heading_penalty_enabled", False),
+                training_identity=(request["seed"], request.get("command_experiment", {}).get("rollout", 0))
+                if request.get("save_ppo_batch") else None,
             )
             if request.get("save_ppo_batch"):
                 import numpy as np

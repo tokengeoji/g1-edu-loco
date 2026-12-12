@@ -109,8 +109,22 @@ def update_proof(base, candidate, run):
         groups[group] = {key: float((b[key] - value).abs().max()) for key, value in a.items()}
     state = after["optimizer"]["state"]
     steps = [int(v["step"].item()) for v in state.values()]
-    parameter_order = list(after["mean_policy"]) + ["critic." + k for k in after["critic"]] + ["log_std"]
-    param_ids, = [group["params"] for group in after["optimizer"]["param_groups"]]
+    from simulation.isaaclab.stair_ppo_optimizer import MODE as ADAPTIVE, WARMUP_ROLLOUTS
+    layout = after["optimizer"]["param_groups"]
+    critic_names = ["critic." + k for k in after["critic"]]
+    warmup = len(layout) == 2
+    if warmup:
+        policy_group, critic_group = layout
+        if (policy_group.get("schedule") != ADAPTIVE or policy_group.get("role") != "actor_encoder_scale"
+                or critic_group.get("role") != "critic" or policy_group.get("warmup_remaining") != WARMUP_ROLLOUTS-1):
+            raise ValueError("Unexpected optimizer state for the official first warm-up")
+        parameter_order, param_ids = critic_names, critic_group["params"]
+        if len(policy_group["params"]) != len(after["mean_policy"])+1 or set(policy_group["params"]) & set(param_ids):
+            raise ValueError("First warm-up optimizer has an invalid frozen-parameter group")
+    else:
+        parameter_order = list(after["mean_policy"]) + critic_names + ["log_std"]
+        single, = layout
+        param_ids = single["params"]
     moments = {}
     for name, param_id in zip(parameter_order, param_ids, strict=True):
         item = state[param_id]
@@ -129,11 +143,19 @@ def update_proof(base, candidate, run):
                     initial_lr=INITIAL_LR, accepted_lr=training["learning_rate"],
                     next_learning_rate=training["next_learning_rate"],
                     rejected_ppo_candidates=training["rejected_ppo_candidates"])
+    changed_groups = {"critic"} if warmup else set(groups)
+    weights_ok = all(
+        np.isfinite(delta) and (delta > 0 if group in changed_groups else delta == 0)
+        for group, changes in groups.items() for delta in changes.values())
+    expected_kl = training["post_update_exact_kl"]
+    evidence.update(first_update_role="critic_warmup" if warmup else "joint_ppo",
+                    updated_components=sorted(changed_groups))
     evidence["passed"] = bool(after["progress"]["ppo_updates"] == 1 and before["progress"]["ppo_updates"] == 0
-                              and not before["optimizer"]["state"] and steps == [step] * sum(map(len, groups.values()))
+                              and not before["optimizer"]["state"] and set(state) == set(param_ids)
+                              and steps == [step] * len(parameter_order)
                               and all(m["finite"] and m["exp_avg_max_abs"] > 0 and m["exp_avg_sq_max"] > 0 for m in moments.values())
-                              and step > 0 and all(all(np.isfinite(v) and v > 0 for v in g.values()) for g in groups.values())
-                              and 0 <= training["post_update_exact_kl"] <= TARGET_KL)
+                              and step > 0 and weights_ok and training.get("critic_only", False) == warmup
+                              and (expected_kl == 0 if warmup else 0 <= expected_kl <= TARGET_KL))
     return evidence
 
 

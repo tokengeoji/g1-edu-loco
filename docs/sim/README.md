@@ -168,6 +168,7 @@ Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-unitree-29/stairs.xml`**을 
 
 | 항목 | 확인한 버전·구성 |
 | --- | --- |
+| 공식 Stair 추가학습 및 정체 비교 (2026-12-12) | RTX A6000, Isaac Lab 2.3.0, Isaac Sim 5.1.0-rc.19, PyTorch 2.7.0+cu128. 고정 정책 75조건 주행과 PhysX 관성·접지 판독을 수행했다. [설정·실행 결과](../experiments/2026-12-12-isaac-plateau-recovery/README.md) |
 | 계단 학습 준비 검증 (2026-12-10) | 기존 MuJoCo 3.2.3, ORT 1.17.3 CPU에서 추가 계단 폐루프 실행. 개발 PC 이식 검증은 Python 3.10.22, PyTorch 2.5.1+cu121, RTX 3080. 목표 A6000의 Isaac Lab 2.3.0 / Isaac Sim 5.1.0 구동은 미검증. [검증 결과·재현 명령](../experiments/2026-12-10-stair-rl-prep/preflight/README.md) |
 | 시뮬레이터 엔진 | **MuJoCo 3.2.3**. 로드된 물리 엔진과 Python 패키지 모두 `3.2.3` |
 | 연속 상승·하강 및 서버 준비 (2026-12-10) | 개발 PC MuJoCo 3.2.3·ORT 1.17.3에서 50회 중 16회 완주. 사용자 제공 서버 출력에서 A6000 #1은 PCI `00000000:67:00.0`, 드라이버 580.178.04였다. 서버의 SSH 터미널에서 준비된 `jsj-g1-isaaclab:2.3.0` 이미지로 `jsj-g1-stair-a6000-1` 하나를 생성한다. 이 컨테이너 내부에서 GPU와 UUID를 확인한다. 생성 시 컨테이너가 `jsj` 브랜치를 내부에 복제하고 Codex CLI 0.175.0을 설치한다. 내부 장치 `cuda:0`. [컨테이너 내부 Codex 설치·로그인](../../simulation/isaaclab/README.md#codex를-컨테이너-안에서-사용하기). 서버 실제 구동은 사용자 실행 대상이다. [SIM 결과](../experiments/2026-12-10-continuous-stairs/README.md) · [서버 Docker 명령과 버전 확인](../../simulation/isaaclab/README.md) · [USD DNS 오류로 종료된 컨테이너 복구](../../simulation/isaaclab/recover_usd.md) |

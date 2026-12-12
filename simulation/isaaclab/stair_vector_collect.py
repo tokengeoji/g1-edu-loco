@@ -10,13 +10,15 @@ import torch
 from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL
 from simulation.isaaclab.stair_collect import COURSE_ORDER
 from simulation.isaaclab.stair_course import common_gait_rule
+from simulation.isaaclab.stair_dynamics import configured_reset_profile
 from simulation.isaaclab.stair_heading_reward import HEADING_REWARD_SPEC, HEADING_TERMS, StairHeadingReward
 from simulation.isaaclab.stair_policy import PHYSICS_HZ, POLICY_HZ
 from simulation.isaaclab.stair_smoke import json_value
+from simulation.isaaclab.stair_signal_config import ppo_discount
 from simulation.policy.training_prep.ppo_rollout import raw_action_distribution, stair_gae
 
 
-def critic_input(body, env, courses):
+def critic_input(body, env, courses, critic=None):
     """Reuse the serial critic's body channels and privileged task context."""
     pose = env.state["torso_pose"][:, :3]
     origin = pose.new_tensor([(0., lane, course.spawn_floor_z) for lane, course in zip(env.lanes, courses)])
@@ -26,7 +28,13 @@ def critic_input(body, env, courses):
         (max(0., 1. - tick / (PHYSICS_HZ * course.horizon_s)), *flags, course.rise_m / .15)
         for course, tick, flags in zip(courses, env.accepted_ticks, static)
     ])
-    return torch.cat((body, task, (pose - origin) / scale), dim=1)
+    features = torch.cat((body, task, (pose - origin) / scale), dim=1)
+    from simulation.isaaclab.stair_critic_context import StairCritic, EXTENDED_WIDTH
+    if not isinstance(critic, StairCritic) or critic[0].in_features != EXTENDED_WIDTH:
+        return features
+    from simulation.isaaclab.stair_critic_context import append_context
+    return append_context(features, critic, env.state["torso_pose"], env.state["torso_vel"],
+                          env.state["foot_pose"], courses, env.trackers)
 
 
 def _capture_policy_depth(world, policy, viewer, measured_depth, trace=None):
@@ -54,15 +62,44 @@ def _capture_policy_depth(world, policy, viewer, measured_depth, trace=None):
     return True
 
 
+def _command_horizon(courses, spec):
+    from simulation.isaaclab.stair_random_command import WAYPOINT_ENTRY, WAYPOINT_HORIZONS_S
+
+    for course in courses:
+        if spec is not None and spec.get("mode") == WAYPOINT_ENTRY:
+            if course.pre_waypoint_horizon_s is None:
+                course.pre_waypoint_horizon_s = course.horizon_s
+            course.horizon_s = WAYPOINT_HORIZONS_S[course.kind]
+        elif getattr(course, "pre_waypoint_horizon_s", None) is not None:
+            course.horizon_s = course.pre_waypoint_horizon_s
+            course.pre_waypoint_horizon_s = None
+    return max(round(course.horizon_s * POLICY_HZ) for course in courses)
+
+
 def _configure_commands(env, spec):
     if spec is not None:
         from simulation.isaaclab.stair_random_command import EpisodeCommands
         env.command_source = EpisodeCommands(len(env.courses), env.cfg["scene"]["camera"], spec)
 
 
-def _command_metadata(env):
-    source = getattr(env, "command_source", None)
-    return {} if source is None else {"command_experiment": source.metadata()}
+def _reset_inputs(policy, stage, spec, trace):
+    spec = spec or {}
+    seed = spec.get("seed", getattr(trace, "seed", 0))
+    if hasattr(policy, "configure_trial"):
+        policy.configure_trial(stage, seed, spec.get("rollout", getattr(trace, "run_id", 0)))
+    policy.reset()
+
+
+def _episode_metadata(env):
+    reset = getattr(env, "reset_metadata", {})
+    result = {"reset_profile": reset["profile"], "dynamics": reset["dynamics"]} if "dynamics" in reset else {}
+    if "dense_training_profile" in reset:
+        result["dense_training_profile"] = reset["dense_training_profile"]
+    if "domain_randomization" in reset:
+        result["domain_randomization"] = reset["domain_randomization"]
+    if getattr(env, "command_source", None) is not None:
+        result["command_experiment"] = env.command_source.metadata()
+    return result
 
 
 def _qualified_support_levels(env):
@@ -76,11 +113,11 @@ def _qualified_support_levels(env):
 @torch.no_grad()
 def collect_vector_rollout(env, courses, policy_steps, critic, log_std, net, policy,
                            *, viewer=None, on_slot=None, trace=None, reset_deltas=None, command_experiment=None,
-                           heading_penalty=False):
+                           heading_penalty=False, domain_identity=None, training_identity=None):
     """Hold policy weights fixed while a group runs one episode per lane."""
     with trace if trace is not None else nullcontext():
         return _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, viewer, on_slot, trace,
-                               reset_deltas, command_experiment, heading_penalty)
+                               reset_deltas, command_experiment, heading_penalty, domain_identity, training_identity)
 
 
 def _advance(env, raw, capture, trace):
@@ -90,15 +127,37 @@ def _advance(env, raw, capture, trace):
 
 
 def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, viewer, on_slot, trace,
-                    reset_deltas, command_experiment, heading_penalty):
-    horizon = max(round(course.horizon_s * POLICY_HZ) for course in courses)
+                    reset_deltas, command_experiment, heading_penalty, domain_identity, training_identity):
+    horizon = _command_horizon(courses, command_experiment)
     limit = horizon if policy_steps is None else min(horizon, policy_steps)
     count = len(courses)
     log_std = log_std.detach().clone()
-    env.reset(reset_deltas=reset_deltas)
+    if domain_identity is None:
+        env.reset(reset_deltas=reset_deltas)
+    else:
+        env.reset(reset_deltas=reset_deltas, training_domain=domain_identity)
     _configure_commands(env, command_experiment)
     env.camera.reset()
-    policy.reset()
+    from simulation.isaaclab.stair_contact_curriculum import BoundedContact, MODE, training_contact_mode
+    contact_mode = training_contact_mode() if training_identity is not None else "strict"
+    if contact_mode == MODE:
+        for tracker in env.trackers:
+            tracker.training_contact = BoundedContact()
+    from simulation.isaaclab.stair_dense_signals import CLEARANCE, DenseSignal, dense_profile, edge_table, sole_spheres
+    mode = dense_profile() if training_identity is not None else "off"
+    if mode != "off":
+        if mode == CLEARANCE:
+            from simulation.isaaclab.stair_sole_geometry import read_sole_shapes
+            shapes = sole_spheres(read_sole_shapes(env.stage, env.robot_prim_path))
+            env.dense_signal = DenseSignal(mode, edge_table(courses), shapes)
+        else:
+            env.dense_signal = DenseSignal(mode)
+        env.reset_metadata["dense_training_profile"] = mode
+    if training_identity is not None:
+        seed, rollout = training_identity
+        _reset_inputs(policy, "train", {"seed": seed, "rollout": rollout}, trace)
+    else:
+        _reset_inputs(policy, "eval", command_experiment, trace)
     heading = StairHeadingReward(env.state["torso_pose"].cpu().numpy(), env.lanes) if heading_penalty else None
     if trace is not None:
         trace.start(env, net, log_std, **({"heading_penalty": True} if heading_penalty else {}))
@@ -130,7 +189,7 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
         support_levels = _qualified_support_levels(env)
         signals = env.observe()
         body, depth = policy.observe(start_tick, **signals)
-        features = critic_input(body, env, courses)
+        features = critic_input(body, env, courses, critic)
         decision_mean = net(body[valid], depth[valid])
         distribution = raw_action_distribution(decision_mean, log_std)
         sampled = distribution.sample()
@@ -201,10 +260,10 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
         # An optional collector cut bootstraps from a true accepted successor.
         mask = torch.as_tensor(env.active.copy(), device=env.device)
         body, _ = policy.observe(env.tick, **env.observe())
-        bootstrap[mask] = critic(critic_input(body, env, courses)[mask]).reshape(-1)
+        bootstrap[mask] = critic(critic_input(body, env, courses, critic)[mask]).reshape(-1)
     data["next_value"] = torch.where(data["terminal"], 0., torch.cat((values[1:], bootstrap[None])))
     data["advantage"], data["returns"] = stair_gae(
-        data["reward"], values, data["next_value"], data["terminal"], valid, gamma=1., gae_lambda=.95,
+        data["reward"], values, data["next_value"], data["terminal"], valid, gamma=ppo_discount(), gae_lambda=.95,
     )
     data["batch_cut"] = torch.zeros_like(valid)
     data["batch_cut"][-1] = torch.as_tensor(env.active.copy(), device=env.device)
@@ -231,7 +290,8 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
     if not math.isfinite(float(data["next_value"][valid].sum())):
         raise RuntimeError("Nonfinite bootstrap value in the collected trajectories")
     return {key: value[valid] for key, value in data.items()}, reports, dict(
-        **_command_metadata(env), engine_ticks=env.tick, cameras_at_start=measured_depth, gait_rule_id=common_gait_rule(courses), reset_deltas=reset_deltas,
+        training_contact_profile=contact_mode, ppo_gamma=ppo_discount(), critic_feature_width=features.shape[1], reward_profile=getattr(env.trackers[0], "reward_profile", "legacy"),
+        actor_sensors=getattr(getattr(policy, "sensor_trial", None), "spec", {"profile":"clean"}), **_episode_metadata(env), engine_ticks=env.tick, cameras_at_start=measured_depth, gait_rule_id=common_gait_rule(courses), reset_deltas=reset_deltas,
         **({"heading_penalty_enabled": True, "heading_reward": HEADING_REWARD_SPEC} if heading_penalty else {}),
         partial_traces=[] if trace is None else trace.finish(reports),
         episode_archive=None if trace is None else trace.archive,
@@ -240,7 +300,7 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
 
 @torch.inference_mode(False)
 @torch.no_grad()
-def evaluate_vector_rollout(env, courses, net, policy, *, viewer=None, reset_profile="release", on_action=None, trace=None, command_experiment=None):
+def evaluate_vector_rollout(env, courses, net, policy, *, viewer=None, reset_profile=None, on_action=None, trace=None, command_experiment=None):
     """Run the exact policy mean to each lane's real task terminal.
 
     An optional action observer receives aligned active rows after physics. Its
@@ -266,14 +326,15 @@ def evaluate_vector_rollout(env, courses, net, policy, *, viewer=None, reset_pro
 
 def _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_action, trace, command_experiment):
     count = len(courses)
-    horizon = max(round(course.horizon_s * POLICY_HZ) for course in courses)
+    horizon = _command_horizon(courses, command_experiment)
+    reset_profile = configured_reset_profile(reset_profile)
     env.reset(reset_profile=reset_profile)
     if command_experiment is not None and command_experiment.get("mode") == ASCENT_SWEEP_EVAL:
         from simulation.isaaclab.stair_entry_sweep_evaluation import FrozenSweepCommands
         env.command_source = FrozenSweepCommands(count, env.cfg["scene"]["camera"], command_experiment)
     else:
         _configure_commands(env, command_experiment)
-    policy.reset()
+    _reset_inputs(policy, "eval", command_experiment, trace)
     if trace is not None:
         trace.start(env, net)
     action_counts = np.zeros(count, dtype=int)
@@ -348,8 +409,8 @@ def _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_actio
             support=support, rejected_candidate=guards[index],
         ))
     return reports, dict(
-        **_command_metadata(env), engine_ticks=env.tick, depth_exposures=depth_exposures, cameras_at_start=measured_depth,
-        reset_profile=reset_profile, gait_rule_id=common_gait_rule(courses),
+        actor_sensors=getattr(getattr(policy, "sensor_trial", None), "spec", {"profile":"clean"}), **_episode_metadata(env), engine_ticks=env.tick, depth_exposures=depth_exposures, cameras_at_start=measured_depth,
+        gait_rule_id=common_gait_rule(courses),
         successful_lanes=sum(lane["success"] for lane in reports),
         partial_traces=[] if trace is None else trace.finish(reports),
         episode_archive=None if trace is None else trace.archive,

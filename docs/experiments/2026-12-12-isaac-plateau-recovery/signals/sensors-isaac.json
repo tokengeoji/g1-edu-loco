@@ -1,0 +1,91 @@
+{
+  "parent_sha256": "aec6c23834cd737212292b821a751a6620c3914f7ba710b77d989152d6066667",
+  "seed": 31001,
+  "arms": {
+    "clean": {
+      "actor_sensors": {
+        "profile": "clean",
+        "seed": 11353032131143735977,
+        "stereo_filter": "legacy",
+        "stage": "eval"
+      },
+      "raw": "/workspace/runs/isaac-g1-official-stair-ft-v1/recovery-roadmap/sensor/clean/all-rollouts/4ce3bba88a75e0c3dc70160bf22fab1f1c87a5dffb3f3acef0815d9654a7d05b/episodes.npz",
+      "sha256": "f44736d7c243d8f19870ef93cfcb2cbe2477009968726e67356a8b261bea0cca",
+      "checked_depth_histories": 238,
+      "same_initial_poses": true,
+      "initial_action_delta_max": 0.0,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ]
+    },
+    "noisy": {
+      "actor_sensors": {
+        "profile": "actor-sensor-v1",
+        "seed": 11353032131143735977,
+        "stereo_filter": "legacy",
+        "stage": "eval",
+        "proprio_uniform_halfwidth": [
+          0.2,
+          0.05,
+          0.01,
+          0.5
+        ],
+        "frame_delay_exposures": [
+          0,
+          1
+        ],
+        "axial_noise_std_m_per_m2": 0.002,
+        "dropout_fraction": 0.01,
+        "scope": "actor observations; entry gate uses native stereo"
+      },
+      "raw": "/workspace/runs/isaac-g1-official-stair-ft-v1/recovery-roadmap/sensor/noisy/all-rollouts/4131da0621ab2158ee42455740c91e551a2c4be9efed37e5c9d508f67ddc06bf/episodes.npz",
+      "sha256": "8e7df58f61993863a79c5428215dce2c6d87969986ee3ae47606978596da7949",
+      "checked_depth_histories": 283,
+      "same_initial_poses": true,
+      "initial_action_delta_max": 0.4137417674064636,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip",
+        "foot_side_collision"
+      ]
+    },
+    "masked": {
+      "actor_sensors": {
+        "profile": "clean",
+        "seed": 11353032131143735977,
+        "stereo_filter": "masked-blur-v1",
+        "stage": "eval"
+      },
+      "raw": "/workspace/runs/isaac-g1-official-stair-ft-v1/recovery-roadmap/sensor/masked/all-rollouts/6d9f717045a60869ff174dd9605822c298359d399fbdea63ca14afbcd9cfabf1/episodes.npz",
+      "sha256": "c170ad66b39f7a5c314a7b3527ce5de3b43f03e889c34ffbd89f09cf2c43c10a",
+      "checked_depth_histories": 235,
+      "same_initial_poses": true,
+      "initial_action_delta_max": 0.3216465413570404,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ]
+    },
+    "subpixel": {
+      "actor_sensors": {
+        "profile": "clean",
+        "seed": 11353032131143735977,
+        "stereo_filter": "subpixel-v1",
+        "stage": "eval"
+      },
+      "raw": "/workspace/runs/isaac-g1-official-stair-ft-v1/recovery-roadmap/sensor/subpixel/all-rollouts/cb419a76b6c79b15e5a4f8d8772577729f8a843dc6b929425cb4734bbc1e1340/episodes.npz",
+      "sha256": "3657d2fe6d82b24b84162e468f8469c94597405ed7e2e8782741e323a3806cd7",
+      "checked_depth_histories": 235,
+      "same_initial_poses": true,
+      "initial_action_delta_max": 0.0,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ]
+    }
+  }
+}

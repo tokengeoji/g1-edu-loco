@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from simulation.isaaclab.stair_ppo_optimizer import restore_ppo_optimizer
 from simulation.isaaclab.stair_safe_step_train import rollout_gae
 from simulation.isaaclab.stair_heading_reward import HEADING_TERMS
 from simulation.isaaclab.stair_train import (
@@ -98,7 +99,7 @@ def fit(root, training, parent_sha, treatment_sha):
         critic.load_state_dict(parent["critic"], strict=True)
         scale = torch.nn.Parameter(parent["log_std"].to(device).clone())
         optimizer = torch.optim.Adam([*net.parameters(), *critic.parameters(), scale])
-        optimizer.load_state_dict(deepcopy(parent["optimizer"]))
+        restore_ppo_optimizer(optimizer, deepcopy(parent["optimizer"]), net, critic, scale)
         torch.cuda.set_rng_state(start_rng, device)
         data = batch
         if arm == "control":

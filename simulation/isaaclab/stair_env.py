@@ -4,12 +4,10 @@ from dataclasses import asdict
 import math
 
 import numpy as np
-import omni.replicator.core as rep
 import torch
 
 import isaaclab.sim as sim_utils
 from isaaclab.assets import Articulation
-from isaaclab.sensors import Camera, CameraCfg
 from isaaclab.utils.math import convert_quat, matrix_from_quat, quat_apply, quat_apply_inverse, quat_mul
 from unitree_rl_lab.assets.robots.unitree import UNITREE_G1_29DOF_CFG
 
@@ -19,6 +17,8 @@ from simulation.isaaclab.stair_contacts import (
     terrain_collision_inventory, terrain_contact_links, torso_forward_projection, upward_normal_load,
 )
 from simulation.isaaclab.stair_course import Contact, CourseTracker
+from simulation.isaaclab.stair_dynamics import configured_reset_profile
+from simulation.isaaclab.stair_sole_geometry import sole_lower_z, sole_tensors
 from simulation.isaaclab.stair_policy import JointControl
 from simulation.isaaclab.stair_lane_layout import lane_center_y, lane_layout
 from simulation.mujoco.depth_profile import (
@@ -34,6 +34,8 @@ class StereoDepth:
     """Read axial RTX depth and reject pixels without agreement in the second eye."""
 
     def __init__(self, camera_cfg, device):
+        from isaaclab.sensors import Camera, CameraCfg
+
         self.device = device
         pattern = camera_cfg["pattern_cfg"]
         self.h, self.w = pattern["height"], pattern["width"]
@@ -68,6 +70,8 @@ class StereoDepth:
         self.eye_tan_y = math.tan(math.radians(DEPTH_VGA_VFOV_DEG / 2))
 
     def initialize_render_metadata(self):
+        import omni.replicator.core as rep
+
         self.parameters = []
         for camera in self.cameras:
             annotator = rep.AnnotatorRegistry.get_annotator("camera_params")
@@ -199,8 +203,10 @@ class StairEnv:
         self.all_indices = torch.zeros(1, dtype=torch.long, device=device)
         from omni.usd import get_context
 
+        self.stage = get_context().get_stage()
+        self.sole_shapes = None
         self.terrain_collision_inventory = terrain_collision_inventory(
-            get_context().get_stage(), ROBOT_PATH, self.robot.body_names,
+            self.stage, ROBOT_PATH, self.robot.body_names,
         )
         self.excluded_foot_links = FOOT_NAMES
         self.terrain_sensor_links = terrain_contact_links(self.terrain_collision_inventory)
@@ -279,7 +285,8 @@ class StairEnv:
         )
         return {key: float((expected[key] - value).abs().max()) for key, value in values.items()}
 
-    def reset(self, course, index):
+    def reset(self, course, index, *, reset_profile=None):
+        reset_profile = configured_reset_profile(reset_profile)
         self.layout_index = index
         self.lane = self.layouts[index][0]
         self.tracker = CourseTracker(course, self.mass_kg, self.ankles)
@@ -289,18 +296,29 @@ class StairEnv:
         self.camera.reset()
         self.robot.reset()
         root = self.robot.data.default_root_state[0].clone()
-        q = self.joints.q_default.clone()
+        q = (self.robot.data.default_joint_pos[0] if reset_profile == "unitree_grounded"
+             else self.joints.q_default).clone()
         zeros = torch.zeros_like(q)
         root[1] = self.lane
         self.write_state(root, q, zeros, zeros)
-        # Reset by torso height, as in the pelvis-root MuJoCo model. The
-        # official USD's torso offset is computed from its live kinematics.
-        z = self.policy.cfg["scene"]["robot"]["init_state"]["pos"][2] + course.spawn_floor_z
-        root[2] += z - self.view.get_link_transforms()[0, self.torso, 2]
+        if reset_profile == "release":
+            z = self.policy.cfg["scene"]["robot"]["init_state"]["pos"][2] + course.spawn_floor_z
+            observed = self.view.get_link_transforms()[0, self.torso, 2]
+        else:
+            if self.sole_shapes is None:
+                self.sole_shapes = sole_tensors(self.stage, ROBOT_PATH, root)
+            z = course.spawn_floor_z
+            observed = sole_lower_z(self.robot.data.body_link_pose_w[:, self.feet], self.sole_shapes).amin()
+        root[2] += z - observed
         self.write_state(root, q, zeros, zeros)
         state = self.state()
-        if abs(float(state["torso_pose"][2]) - z) > 1e-5:
-            raise RuntimeError("Reset torso world height disagrees with course spawn height")
+        sole = None if reset_profile == "release" else sole_lower_z(state["foot_pose"][None], self.sole_shapes)[0]
+        if abs(float(state["torso_pose"][2] if sole is None else sole.min()) - z) > 1e-5:
+            raise RuntimeError("Measured reset height disagrees with the requested physical support reference")
+        self.reset_metadata = dict(profile=reset_profile, support_height_m=course.spawn_floor_z,
+                                   torso_height_m=float(state["torso_pose"][2]),
+                                   sole_clearance_m=None if sole is None else (sole - course.spawn_floor_z).tolist(),
+                                   dynamics=self.joints.dynamics.copy())
         if self.joints.violations(state["q"], state["dq"], state["torque"]):
             raise RuntimeError("Reset state violates the effective 29-axis limits")
         self.joints.reset(state["q"])

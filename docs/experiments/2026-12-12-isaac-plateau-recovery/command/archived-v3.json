@@ -1,0 +1,843 @@
+{
+  "mode": "random-speed-entry-v3",
+  "spec": {
+    "mode": "random-speed-entry-v3",
+    "rollout": 0,
+    "seed": 31001
+  },
+  "checkpoint_sha256": "6740de985b3c1943bb5f0c5892e24d9e42b68671c90bb32f2c36336044774385",
+  "seed": 31001,
+  "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/1736aba5bb3a7093d44d09d4d255758f2ff542457103df9dade8cb72e7a248ac/receipt.json",
+  "receipt_sha256": "1736aba5bb3a7093d44d09d4d255758f2ff542457103df9dade8cb72e7a248ac",
+  "dataset_sha256": "d5fd40f3a857a2349540bebc36bf89c11c12cde55a308057128731cfd2275bd3",
+  "overall": {
+    "trials": 75,
+    "reached": 48,
+    "first_collision": 24,
+    "first_stable": 17,
+    "safe": 1,
+    "reasons": {
+      "loaded_foot_slip": 25,
+      "deadline": 8,
+      "foot_side_collision": 36,
+      "hardware_limit_exceeded": 4,
+      "course_exit": 1,
+      "complete": 1
+    },
+    "lanes_braked": 0,
+    "lanes_waypoint_hold": 0,
+    "lanes_retreated": 0,
+    "gates_transferred": 11,
+    "gates_transferred_verified": 10
+  },
+  "by_course": {
+    "up": {
+      "trials": 25,
+      "reached": 19,
+      "first_collision": 11,
+      "first_stable": 6,
+      "safe": 0,
+      "reasons": {
+        "loaded_foot_slip": 7,
+        "deadline": 2,
+        "foot_side_collision": 16
+      },
+      "lanes_braked": 0,
+      "lanes_waypoint_hold": 0,
+      "lanes_retreated": 0,
+      "gates_transferred": 3,
+      "gates_transferred_verified": 3
+    },
+    "down": {
+      "trials": 25,
+      "reached": 13,
+      "first_collision": 6,
+      "first_stable": 6,
+      "safe": 1,
+      "reasons": {
+        "loaded_foot_slip": 9,
+        "foot_side_collision": 10,
+        "hardware_limit_exceeded": 4,
+        "course_exit": 1,
+        "complete": 1
+      },
+      "lanes_braked": 0,
+      "lanes_waypoint_hold": 0,
+      "lanes_retreated": 0,
+      "gates_transferred": 6,
+      "gates_transferred_verified": 5
+    },
+    "continuous": {
+      "trials": 25,
+      "reached": 16,
+      "first_collision": 7,
+      "first_stable": 5,
+      "safe": 0,
+      "reasons": {
+        "loaded_foot_slip": 9,
+        "foot_side_collision": 10,
+        "deadline": 6
+      },
+      "lanes_braked": 0,
+      "lanes_waypoint_hold": 0,
+      "lanes_retreated": 0,
+      "gates_transferred": 2,
+      "gates_transferred_verified": 2
+    }
+  },
+  "detailed_scores": "/workspace/runs/isaac-g1-official-stair-ft-v1/recovery-roadmap/command/archive270.json",
+  "detailed_scores_sha256": "b2b2662a5b9414df011e42684c2f0b5df80983e24e3a6a8f03bb1f197f022ab2",
+  "cells": [
+    {
+      "slot": 0,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 1,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 2,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 3,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "outcome": "deadline",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 4,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 5,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 6,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 7,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 8,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 9,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 10,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 11,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 12,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 13,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 14,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 15,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 16,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 17,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "outcome": "deadline",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 18,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 19,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 20,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 21,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 22,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 23,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 24,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 25,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "outcome": "hardware_limit_exceeded",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 26,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 27,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 28,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 29,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 30,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 31,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "outcome": "course_exit",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 32,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "outcome": "deadline",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 33,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 34,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 35,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "outcome": "deadline",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 36,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 37,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 38,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 39,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 40,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "outcome": "hardware_limit_exceeded",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 41,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 42,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 43,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 44,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "outcome": "deadline",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 45,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 46,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 47,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 48,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 49,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 50,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 51,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 52,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "outcome": "hardware_limit_exceeded",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 53,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 54,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 55,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 56,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 57,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 58,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 59,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 60,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 61,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 62,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "outcome": "deadline",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 63,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 64,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "outcome": "complete",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 1
+    },
+    {
+      "slot": 65,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 66,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.3,
+      "outcome": "loaded_foot_slip",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 67,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.3,
+      "outcome": "hardware_limit_exceeded",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 68,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 69,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 70,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 71,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "first_stable": 1,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 72,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "outcome": "deadline",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    },
+    {
+      "slot": 73,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "first_stable": 0,
+      "first_collision": 1,
+      "safe": 0
+    },
+    {
+      "slot": 74,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "outcome": "deadline",
+      "first_stable": 0,
+      "first_collision": 0,
+      "safe": 0
+    }
+  ],
+  "waypoint_cases": []
+}

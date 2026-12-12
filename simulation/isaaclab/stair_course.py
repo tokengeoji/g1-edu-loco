@@ -11,6 +11,7 @@ import os
 
 import numpy as np
 
+from simulation.isaaclab.stair_signal_config import ppo_discount, reward_profile
 from simulation.isaaclab.stair_contacts import FOOT_NAMES, MIN_TOP_NORMAL_Z
 from simulation.isaaclab.stair_command import OPERATOR_CLOCK_PROTOCOL, command_protocol, operator_clock_command
 from simulation.isaaclab.stair_slip import LoadedFootSlip, SAFE_GAIT_RULE_ID, slip_criteria, slip_report_valid
@@ -107,6 +108,7 @@ class Course:
         self.command_start_s = command_start_s
         self.command_protocol = command_protocol()
         self.horizon_s = 24. if kind == "continuous" else 12.
+        self.pre_waypoint_horizon_s = None
         # The directional replay puts +2 on one flight. The continuous
         # replay puts +1 on each of two flights.
         self.reward_weights = dict(WEIGHTS, support=1. if kind == "continuous" else 2.)
@@ -167,7 +169,7 @@ class Course:
             "proposed_course_mix": dict(COURSE_MIX), **geometry,
             "proposed_heights_m": HEIGHTS_M if geometry.get("geometry_profile") else LEGACY_HEIGHTS_M,
             "physics_dt_s": PHYSICS_DT, "policy_dt_s": POLICY_DT,
-            "reward_weights": dict(self.reward_weights), "support_min_bodyweight_fraction": MIN_SUPPORT_BODYWEIGHT,
+            "reward_profile": reward_profile(), "reward_weights": dict(self.reward_weights), "support_min_bodyweight_fraction": MIN_SUPPORT_BODYWEIGHT,
             "support_min_s": .04, "support_max_tangential_speed_m_s": MAX_SUPPORT_SLIP,
             "gait_rule_id": self.gait_rule_id, "nonfoot_support_min_bodyweight_fraction": MIN_SUPPORT_BODYWEIGHT,
             **({"loaded_slip_criteria": slip_criteria()} if self.safe_finish else {}),
@@ -178,7 +180,7 @@ class Course:
             "finish_hold_s": 1., "finish_bilateral_contact_hz": 500,
             "finish_body_check_hz": PHYSICS_DT ** -1, "finish_min_bodyweight_fraction_per_foot": .1,
             "finish_max_root_speed_m_s": .1, "legacy_finish_sample_hz": POLICY_DT ** -1,
-            "gamma": 1., "gae_lambda": .95,
+            "gamma": ppo_discount(), "gae_lambda": .95,
         }
 
 
@@ -310,6 +312,7 @@ class CourseTracker:
 
     def __init__(self, course, body_mass_kg, ankle_indices, gravity_m_s2=9.81):
         self.course = course
+        self.reward_profile = reward_profile()
         self.weight = float(body_mass_kg) * float(gravity_m_s2)
         if not math.isfinite(self.weight) or self.weight <= 0:
             raise ValueError("positive simulated body weight required")
@@ -321,6 +324,9 @@ class CourseTracker:
         self.down = OrderedSupports(course.steps) if course.down_treads else None
         self.surfaces = {name: i for i, name in enumerate(course.surface_names)}
         self.treads = set(course.up_treads + course.down_treads)
+        self.training_contact = None
+        self.value_load = np.zeros(2)
+        self.value_slip_speed = np.zeros(2)
         self.upper_support = np.zeros(2, dtype=int)
         self.upper_support_s = None
         self.crossing_s = None
@@ -566,6 +572,7 @@ class CourseTracker:
         load = force.sum(axis=0)
         weighted_speed = speed_force.sum(axis=0)
         foot_slip = load_weighted_speed(load, weighted_speed)
+        self.value_load, self.value_slip_speed = load, foot_slip
         slip_violation = self.slip.observe(self.tick, load, weighted_speed, self.threshold) if self.slip else None
         ankle_risk = risk[self.ankle_indices].max(axis=1)
         course_force = force.copy()
@@ -577,9 +584,9 @@ class CourseTracker:
             approach_surfaces = [self.surfaces[name] for name in (self.course.approach_name, self.course.up_treads[0])]
             touchdown_force = swing_support_force = force[approach_surfaces].sum(axis=0)
         relevant_ankle_force = load
-        if self.course.kind == "down":
+        if self.reward_profile != "all-support-ankle-v1" and self.course.kind == "down":
             relevant_ankle_force = force[self.surfaces[self.course.approach_name]]
-        elif self.course.kind == "up":
+        elif self.reward_profile != "all-support-ankle-v1" and self.course.kind == "up":
             relevant_ankle_force = force[self.surfaces[self.course.up_treads[0]]]
             if self.course.steps == 1:
                 relevant_ankle_force = relevant_ankle_force + force[self.surfaces[LANDING]]
@@ -598,6 +605,13 @@ class CourseTracker:
             "support_ankle_risk_s": np.where(relevant_ankle_force >= self.threshold, ankle_risk, 0.).max() * PHYSICS_DT,
             "time_s": PHYSICS_DT,
         }
+        suppressed_slip = False
+        if self.training_contact is not None:
+            soft_side, suppressed_slip, lateral = self.training_contact.observe(
+                self.tick, contacts, nonfoot_impact is not None, slip_violation)
+            if soft_side and collision == "foot_side_collision":
+                raw_terms["side_impulse_bws"] = max(raw_terms["side_impulse_bws"], lateral * PHYSICS_DT / self.weight)
+                collision = None
         if collision:
             reason = collision
         elif exit_course:
@@ -608,7 +622,7 @@ class CourseTracker:
             reason = "loss_of_balance"
         elif gait_reason:
             reason = gait_reason
-        elif slip_violation:
+        elif slip_violation and not suppressed_slip:
             reason = "loaded_foot_slip"
         else:
             raw_terms["approach"] = self._approach(
@@ -620,6 +634,9 @@ class CourseTracker:
                                   foot_only=nonfoot_upward_load_n < self.threshold)
             if reason is None and self.elapsed_s >= self.course.horizon_s:
                 reason = "deadline"
+        if self.training_contact is not None and self.training_contact.strict_witness:
+            if reason in ("complete", "deadline", "incomplete_ascent", "incomplete_descent", "incomplete_upper_crossing"):
+                reason = self.training_contact.strict_witness["cause"]
         terms = {name: float(raw_terms.get(name, 0.)) * weight for name, weight in self.course.reward_weights.items()}
         if reason is not None:
             for name, value in self.terminate(reason).items():
@@ -631,7 +648,10 @@ class CourseTracker:
         if self.outcome is not None:
             raise RuntimeError("episode has already terminated")
         self.outcome = reason
-        return terminal_reward(reason, self.elapsed_s, self.course.horizon_s)
+        terms = terminal_reward(reason, self.elapsed_s, self.course.horizon_s)
+        if reason in ("deadline", "entry_reacquisition_failed") and self.reward_profile == "deadline-v1":
+            terms["hazard"] = WEIGHTS["hazard"]
+        return terms
 
     def report(self):
         def ticks_to_time(ticks):
@@ -642,6 +662,8 @@ class CourseTracker:
             "gait_rule_id": self.course.gait_rule_id, "gait_checked_ticks": self.tick, "gait_violation": self.gait_violation,
             **(self.slip.report() if self.slip else {}),
             "contact_balance_route_checked_ticks": self.guard_ticks, "min_torso_upright": self.min_upright,
+            **({"training_contact_profile": "bounded-contact-v1",
+                "strict_first_contact_violation": self.training_contact.strict_witness} if self.training_contact else {}),
             "forbidden_contact": self.forbidden_contact, "route_exit_observed": self.route_exit_observed,
             "nonfoot_peak_upward_load_n": self.nonfoot_peak_n,
             "nonfoot_peak_upward_load_by_link_n": dict(self.nonfoot_peaks_by_link),

@@ -14,6 +14,7 @@ import time
 import numpy as np
 import torch
 
+from simulation.isaaclab.stair_ppo_optimizer import restore_ppo_optimizer
 from simulation.isaaclab.stair_command import OPERATOR_CLOCK_PROTOCOL, command_protocol
 from simulation.isaaclab.stair_departure_lip_reward import analyze_departure_impulses, analyze_rear_departure_cost
 from simulation.isaaclab.stair_episode_archive import file_sha256
@@ -291,7 +292,7 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_def
             opt = torch.optim.Adam([*net.parameters(), *critic.parameters(), scale])
             # CPU Adam may reuse the supplied moment tensors by reference.
             # A treatment or retry must never inherit an earlier proposal's updates.
-            opt.load_state_dict(deepcopy(saved["optimizer"]))
+            restore_ppo_optimizer(opt, deepcopy(saved["optimizer"]), net, critic, scale)
             opt.param_groups[0]["lr"] = arm_rate
             torch.manual_seed(minibatch_seed)
             try:

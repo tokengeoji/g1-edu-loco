@@ -8,7 +8,9 @@ RANDOM = "random-speed-v1"
 ENTRY = "random-speed-entry-v1"
 BOUNDED_ENTRY = "random-speed-entry-v2"
 ORDINAL_ENTRY = "random-speed-entry-v3"
-MODES = (RANDOM, ENTRY, BOUNDED_ENTRY, ORDINAL_ENTRY)
+WAYPOINT_ENTRY = "random-speed-entry-v4"
+MODES = (RANDOM, ENTRY, BOUNDED_ENTRY, ORDINAL_ENTRY, WAYPOINT_ENTRY)
+WAYPOINT_HORIZONS_S = {"up": 18., "down": 18., "continuous": 30.}
 # Speeds are drawn independently of terrain, including for the second forward interval.
 SPEED_RANGE = (.25, .50)
 HOLD_TICKS = 400
@@ -17,17 +19,25 @@ PERIOD = HOLD_TICKS + BLEND_TICKS
 
 
 class RandomSpeedSchedule:
-    def __init__(self, count, seed, rollout):
+    def __init__(self, count, seed, rollout, *, waypoints=False):
         if count <= 0 or seed < 0 or rollout < 0:
             raise ValueError("Invalid speed schedule identity")
         rng = np.random.Generator(np.random.PCG64(np.random.SeedSequence([seed, rollout])))
         size = 2 + max(stop - start for start, stop in FORWARD_INTERVALS) // PERIOD
         self.targets = rng.uniform(*SPEED_RANGE, (count, len(FORWARD_INTERVALS), size)).astype(np.float32)
+        self.intervals = FORWARD_INTERVALS
+        if waypoints:
+            # Preserve the original first-burst targets for paired comparisons.
+            # Beyond that prefix draw independent continuation knots from the same RNG.
+            self.intervals = ((500, 15000),)
+            n = 2 + (self.intervals[0][1]-self.intervals[0][0]) // PERIOD
+            tail = rng.uniform(*SPEED_RANGE, (count, 1, n-size)).astype(np.float32)
+            self.targets = np.concatenate((self.targets[:, :1, :], tail), axis=2)
         self.count = count
 
     def requested(self, tick):
         command = np.zeros((self.count, 3), dtype=np.float32)
-        for burst, (start, stop) in enumerate(FORWARD_INTERVALS):
+        for burst, (start, stop) in enumerate(self.intervals):
             if start <= tick < stop:
                 knot, phase = divmod(tick - start, PERIOD)
                 blend = max(0., (phase - HOLD_TICKS) / BLEND_TICKS)
@@ -49,7 +59,7 @@ def milestone_command_spec(recorded, count):
         raise ValueError("Unknown command schedule in the milestone receipt")
     spec = {key: recorded[key] for key in ("mode", "seed", "rollout")}
     if "targets_m_s" in recorded:
-        schedule = RandomSpeedSchedule(count, spec["seed"], spec["rollout"])
+        schedule = RandomSpeedSchedule(count, spec["seed"], spec["rollout"], waypoints=spec["mode"] == WAYPOINT_ENTRY)
         if (recorded["speed_range_m_s"] != list(SPEED_RANGE)
                 or recorded["hold_ticks"] != HOLD_TICKS or recorded["blend_ticks"] != BLEND_TICKS
                 or not np.array_equal(recorded["targets_m_s"], schedule.targets)):
@@ -75,7 +85,7 @@ class EpisodeCommands:
         if set(spec) != {"mode", "seed", "rollout"} or spec["mode"] not in MODES:
             raise ValueError(f"Unknown command experiment {spec!r}")
         self.spec = dict(spec)
-        self.schedule = RandomSpeedSchedule(count, spec["seed"], spec["rollout"])
+        self.schedule = RandomSpeedSchedule(count, spec["seed"], spec["rollout"], waypoints=spec["mode"] == WAYPOINT_ENTRY)
         self.gate = None
         if spec["mode"] == ENTRY:
             from simulation.isaaclab.stair_entry_readiness import StairEntryReadiness
@@ -86,6 +96,9 @@ class EpisodeCommands:
         elif spec["mode"] == ORDINAL_ENTRY:
             from simulation.isaaclab.stair_entry_readiness_v3 import OrdinalStairEntryReadiness
             self.gate = OrdinalStairEntryReadiness(count, camera_config)
+        elif spec["mode"] == WAYPOINT_ENTRY:
+            from simulation.isaaclab.stair_entry_readiness_v4 import WaypointEntryReadiness
+            self.gate = WaypointEntryReadiness(count, camera_config)
         self.tick = None
         self.value = None
         self.nominal = None
@@ -95,7 +108,7 @@ class EpisodeCommands:
         if self.gate is not None:
             self.gate.active_indices = np.flatnonzero(active)
             inputs = (tick, axial.detach().cpu().numpy(), state["torso_pose"][:, 3:].detach().cpu().numpy())
-            if self.spec["mode"] == ORDINAL_ENTRY:
+            if self.spec["mode"] in (ORDINAL_ENTRY, WAYPOINT_ENTRY):
                 self.gate.capture(*inputs, relative_ankle_poses(state))
             else:
                 self.gate.capture(*inputs)
@@ -146,7 +159,8 @@ def load_curriculum(output, progress, checkpoint, file_digest):
     if previous != curriculum.get("previous"):
         raise ValueError("Curriculum differs from the resumed policy")
     if previous is not None and (previous["mode"], curriculum["mode"]) not in ((ENTRY, BOUNDED_ENTRY),
-                                                                                (BOUNDED_ENTRY, ORDINAL_ENTRY)):
+                                                                                (BOUNDED_ENTRY, ORDINAL_ENTRY),
+                                                                                (ORDINAL_ENTRY, WAYPOINT_ENTRY)):
         raise ValueError("Unsupported curriculum transition")
     if progress["ppo_updates"] != curriculum["parent_update"] or file_digest(checkpoint) != curriculum["parent_sha256"]:
         raise ValueError("Command curriculum does not match the source checkpoint")
@@ -159,10 +173,11 @@ def apply_pending_curriculum(output, progress, checkpoint, current, file_digest,
     if not pending.exists():
         return current
     proposal = json.loads(pending.read_text())
-    if (not current or current["mode"] != BOUNDED_ENTRY or proposal.get("previous") != current
-            or proposal.get("parent_update") != progress["ppo_updates"] or proposal.get("mode") != ORDINAL_ENTRY):
+    transitions = {BOUNDED_ENTRY: ORDINAL_ENTRY, ORDINAL_ENTRY: WAYPOINT_ENTRY}
+    if (not current or current["mode"] not in transitions or proposal.get("mode") != transitions[current["mode"]]
+            or proposal.get("previous") != current or proposal.get("parent_update") != progress["ppo_updates"]):
         return current
-    expected = dict(schema=1, previous=current, mode=ORDINAL_ENTRY, parent_update=progress["ppo_updates"],
+    expected = dict(schema=1, previous=current, mode=proposal["mode"], parent_update=progress["ppo_updates"],
                     parent_sha256=file_digest(checkpoint))
     if proposal != expected:
         return current

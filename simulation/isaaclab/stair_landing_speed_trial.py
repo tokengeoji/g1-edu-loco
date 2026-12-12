@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from simulation.isaaclab.stair_ppo_optimizer import restore_ppo_optimizer
 from simulation.isaaclab.stair_contact_motion import MATERIAL, RULE_IDS, configured_estimator, rotation_wxyz
 from simulation.isaaclab.stair_safe_step_train import rollout_gae
 from simulation.isaaclab.stair_train import atomic_write, file_digest, make_critic, ppo_update, replace_json
@@ -128,7 +129,7 @@ def train(root, parent, digest, seed, parent_update, *, collect_only=False):
         critic.load_state_dict(weights["critic"], strict=True)
         scale = torch.nn.Parameter(weights["log_std"].cuda().clone())
         optim = torch.optim.Adam([*actor.parameters(), *critic.parameters(), scale])
-        optim.load_state_dict(deepcopy(weights["optimizer"]))
+        restore_ppo_optimizer(optim, deepcopy(weights["optimizer"]), actor, critic, scale)
         torch.cuda.set_rng_state(rng)
         reward = batch["reward"] if arm == "control" else batch["reward"] + batch["reward"].new_tensor(delta)
         adv, returns = rollout_gae(batch, reward, 75, .95)

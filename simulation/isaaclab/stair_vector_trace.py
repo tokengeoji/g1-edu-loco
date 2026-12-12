@@ -195,6 +195,8 @@ class VectorStairTrace:
         self.initial = {name: _numpy(value) for name, value in env.state.items()}
         self.heading_penalty = heading_penalty
         self.reward_names = tuple(WEIGHTS) + (HEADING_TERMS if heading_penalty else ())
+        if getattr(env, "dense_signal", None) is not None:
+            self.reward_names += (env.dense_signal.mode,)
         self.courses = tuple(env.courses)
         self.surface_names = tuple(sorted({surface for course in self.courses for surface in course.surface_names}))
         self.nonfoot_links = tuple(name for name in env.terrain_sensor_links if name not in env.excluded_foot_links)
@@ -233,12 +235,16 @@ class VectorStairTrace:
             raise RuntimeError("Previous stair inference is still open")
         observed = _numpy(depth[slots])
         digests = np.asarray([list(sha256(image.tobytes(order="C")).digest()) for image in observed], dtype=np.uint8)
+        def episode_frames(entries):
+            frames = np.asarray(entries)
+            return np.broadcast_to(frames, (len(slots), 8)) if frames.ndim == 1 else frames[:,slots].T
+
         columns = dict(
             episode_tick=np.full(len(slots), start_tick, dtype=np.int64),
             body_history=body[slots], depth_history_sha256=digests, raw_action=raw[slots],
             behavior_mean=mean[slots], command=command[slots],
-            depth_history_frame_ids=np.broadcast_to(policy.depth_frame_ids, (len(slots), 8)),
-            depth_history_frame_ticks=np.broadcast_to(policy.depth_frame_ticks, (len(slots), 8)),
+            depth_history_frame_ids=episode_frames(policy.depth_frame_ids),
+            depth_history_frame_ticks=episode_frames(policy.depth_frame_ticks),
         )
         source = getattr(self.env, "command_source", None)
         if source is not None:
@@ -250,8 +256,13 @@ class VectorStairTrace:
                 for key in ("phase", "reason"):
                     columns["entry_" + key] = np.asarray([source.gate.last[i][key] for i in slots], dtype="S64")
                 numeric_fields = ("edge_m", "center_offset_m", "yaw_error_rad", "rise_m", "toe_clearance_m", "heel_clearance_m")
-                if source.spec["mode"] in ("random-speed-entry-v2", "random-speed-entry-v3", ASCENT_SWEEP_EVAL):
+                if source.spec["mode"] in ("random-speed-entry-v2", "random-speed-entry-v3", "random-speed-entry-v4", ASCENT_SWEEP_EVAL):
                     numeric_fields += ("first_tread_front_m", "first_tread_back_m", "first_tread_target_z_m", "target_last_optical_tick")
+                if source.spec["mode"] == "random-speed-entry-v4":
+                    columns["entry_foot_odometry_m"] = np.asarray([source.gate.odometry[i].distance for i in slots])
+                    columns["entry_waypoint_origin_m"] = source.gate.origin[slots].copy()
+                    columns["entry_waypoint_index"] = source.gate.waypoint[slots].copy()
+                    columns["entry_retreats"] = source.gate.retry_count[slots].copy()
                 for key in numeric_fields:
                     columns["entry_" + key] = np.asarray([source.gate.last[i].get(key) for i in slots], dtype=np.float32)
         if log_prob is not None:
