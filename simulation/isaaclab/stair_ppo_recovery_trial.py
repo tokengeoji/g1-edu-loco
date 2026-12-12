@@ -191,6 +191,55 @@ def audit_bootstrap(root, capture):
                  critic_max_abs_change=delta, actor_adam_states=0, critic_adam_states=len(opt.state), stats=stats))
 
 
+def verify_fresh_rollout(directory):
+    record = json.loads((directory/"train-verified.json").read_text())
+    parent, child, receipt = (Path(record[key]) for key in ("parent", "checkpoint", "receipt"))
+    manifest = json.loads(receipt.read_text())
+    archive = receipt.parent/manifest["dataset"]["path"]
+    samples = directory/"samples.npz"
+    for path, key in ((parent,"parent_sha256"),(child,"checkpoint_sha256"),(receipt,"receipt_sha256"),
+                      (archive,"dataset_sha256"),(samples,"samples_sha256")):
+        if file_digest(path) != record[key]:
+            raise ValueError("Fresh continuation source or child changed")
+    before, after = (torch.load(p, map_location="cpu", weights_only=True) for p in (parent,child))
+    generator = torch.Generator(device="cuda").set_state(before["cuda_rng"])
+    sigma = before["log_std"].cuda().exp()
+    with np.load(archive, allow_pickle=False) as raw:
+        ids, ticks = raw["action_slot"], raw["action_episode_tick"]
+        order = np.lexsort((ids,ticks))
+        mu = torch.from_numpy(raw["action_behavior_mean"][order]).cuda()
+        act = torch.from_numpy(raw["action_raw_action"][order]).cuda()
+        splits = np.r_[0, np.flatnonzero(np.diff(ticks[order]))+1, len(order)]
+    for start, end in zip(splits[:-1], splits[1:], strict=True):
+        m = mu[start:end]
+        torch.testing.assert_close(torch.normal(m,sigma.expand_as(m),generator=generator),
+                                   act[start:end], rtol=0, atol=0)
+    with np.load(samples, allow_pickle=False) as sealed:
+        torch.testing.assert_close(act.cpu(), torch.from_numpy(sealed["raw_action"]), rtol=0, atol=0)
+        if not torch.equal(generator.get_state(), torch.from_numpy(sealed["ppo_cuda_rng"])):
+            raise ValueError("Post-collection state differs from the saved minibatch RNG")
+    changes = {}
+    for name in ("actor","encoder","critic","log_std"):
+        if name == "critic":
+            a,b = before["critic"],after["critic"]
+        elif name == "log_std":
+            a,b = {"scale":before["log_std"]},{"scale":after["log_std"]}
+        else:
+            a = {k:v for k,v in before["mean_policy"].items() if k.startswith(name+".")}
+            b = after["mean_policy"]
+        changes[name] = {k:float((v-b[k]).abs().max()) for k,v in a.items()}
+    step = record["ppo"]["optimizer_steps"]
+    if (any(v <= 0 or not np.isfinite(v) for g in changes.values() for v in g.values())
+            or any(b-a != step for a,b in zip(record["initial_steps"], record["final_steps"], strict=True))):
+        raise ValueError("Incomplete parameter update or Adam step progression")
+    result = dict(parent_sha256=record["parent_sha256"], checkpoint_sha256=record["checkpoint_sha256"],
+                  physical_receipt_sha256=record["receipt_sha256"], sample_sha256=record["samples_sha256"],
+                  episodes=record["slots"], transitions=len(mu), gaussian_columns=29, raw_samples_bit_identical=True,
+                  post_collection_rng_equal=True, initial_steps=record["initial_steps"], final_steps=record["final_steps"],
+                  parameter_max_abs_changes=changes)
+    replace_json(directory/"resume-proof.json", result)
+
+
 def grade_pair(panels, *, strict_initial):
     from simulation.isaaclab.stair_entry_evaluation_score import grade
     from simulation.isaaclab.stair_heading_frozen_score import summarize
@@ -300,10 +349,13 @@ if __name__ == "__main__":
     p.add_argument("--bootstrap-capture", type=Path)
     p.add_argument("--grade-frozen", action="store_true")
     p.add_argument("--grade-continuation", action="store_true")
+    p.add_argument("--verify-fresh-rollout", type=Path)
     p.add_argument("--optimizer-factors", action="store_true")
     args = p.parse_args()
     torch.set_num_threads(1)
-    if args.grade_continuation:
+    if args.verify_fresh_rollout:
+        verify_fresh_rollout(args.verify_fresh_rollout.resolve())
+    elif args.grade_continuation:
         grade_continuation(args.output.resolve(), args.training.resolve())
     elif args.optimizer_factors:
         compare(args.output.resolve(), args.training.resolve(), factorial=True)

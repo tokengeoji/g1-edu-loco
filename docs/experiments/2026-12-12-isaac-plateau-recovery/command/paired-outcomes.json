@@ -1,0 +1,1035 @@
+{
+  "comparison": "Fresh v3 control / final v4 with optical re-acquisition; frozen PPO270 mean; no optimizer steps",
+  "seed": 31001,
+  "checkpoint_sha256": "6740de985b3c1943bb5f0c5892e24d9e42b68671c90bb32f2c36336044774385",
+  "evidence": [
+    {
+      "mode": "random-speed-entry-v3",
+      "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/recovery-roadmap/command/v3/partial-traces/all-rollouts/b818e41064ad599ea86d4b2a571b611aa159e689231ed00bb2f6d16ddfd82e22/receipt.json",
+      "receipt_sha256": "b818e41064ad599ea86d4b2a571b611aa159e689231ed00bb2f6d16ddfd82e22",
+      "dataset_sha256": "f1c934874428135b9a0c31a35b73fb1f614a367229e7a6471f805ad47fc1f016"
+    },
+    {
+      "mode": "random-speed-entry-v4",
+      "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/recovery-roadmap/command/v4-confirmed-retry/partial-traces/all-rollouts/31f817e1e6630d6f40c538a56232c104de348962bc9433707538372ee23ec5a3/receipt.json",
+      "receipt_sha256": "31f817e1e6630d6f40c538a56232c104de348962bc9433707538372ee23ec5a3",
+      "dataset_sha256": "143b66f7d8ef6095caf48746d92f9caf3b6d89ea275c6bd9d7e455f14ea01000"
+    }
+  ],
+  "units": "Each 500 Hz tick is 2 ms. Lists and transition codes report v3 then v4.",
+  "first_difference_definition": "First shared tick differing by >1e-6 for commanded velocities, raw actions, torso pose components and joint positions; depth history uses SHA-256 byte equality. A physics tick at action time is the last already-accepted state. Truncated runs cannot reveal later command differences. Robot motion and perception can diverge under repeated same controls.",
+  "overall": {
+    "trials": 75,
+    "safe": {
+      "00": 72,
+      "01": 1,
+      "10": 2,
+      "11": 0
+    },
+    "first_stable": {
+      "00": 51,
+      "01": 6,
+      "10": 2,
+      "11": 16
+    },
+    "first_collision": {
+      "00": 48,
+      "01": 6,
+      "10": 6,
+      "11": 15
+    },
+    "reasons": {
+      "complete": {
+        "foot_side_collision": 1,
+        "loaded_foot_slip": 1
+      },
+      "deadline": {
+        "entry_reacquisition_failed": 4,
+        "foot_side_collision": 6,
+        "loaded_foot_slip": 1
+      },
+      "foot_side_collision": {
+        "complete": 1,
+        "entry_reacquisition_failed": 2,
+        "foot_side_collision": 28,
+        "incomplete_descent": 1,
+        "loaded_foot_slip": 4
+      },
+      "hardware_limit_exceeded": {
+        "foot_side_collision": 1,
+        "hardware_limit_exceeded": 1
+      },
+      "loaded_foot_slip": {
+        "foot_side_collision": 3,
+        "loaded_foot_slip": 21
+      }
+    }
+  },
+  "by_course": {
+    "up": {
+      "trials": 25,
+      "safe": {
+        "00": 25,
+        "01": 0,
+        "10": 0,
+        "11": 0
+      },
+      "first_stable": {
+        "00": 20,
+        "01": 1,
+        "10": 0,
+        "11": 4
+      },
+      "first_collision": {
+        "00": 12,
+        "01": 3,
+        "10": 2,
+        "11": 8
+      },
+      "reasons": {
+        "deadline": {
+          "entry_reacquisition_failed": 1,
+          "foot_side_collision": 3
+        },
+        "foot_side_collision": {
+          "entry_reacquisition_failed": 1,
+          "foot_side_collision": 12,
+          "loaded_foot_slip": 2
+        },
+        "loaded_foot_slip": {
+          "foot_side_collision": 1,
+          "loaded_foot_slip": 5
+        }
+      }
+    },
+    "down": {
+      "trials": 25,
+      "safe": {
+        "00": 22,
+        "01": 1,
+        "10": 2,
+        "11": 0
+      },
+      "first_stable": {
+        "00": 15,
+        "01": 2,
+        "10": 2,
+        "11": 6
+      },
+      "first_collision": {
+        "00": 17,
+        "01": 1,
+        "10": 1,
+        "11": 6
+      },
+      "reasons": {
+        "complete": {
+          "foot_side_collision": 1,
+          "loaded_foot_slip": 1
+        },
+        "foot_side_collision": {
+          "complete": 1,
+          "foot_side_collision": 9,
+          "incomplete_descent": 1,
+          "loaded_foot_slip": 1
+        },
+        "hardware_limit_exceeded": {
+          "foot_side_collision": 1,
+          "hardware_limit_exceeded": 1
+        },
+        "loaded_foot_slip": {
+          "foot_side_collision": 1,
+          "loaded_foot_slip": 8
+        }
+      }
+    },
+    "continuous": {
+      "trials": 25,
+      "safe": {
+        "00": 25,
+        "01": 0,
+        "10": 0,
+        "11": 0
+      },
+      "first_stable": {
+        "00": 16,
+        "01": 3,
+        "10": 0,
+        "11": 6
+      },
+      "first_collision": {
+        "00": 19,
+        "01": 2,
+        "10": 3,
+        "11": 1
+      },
+      "reasons": {
+        "deadline": {
+          "entry_reacquisition_failed": 3,
+          "foot_side_collision": 3,
+          "loaded_foot_slip": 1
+        },
+        "foot_side_collision": {
+          "entry_reacquisition_failed": 1,
+          "foot_side_collision": 7,
+          "loaded_foot_slip": 1
+        },
+        "loaded_foot_slip": {
+          "foot_side_collision": 1,
+          "loaded_foot_slip": 8
+        }
+      }
+    }
+  },
+  "by_rise_cm": {
+    "5.0": {
+      "trials": 15,
+      "safe": {
+        "00": 14,
+        "01": 1,
+        "10": 0,
+        "11": 0
+      },
+      "first_stable": {
+        "00": 14,
+        "01": 0,
+        "10": 0,
+        "11": 1
+      },
+      "first_collision": {
+        "00": 10,
+        "01": 2,
+        "10": 0,
+        "11": 3
+      },
+      "reasons": {
+        "deadline": {
+          "entry_reacquisition_failed": 2,
+          "foot_side_collision": 2,
+          "loaded_foot_slip": 1
+        },
+        "foot_side_collision": {
+          "complete": 1,
+          "foot_side_collision": 3
+        },
+        "loaded_foot_slip": {
+          "loaded_foot_slip": 6
+        }
+      }
+    },
+    "6.5": {
+      "trials": 15,
+      "safe": {
+        "00": 13,
+        "01": 0,
+        "10": 2,
+        "11": 0
+      },
+      "first_stable": {
+        "00": 10,
+        "01": 1,
+        "10": 0,
+        "11": 4
+      },
+      "first_collision": {
+        "00": 10,
+        "01": 0,
+        "10": 3,
+        "11": 2
+      },
+      "reasons": {
+        "complete": {
+          "foot_side_collision": 1,
+          "loaded_foot_slip": 1
+        },
+        "deadline": {
+          "entry_reacquisition_failed": 2
+        },
+        "foot_side_collision": {
+          "foot_side_collision": 4,
+          "incomplete_descent": 1,
+          "loaded_foot_slip": 2
+        },
+        "loaded_foot_slip": {
+          "loaded_foot_slip": 4
+        }
+      }
+    },
+    "10.0": {
+      "trials": 15,
+      "safe": {
+        "00": 15,
+        "01": 0,
+        "10": 0,
+        "11": 0
+      },
+      "first_stable": {
+        "00": 6,
+        "01": 2,
+        "10": 1,
+        "11": 6
+      },
+      "first_collision": {
+        "00": 12,
+        "01": 1,
+        "10": 2,
+        "11": 0
+      },
+      "reasons": {
+        "foot_side_collision": {
+          "entry_reacquisition_failed": 2,
+          "foot_side_collision": 5,
+          "loaded_foot_slip": 2
+        },
+        "hardware_limit_exceeded": {
+          "foot_side_collision": 1
+        },
+        "loaded_foot_slip": {
+          "foot_side_collision": 1,
+          "loaded_foot_slip": 4
+        }
+      }
+    },
+    "15.0": {
+      "trials": 15,
+      "safe": {
+        "00": 15,
+        "01": 0,
+        "10": 0,
+        "11": 0
+      },
+      "first_stable": {
+        "00": 8,
+        "01": 3,
+        "10": 1,
+        "11": 3
+      },
+      "first_collision": {
+        "00": 8,
+        "01": 0,
+        "10": 1,
+        "11": 6
+      },
+      "reasons": {
+        "deadline": {
+          "foot_side_collision": 1
+        },
+        "foot_side_collision": {
+          "foot_side_collision": 10
+        },
+        "hardware_limit_exceeded": {
+          "hardware_limit_exceeded": 1
+        },
+        "loaded_foot_slip": {
+          "foot_side_collision": 2,
+          "loaded_foot_slip": 1
+        }
+      }
+    },
+    "20.0": {
+      "trials": 15,
+      "safe": {
+        "00": 15,
+        "01": 0,
+        "10": 0,
+        "11": 0
+      },
+      "first_stable": {
+        "00": 13,
+        "01": 0,
+        "10": 0,
+        "11": 2
+      },
+      "first_collision": {
+        "00": 8,
+        "01": 3,
+        "10": 0,
+        "11": 4
+      },
+      "reasons": {
+        "deadline": {
+          "foot_side_collision": 3
+        },
+        "foot_side_collision": {
+          "foot_side_collision": 6
+        },
+        "loaded_foot_slip": {
+          "loaded_foot_slip": 6
+        }
+      }
+    }
+  },
+  "by_tread_depth_cm": {
+    "25.0": {
+      "trials": 15,
+      "safe": {
+        "00": 14,
+        "01": 0,
+        "10": 1,
+        "11": 0
+      },
+      "first_stable": {
+        "00": 11,
+        "01": 1,
+        "10": 0,
+        "11": 3
+      },
+      "first_collision": {
+        "00": 12,
+        "01": 0,
+        "10": 1,
+        "11": 2
+      },
+      "reasons": {
+        "complete": {
+          "loaded_foot_slip": 1
+        },
+        "deadline": {
+          "entry_reacquisition_failed": 1
+        },
+        "foot_side_collision": {
+          "foot_side_collision": 3,
+          "loaded_foot_slip": 2
+        },
+        "loaded_foot_slip": {
+          "foot_side_collision": 1,
+          "loaded_foot_slip": 7
+        }
+      }
+    },
+    "26.0": {
+      "trials": 15,
+      "safe": {
+        "00": 15,
+        "01": 0,
+        "10": 0,
+        "11": 0
+      },
+      "first_stable": {
+        "00": 13,
+        "01": 0,
+        "10": 0,
+        "11": 2
+      },
+      "first_collision": {
+        "00": 11,
+        "01": 0,
+        "10": 1,
+        "11": 3
+      },
+      "reasons": {
+        "deadline": {
+          "entry_reacquisition_failed": 1,
+          "foot_side_collision": 1
+        },
+        "foot_side_collision": {
+          "foot_side_collision": 4,
+          "loaded_foot_slip": 1
+        },
+        "hardware_limit_exceeded": {
+          "hardware_limit_exceeded": 1
+        },
+        "loaded_foot_slip": {
+          "loaded_foot_slip": 7
+        }
+      }
+    },
+    "27.5": {
+      "trials": 15,
+      "safe": {
+        "00": 14,
+        "01": 1,
+        "10": 0,
+        "11": 0
+      },
+      "first_stable": {
+        "00": 8,
+        "01": 0,
+        "10": 1,
+        "11": 6
+      },
+      "first_collision": {
+        "00": 8,
+        "01": 2,
+        "10": 1,
+        "11": 4
+      },
+      "reasons": {
+        "deadline": {
+          "entry_reacquisition_failed": 1,
+          "foot_side_collision": 1
+        },
+        "foot_side_collision": {
+          "complete": 1,
+          "entry_reacquisition_failed": 1,
+          "foot_side_collision": 8,
+          "incomplete_descent": 1,
+          "loaded_foot_slip": 1
+        },
+        "loaded_foot_slip": {
+          "loaded_foot_slip": 1
+        }
+      }
+    },
+    "29.0": {
+      "trials": 15,
+      "safe": {
+        "00": 15,
+        "01": 0,
+        "10": 0,
+        "11": 0
+      },
+      "first_stable": {
+        "00": 8,
+        "01": 5,
+        "10": 1,
+        "11": 1
+      },
+      "first_collision": {
+        "00": 8,
+        "01": 2,
+        "10": 3,
+        "11": 2
+      },
+      "reasons": {
+        "deadline": {
+          "entry_reacquisition_failed": 1,
+          "foot_side_collision": 2
+        },
+        "foot_side_collision": {
+          "entry_reacquisition_failed": 1,
+          "foot_side_collision": 7
+        },
+        "hardware_limit_exceeded": {
+          "foot_side_collision": 1
+        },
+        "loaded_foot_slip": {
+          "foot_side_collision": 1,
+          "loaded_foot_slip": 2
+        }
+      }
+    },
+    "30.0": {
+      "trials": 15,
+      "safe": {
+        "00": 14,
+        "01": 0,
+        "10": 1,
+        "11": 0
+      },
+      "first_stable": {
+        "00": 11,
+        "01": 0,
+        "10": 0,
+        "11": 4
+      },
+      "first_collision": {
+        "00": 9,
+        "01": 2,
+        "10": 0,
+        "11": 4
+      },
+      "reasons": {
+        "complete": {
+          "foot_side_collision": 1
+        },
+        "deadline": {
+          "foot_side_collision": 2,
+          "loaded_foot_slip": 1
+        },
+        "foot_side_collision": {
+          "foot_side_collision": 6
+        },
+        "loaded_foot_slip": {
+          "foot_side_collision": 1,
+          "loaded_foot_slip": 4
+        }
+      }
+    }
+  },
+  "command_evidence_types": {
+    "same_command_through_common_prefix": 28,
+    "state_or_input_diverged_by_first_command_change": 32,
+    "command_changed_with_matched_measured_prefix": 15
+  },
+  "safe_flips": [
+    4,
+    31,
+    64
+  ],
+  "support_flips": [
+    11,
+    37,
+    49,
+    52,
+    53,
+    54,
+    55,
+    56
+  ],
+  "changed_terminals": [
+    3,
+    4,
+    7,
+    8,
+    11,
+    17,
+    18,
+    26,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    45,
+    47,
+    52,
+    53,
+    54,
+    57,
+    62,
+    64,
+    67,
+    72,
+    74
+  ],
+  "order": "Fresh v3 then final v4. Each of the 75 conditions had one trial per protocol.",
+  "interpretation": [
+    "One downhill finish appeared and both prior downhill finishes disappeared. Fixed-input replay isolates the optical age window as the cause of the first changed velocity command in all three cases. Their final outcomes reflect the complete closed-loop trial. Later changes to gait, stopping and safety status can interact.",
+    "Only slot 49 among the eight first-support flips changed its command before a discernible difference in the measured state or perception. The other seven already had a state or perception difference. A single frozen pair per condition identifies observed outcomes and cannot establish a reliable improvement rate.",
+    "All 11 old deadlines ended differently: six side collisions, one slip, four explicit failures to reacquire the entry. V4 also recorded two entry failures on lanes that had ended in side collisions. None of those eleven old deadline lanes finished safely.",
+    "There were six newly observed first-contact collisions and six avoided first-contact collisions. Five of the new first-contact collisions were old deadline trials."
+  ],
+  "change_counts_by_command_evidence": {
+    "same_command_through_common_prefix": {
+      "all": 28,
+      "terminal_changed": 0
+    },
+    "state_or_input_diverged_by_first_command_change": {
+      "all": 32,
+      "terminal_changed": 13
+    },
+    "command_changed_with_matched_measured_prefix": {
+      "all": 15,
+      "terminal_changed": 12
+    }
+  },
+  "safe_flip_details": [
+    {
+      "slot": 4,
+      "course": "down",
+      "rise_cm": 6.5,
+      "tread_depth_cm": 25.0,
+      "safe": [
+        1,
+        0
+      ],
+      "terminal": [
+        "complete",
+        "loaded_foot_slip"
+      ],
+      "terminal_s": [
+        7.404,
+        4.338
+      ],
+      "support_levels": [
+        [
+          0,
+          4
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "hold_s": [
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "slot": 31,
+      "course": "down",
+      "rise_cm": 5.0,
+      "tread_depth_cm": 27.5,
+      "safe": [
+        0,
+        1
+      ],
+      "terminal": [
+        "foot_side_collision",
+        "complete"
+      ],
+      "terminal_s": [
+        3.248,
+        7.422
+      ],
+      "support_levels": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          4
+        ]
+      ],
+      "hold_s": [
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "slot": 64,
+      "course": "down",
+      "rise_cm": 6.5,
+      "tread_depth_cm": 30.0,
+      "safe": [
+        1,
+        0
+      ],
+      "terminal": [
+        "complete",
+        "foot_side_collision"
+      ],
+      "terminal_s": [
+        7.606,
+        3.964
+      ],
+      "support_levels": [
+        [
+          0,
+          4
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "hold_s": [
+        1.0,
+        0.0
+      ]
+    }
+  ],
+  "fixed_input_operator_replay": {
+    "method": "Replay original v3 camera exposures, gravity, gyroscope and local ankle poses to the first command difference. On the same inputs compare original v3, v3 changing only the admissible target age from 65 to 300 physics ticks, and final v4. No additional Isaac simulation or PPO update.",
+    "lanes": [
+      {
+        "slot": 4,
+        "tick": 1320,
+        "seconds": 2.64,
+        "age_of_tracked_target_ms": 140,
+        "common_sensor_prefix_ends_at_tick": 1320,
+        "source": "fresh v3",
+        "repeat_v3_max_command_error_mixed_units": 1.4901161193847656e-08,
+        "max_command_difference_before_tick": {
+          "1": 0.0,
+          "2": 0.0
+        },
+        "commands_at_tick": {
+          "replayed_v3": [
+            0.0,
+            0.0,
+            -0.08091487735509872
+          ],
+          "replayed_v3_with_only_age_window_raised_from_65_to_300_ticks": [
+            0.3515167534351349,
+            0.0,
+            -0.08091487735509872
+          ],
+          "replayed_v4": [
+            0.3515167534351349,
+            0.0,
+            -0.08091487735509872
+          ],
+          "observed_v4": [
+            0.3515167534351349,
+            0.0,
+            -0.08091487735509872
+          ]
+        },
+        "reasons_at_tick": [
+          "first_tread_localization_lost",
+          "swing_monitor",
+          "swing_monitor"
+        ],
+        "window_only_matches_observed_v4_at_decision": true,
+        "max_abs_difference_before_changed_command_by_physics_channel": {
+          "physics_root": 0.0,
+          "physics_q": 0.0,
+          "physics_dq": 0.0,
+          "physics_torso_pose": 0.0,
+          "physics_torso_vel": 0.0,
+          "physics_foot_pose": 0.0,
+          "physics_foot_vel": 0.0,
+          "physics_requested_torque": 0.0,
+          "physics_applied_torque": 0.0,
+          "physics_foot_surface_load": 0.0,
+          "physics_forbidden_normal_n": 0.0
+        }
+      },
+      {
+        "slot": 31,
+        "tick": 1270,
+        "seconds": 2.54,
+        "age_of_tracked_target_ms": 140,
+        "common_sensor_prefix_ends_at_tick": 1270,
+        "source": "fresh v3",
+        "repeat_v3_max_command_error_mixed_units": 2.2351741790771484e-08,
+        "max_command_difference_before_tick": {
+          "1": 0.0,
+          "2": 0.0
+        },
+        "commands_at_tick": {
+          "replayed_v3": [
+            0.0,
+            0.0,
+            -0.0759524405002594
+          ],
+          "replayed_v3_with_only_age_window_raised_from_65_to_300_ticks": [
+            0.2720291018486023,
+            0.0,
+            -0.0759524405002594
+          ],
+          "replayed_v4": [
+            0.2720291018486023,
+            0.0,
+            -0.0759524405002594
+          ],
+          "observed_v4": [
+            0.2720291018486023,
+            0.0,
+            -0.0759524405002594
+          ]
+        },
+        "reasons_at_tick": [
+          "first_tread_localization_lost",
+          "swing_monitor",
+          "swing_monitor"
+        ],
+        "window_only_matches_observed_v4_at_decision": true,
+        "max_abs_difference_before_changed_command_by_physics_channel": {
+          "physics_root": 0.0,
+          "physics_q": 0.0,
+          "physics_dq": 0.0,
+          "physics_torso_pose": 0.0,
+          "physics_torso_vel": 0.0,
+          "physics_foot_pose": 0.0,
+          "physics_foot_vel": 0.0,
+          "physics_requested_torque": 0.0,
+          "physics_applied_torque": 0.0,
+          "physics_foot_surface_load": 0.0,
+          "physics_forbidden_normal_n": 0.0
+        }
+      },
+      {
+        "slot": 64,
+        "tick": 1350,
+        "seconds": 2.7,
+        "age_of_tracked_target_ms": 132,
+        "common_sensor_prefix_ends_at_tick": 1350,
+        "source": "fresh v3",
+        "repeat_v3_max_command_error_mixed_units": 2.2351741790771484e-08,
+        "max_command_difference_before_tick": {
+          "1": 0.0,
+          "2": 0.0
+        },
+        "commands_at_tick": {
+          "replayed_v3": [
+            0.0,
+            0.0,
+            -0.06184806302189827
+          ],
+          "replayed_v3_with_only_age_window_raised_from_65_to_300_ticks": [
+            0.43310049176216125,
+            0.0,
+            -0.06184806302189827
+          ],
+          "replayed_v4": [
+            0.43310049176216125,
+            0.0,
+            -0.06184806302189827
+          ],
+          "observed_v4": [
+            0.43310049176216125,
+            0.0,
+            -0.06184806302189827
+          ]
+        },
+        "reasons_at_tick": [
+          "first_tread_localization_lost",
+          "swing_monitor",
+          "swing_monitor"
+        ],
+        "window_only_matches_observed_v4_at_decision": true,
+        "max_abs_difference_before_changed_command_by_physics_channel": {
+          "physics_root": 0.0,
+          "physics_q": 0.0,
+          "physics_dq": 0.0,
+          "physics_torso_pose": 0.0,
+          "physics_torso_vel": 0.0,
+          "physics_foot_pose": 0.0,
+          "physics_foot_vel": 0.0,
+          "physics_requested_torque": 0.0,
+          "physics_applied_torque": 0.0,
+          "physics_foot_surface_load": 8.881784197001252e-16,
+          "physics_forbidden_normal_n": 0.0
+        }
+      },
+      {
+        "slot": 49,
+        "tick": 1420,
+        "seconds": 2.84,
+        "age_of_tracked_target_ms": 140,
+        "common_sensor_prefix_ends_at_tick": 1420,
+        "source": "fresh v3",
+        "repeat_v3_max_command_error_mixed_units": 2.2351741790771484e-08,
+        "max_command_difference_before_tick": {
+          "1": 0.0,
+          "2": 0.0
+        },
+        "commands_at_tick": {
+          "replayed_v3": [
+            0.0,
+            0.0,
+            -0.08991093933582306
+          ],
+          "replayed_v3_with_only_age_window_raised_from_65_to_300_ticks": [
+            0.2610147297382355,
+            0.0,
+            -0.08991093933582306
+          ],
+          "replayed_v4": [
+            0.2610147297382355,
+            0.0,
+            -0.08991093933582306
+          ],
+          "observed_v4": [
+            0.2610147297382355,
+            0.0,
+            -0.08991093933582306
+          ]
+        },
+        "reasons_at_tick": [
+          "first_tread_localization_lost",
+          "swing_monitor",
+          "swing_monitor"
+        ],
+        "window_only_matches_observed_v4_at_decision": true,
+        "max_abs_difference_before_changed_command_by_physics_channel": {
+          "physics_root": 0.0,
+          "physics_q": 0.0,
+          "physics_dq": 0.0,
+          "physics_torso_pose": 0.0,
+          "physics_torso_vel": 0.0,
+          "physics_foot_pose": 0.0,
+          "physics_foot_vel": 0.0,
+          "physics_requested_torque": 0.0,
+          "physics_applied_torque": 0.0,
+          "physics_foot_surface_load": 0.0,
+          "physics_forbidden_normal_n": 0.0
+        }
+      }
+    ]
+  },
+  "per_condition_columns": [
+    "slot",
+    "course",
+    "rise_cm",
+    "tread_depth_cm",
+    "v3_terminal",
+    "v4_terminal",
+    "v3_to_v4_safe",
+    "v3_to_v4_first_stable",
+    "v3_to_v4_first_collision",
+    "evidence_group",
+    "first_applied_command_difference_tick",
+    "first_physics_difference_tick",
+    "first_depth_hash_difference_tick",
+    "first_raw_action_difference_tick"
+  ],
+  "evidence_group_key": {
+    "command_first": "command_changed_with_matched_measured_prefix",
+    "state_first_or_simultaneous": "state_or_input_diverged_by_first_command_change",
+    "same_command": "same_command_through_common_prefix"
+  },
+  "per_condition_rows": [
+    [0, "up", 5.0, 25.0, "loaded_foot_slip", "loaded_foot_slip", "00", "00", "00", "same_command", null, null, null, null],
+    [1, "down", 5.0, 25.0, "loaded_foot_slip", "loaded_foot_slip", "00", "00", "00", "same_command", null, null, null, null],
+    [2, "continuous", 5.0, 25.0, "loaded_foot_slip", "loaded_foot_slip", "00", "00", "00", "same_command", null, null, null, null],
+    [3, "up", 6.5, 25.0, "deadline", "entry_reacquisition_failed", "00", "00", "00", "state_first_or_simultaneous", 1210, 1208, 1240, 1210],
+    [4, "down", 6.5, 25.0, "complete", "loaded_foot_slip", "10", "11", "00", "command_first", 1320, 1321, 1340, 1320],
+    [5, "continuous", 6.5, 25.0, "loaded_foot_slip", "loaded_foot_slip", "00", "00", "00", "same_command", null, null, null, null],
+    [6, "up", 10.0, 25.0, "foot_side_collision", "foot_side_collision", "00", "11", "00", "state_first_or_simultaneous", 1200, 1187, 1200, 1190],
+    [7, "down", 10.0, 25.0, "foot_side_collision", "loaded_foot_slip", "00", "11", "00", "state_first_or_simultaneous", 1440, 1436, 1470, 1440],
+    [8, "continuous", 10.0, 25.0, "foot_side_collision", "loaded_foot_slip", "00", "00", "10", "state_first_or_simultaneous", 1360, 1358, 1370, 1360],
+    [9, "up", 15.0, 25.0, "foot_side_collision", "foot_side_collision", "00", "00", "11", "state_first_or_simultaneous", 1450, 1434, 1440, 1440],
+    [10, "down", 15.0, 25.0, "foot_side_collision", "foot_side_collision", "00", "00", "11", "state_first_or_simultaneous", 1450, 1434, 1450, 1440],
+    [11, "continuous", 15.0, 25.0, "loaded_foot_slip", "foot_side_collision", "00", "01", "00", "state_first_or_simultaneous", 1430, 1424, 1440, 1430],
+    [12, "up", 20.0, 25.0, "loaded_foot_slip", "loaded_foot_slip", "00", "00", "00", "same_command", null, null, null, null],
+    [13, "down", 20.0, 25.0, "loaded_foot_slip", "loaded_foot_slip", "00", "00", "00", "same_command", null, null, null, null],
+    [14, "continuous", 20.0, 25.0, "loaded_foot_slip", "loaded_foot_slip", "00", "00", "00", "same_command", null, null, null, null],
+    [15, "up", 5.0, 26.0, "foot_side_collision", "foot_side_collision", "00", "00", "11", "same_command", null, null, null, null],
+    [16, "down", 5.0, 26.0, "loaded_foot_slip", "loaded_foot_slip", "00", "00", "00", "same_command", null, null, null, null],
+    [17, "continuous", 5.0, 26.0, "deadline", "entry_reacquisition_failed", "00", "00", "00", "command_first", 1230, 1231, 1240, 1230],
+    [18, "up", 6.5, 26.0, "foot_side_collision", "loaded_foot_slip", "00", "00", "10", "command_first", 1220, 1221, 1240, 1220],
+    [19, "down", 6.5, 26.0, "loaded_foot_slip", "loaded_foot_slip", "00", "00", "00", "same_command", null, null, null, null],
+    [20, "continuous", 6.5, 26.0, "loaded_foot_slip", "loaded_foot_slip", "00", "00", "00", "same_command", null, null, null, null],
+    [21, "up", 10.0, 26.0, "foot_side_collision", "foot_side_collision", "00", "11", "00", "state_first_or_simultaneous", 1200, 1193, 1200, 1200],
+    [22, "down", 10.0, 26.0, "loaded_foot_slip", "loaded_foot_slip", "00", "00", "00", "same_command", null, null, null, null],
+    [23, "continuous", 10.0, 26.0, "loaded_foot_slip", "loaded_foot_slip", "00", "00", "00", "state_first_or_simultaneous", 1450, 1441, 1450, 1440],
+    [24, "up", 15.0, 26.0, "foot_side_collision", "foot_side_collision", "00", "00", "11", "state_first_or_simultaneous", 1310, 1308, 1320, 1310],
+    [25, "down", 15.0, 26.0, "hardware_limit_exceeded", "hardware_limit_exceeded", "00", "00", "00", "state_first_or_simultaneous", 1450, 1440, 1470, 1440],
+    [26, "continuous", 15.0, 26.0, "deadline", "foot_side_collision", "00", "11", "00", "state_first_or_simultaneous", 1460, 1439, 1470, 1440],
+    [27, "up", 20.0, 26.0, "loaded_foot_slip", "loaded_foot_slip", "00", "00", "00", "same_command", null, null, null, null],
+    [28, "down", 20.0, 26.0, "foot_side_collision", "foot_side_collision", "00", "00", "11", "same_command", null, null, null, null],
+    [29, "continuous", 20.0, 26.0, "loaded_foot_slip", "loaded_foot_slip", "00", "00", "00", "same_command", null, null, null, null],
+    [30, "up", 5.0, 27.5, "foot_side_collision", "foot_side_collision", "00", "00", "11", "same_command", null, null, null, null],
+    [31, "down", 5.0, 27.5, "foot_side_collision", "complete", "01", "11", "00", "command_first", 1270, 1271, 1290, 1270],
+    [32, "continuous", 5.0, 27.5, "deadline", "foot_side_collision", "00", "00", "01", "command_first", 1230, 1231, 1240, 1230],
+    [33, "up", 6.5, 27.5, "foot_side_collision", "loaded_foot_slip", "00", "00", "10", "state_first_or_simultaneous", 1210, 1202, 1220, 1210],
+    [34, "down", 6.5, 27.5, "foot_side_collision", "incomplete_descent", "00", "11", "00", "command_first", 1390, 1391, 1400, 1390],
+    [35, "continuous", 6.5, 27.5, "deadline", "entry_reacquisition_failed", "00", "00", "00", "state_first_or_simultaneous", 1200, 1194, 1200, 1200],
+    [36, "up", 10.0, 27.5, "foot_side_collision", "entry_reacquisition_failed", "00", "11", "00", "command_first", 1230, 1231, 1240, 1230],
+    [37, "down", 10.0, 27.5, "foot_side_collision", "foot_side_collision", "00", "10", "01", "state_first_or_simultaneous", 1440, 1437, 1450, 1440],
+    [38, "continuous", 10.0, 27.5, "loaded_foot_slip", "loaded_foot_slip", "00", "00", "00", "state_first_or_simultaneous", 1320, 1314, 1340, 1320],
+    [39, "up", 15.0, 27.5, "foot_side_collision", "foot_side_collision", "00", "00", "11", "same_command", null, null, null, null],
+    [40, "down", 15.0, 27.5, "foot_side_collision", "foot_side_collision", "00", "00", "11", "same_command", null, null, null, null],
+    [41, "continuous", 15.0, 27.5, "foot_side_collision", "foot_side_collision", "00", "11", "00", "state_first_or_simultaneous", 1230, 1227, 1240, 1230],
+    [42, "up", 20.0, 27.5, "foot_side_collision", "foot_side_collision", "00", "11", "00", "command_first", 1120, 1121, 1140, 1120],
+    [43, "down", 20.0, 27.5, "foot_side_collision", "foot_side_collision", "00", "00", "11", "same_command", null, null, null, null],
+    [44, "continuous", 20.0, 27.5, "foot_side_collision", "foot_side_collision", "00", "11", "00", "state_first_or_simultaneous", 1400, 1396, 1400, 1400],
+    [45, "up", 5.0, 29.0, "deadline", "foot_side_collision", "00", "00", "01", "state_first_or_simultaneous", 1200, 1187, 1200, 1190],
+    [46, "down", 5.0, 29.0, "loaded_foot_slip", "loaded_foot_slip", "00", "00", "00", "same_command", null, null, null, null],
+    [47, "continuous", 5.0, 29.0, "deadline", "entry_reacquisition_failed", "00", "00", "00", "state_first_or_simultaneous", 1200, 1192, 1200, 1200],
+    [48, "up", 6.5, 29.0, "foot_side_collision", "foot_side_collision", "00", "00", "11", "same_command", null, null, null, null],
+    [49, "down", 6.5, 29.0, "foot_side_collision", "foot_side_collision", "00", "01", "10", "command_first", 1420, 1421, 1440, 1420],
+    [50, "continuous", 6.5, 29.0, "foot_side_collision", "foot_side_collision", "00", "11", "00", "state_first_or_simultaneous", 1200, 1194, 1200, 1200],
+    [51, "up", 10.0, 29.0, "foot_side_collision", "foot_side_collision", "00", "00", "00", "state_first_or_simultaneous", 1200, 1199, 1200, 1200],
+    [52, "down", 10.0, 29.0, "hardware_limit_exceeded", "foot_side_collision", "00", "01", "00", "state_first_or_simultaneous", 1460, 1443, 1450, 1450],
+    [53, "continuous", 10.0, 29.0, "foot_side_collision", "entry_reacquisition_failed", "00", "01", "10", "state_first_or_simultaneous", 1200, 1195, 1200, 1200],
+    [54, "up", 15.0, 29.0, "loaded_foot_slip", "foot_side_collision", "00", "01", "00", "state_first_or_simultaneous", 1220, 1208, 1220, 1210],
+    [55, "down", 15.0, 29.0, "foot_side_collision", "foot_side_collision", "00", "10", "00", "state_first_or_simultaneous", 1450, 1439, 1450, 1440],
+    [56, "continuous", 15.0, 29.0, "foot_side_collision", "foot_side_collision", "00", "01", "10", "state_first_or_simultaneous", 1210, 1208, 1220, 1210],
+    [57, "up", 20.0, 29.0, "deadline", "foot_side_collision", "00", "00", "01", "command_first", 1260, 1261, 1270, 1260],
+    [58, "down", 20.0, 29.0, "loaded_foot_slip", "loaded_foot_slip", "00", "00", "00", "same_command", null, null, null, null],
+    [59, "continuous", 20.0, 29.0, "foot_side_collision", "foot_side_collision", "00", "00", "11", "command_first", 1290, 1291, 1300, 1290],
+    [60, "up", 5.0, 30.0, "foot_side_collision", "foot_side_collision", "00", "00", "11", "same_command", null, null, null, null],
+    [61, "down", 5.0, 30.0, "loaded_foot_slip", "loaded_foot_slip", "00", "00", "00", "same_command", null, null, null, null],
+    [62, "continuous", 5.0, 30.0, "deadline", "loaded_foot_slip", "00", "00", "00", "command_first", 1240, 1241, 1250, 1240],
+    [63, "up", 6.5, 30.0, "foot_side_collision", "foot_side_collision", "00", "00", "11", "state_first_or_simultaneous", 1200, 1185, 1200, 1190],
+    [64, "down", 6.5, 30.0, "complete", "foot_side_collision", "10", "11", "00", "command_first", 1350, 1351, 1370, 1350],
+    [65, "continuous", 6.5, 30.0, "loaded_foot_slip", "loaded_foot_slip", "00", "00", "00", "same_command", null, null, null, null],
+    [66, "up", 10.0, 30.0, "loaded_foot_slip", "loaded_foot_slip", "00", "00", "00", "same_command", null, null, null, null],
+    [67, "down", 10.0, 30.0, "loaded_foot_slip", "foot_side_collision", "00", "11", "00", "command_first", 1320, 1321, 1340, 1320],
+    [68, "continuous", 10.0, 30.0, "foot_side_collision", "foot_side_collision", "00", "11", "00", "state_first_or_simultaneous", 1470, 1437, 1450, 1440],
+    [69, "up", 15.0, 30.0, "loaded_foot_slip", "loaded_foot_slip", "00", "00", "00", "state_first_or_simultaneous", 1450, 1437, 1450, 1440],
+    [70, "down", 15.0, 30.0, "foot_side_collision", "foot_side_collision", "00", "00", "11", "same_command", null, null, null, null],
+    [71, "continuous", 15.0, 30.0, "foot_side_collision", "foot_side_collision", "00", "11", "00", "state_first_or_simultaneous", 1450, 1440, 1450, 1440],
+    [72, "up", 20.0, 30.0, "deadline", "foot_side_collision", "00", "00", "01", "command_first", 1240, 1241, 1250, 1240],
+    [73, "down", 20.0, 30.0, "foot_side_collision", "foot_side_collision", "00", "00", "11", "same_command", null, null, null, null],
+    [74, "continuous", 20.0, 30.0, "deadline", "foot_side_collision", "00", "00", "01", "state_first_or_simultaneous", 1220, 1217, 1220, 1220]
+  ]
+}

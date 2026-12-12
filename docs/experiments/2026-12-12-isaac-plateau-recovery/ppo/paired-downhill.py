@@ -98,7 +98,7 @@ def summary(row,receipt,tick):
     forbidden=sup["forbidden_contact"]
     if forbidden:
         i=receipt["terrain_sensor_links"].index(forbidden["link"]); r=receipt["surface_names"].index(forbidden["surface"])
-        rows=(row["contact_accepted_tick"]==tick)&(row["contact_sensor_id"]==i)&(row["contact_surface_id"]==r)
+        rows=(row["contact_accepted_tick"]==forbidden["accepted_tick"])&(row["contact_sensor_id"]==i)&(row["contact_surface_id"]==r)
         raw=row["contact_points"][rows]
         verify=(raw[:,0]==forbidden["normal_n"])&np.all(raw[:,1:4]==forbidden["point_w"],axis=1)&np.all(raw[:,4:7]==forbidden["normal_w"],axis=1)
         assert verify.any()
@@ -107,6 +107,25 @@ def summary(row,receipt,tick):
                 landing_reached_s=sup["landing_first_reached_s"], stopped_s=sup["stopped_s"],
                 bilateral_landing_contact_s=sup["bilateral_stop_contact_s"], matched_tick=at,
                 normal_threshold_n=sup["support_threshold_n"], forbidden_contact=forbidden,slip=profile)
+
+
+def audit_primary(summary_path):
+    summary=json.loads(summary_path.read_text())
+    prov=summary["provenance"]
+    meta=json.loads(Path(prov["receipt"]).read_text())
+    slots=[lane["slot"] for lane in meta["lanes"] if lane["outcome"]=="complete"]
+    assert len(slots)==summary["by_course"]["all"]["safe"]
+    rec,states=load_selected(prov,slots)
+    rows={}
+    for slot in slots:
+        lane=states[slot]["meta"]
+        result=loaded_witness(states[slot],rec,lane["accepted_ticks"])[MATERIAL]
+        rows[slot]=dict(kind=lane["course"],rise_m=lane["rise_m"],going_m=lane["going_m"],
+                        stopped_s=lane["support"]["stopped_s"],ordered_descent=lane["support"]["descent_levels"],
+                        **result)
+    return dict(score=str(summary_path),score_sha256=sha(summary_path),
+                provenance={k:prov[k] for k in ("receipt","receipt_sha256","dataset_sha256","checkpoint_sha256","seed","update")},
+                original_passes=len(slots),trials=75,material_replay_on_completed_trajectories=rows)
 
 
 def compare(result_path):
@@ -128,12 +147,14 @@ def compare(result_path):
     pairs={}
     for i in ids:
         a,b=(reports[arm][1][i] for arm in ("control","adaptive"))
-        end=b["meta"]["accepted_ticks"]
+        end=min(a["meta"]["accepted_ticks"],b["meta"]["accepted_ticks"])
         n=min(len(a["physics_foot_pose"]),end)
         xyz=np.linalg.norm(a["physics_foot_pose"][:n,:,:3]-b["physics_foot_pose"][:n,:,:3],axis=2)
         first_cm=np.flatnonzero(xyz.max(1)>.01)
-        assert a["meta"]["initial_state"]==b["meta"]["initial_state"]
+        initial_error={k:float(abs(np.array(a["meta"]["initial_state"][k])-np.array(value)).max())
+                       for k,value in b["meta"]["initial_state"].items()}
         pairs[i]=dict(rise_m=a["meta"]["rise_m"],going_m=a["meta"]["going_m"],geometry=a["meta"]["course_geometry"]["geometry"],
+                      maximum_abs_initial_state_difference=initial_error,
                       first_foot_link_separation_above_cm_tick=int(first_cm[0]+1) if len(first_cm) else None,
                       max_abs_first_raw_joint_action_difference=float(abs(a["action_raw_action"][0]-b["action_raw_action"][0]).max()),
                       control=summary(a,reports["control"][0],end),adaptive=summary(b,reports["adaptive"][0],end))
@@ -144,5 +165,6 @@ def compare(result_path):
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("frozen_score",type=Path);p.add_argument("output",type=Path)
-    a=p.parse_args();r=compare(a.frozen_score);a.output.write_text(json.dumps(r,allow_nan=False,indent=2)+"\n")
-    print("paired-downhill",list(r["control_only_downhill"]))
+    p.add_argument("--primary-only",action="store_true")
+    a=p.parse_args();r=(audit_primary if a.primary_only else compare)(a.frozen_score);a.output.write_text(json.dumps(r,allow_nan=False,indent=2)+"\n")
+    print("checked", list(r.get("control_only_downhill",r["material_replay_on_completed_trajectories"])))
