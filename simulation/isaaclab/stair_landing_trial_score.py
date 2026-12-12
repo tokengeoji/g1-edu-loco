@@ -12,6 +12,7 @@ import torch
 from simulation.isaaclab.stair_contact_motion import MATERIAL, RULE_IDS
 from simulation.isaaclab.stair_entry_evaluation_score import grade
 from simulation.isaaclab.stair_landing_speed_trial import SPEC, touchdown_events
+from simulation.isaaclab.stair_slip_finish_points import verify_panel
 from simulation.isaaclab.stair_train import file_digest, replace_json
 from simulation.isaaclab.stair_verification import actor_digest
 
@@ -77,7 +78,7 @@ def score_panel(directory, expected_sha, update, seed):
         loads = raw['physics_foot_surface_load']
     for cell, lane in zip(cells, meta['lanes'], strict=True):
         slot = cell['slot']
-        require(lane['slot'] == slot and not lane['batch_cut']
+        require(lane['slot'] == slot and lane['support']['outcome'] == cell['outcome']
                 and lane['support']['slip_rule_id'] == RULE_IDS[MATERIAL],
                 'Invalid physical lane or slip estimator')
         up, down = lane['support']['ascent_levels'], lane['support']['descent_levels']
@@ -105,6 +106,16 @@ def score_panel(directory, expected_sha, update, seed):
         cell['first_tread_reload'] = next((e for e in touchdowns if 'iic_tread_1' in e['surfaces']), None)
     provenance = {k:source[k] for k in ('seed', 'rollout', 'update', 'checkpoint_sha256', 'actor_sha256',
                                          'receipt', 'receipt_sha256', 'dataset_sha256')}
+    finish, prefixes = verify_panel(directory / 'verified.json', MATERIAL)
+    expected_finish = {cell['slot'] for cell in cells if cell['safe_complete']}
+    require(finish['raw_sha256'] == prefixes['raw_sha256'] == source['dataset_sha256']
+            and prefixes['total'] == len(cells)
+            and {row['slot'] for row in finish['completed']} == expected_finish,
+            'Independent force and material-point analysis disagrees with frozen panel')
+    provenance['raw_safety'] = dict(verified_prefixes=prefixes['total'],
+            loaded_slip_failures=prefixes['native_slip_failures'], finish_slots=sorted(expected_finish),
+            independently_confirmed=finish['independently_confirmed'],
+            finish_evidence=finish['completed'], raw=finish['raw'], sha256=finish['raw_sha256'])
     return cells, provenance
 
 

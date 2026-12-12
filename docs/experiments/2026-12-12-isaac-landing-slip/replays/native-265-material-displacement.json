@@ -1,0 +1,58 @@
+{
+  "policy_mode": "scripted_diagnostic",
+  "action_prefix": "all 75 lanes use their original archived raw samples, including the original terminal action; each surviving lane subsequently uses the frozen actor with fresh seeded Gaussian samples",
+  "slip_estimator": "material-displacement-v2",
+  "source_receipt_sha256": "f567ffe13d72a4c0f74329dccdeff7f57d536b1961179fd7520dc9a008525b41",
+  "checkpoint_sha256": "1d05d3e9e6ef30d786ddef1bc7aea47b1c8c8b9e9eefce2a57d54cffa7e69309",
+  "source_seed": 31001,
+  "original_slot": 15,
+  "initial_state_matches": true,
+  "original_endpoint_tick": 845,
+  "original_outcome": "loaded_foot_slip",
+  "outcome": "deadline",
+  "accepted_ticks": 6000,
+  "stable_first_support": false,
+  "all_four": false,
+  "safe_complete": false,
+  "prefix_comparison": {
+    "physics_q": {
+      "common_rows": 845,
+      "bitwise_equal_rows": 70,
+      "max_absolute_error": 0.025366440415382385,
+      "first_row_over_1e_4": 71
+    },
+    "physics_torso_pose": {
+      "common_rows": 845,
+      "bitwise_equal_rows": 70,
+      "max_absolute_error": 0.01525115966796875,
+      "first_row_over_1e_4": 84
+    },
+    "physics_foot_pose": {
+      "common_rows": 845,
+      "bitwise_equal_rows": 70,
+      "max_absolute_error": 0.010119589511305094,
+      "first_row_over_1e_4": 71
+    },
+    "action_raw_action": {
+      "common_rows": 85,
+      "bitwise_equal_rows": 85,
+      "max_absolute_error": 0.0,
+      "first_row_over_1e_4": null
+    },
+    "action_command": {
+      "common_rows": 85,
+      "bitwise_equal_rows": 50,
+      "max_absolute_error": 0.02961241453886032,
+      "first_row_over_1e_4": 50
+    },
+    "action_depth_history_sha256": {
+      "common_rows": 85,
+      "bitwise_equal_rows": 5,
+      "max_absolute_error": 253.0,
+      "first_row_over_1e_4": 2
+    }
+  },
+  "replay_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/slip-contact-study/native-265-material-displacement-v2/trace/all-rollouts/402f8b23d9c87e89ee79f665927355e81e96216bd877142d722d4d6e558e0c3b/receipt.json",
+  "receipt_sha256": "402f8b23d9c87e89ee79f665927355e81e96216bd877142d722d4d6e558e0c3b",
+  "dataset_sha256": "14bb6dc36234e51ac7dae64750c69b9f8a3303de4662d0509411cc9a426659ff"
+}

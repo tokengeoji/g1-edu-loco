@@ -10,6 +10,7 @@ import numpy as np
 import torch
 
 from simulation.isaaclab.stair_contact_motion import MATERIAL, RULE_IDS, configured_estimator, rotation_wxyz
+from simulation.isaaclab.stair_course import HAZARDS
 from simulation.isaaclab.stair_safe_step_train import rollout_gae
 from simulation.isaaclab.stair_train import atomic_write, file_digest, make_critic, ppo_update, replace_json
 from simulation.isaaclab.stair_verification import actor_digest
@@ -23,6 +24,8 @@ MODEL = Path("/workspace/stair-model")
 
 def touchdown_events(receipt):
     record = json.loads(receipt.read_text())
+    if record["status"] != "recorded" or record["archive_kind"] != "all_started_episodes":
+        raise ValueError("Expected a sealed full-rollout archive")
     data = receipt.parent / record["dataset"]["path"]
     if file_digest(data) != record["dataset"]["sha256"]:
         raise ValueError("Physical archive differs from receipt")
@@ -32,7 +35,10 @@ def touchdown_events(receipt):
     events = []
     for lane in record["lanes"]:
         slot = lane["slot"]
-        if lane["support"]["slip_rule_id"] != RULE_IDS[MATERIAL] or lane["batch_cut"]:
+        if (lane["support"]["slip_rule_id"] != RULE_IDS[MATERIAL]
+                or lane["outcome"] not in HAZARDS | {"deadline", "complete"}
+                or lane["support"]["outcome"] != lane["outcome"]
+                or lane["support"]["accepted_steps"] != lane["accepted_ticks"]):
             raise ValueError("Treatment requires fully terminated material-displacement rollouts")
         samples = a["physics_slot"] == slot
         loads = a["physics_foot_surface_load"][samples, :, :, 1].sum(axis=2)
