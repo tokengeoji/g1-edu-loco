@@ -298,7 +298,11 @@ def _verify_finish(report, physics, actions, surfaces, center_y, *, expected_rul
     from simulation.isaaclab.stair_slip import SAFE_GAIT_RULE_ID, slip_report_valid
     if expected_rule_id == SAFE_GAIT_RULE_ID:
         from simulation.isaaclab.stair_slip_replay import replay_loads
-        measured_slip = replay_loads(ticks, load, threshold, support["accepted_steps"])
+        from simulation.isaaclab.stair_contact_motion import estimator_from_rule
+        rule = report["course_geometry"]["loaded_slip_criteria"]["rule_id"]
+        if rule != support.get("slip_rule_id"):
+            raise ValueError("Slip estimator differs between geometry and physical report")
+        measured_slip = replay_loads(ticks, load, threshold, support["accepted_steps"], estimator_from_rule(rule))
         if not slip_report_valid(measured_slip, support["accepted_steps"]):
             raise ValueError("Completion has independently measured loaded-foot slip")
     final_position = pose[tail, :3]

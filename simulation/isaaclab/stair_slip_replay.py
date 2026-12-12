@@ -7,20 +7,21 @@ from pathlib import Path
 
 import numpy as np
 
+from simulation.isaaclab.stair_contact_motion import LEGACY, RULE_IDS, estimator_from_rule
 from simulation.isaaclab.stair_course import IMPACT_GAIT_RULE_ID
 from simulation.isaaclab.stair_slip import DT, SAFE_GAIT_RULE_ID, LoadedFootSlip, slip_criteria, slip_report_valid
 
 LOAD_FEATURES = ["normal_n", "top_normal_n", "top_normal_times_slip_n_m_s"]
 
 
-def replay_loads(ticks, loads, threshold, accepted):
+def replay_loads(ticks, loads, threshold, accepted, method=LEGACY):
     if (not np.array_equal(ticks, np.arange(1, accepted + 1)) or loads.ndim != 4
             or loads.shape[:2] != (accepted, 2) or loads.shape[-1] != 3):
         raise ValueError("Slip archive requires contiguous accepted ticks and both feet's three contact statistics")
     if not np.isfinite(loads).all() or (loads < 0).any() or (loads[..., 1] > loads[..., 0] + 1e-9).any():
         raise ValueError("Invalid force or tangential measurement in contact archive")
     loads = loads.sum(axis=2)
-    monitor = LoadedFootSlip()
+    monitor = LoadedFootSlip(method)
     for tick, row in zip(ticks.tolist(), loads, strict=True):
         monitor.observe(tick, row[:, 1], row[:, 2], threshold)
     return monitor.report()
@@ -55,12 +56,19 @@ def slip_regrade(receipt_path):
             for name in ("slot", "command", "episode_tick"):
                 actions[name] = archive["action_" + name]
     results = []
+    methods = set()
     for i, lane in enumerate(receipt["lanes"]):
         if lane["slot"] != i or lane["accepted_ticks"] != lane["stream_rows"]["physics"]:
             raise ValueError("Unmatched slip lane identity or physics clock")
         mask = slots == i
         accepted, threshold = lane["accepted_ticks"], lane["support"]["support_threshold_n"]
-        measured = replay_loads(ticks[mask], loads[mask], threshold, accepted)
+        criteria = lane.get("course_geometry", {}).get("loaded_slip_criteria", {})
+        identifier = criteria.get("rule_id", RULE_IDS[LEGACY])
+        if lane["support"].get("slip_rule_id", identifier) != identifier:
+            raise ValueError("Slip detector in geometry disagrees with the physical report")
+        method = estimator_from_rule(identifier)
+        methods.add(method)
+        measured = replay_loads(ticks[mask], loads[mask], threshold, accepted, method)
         original = lane["outcome"]
         safe = False
         if original == "complete":
@@ -77,9 +85,11 @@ def slip_regrade(receipt_path):
             safe = slip_report_valid(measured, accepted)
         results.append(dict(slot=i, course=lane["course"], rise_m=lane["rise_m"], going_m=lane["going_m"],
                             accepted_ticks=accepted, original_outcome=original, safe_complete=safe, **measured))
+    if len(methods) != 1:
+        raise ValueError("Expected a single recorded slip estimator for the entire physical panel")
     return dict(run_id=receipt["run_id"], checkpoint_sha256=receipt["checkpoint_sha256"],
                 original_gait_rule_id=receipt["gait_rule_id"], safe_gait_rule_id=SAFE_GAIT_RULE_ID,
-                slip_criteria=slip_criteria(), receipt=str(path), dataset_sha256=receipt["dataset"]["sha256"], lanes=results)
+                slip_criteria=slip_criteria(methods.pop()), receipt=str(path), dataset_sha256=receipt["dataset"]["sha256"], lanes=results)
 
 
 def verify_safe_archive(path, receipt):

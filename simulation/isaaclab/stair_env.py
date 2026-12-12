@@ -13,6 +13,7 @@ from isaaclab.sensors import Camera, CameraCfg
 from isaaclab.utils.math import convert_quat, matrix_from_quat, quat_apply, quat_apply_inverse, quat_mul
 from unitree_rl_lab.assets.robots.unitree import UNITREE_G1_29DOF_CFG
 
+from simulation.isaaclab.stair_contact_motion import ContactMotion, configured_estimator
 from simulation.isaaclab.stair_contacts import (
     FOOT_NAMES, MIN_TOP_NORMAL_Z, check_contact_buffer, check_contact_view, peak_body_contact,
     terrain_collision_inventory, terrain_contact_links, torso_forward_projection, upward_normal_load,
@@ -169,6 +170,7 @@ def spawn_course(index, course):
 
 class StairEnv:
     def __init__(self, courses, policy, usd, device):
+        self.slip_estimator = configured_estimator()
         self.policy = policy
         self.device = device
         self.sim = sim_utils.SimulationContext(sim_utils.SimulationCfg(
@@ -215,13 +217,12 @@ class StairEnv:
         check_contact_view(view, sensors, len(paths))
         return list(paths), view
 
-    def contacts(self, foot_state):
+    def contacts(self, motion):
         surfaces, view = self.contact_views[self.layout_index]
         force, points, normals, separation, counts, starts = [
             t.cpu().numpy() for t in view.get_contact_data(dt=DT)
         ]
         check_contact_buffer(counts, starts, view.max_contact_data_count)
-        foot_xyz, foot_vel = foot_state
         contacts = []
         nonfoot_by_link = {}
         impact = None
@@ -239,13 +240,10 @@ class StairEnv:
             for i in range(start, end):
                 n = normals[i]
                 point = points[i]
-                # Use link-origin velocity plus the angular velocity of the actual point.
-                velocity = foot_vel[sensor, :3] + np.cross(foot_vel[sensor, 3:], point - foot_xyz[sensor])
-                tangential = velocity - n * np.dot(velocity, n)
                 normal_n = float(force[i, 0])
                 if normal_n > 0:
                     contacts.append(Contact(
-                        surfaces[surface], int(sensor), normal_n, float(np.linalg.norm(tangential)),
+                        surfaces[surface], int(sensor), normal_n, float(motion.tangent_speeds(sensor, point[None], n[None])[0]),
                         bool(n[2] >= MIN_TOP_NORMAL_Z), point.tolist(), n.tolist(), float(separation[i, 0]),
                     ))
         return contacts, nonfoot_by_link, impact
@@ -353,8 +351,13 @@ class StairEnv:
         foot_xyz = candidate["foot_pose"][:, :3].cpu().numpy().copy()
         heading = float(torso_forward_projection(candidate["torso_pose"][3:])) if finite else None
         try:
-            contacts, nonfoot_by_link, impact = self.contacts((before["foot_pose"][:, :3].cpu().numpy(),
-                                      before["foot_vel"].cpu().numpy())) if finite else ([], {}, None)
+            if finite:
+                motion = ContactMotion(self.slip_estimator, before["foot_pose"].cpu().numpy(),
+                                       candidate["foot_pose"].cpu().numpy(), before["foot_vel"].cpu().numpy(),
+                                       candidate["foot_vel"].cpu().numpy(), DT)
+                contacts, nonfoot_by_link, impact = self.contacts(motion)
+            else:
+                contacts, nonfoot_by_link, impact = [], {}, None
         finally:
             if violations:
                 self.write_state(before["root"], before["q"], before["dq"], before["torque"])

@@ -12,6 +12,7 @@ from isaaclab.assets import Articulation
 from isaaclab.utils.math import convert_quat, quat_apply_inverse, quat_mul
 from unitree_rl_lab.assets.robots.unitree import UNITREE_G1_29DOF_CFG
 
+from simulation.isaaclab.stair_contact_motion import ContactMotion, configured_estimator
 from simulation.isaaclab.stair_contacts import (
     FOOT_NAMES, MIN_TOP_NORMAL_Z, check_contact_buffer, check_contact_view, peak_body_contact,
     terrain_collision_inventory, terrain_contact_links, torso_forward_projection, upward_normal_load,
@@ -105,6 +106,7 @@ class StairVectorEnv:
     def __init__(self, courses, cfg, usd, device, *, camera_factory=None, tracker_factory=CourseTracker):
         if not courses:
             raise ValueError("Require at least one course for the shared scene")
+        self.slip_estimator = configured_estimator()
         self.tracker_factory = tracker_factory
         self.courses = tuple(courses)
         self.count = len(courses)
@@ -380,9 +382,9 @@ class StairVectorEnv:
         upright = 1. - 2. * quat[:, 1:3].square().sum(dim=1, keepdim=True)
         state_fields = dict(
             invalid=self._invalid(candidate)[:, None], torso_xyz=candidate["torso_pose"][:, :3],
-            torso_vel=candidate["torso_vel"][:, :3], foot_xyz=candidate["foot_pose"][:, :, :3].flatten(1),
+            torso_vel=candidate["torso_vel"][:, :3], foot_pose=candidate["foot_pose"].flatten(1), foot_vel=candidate["foot_vel"].flatten(1),
             upright=upright, risk=risk, heading=torso_forward_projection(quat)[:, None],
-            prior_foot_xyz=before["foot_pose"][:, :, :3].flatten(1), prior_foot_vel=before["foot_vel"].flatten(1),
+            prior_foot_pose=before["foot_pose"].flatten(1), prior_foot_vel=before["foot_vel"].flatten(1),
         )
         chunks = [torch.cat(tuple(state_fields.values()), dim=1).flatten()]
         group_info = []
@@ -413,7 +415,7 @@ class StairVectorEnv:
             groups.append((surfaces, ids, points, counts, starts))
         return states, groups
 
-    def _contacts(self, groups, foot_xyz, foot_velocity, failed, point_contacts=None):
+    def _contacts(self, groups, motion, failed, point_contacts=None):
         result = [[] for _ in range(self.count)]
         nonfoot_by_link = [{} for _ in range(self.count)]
         impacts = [None] * self.count
@@ -439,9 +441,7 @@ class StairVectorEnv:
                     continue
                 rows = rows[rows[:, 0] > 0.]
                 normal = rows[:, 4:7]
-                velocity = foot_velocity[lane, body]
-                world_velocity = velocity[:3] + np.cross(velocity[3:], rows[:, 1:4] - foot_xyz[lane, body])
-                slip = np.linalg.norm(world_velocity - normal * (normal * world_velocity).sum(axis=1)[:, None], axis=1)
+                slip = motion.tangent_speeds((lane, body), rows[:, 1:4], normal)
                 for row, speed in zip(rows, slip):
                     if not np.isfinite(row).all() or not np.isfinite(speed):
                         if failed[lane]:
@@ -488,11 +488,14 @@ class StairVectorEnv:
             if failed.any():
                 bad_ids = self.indices[torch.as_tensor(failed, device=self.device)]
                 errors = self._reject_restore(before, bad_ids)
-            foot_xyz = states["foot_xyz"].reshape(self.count, 2, 3).copy()
+            pose = states["foot_pose"].reshape(self.count, 2, 7)
+            foot_xyz = pose[..., :3].copy()
+            motion = ContactMotion(self.slip_estimator, states["prior_foot_pose"].reshape(self.count, 2, 7), pose,
+                                   states["prior_foot_vel"].reshape(self.count, 2, 6),
+                                   states["foot_vel"].reshape(self.count, 2, 6), DT)
             point_contacts = [] if trace is not None else None
             contacts, nonfoot_by_link, impacts = self._contacts(
-                groups, states["prior_foot_xyz"].reshape(self.count, 2, 3),
-                states["prior_foot_vel"].reshape(self.count, 2, 6), failed, point_contacts,
+                groups, motion, failed, point_contacts,
             )
             for index, error in zip(np.flatnonzero(failed), errors):
                 violations = self.joints.violations(candidate["q"][index], candidate["dq"][index],

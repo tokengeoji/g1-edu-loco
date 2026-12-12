@@ -4,8 +4,11 @@ from collections import deque
 import math
 
 
+from simulation.isaaclab.stair_contact_motion import LEGACY, RULE_IDS, configured_estimator
+
+
 SAFE_GAIT_RULE_ID = "impact-free-balanced-route-slip-v3"
-SLIP_RULE_ID = "per-foot-loaded-slip-500hz-v1"
+SLIP_RULE_ID = RULE_IDS[LEGACY]
 DT = .002
 WINDOW_TICKS = 500
 SPEED_FLOOR_M_S = .06
@@ -14,15 +17,16 @@ MAX_BURST_M = .009
 MAX_WINDOW_EXCESS_M = .013
 
 
-def slip_criteria():
-    return dict(rule_id=SLIP_RULE_ID, dt_s=DT, min_bodyweight_fraction=.1, speed_floor_m_s=SPEED_FLOOR_M_S,
+def slip_criteria(method=None):
+    return dict(rule_id=RULE_IDS[method or configured_estimator()], dt_s=DT, min_bodyweight_fraction=.1, speed_floor_m_s=SPEED_FLOOR_M_S,
                 max_contiguous_above_floor_s=MAX_BURST_TICKS * DT, max_contiguous_above_floor_path_m=MAX_BURST_M,
                 window_s=WINDOW_TICKS * DT, max_window_excess_distance_m=MAX_WINDOW_EXCESS_M)
 
 
 class LoadedFootSlip:
     """Measure both feet independently across all surfaces on every accepted tick."""
-    def __init__(self):
+    def __init__(self, method=None):
+        self.rule_id = RULE_IDS[method or configured_estimator()]
         self.ticks = 0
         self.bursts = [0, 0]
         self.distance = [0., 0.]
@@ -84,7 +88,7 @@ class LoadedFootSlip:
         return self.witness
 
     def report(self):
-        return dict(slip_rule_id=SLIP_RULE_ID, slip_checked_ticks=self.ticks, slip_violation=self.witness,
+        return dict(slip_rule_id=self.rule_id, slip_checked_ticks=self.ticks, slip_violation=self.witness,
                     slip_max_contiguous_s=[v * DT for v in self.max_burst_ticks],
                     slip_max_contiguous_path_m=self.max_burst_m.copy(), slip_max_window_excess_m=self.max_window_m.copy(),
                     slip_total_loaded_path_m=self.total_loaded_m.copy(), slip_loaded_ticks=self.loaded_ticks.copy())
@@ -92,7 +96,7 @@ class LoadedFootSlip:
 
 def slip_report_valid(report, ticks):
     """Require physical support evidence for both feet, finite bounds and a matching rule."""
-    if (report.get("slip_rule_id") != SLIP_RULE_ID or type(ticks) is not int or ticks < 1
+    if (report.get("slip_rule_id") not in RULE_IDS.values() or type(ticks) is not int or ticks < 1
             or type(report.get("slip_checked_ticks")) is not int or report["slip_checked_ticks"] != ticks
             or "slip_violation" not in report or report["slip_violation"] is not None):
         return False

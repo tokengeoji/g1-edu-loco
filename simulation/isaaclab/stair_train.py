@@ -33,6 +33,7 @@ from simulation.isaaclab.stair_course import (
     GEOMETRY_PROFILE, TRAIN_GOINGS_M, compatible_course_source, geometry_batch as initial_batch, strict_course_report_valid,
 )
 from simulation.isaaclab.stair_disk_recovery import wait_for_archive_space
+from simulation.isaaclab.stair_contact_motion import LEGACY, RULE_IDS, configured_estimator
 from simulation.isaaclab.stair_slip import SAFE_GAIT_RULE_ID
 from simulation.isaaclab.stair_smoke import USD, json_value, write_json
 from simulation.isaaclab.stair_verification import actor_digest, canonical_digest, robust_plan, validate_verification
@@ -1178,10 +1179,21 @@ def main():
             gait_record = dict(gait_rule_id=GAIT_RULE_ID, course_source=str(course_source), course_sha256=course_digest)
             if GAIT_RULE_ID == SAFE_GAIT_RULE_ID:
                 gait_record["slip_source_sha256"] = file_digest(Path(__file__).with_name("stair_slip.py"))
+                gait_record["slip_rule_id"] = RULE_IDS[configured_estimator()]
+                gait_record["contact_motion_sha256"] = file_digest(Path(__file__).with_name("stair_contact_motion.py"))
             if gait_config.is_file():
                 stored = json.loads(gait_config.read_text())
                 if compatible_course_source(stored.get("course_sha256"), course_digest, GAIT_RULE_ID):
                     stored["course_sha256"] = course_digest
+                # Older runs stored the source hash of the legacy monitor before estimator selection
+                # existed. Only this exact refactor is compatible, and only in legacy motion mode.
+                if (GAIT_RULE_ID == SAFE_GAIT_RULE_ID and configured_estimator() == LEGACY
+                        and stored.get("slip_source_sha256") == "ee8143a0719cf160f7bf7f1bee4968de5050450a8bbb0b2ebbab023f28785377"
+                        and gait_record["slip_source_sha256"] == "9ccfffa727e166993a5a60a7b0fb7d76902a938c42ac5137f5276ec6fea0ff89"
+                        and gait_record["contact_motion_sha256"] == "6b66161939cad7721e22e9d669b1c2c0b05eca321778cd4bc860efa6bc8cc504"
+                        and "slip_rule_id" not in stored and "contact_motion_sha256" not in stored):
+                    for key in ("slip_source_sha256", "slip_rule_id", "contact_motion_sha256"):
+                        stored[key] = gait_record[key]
                 if stored != gait_record:
                     raise ValueError("The current gait rule differs from this continual run's committed rule")
             if not gait_config.is_file():
