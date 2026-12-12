@@ -1,0 +1,352 @@
+--- /dev/null
++++ replay_dropout.py
+@@ -0,0 +1,124 @@
++"""Causal corrected/native command comparison using the exact frozen camera and robot inputs."""
++import argparse
++import importlib.util
++import json
++import multiprocessing
++import sys
++from pathlib import Path
++
++import numpy as np
++import torch
++
++from simulation.isaaclab.stair_episode_archive import file_sha256
++from simulation.isaaclab.stair_policy import load_config
++from simulation.isaaclab.stair_random_command import relative_ankle_poses
++from simulation.isaaclab.stair_entry_readiness_v3 import OrdinalStairEntryReadiness as New
++
++ROOT = Path(__file__).resolve().parent
++SOURCE = Path(sys.modules[New.__module__].__file__).parent
++FILES = ["stair_entry_readiness_v3.py", "stair_entry_descent_map_probe.py"]
++ATOL = 2e-6
++MAP_MODULE = "simulation.isaaclab.stair_entry_descent_map_probe"
++
++
++def module(path):
++    spec = importlib.util.spec_from_file_location(path.stem, path)
++    mod = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(mod)
++    return mod
++
++
++def original_class():
++    current = sys.modules[MAP_MODULE]
++    try:
++        sys.modules[MAP_MODULE] = module(ROOT / "native-225-source" / FILES[1])
++        return module(ROOT / "native-225-source" / FILES[0]).OrdinalStairEntryReadiness
++    finally:
++        sys.modules[MAP_MODULE] = current
++
++
++Old = original_class()
++
++
++def lane_result(lane):
++    slot = lane["slot"]
++    actions = np.flatnonzero(data["action_slot"] == slot)
++    exposures = np.flatnonzero(data["depth_slot"] == slot)
++    physics = np.flatnonzero(data["physics_slot"] == slot)
++    assert np.array_equal(data["action_episode_tick"][actions], np.arange(len(actions))*10)
++    assert np.array_equal(data["physics_accepted_tick"][physics], np.arange(1,len(physics)+1))
++    initial = lane["initial_state"]
++    torso = np.concatenate((np.float32([initial["torso_pose"]]), data["physics_torso_pose"][physics]))
++    feet = np.concatenate((np.float32([initial["foot_pose"]]), data["physics_foot_pose"][physics]))
++    local_feet = relative_ankle_poses({"torso_pose":torch.from_numpy(torso),"foot_pose":torch.from_numpy(feet)})
++    old, new = Old(1,camera), New(1,camera)
++    fields = ("max_command_abs_diff","command_rows_outside_tolerance","phase_differences","swing_foot_differences","reason_differences")
++    summary = {k:dict.fromkeys(fields,0) for k in ("old_vs_archived","corrected_vs_archived","corrected_vs_old")}
++    examples = []
++    used = 0
++    for j in actions:
++        tick = int(data["action_episode_tick"][j])
++        while used < len(exposures):
++            n = exposures[used]
++            t = int(data["depth_exposure_tick"][n])
++            if t > tick:
++                break
++            for gate in (old,new):
++                gate.capture(t,data["depth_raw_axial_m"][n:n+1],torso[t:t+1,3:],local_feet[t:t+1])
++            used += 1
++        request = data["action_requested_command"][j:j+1]
++        g = data["action_observed_gravity"][j:j+1]
++        w = data["action_observed_angular"][j:j+1]
++        values = [[data["action_command"][j],data["action_entry_phase"][j].decode(),int(data["action_entry_swing_foot"][j]),data["action_entry_reason"][j].decode()]]
++        for gate in (old,new):
++            cmd = gate.command(tick,request,g,w,local_feet[tick:tick+1])
++            last = gate.last[0]
++            foot = last.get("swing_foot")
++            values.append([cmd[0],last["phase"],-1 if foot is None else int(foot),last["reason"]])
++        for (key,(which,other)) in zip(summary, ((1,0),(2,0),(2,1)),strict=True):
++            out, ref = values[which], values[other]
++            err = float(np.max(np.abs(out[0] - ref[0])))
++            assert np.isfinite(err)
++            errors = [err>ATOL, *[out[n]!=ref[n] for n in range(1,4)]]
++            totals = summary[key]
++            totals[fields[0]] = max(err,totals[fields[0]])
++            for field,flag in zip(fields[1:],errors,strict=True):
++                totals[field] += int(flag)
++            if any(errors) and len(examples)<6:
++                examples.append(dict(tick=tick,comparison=key,expected=[ref[0].tolist(),*ref[1:]],replayed=[out[0].tolist(),*out[1:]]))
++    return dict(slot=slot,actions=len(actions),exposures=used,stats=summary,examples=examples)
++
++
++if __name__ == "__main__":
++    parse=argparse.ArgumentParser()
++    parse.add_argument("receipt",type=Path)
++    parse.add_argument("destination",type=Path)
++    args=parse.parse_args()
++    m=json.loads(args.receipt.read_text())
++    assert file_sha256(args.receipt)==args.receipt.parent.name and m["status"]=="recorded"
++    assert len(m["lanes"])==75 and m["policy_mode"]=="student_mean" and m["seed"]==31001
++    assert all(l["course_geometry"]["command_experiment"]==dict(mode="random-speed-entry-v3",seed=31001,rollout=0) for l in m["lanes"])
++    raw=args.receipt.parent/m["dataset"]["path"]
++    assert file_sha256(raw)==m["dataset"]["sha256"]
++    with np.load(raw,allow_pickle=False) as a:
++        names=("action_slot action_episode_tick action_requested_command action_command action_observed_gravity action_observed_angular "
++               "action_entry_phase action_entry_swing_foot action_entry_reason depth_slot depth_exposure_tick depth_raw_axial_m "
++               "physics_slot physics_accepted_tick physics_torso_pose physics_foot_pose").split()
++        data={n:a[n] for n in names}
++    camera=load_config(Path("/workspace/stair-model"))["scene"]["camera"]
++    torch.set_num_threads(1)
++    # Load the CPU FK functions before forking; no GPU or simulation is used.
++    relative_ankle_poses({"torso_pose":torch.ones(1,7),"foot_pose":torch.ones(1,2,7)})
++    with multiprocessing.get_context("fork").Pool(6) as workers:
++        rows=workers.map(lane_result,m["lanes"],chunksize=1)
++    count=lambda k:sum(r[k] for r in rows)
++    totals={}
++    for pair,record in rows[0]["stats"].items():
++        totals[pair]={k:(max(r["stats"][pair][k] for r in rows) if k=="max_command_abs_diff" else sum(r["stats"][pair][k] for r in rows)) for k in record}
++    result=dict(receipt=str(args.receipt),receipt_sha256=file_sha256(args.receipt),dataset_sha256=file_sha256(raw),checkpoint_sha256=m["checkpoint_sha256"],
++                trials=len(rows),policy_decisions=count("actions"),processed_exposures=count("exposures"),seed=m["seed"],command_abs_tolerance=ATOL,
++                inputs="Archived float32 raw axial depth, policy gravity/gyro and requested commands without perturbation. All 2ms torso and sole poses include reset tick. Native Isaac math in float32 on CPU reconstructs local ankle poses at the original 30 Hz exposures and 50 Hz decisions; only exposure_tick <= current tick is eligible. No outcome or terrain labels.",
++                old_source_sha256={n:file_sha256(ROOT/"native-225-source"/n) for n in FILES},corrected_source_sha256={n:file_sha256(SOURCE/n) for n in FILES},
++                replay_code_sha256=file_sha256(Path(__file__)),comparisons=totals,lanes=rows)
++    args.destination.write_text(json.dumps(result,indent=2,allow_nan=False)+"\n")
++    print(json.dumps({k:v for k,v in result.items() if k!="lanes"}),flush=True)
+--- /dev/null
++++ native-225-source/stair_entry_readiness_v3.py
+@@ -0,0 +1,61 @@
++# Author: Codex (IIC)
++"""Register later visible lips to the measured first target during descent."""
++import numpy as np
++
++from simulation.isaaclab.stair_entry_descent_map_probe import OpticalMapProbe
++from simulation.isaaclab.stair_entry_readiness_v2 import BoundedStairEntryReadiness
++
++
++class OrdinalStairEntryReadiness(BoundedStairEntryReadiness):
++    def __init__(self, count, camera):
++        super().__init__(count, camera)
++        self.optical = [OpticalMapProbe() for _ in range(count)]
++
++    def capture(self, tick, axial_numpy, torso_quaternion_wxyz_numpy, foot_relative_torso_numpy):
++        if tick == self.frame_tick:
++            return
++        feet = np.asarray(foot_relative_torso_numpy)
++        if feet.shape != (self.count, 2, 7):
++            raise ValueError("Require both calibrated ankle-roll poses at the stereo exposure")
++        super().capture(tick, axial_numpy, torso_quaternion_wxyz_numpy)
++        for i in self.active_indices:
++            target = self.tread[i]
++            if target is None or target.rise >= 0 or self.phase[i] != "step":
++                continue
++            tracker = self.optical[i]
++            tracker.capture(self, axial_numpy[i], torso_quaternion_wxyz_numpy[i], slot=i)
++            if tracker.readback is None or (tracker.last_foot_tick is not None and tick-tracker.last_foot_tick > 20):
++                # A skipped/ambiguous association breaks the airborne-to-landing sequence.
++                tracker.seen_air[:] = False
++            if not np.isfinite(feet[i]).all() or not self.valid_frame[i]:
++                tracker.readback = None
++                tracker.seen_air[:] = False
++            tracker.optical_foot_samples(feet[i], torso_quaternion_wxyz_numpy[i], tick)
++
++    def _decision(self, i, tick, request, gravity, angular, feet):
++        before = self.phase[i]
++        cmd = super()._decision(i, tick, request, gravity, angular, feet)
++        target = self.tread[i]
++        if before != "step" or target is None or target.rise >= 0:
++            return cmd
++        detail = self.last[i]
++        if self.phase[i] == "traverse":
++            self.phase[i] = "step"
++            detail.update(phase="step", reason="await_registered_descent_support")
++            cmd[0] = 0.
++        tracker = self.optical[i]
++        obs = tracker.readback
++        credible = (obs is not None and tracker.last_foot_tick is not None and 0 <= tick-tracker.last_foot_tick <= 20
++                    and self.valid_frame[i] and request[0] > 0 and -gravity[2] >= .94
++                    and np.isfinite(angular).all() and np.linalg.norm(angular[:2]) < 1.7)
++        candidates = np.flatnonzero(tracker.consecutive >= 3) if credible else []
++        if len(candidates):
++            side = int(candidates[0])
++            self.swing[i] = side
++            self.phase[i] = "traverse"
++            detail.update(phase="traverse", reason="registered_descent_first_support_proxy", swing_foot=side,
++                          toe_clearance_m=float(tracker.toe_gap[side]), first_tread_front_m=obs["front"],
++                          first_tread_back_m=obs["back"], first_tread_target_z_m=obs["z"],
++                          target_last_optical_tick=int(obs["capture_tick"]), observed_lip=int(obs["ordinal"]))
++        detail["forward_vx_m_s"] = float(cmd[0])
++        return cmd
+--- /dev/null
++++ native-225-source/stair_entry_descent_map_probe.py
+@@ -0,0 +1,158 @@
++# Author: Codex (IIC)
++"""Offline shadow map for identifying a first descent tread when the third rim fills the view."""
++import numpy as np
++
++from simulation.isaaclab.stair_entry_readiness import Edge, _level_basis, _rotate
++from simulation.isaaclab.stair_entry_readiness_v2 import measured_depth_of_tread
++
++
++class OpticalMapProbe:
++    def __init__(self):
++        self.prev = None
++        self.height = None
++        self.offsets = None
++        self.base_offsets = None
++        self.readback = None
++        self.crossed = np.zeros(2, dtype=bool)
++        self.seen_air = np.zeros(2, dtype=bool)
++        self.consecutive = np.zeros(2, dtype=int)
++        self.last_foot_sample = None
++        self.last_foot_tick = None
++        self.toe_gap = np.full(2,np.nan)
++
++    def capture(self, gate, frame, quat, slot=0):
++        stereo = gate.stereo
++        up = _rotate(quat * [1,-1,-1,-1], np.array([0.,0.,1.]))
++        basis = _level_basis(up)
++        rays = stereo.rays @ basis
++        origin = stereo.mount @ basis
++        points = np.where(np.isfinite(frame[::-1]),frame[::-1],np.nan)[...,None]*rays+origin
++        x,y,z=points.transpose(2,0,1)
++        # At fixed rays, static horizontal terrain patches translate in height by
++        # a common amount when the torso rises or falls. Reject ambiguity across
++        # widely separated columns and frames with weak consensus.
++        planar = np.isfinite(z[1:]) & (abs(z[1:]-z[:-1])<.007)
++        grid = np.where(planar,z[1:],np.nan)
++        if self.height is not None:
++            differences = grid-self.prev
++            diffs = differences[np.isfinite(differences)]
++            if len(diffs)<80:
++                self.height=None
++            else:
++                shift = np.median(diffs)
++                agree = abs(differences-shift)<.005
++                bands = [agree[:,s:s+16].sum() for s in (0,16,32,48)]
++                if abs(shift) > .042 or agree.sum()<.55*len(diffs) or sum(n>=10 for n in bands)<3:
++                    self.height=None
++                else:
++                    self.height+=shift
++        self.prev=grid
++        self.readback=None
++        target = gate.tread[slot]
++        e=gate.edge[slot]
++        if target is None or e is None or e.rise>=0:
++            return
++        norm=np.hypot(1.,e.slope)
++        if abs(e.x-target.front)<.065 and abs(e.target_z-target.target_z)<.02 and gate.tread_depth[slot] is not None:
++            depth=gate.tread_depth[slot]
++            # Learn the actual second height and step depth while both following
++            # treads are observable. Search for a horizontal patch immediately
++            # beyond the rear edge of the measured first tread.
++            next_x=e.x+depth*norm
++            k=(x[1:]-e.slope*y[1:]-next_x)/norm
++            mask=(planar & (k>.005) & (k<.36) & (abs(y[1:]+e.slope*x[1:])/norm<.37)
++                  & (z[1:]<e.target_z-.032))
++            if mask.sum()>=6:
++                zs=z[1:][mask]
++                # Closest lower horizontal patch after the observed back edge.
++                level=np.quantile(zs,.82)
++                inlier=mask & (abs(z[1:]-level)<.012)
++                if inlier.sum()>=6 and np.ptp(y[1:][inlier])>.23:
++                    z2=float(np.median(z[1:][inlier]))
++                    e2=Edge(next_x,e.slope,e.center,z2-e.target_z,z2)
++                    depth2=measured_depth_of_tread(stereo,frame,quat,e2)
++                    if depth2 is not None:
++                        self.offsets=[0.,depth,depth+depth2]
++                        self.base_offsets=[-e.rise,0.,e2.rise]
++                        self.height=e.target_z
++        if self.height is None or self.offsets is None:
++            return
++        # A label requires independent optical continuity of the approach plane
++        # and observed longitudinal spacing. Match against earlier measured
++        # treads without assuming uniform steps or reading course metadata.
++        source_height=e.target_z-e.rise
++        candidates=[j for j in range(3) if abs(source_height-self.height-self.base_offsets[j])<.016
++                    and abs(e.x-target.front-self.offsets[j]*norm)<.115]
++        if len(candidates)==1:
++            ordinal=candidates[0]
++            front=e.x-self.offsets[ordinal]*norm
++            self.readback=dict(front=front,back=front+self.offsets[1]*norm,
++                               z=source_height-self.base_offsets[ordinal],rise=-self.base_offsets[0],
++                               slope=e.slope,ordinal=ordinal+1, capture_tick=gate.frame_tick, center=e.center)
++
++    def checks(self, gate, t, local_feet, gravity, angular, request, diagnostics):
++        read=self.readback
++        if read is None or t-read["capture_tick"]>25 or request[0]<=0 or np.linalg.norm(angular[:2])>=1.7:
++            return [False,False]
++        basis=_level_basis(-gravity)
++        pos=local_feet[:,:3]
++        q=local_feet[:,3:]
++        toe=(pos+_rotate(q,np.array([.145,0.,-.028])))@basis
++        heel=(pos+_rotate(q,np.array([-.050,0.,-.035])))@basis
++        lead=toe[:,0]-read["slope"]*toe[:,1]
++        rear=heel[:,0]-read["slope"]*heel[:,1]
++        mid=.5*(lead+rear)
++        sole=np.minimum(toe[:,2]-.005,heel[:,2])
++        self.crossed |= (lead>=read["front"]) & (lead<read["back"]-.015) & (sole>=read["z"]-.025)
++        qualifying=[]
++        for side,check in enumerate(diagnostics):
++            other=1-side
++            inside=(read["front"]+.025<mid[side]<read["back"]-.025 and lead[side]<read["back"]+.015)
++            departure=(rear[other]<read["front"]+.025 and abs(sole[other]-read["z"]+read["rise"])<.02)
++            qualifying.append(bool(self.crossed[side] and inside and check["stationary"] and departure
++                                   and abs(check["height_error_m"])<.019 and abs(sole[side]-read["z"])<.015))
++        return qualifying
++
++    def optical_foot_samples(self, feet, quat, tick):
++        """Three new depth exposures after an observed swing above the first tread."""
++        read = self.readback
++        if read is None or read["center"] is None:
++            self.consecutive[:] = 0
++            self.last_foot_sample = None
++            self.last_foot_tick = None
++            return
++        up = _rotate(quat * [1,-1,-1,-1], np.array([0.,0.,1.]))
++        basis = _level_basis(up)
++        slope = read["slope"]
++        norm = np.hypot(1.,slope)
++        # The enabled G1 foot colliders are one sole box and five spheres,
++        # measured in the ankle-roll frame from the same USD as the live guard.
++        local = [[-.05,-.025,-.03],[-.05,.025,-.03],[.12,-.03,-.03],[.12,.03,-.03],[.14,0.,-.028]]
++        local.extend([[.035+x, y, -.016+z] for x in (-.075,.075) for y in (-.030,.030) for z in (-.0075,.0075)])
++        radii = np.r_[np.full(5,.005),np.zeros(8)]
++        world = (feet[:,None,:3]+_rotate(feet[:,None,3:],np.array(local)[None]))@basis
++        longitudinal = (world[:,:,0]-slope*world[:,:,1]-read["front"])/norm
++        lateral = (world[:,:,1]+slope*world[:,:,0])/norm - read["center"]
++        # Require the ankle/arch over the measured rectangle, and that a lowest
++        # sole point over its interior reaches the registered plane.
++        center = world[:,5:,:].mean(axis=1)
++        arch_u = (center[:,0]-slope*center[:,1]-read["front"])/norm
++        arch_v = (center[:,1]+slope*center[:,0])/norm - read["center"]
++        width = (read["back"]-read["front"])/norm
++        over = (longitudinal>.012) & (longitudinal<width-.012) & (abs(lateral)<.30)
++        gap = np.min(np.where(over, world[:,:,2]-radii[None]-read["z"],np.inf),axis=1)
++        # From visible motion above the first-tread interior to a stationary
++        # sole near its surface. Absolute location excludes the second tread.
++        self.toe_gap = world[:,4,2] - read["z"]
++        self.seen_air |= np.isfinite(gap) & (gap>.024) & (gap<.25)
++        sample=np.stack((arch_u,arch_v,gap),axis=1)
++        if self.last_foot_sample is not None and tick-self.last_foot_tick<=20:
++            # Apparent lateral/longitudinal motion contains quantized ray/edge error.
++            drift=np.linalg.norm(sample[:,:2]-self.last_foot_sample[:,:2],axis=1)
++            valid=(self.seen_air & (arch_u>.015) & (arch_u<width-.015) & (abs(arch_v)<.30)
++                   & (abs(gap)<.004) & (drift<.025))
++            self.consecutive=np.where(valid,self.consecutive+1,0)
++        else:
++            self.consecutive[:]=0
++        self.last_foot_tick=tick
++        self.last_foot_sample=sample

@@ -34,3 +34,14 @@ done
 재실행 시에는 새 출력 경로를 사용한다. 주 학습의 활성화 기준 체크포인트를 `training/training-command-curriculum.json`에 저장한다. 기존 고정 속도의 정기 평가와 새 무작위 속도·준비 판단 정기 평가를 각각 저장하며 새 방식은 전환 부모, 첫 PPO 업데이트, 이후 5회차 간격으로 같은 검증용 속도열을 사용한다. [훈련 코드](../../../simulation/isaaclab/stair_train.py)
 
 기존 강건성 검증을 통과한 모델도 최종 완료 처리 전에 활성화된 진입 규칙으로 두 개의 새 속도 시드(31002·31003)를 각각 75개 조건에 적용한다. 두 패널 모두 안전 완주를 충족한 동일 체크포인트를 완료 모델로 기록한다.
+
+결측 처리 수정 전의 두 소스와 재생 프로그램을 바이트 단위로 복원할 수 있다. 아래 명령은 새 임시 디렉터리에서 복원한 후 해시를 출력한다. 원시 영수증의 `old_source_sha256`·`replay_code_sha256`과 대조할 수 있다. [재생용 소스 패치](causal-replay-sources.patch) · [대조 결과](ordinal-dropout-causal-replay-225.json)
+
+**A6000 Isaac 컨테이너 안, 저장소 루트**
+
+```bash
+review_dir=$(mktemp -d)
+mkdir "$review_dir/native-225-source"
+patch -d "$review_dir" -p0 < docs/experiments/2026-12-12-isaac-random-entry/causal-replay-sources.patch
+sha256sum "$review_dir/replay_dropout.py" "$review_dir"/native-225-source/*.py
+```

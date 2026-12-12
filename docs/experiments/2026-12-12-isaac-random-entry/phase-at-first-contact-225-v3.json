@@ -1,0 +1,1775 @@
+{
+  "native_frozen_ppo": 225,
+  "seed": 31001,
+  "mode": "random-speed-entry-v3",
+  "checkpoint_sha256": "e6536b062a775929147fca5c50a9c9b6e6919dd2d9c21ee2dea32f9a6ed47b1f",
+  "receipt": "/workspace/runs/isaac-g1-random-entry-0225/random-speed-entry-v3/partial-traces/all-rollouts/5072c8fe4e89313c066e194a3d207a2f6d5eabbba1b5add6f1a47eec724e4d88/receipt.json",
+  "receipt_sha256": "5072c8fe4e89313c066e194a3d207a2f6d5eabbba1b5add6f1a47eec724e4d88",
+  "dataset_sha256": "01300d1fac30bbf178301ede73ce464861c6fa16e605072d71382c7076b22f2c",
+  "trials": 75,
+  "first_physical_encounters": 47,
+  "first_contact_collision_count": 18,
+  "method": {
+    "clocks": "Verified accepted physics/engine tick t (2 ms) lies in (policy start, last accepted] and its physics_action_tick equals the selected start. Commands are three actor-observed channels 69:72 at the start of that interval; independently replayed nominal 31001/0 requests. A hold is vx exactly zero under positive requested vx. Hold duration counts consecutive withheld time through impact, not a prediction or complete future decision interval.",
+    "first_contact": "All positive stair or downhill departure-edge contacts were grouped at the earliest tick. The terminal guard had to match the raw sensor/terrain, normal force, point and normal exactly at that tick. A first encounter can be with tread 2 or downhill departure platform.",
+    "geometry": "Contact point transformed into ankle-roll frame; x < -0.040 m is heel, x > 0.110 m toe, otherwise intervening sole. This is a landmark region, not a sensor-reported collider ID. Toe and heel heights reconstruct enabled 5 mm foot sphere bottoms from recorded ankle orientation/position. Horizontal positions refer to sphere centers. Heights relative to contacted platform/tread top; negative also possible beyond its projection. Each measured point and normal is included.",
+    "interpretation": "Zero forward velocity request is a locomotion target, not an immediate body or joint stop. Uninterrupted on-hold displacements use world +x beginning at that held policy tick. These trajectories do not identify the inertial contribution or demonstrate what an alternative controller would do.",
+    "latched_swing": "The recorded entry_swing_foot is the supervisor-selected side during the action that caused the contact. The first-step toe/heel clearance veto in StairEntryReadiness._decision checks that single side. The actual colliding side comes independently from the positive raw contact. Their mismatch is observed; the effect of changing the controller is untested."
+  },
+  "at_first_contact": {
+    "withheld_positive_request": {
+      "encounters": 23,
+      "collisions": 9
+    },
+    "honored_or_limited_forward": {
+      "encounters": 24,
+      "collisions": 9
+    },
+    "operator_stop": {
+      "encounters": 0,
+      "collisions": 0
+    }
+  },
+  "first_collisions": {
+    "count": 18,
+    "phase": {
+      "step": 18
+    },
+    "reason": {
+      "swing_monitor": 9,
+      "low_toe_at_lip": 7,
+      "realign_before_crossing": 2
+    },
+    "surface": {
+      "iic_tread_2": 3,
+      "iic_tread_1": 11,
+      "iic_upper_approach": 4
+    },
+    "impact_foot_region": {
+      "toe": 14,
+      "sole_between": 1,
+      "heel": 3
+    },
+    "impact_foot": {
+      "right": 9,
+      "left": 9
+    },
+    "requested_vx_m_s": {
+      "min": 0.309425,
+      "median": 0.408539,
+      "max": 0.462913
+    },
+    "actor_vx_m_s": {
+      "min": 0.0,
+      "median": 0.164495,
+      "max": 0.428397
+    },
+    "hold_at_contact": 9,
+    "torso_actual_vx_prior_100ms_m_s": {
+      "min": 0.110641,
+      "median": 0.363051,
+      "max": 0.662142
+    },
+    "held_milliseconds": {
+      "min": 68.0,
+      "median": 316.0,
+      "max": 690.0
+    },
+    "held_forward_torso_displacement_m": {
+      "min": 0.012839,
+      "median": 0.085597,
+      "max": 0.215615
+    }
+  },
+  "held_collisions": {
+    "count": 9,
+    "phase": {
+      "step": 9
+    },
+    "reason": {
+      "low_toe_at_lip": 7,
+      "realign_before_crossing": 2
+    },
+    "surface": {
+      "iic_tread_1": 8,
+      "iic_tread_2": 1
+    },
+    "impact_foot_region": {
+      "toe": 9
+    },
+    "impact_foot": {
+      "left": 6,
+      "right": 3
+    },
+    "requested_vx_m_s": {
+      "min": 0.309425,
+      "median": 0.409143,
+      "max": 0.462913
+    },
+    "actor_vx_m_s": {
+      "min": 0.0,
+      "median": 0.0,
+      "max": 0.0
+    },
+    "hold_at_contact": 9,
+    "torso_actual_vx_prior_100ms_m_s": {
+      "min": 0.110641,
+      "median": 0.194952,
+      "max": 0.403253
+    },
+    "held_milliseconds": {
+      "min": 68.0,
+      "median": 316.0,
+      "max": 690.0
+    },
+    "held_forward_torso_displacement_m": {
+      "min": 0.012839,
+      "median": 0.085597,
+      "max": 0.215615
+    }
+  },
+  "forward_collisions": {
+    "count": 9,
+    "phase": {
+      "step": 9
+    },
+    "reason": {
+      "swing_monitor": 9
+    },
+    "surface": {
+      "iic_tread_2": 2,
+      "iic_tread_1": 3,
+      "iic_upper_approach": 4
+    },
+    "impact_foot_region": {
+      "toe": 5,
+      "sole_between": 1,
+      "heel": 3
+    },
+    "impact_foot": {
+      "right": 6,
+      "left": 3
+    },
+    "requested_vx_m_s": {
+      "min": 0.328991,
+      "median": 0.398659,
+      "max": 0.428397
+    },
+    "actor_vx_m_s": {
+      "min": 0.328991,
+      "median": 0.398659,
+      "max": 0.428397
+    },
+    "hold_at_contact": 0,
+    "torso_actual_vx_prior_100ms_m_s": {
+      "min": 0.335859,
+      "median": 0.612091,
+      "max": 0.662142
+    },
+    "held_milliseconds": null,
+    "held_forward_torso_displacement_m": null
+  },
+  "by_course": {
+    "up": {
+      "attempts": 25,
+      "at_first_contact": {
+        "withheld_positive_request": {
+          "encounters": 8,
+          "collisions": 5
+        },
+        "honored_or_limited_forward": {
+          "encounters": 10,
+          "collisions": 4
+        },
+        "operator_stop": {
+          "encounters": 0,
+          "collisions": 0
+        }
+      },
+      "first_collisions": {
+        "count": 9,
+        "phase": {
+          "step": 9
+        },
+        "reason": {
+          "swing_monitor": 4,
+          "low_toe_at_lip": 3,
+          "realign_before_crossing": 2
+        },
+        "surface": {
+          "iic_tread_1": 8,
+          "iic_tread_2": 1
+        },
+        "impact_foot_region": {
+          "toe": 9
+        },
+        "impact_foot": {
+          "left": 6,
+          "right": 3
+        },
+        "requested_vx_m_s": {
+          "min": 0.328991,
+          "median": 0.409143,
+          "max": 0.462913
+        },
+        "actor_vx_m_s": {
+          "min": 0.0,
+          "median": 0.0,
+          "max": 0.421633
+        },
+        "hold_at_contact": 5,
+        "torso_actual_vx_prior_100ms_m_s": {
+          "min": 0.124815,
+          "median": 0.265902,
+          "max": 0.662142
+        },
+        "held_milliseconds": {
+          "min": 68.0,
+          "median": 308.0,
+          "max": 372.0
+        },
+        "held_forward_torso_displacement_m": {
+          "min": 0.012839,
+          "median": 0.085597,
+          "max": 0.108622
+        }
+      }
+    },
+    "down": {
+      "attempts": 25,
+      "at_first_contact": {
+        "withheld_positive_request": {
+          "encounters": 8,
+          "collisions": 0
+        },
+        "honored_or_limited_forward": {
+          "encounters": 5,
+          "collisions": 4
+        },
+        "operator_stop": {
+          "encounters": 0,
+          "collisions": 0
+        }
+      },
+      "first_collisions": {
+        "count": 4,
+        "phase": {
+          "step": 4
+        },
+        "reason": {
+          "swing_monitor": 4
+        },
+        "surface": {
+          "iic_upper_approach": 4
+        },
+        "impact_foot_region": {
+          "sole_between": 1,
+          "heel": 3
+        },
+        "impact_foot": {
+          "right": 4
+        },
+        "requested_vx_m_s": {
+          "min": 0.398659,
+          "median": 0.422393,
+          "max": 0.428397
+        },
+        "actor_vx_m_s": {
+          "min": 0.398659,
+          "median": 0.422393,
+          "max": 0.428397
+        },
+        "hold_at_contact": 0,
+        "torso_actual_vx_prior_100ms_m_s": {
+          "min": 0.557839,
+          "median": 0.620936,
+          "max": 0.637943
+        },
+        "held_milliseconds": null,
+        "held_forward_torso_displacement_m": null
+      }
+    },
+    "continuous": {
+      "attempts": 25,
+      "at_first_contact": {
+        "withheld_positive_request": {
+          "encounters": 7,
+          "collisions": 4
+        },
+        "honored_or_limited_forward": {
+          "encounters": 9,
+          "collisions": 1
+        },
+        "operator_stop": {
+          "encounters": 0,
+          "collisions": 0
+        }
+      },
+      "first_collisions": {
+        "count": 5,
+        "phase": {
+          "step": 5
+        },
+        "reason": {
+          "swing_monitor": 1,
+          "low_toe_at_lip": 4
+        },
+        "surface": {
+          "iic_tread_2": 2,
+          "iic_tread_1": 3
+        },
+        "impact_foot_region": {
+          "toe": 5
+        },
+        "impact_foot": {
+          "right": 2,
+          "left": 3
+        },
+        "requested_vx_m_s": {
+          "min": 0.309425,
+          "median": 0.392345,
+          "max": 0.462288
+        },
+        "actor_vx_m_s": {
+          "min": 0.0,
+          "median": 0.0,
+          "max": 0.392345
+        },
+        "hold_at_contact": 4,
+        "torso_actual_vx_prior_100ms_m_s": {
+          "min": 0.110641,
+          "median": 0.160926,
+          "max": 0.636888
+        },
+        "held_milliseconds": {
+          "min": 304.0,
+          "median": 325.0,
+          "max": 690.0
+        },
+        "held_forward_torso_displacement_m": {
+          "min": 0.072001,
+          "median": 0.087928,
+          "max": 0.215615
+        }
+      }
+    }
+  },
+  "latched_swing_foot_vs_actual_impact": {
+    "all": {
+      "count": 18,
+      "same_foot_as_latched_swing": 4,
+      "opposite_foot_to_latched_swing": 14,
+      "contact_height_relative_to_struck_top_m_min_median_max": [
+        -0.174781,
+        -0.042973,
+        0.0
+      ],
+      "impacting_foot_toe_bottom_relative_to_struck_top_m_min_median_max": [
+        -0.18075,
+        -0.049324,
+        -0.000195
+      ],
+      "impacting_foot_lowest_heel_bottom_relative_to_struck_top_m_min_median_max": [
+        -0.19453,
+        -0.048202,
+        0.077459
+      ]
+    },
+    "up_and_continuous_at_first_ascent": {
+      "count": 14,
+      "same_foot_as_latched_swing": 1,
+      "opposite_foot_to_latched_swing": 13,
+      "contact_height_relative_to_struck_top_m_min_median_max": [
+        -0.174781,
+        -0.03904,
+        0.0
+      ],
+      "impacting_foot_toe_bottom_relative_to_struck_top_m_min_median_max": [
+        -0.18075,
+        -0.04343,
+        -0.000195
+      ],
+      "impacting_foot_lowest_heel_bottom_relative_to_struck_top_m_min_median_max": [
+        -0.19453,
+        -0.041208,
+        0.077459
+      ]
+    },
+    "down_departure_lip": {
+      "count": 4,
+      "same_foot_as_latched_swing": 3,
+      "opposite_foot_to_latched_swing": 1,
+      "contact_height_relative_to_struck_top_m_min_median_max": [
+        -0.062343,
+        -0.053104,
+        0.0
+      ],
+      "impacting_foot_toe_bottom_relative_to_struck_top_m_min_median_max": [
+        -0.133973,
+        -0.122528,
+        -0.054326
+      ],
+      "impacting_foot_lowest_heel_bottom_relative_to_struck_top_m_min_median_max": [
+        -0.069729,
+        -0.060081,
+        0.004088
+      ]
+    },
+    "low_toe_at_lip": {
+      "count": 7,
+      "same_foot_as_latched_swing": 0,
+      "opposite_foot_to_latched_swing": 7,
+      "contact_height_relative_to_struck_top_m_min_median_max": [
+        -0.174781,
+        -0.035497,
+        0.0
+      ],
+      "impacting_foot_toe_bottom_relative_to_struck_top_m_min_median_max": [
+        -0.18075,
+        -0.040523,
+        -0.000195
+      ],
+      "impacting_foot_lowest_heel_bottom_relative_to_struck_top_m_min_median_max": [
+        -0.19453,
+        -0.042121,
+        0.077459
+      ]
+    },
+    "while_held": {
+      "count": 9,
+      "same_foot_as_latched_swing": 1,
+      "opposite_foot_to_latched_swing": 8,
+      "contact_height_relative_to_struck_top_m_min_median_max": [
+        -0.174781,
+        -0.042583,
+        0.0
+      ],
+      "impacting_foot_toe_bottom_relative_to_struck_top_m_min_median_max": [
+        -0.18075,
+        -0.046338,
+        -0.000195
+      ],
+      "impacting_foot_lowest_heel_bottom_relative_to_struck_top_m_min_median_max": [
+        -0.19453,
+        -0.042121,
+        0.077459
+      ]
+    }
+  },
+  "collisions": [
+    {
+      "slot": 14,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "contact_tick": 1542,
+      "contact_s": 3.084,
+      "policy_start_tick": 1540,
+      "phase": "step",
+      "reason": "swing_monitor",
+      "selected_swing_foot": "left",
+      "nominal_cmd": [
+        0.392345,
+        0.0,
+        0.0
+      ],
+      "actor_cmd": [
+        0.392345,
+        0.0,
+        -0.014438
+      ],
+      "held": false,
+      "hold_begin_tick": null,
+      "uninterrupted_hold_ms": null,
+      "torso_x_change_on_hold_m": null,
+      "impact_ankle_x_change_on_hold_m": null,
+      "torso_vx_at_impact_m_s": 0.624339,
+      "torso_vx_prior_100ms_m_s": 0.636888,
+      "side": "right",
+      "foot_region": "toe",
+      "contact_point_ankle_frame_m": [
+        0.144988,
+        0.000462,
+        -0.027671
+      ],
+      "surface": "iic_tread_2",
+      "measurement_edge": "front",
+      "edge_x_m": 1.1,
+      "top_z_m": 0.4,
+      "point_world_m": [
+        1.1,
+        112.047813,
+        0.268684
+      ],
+      "normal_world": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "force_n": 1182.249,
+      "contact_minus_edge_xz_m": [
+        0.0,
+        -0.131316
+      ],
+      "landmarks_at_impact": {
+        "toe_center_x_minus_edge_m": -0.004992,
+        "toe_bottom_z_minus_top_m": -0.136804,
+        "heel_center_x_minus_edge_m": [
+          -0.19635,
+          -0.191014
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.147164
+      },
+      "landmarks_preimpact_2ms": {
+        "toe_center_x_minus_edge_m": -0.006767,
+        "toe_bottom_z_minus_top_m": -0.136316,
+        "heel_center_x_minus_edge_m": [
+          -0.198241,
+          -0.193002
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.1439
+      }
+    },
+    {
+      "slot": 15,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "contact_tick": 1351,
+      "contact_s": 2.702,
+      "policy_start_tick": 1350,
+      "phase": "step",
+      "reason": "swing_monitor",
+      "selected_swing_foot": "right",
+      "nominal_cmd": [
+        0.328991,
+        0.0,
+        0.0
+      ],
+      "actor_cmd": [
+        0.328991,
+        -0.118613,
+        -0.062069
+      ],
+      "held": false,
+      "hold_begin_tick": null,
+      "uninterrupted_hold_ms": null,
+      "torso_x_change_on_hold_m": null,
+      "impact_ankle_x_change_on_hold_m": null,
+      "torso_vx_at_impact_m_s": 0.356971,
+      "torso_vx_prior_100ms_m_s": 0.335859,
+      "side": "left",
+      "foot_region": "toe",
+      "contact_point_ankle_frame_m": [
+        0.144963,
+        -0.000688,
+        -0.028254
+      ],
+      "surface": "iic_tread_1",
+      "measurement_edge": "front",
+      "edge_x_m": 0.85,
+      "top_z_m": 0.05,
+      "point_world_m": [
+        0.85,
+        120.191307,
+        0.026786
+      ],
+      "normal_world": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "force_n": 463.185,
+      "contact_minus_edge_xz_m": [
+        0.0,
+        -0.023214
+      ],
+      "landmarks_at_impact": {
+        "toe_center_x_minus_edge_m": -0.005016,
+        "toe_bottom_z_minus_top_m": -0.028225,
+        "heel_center_x_minus_edge_m": [
+          -0.189027,
+          -0.196257
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.040296
+      },
+      "landmarks_preimpact_2ms": {
+        "toe_center_x_minus_edge_m": -0.005636,
+        "toe_bottom_z_minus_top_m": -0.028214,
+        "heel_center_x_minus_edge_m": [
+          -0.189656,
+          -0.196926
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.039432
+      }
+    },
+    {
+      "slot": 18,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "contact_tick": 1330,
+      "contact_s": 2.66,
+      "policy_start_tick": 1320,
+      "phase": "step",
+      "reason": "low_toe_at_lip",
+      "selected_swing_foot": "right",
+      "nominal_cmd": [
+        0.451176,
+        0.0,
+        0.0
+      ],
+      "actor_cmd": [
+        0.0,
+        -0.100339,
+        -0.001623
+      ],
+      "held": true,
+      "hold_begin_tick": 1190,
+      "uninterrupted_hold_ms": 280,
+      "torso_x_change_on_hold_m": 0.085597,
+      "impact_ankle_x_change_on_hold_m": 0.288226,
+      "torso_vx_at_impact_m_s": 0.189928,
+      "torso_vx_prior_100ms_m_s": 0.200971,
+      "side": "left",
+      "foot_region": "toe",
+      "contact_point_ankle_frame_m": [
+        0.144977,
+        -0.000527,
+        -0.027956
+      ],
+      "surface": "iic_tread_1",
+      "measurement_edge": "front",
+      "edge_x_m": 0.85,
+      "top_z_m": 0.065,
+      "point_world_m": [
+        0.85,
+        144.172699,
+        0.029503
+      ],
+      "normal_world": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "force_n": 704.2347,
+      "contact_minus_edge_xz_m": [
+        0.0,
+        -0.035497
+      ],
+      "landmarks_at_impact": {
+        "toe_center_x_minus_edge_m": -0.005005,
+        "toe_bottom_z_minus_top_m": -0.040523,
+        "heel_center_x_minus_edge_m": [
+          -0.191348,
+          -0.196584
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.042121
+      },
+      "landmarks_preimpact_2ms": {
+        "toe_center_x_minus_edge_m": -0.004807,
+        "toe_bottom_z_minus_top_m": -0.040497,
+        "heel_center_x_minus_edge_m": [
+          -0.19115,
+          -0.19639
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.041608
+      }
+    },
+    {
+      "slot": 22,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "contact_tick": 1273,
+      "contact_s": 2.546,
+      "policy_start_tick": 1270,
+      "phase": "step",
+      "reason": "swing_monitor",
+      "selected_swing_foot": "right",
+      "nominal_cmd": [
+        0.398659,
+        0.0,
+        0.0
+      ],
+      "actor_cmd": [
+        0.398659,
+        -0.102465,
+        -0.066118
+      ],
+      "held": false,
+      "hold_begin_tick": null,
+      "uninterrupted_hold_ms": null,
+      "torso_x_change_on_hold_m": null,
+      "impact_ankle_x_change_on_hold_m": null,
+      "torso_vx_at_impact_m_s": 0.51712,
+      "torso_vx_prior_100ms_m_s": 0.557839,
+      "side": "right",
+      "foot_region": "sole_between",
+      "contact_point_ankle_frame_m": [
+        -0.000418,
+        -0.030027,
+        -0.023494
+      ],
+      "surface": "iic_upper_approach",
+      "measurement_edge": "departure_front",
+      "edge_x_m": 0.85,
+      "top_z_m": 0.4,
+      "point_world_m": [
+        0.85,
+        175.968872,
+        0.4
+      ],
+      "normal_world": [
+        0.315397,
+        -5e-06,
+        0.94896
+      ],
+      "force_n": 164.543,
+      "contact_minus_edge_xz_m": [
+        -0.0,
+        0.0
+      ],
+      "landmarks_at_impact": {
+        "toe_center_x_minus_edge_m": 0.132476,
+        "toe_bottom_z_minus_top_m": -0.054326,
+        "heel_center_x_minus_edge_m": [
+          -0.048896,
+          -0.047412
+        ],
+        "lowest_heel_bottom_z_minus_top_m": 0.004088
+      },
+      "landmarks_preimpact_2ms": {
+        "toe_center_x_minus_edge_m": 0.13264,
+        "toe_bottom_z_minus_top_m": -0.053832,
+        "heel_center_x_minus_edge_m": [
+          -0.048939,
+          -0.047477
+        ],
+        "lowest_heel_bottom_z_minus_top_m": 0.003924
+      }
+    },
+    {
+      "slot": 24,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "contact_tick": 1549,
+      "contact_s": 3.098,
+      "policy_start_tick": 1540,
+      "phase": "step",
+      "reason": "swing_monitor",
+      "selected_swing_foot": "left",
+      "nominal_cmd": [
+        0.396406,
+        0.0,
+        0.0
+      ],
+      "actor_cmd": [
+        0.396406,
+        -0.104958,
+        -0.011637
+      ],
+      "held": false,
+      "hold_begin_tick": null,
+      "uninterrupted_hold_ms": null,
+      "torso_x_change_on_hold_m": null,
+      "impact_ankle_x_change_on_hold_m": null,
+      "torso_vx_at_impact_m_s": 0.6424,
+      "torso_vx_prior_100ms_m_s": 0.662142,
+      "side": "right",
+      "foot_region": "toe",
+      "contact_point_ankle_frame_m": [
+        0.144982,
+        0.000596,
+        -0.027535
+      ],
+      "surface": "iic_tread_2",
+      "measurement_edge": "front",
+      "edge_x_m": 1.1099999999999999,
+      "top_z_m": 0.3,
+      "point_world_m": [
+        1.11,
+        192.008499,
+        0.206406
+      ],
+      "normal_world": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "force_n": 1007.03,
+      "contact_minus_edge_xz_m": [
+        0.0,
+        -0.093594
+      ],
+      "landmarks_at_impact": {
+        "toe_center_x_minus_edge_m": -0.005032,
+        "toe_bottom_z_minus_top_m": -0.098858,
+        "heel_center_x_minus_edge_m": [
+          -0.196606,
+          -0.190405
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.094095
+      },
+      "landmarks_preimpact_2ms": {
+        "toe_center_x_minus_edge_m": -0.006214,
+        "toe_bottom_z_minus_top_m": -0.098594,
+        "heel_center_x_minus_edge_m": [
+          -0.197692,
+          -0.191568
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.091218
+      }
+    },
+    {
+      "slot": 28,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "contact_tick": 1320,
+      "contact_s": 2.64,
+      "policy_start_tick": 1310,
+      "phase": "step",
+      "reason": "swing_monitor",
+      "selected_swing_foot": "right",
+      "nominal_cmd": [
+        0.427501,
+        0.0,
+        0.0
+      ],
+      "actor_cmd": [
+        0.427501,
+        -0.066037,
+        -0.013634
+      ],
+      "held": false,
+      "hold_begin_tick": null,
+      "uninterrupted_hold_ms": null,
+      "torso_x_change_on_hold_m": null,
+      "impact_ankle_x_change_on_hold_m": null,
+      "torso_vx_at_impact_m_s": 0.687851,
+      "torso_vx_prior_100ms_m_s": 0.637943,
+      "side": "right",
+      "foot_region": "heel",
+      "contact_point_ankle_frame_m": [
+        -0.05539,
+        -0.025561,
+        -0.029822
+      ],
+      "surface": "iic_upper_approach",
+      "measurement_edge": "departure_front",
+      "edge_x_m": 0.85,
+      "top_z_m": 0.8,
+      "point_world_m": [
+        0.85,
+        223.982086,
+        0.741132
+      ],
+      "normal_world": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "force_n": 517.8266,
+      "contact_minus_edge_xz_m": [
+        0.0,
+        -0.058868
+      ],
+      "landmarks_at_impact": {
+        "toe_center_x_minus_edge_m": 0.184797,
+        "toe_bottom_z_minus_top_m": -0.128436,
+        "heel_center_x_minus_edge_m": [
+          0.005008,
+          0.008107
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.065879
+      },
+      "landmarks_preimpact_2ms": {
+        "toe_center_x_minus_edge_m": 0.186114,
+        "toe_bottom_z_minus_top_m": -0.125317,
+        "heel_center_x_minus_edge_m": [
+          0.005861,
+          0.009187
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.063868
+      }
+    },
+    {
+      "slot": 30,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "contact_tick": 1345,
+      "contact_s": 2.69,
+      "policy_start_tick": 1340,
+      "phase": "step",
+      "reason": "swing_monitor",
+      "selected_swing_foot": "right",
+      "nominal_cmd": [
+        0.421633,
+        0.0,
+        0.0
+      ],
+      "actor_cmd": [
+        0.421633,
+        -0.049983,
+        -0.069732
+      ],
+      "held": false,
+      "hold_begin_tick": null,
+      "uninterrupted_hold_ms": null,
+      "torso_x_change_on_hold_m": null,
+      "impact_ankle_x_change_on_hold_m": null,
+      "torso_vx_at_impact_m_s": 0.431382,
+      "torso_vx_prior_100ms_m_s": 0.417853,
+      "side": "left",
+      "foot_region": "toe",
+      "contact_point_ankle_frame_m": [
+        0.143764,
+        -0.000345,
+        -0.031265
+      ],
+      "surface": "iic_tread_1",
+      "measurement_edge": "front",
+      "edge_x_m": 0.85,
+      "top_z_m": 0.05,
+      "point_world_m": [
+        0.85,
+        240.143494,
+        0.05
+      ],
+      "normal_world": [
+        -0.778536,
+        0.0,
+        0.6276
+      ],
+      "force_n": 985.5829,
+      "contact_minus_edge_xz_m": [
+        0.0,
+        0.0
+      ],
+      "landmarks_at_impact": {
+        "toe_center_x_minus_edge_m": -0.003897,
+        "toe_bottom_z_minus_top_m": -0.001877,
+        "heel_center_x_minus_edge_m": [
+          -0.188161,
+          -0.195301
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.011089
+      },
+      "landmarks_preimpact_2ms": {
+        "toe_center_x_minus_edge_m": -0.003864,
+        "toe_bottom_z_minus_top_m": -0.001885,
+        "heel_center_x_minus_edge_m": [
+          -0.188122,
+          -0.195259
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.011284
+      }
+    },
+    {
+      "slot": 35,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "contact_tick": 1330,
+      "contact_s": 2.66,
+      "policy_start_tick": 1320,
+      "phase": "step",
+      "reason": "low_toe_at_lip",
+      "selected_swing_foot": "right",
+      "nominal_cmd": [
+        0.383747,
+        0.0,
+        0.0
+      ],
+      "actor_cmd": [
+        0.0,
+        -0.137639,
+        -0.014058
+      ],
+      "held": true,
+      "hold_begin_tick": 1170,
+      "uninterrupted_hold_ms": 320,
+      "torso_x_change_on_hold_m": 0.078096,
+      "impact_ankle_x_change_on_hold_m": 0.20886,
+      "torso_vx_at_impact_m_s": 0.092135,
+      "torso_vx_prior_100ms_m_s": 0.110641,
+      "side": "left",
+      "foot_region": "toe",
+      "contact_point_ankle_frame_m": [
+        0.144989,
+        -0.000364,
+        -0.028219
+      ],
+      "surface": "iic_tread_1",
+      "measurement_edge": "front",
+      "edge_x_m": 0.85,
+      "top_z_m": 0.065,
+      "point_world_m": [
+        0.85,
+        280.215302,
+        0.019769
+      ],
+      "normal_world": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "force_n": 722.8648,
+      "contact_minus_edge_xz_m": [
+        0.0,
+        -0.045231
+      ],
+      "landmarks_at_impact": {
+        "toe_center_x_minus_edge_m": -0.005007,
+        "toe_bottom_z_minus_top_m": -0.050257,
+        "heel_center_x_minus_edge_m": [
+          -0.191847,
+          -0.196119
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.06177
+      },
+      "landmarks_preimpact_2ms": {
+        "toe_center_x_minus_edge_m": -0.005546,
+        "toe_bottom_z_minus_top_m": -0.050231,
+        "heel_center_x_minus_edge_m": [
+          -0.192401,
+          -0.196713
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.060897
+      }
+    },
+    {
+      "slot": 43,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "contact_tick": 1313,
+      "contact_s": 2.626,
+      "policy_start_tick": 1310,
+      "phase": "step",
+      "reason": "swing_monitor",
+      "selected_swing_foot": "left",
+      "nominal_cmd": [
+        0.428397,
+        0.0,
+        0.0
+      ],
+      "actor_cmd": [
+        0.428397,
+        0.02322,
+        -0.082106
+      ],
+      "held": false,
+      "hold_begin_tick": null,
+      "uninterrupted_hold_ms": null,
+      "torso_x_change_on_hold_m": null,
+      "impact_ankle_x_change_on_hold_m": null,
+      "torso_vx_at_impact_m_s": 0.674342,
+      "torso_vx_prior_100ms_m_s": 0.62978,
+      "side": "right",
+      "foot_region": "heel",
+      "contact_point_ankle_frame_m": [
+        -0.055612,
+        -0.026109,
+        -0.029471
+      ],
+      "surface": "iic_upper_approach",
+      "measurement_edge": "departure_front",
+      "edge_x_m": 0.85,
+      "top_z_m": 0.8,
+      "point_world_m": [
+        0.85,
+        343.985413,
+        0.737657
+      ],
+      "normal_world": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "force_n": 207.3824,
+      "contact_minus_edge_xz_m": [
+        0.0,
+        -0.062343
+      ],
+      "landmarks_at_impact": {
+        "toe_center_x_minus_edge_m": 0.184469,
+        "toe_bottom_z_minus_top_m": -0.133973,
+        "heel_center_x_minus_edge_m": [
+          0.005114,
+          0.008867
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.069729
+      },
+      "landmarks_preimpact_2ms": {
+        "toe_center_x_minus_edge_m": 0.186156,
+        "toe_bottom_z_minus_top_m": -0.131232,
+        "heel_center_x_minus_edge_m": [
+          0.00665,
+          0.010487
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.067343
+      }
+    },
+    {
+      "slot": 45,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "contact_tick": 4544,
+      "contact_s": 9.088,
+      "policy_start_tick": 4540,
+      "phase": "step",
+      "reason": "realign_before_crossing",
+      "selected_swing_foot": "right",
+      "nominal_cmd": [
+        0.409143,
+        0.0,
+        0.0
+      ],
+      "actor_cmd": [
+        0.0,
+        -0.14,
+        -0.064714
+      ],
+      "held": true,
+      "hold_begin_tick": 4510,
+      "uninterrupted_hold_ms": 68,
+      "torso_x_change_on_hold_m": 0.012839,
+      "impact_ankle_x_change_on_hold_m": 0.009198,
+      "torso_vx_at_impact_m_s": 0.18348,
+      "torso_vx_prior_100ms_m_s": 0.194952,
+      "side": "right",
+      "foot_region": "toe",
+      "contact_point_ankle_frame_m": [
+        0.145124,
+        -0.0006,
+        -0.028355
+      ],
+      "surface": "iic_tread_1",
+      "measurement_edge": "front",
+      "edge_x_m": 0.85,
+      "top_z_m": 0.05,
+      "point_world_m": [
+        0.85,
+        360.019165,
+        0.007417
+      ],
+      "normal_world": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "force_n": 114.6037,
+      "contact_minus_edge_xz_m": [
+        0.0,
+        -0.042583
+      ],
+      "landmarks_at_impact": {
+        "toe_center_x_minus_edge_m": -0.005008,
+        "toe_bottom_z_minus_top_m": -0.046338,
+        "heel_center_x_minus_edge_m": [
+          -0.190812,
+          -0.193495
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.01506
+      },
+      "landmarks_preimpact_2ms": {
+        "toe_center_x_minus_edge_m": -0.005714,
+        "toe_bottom_z_minus_top_m": -0.047583,
+        "heel_center_x_minus_edge_m": [
+          -0.191534,
+          -0.194212
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.016375
+      }
+    },
+    {
+      "slot": 48,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "contact_tick": 1304,
+      "contact_s": 2.608,
+      "policy_start_tick": 1300,
+      "phase": "step",
+      "reason": "realign_before_crossing",
+      "selected_swing_foot": "right",
+      "nominal_cmd": [
+        0.407934,
+        0.0,
+        0.0
+      ],
+      "actor_cmd": [
+        0.0,
+        -0.14,
+        -0.020989
+      ],
+      "held": true,
+      "hold_begin_tick": 1150,
+      "uninterrupted_hold_ms": 308,
+      "torso_x_change_on_hold_m": 0.08143,
+      "impact_ankle_x_change_on_hold_m": 0.241858,
+      "torso_vx_at_impact_m_s": 0.108436,
+      "torso_vx_prior_100ms_m_s": 0.124815,
+      "side": "left",
+      "foot_region": "toe",
+      "contact_point_ankle_frame_m": [
+        0.144984,
+        -0.000432,
+        -0.028228
+      ],
+      "surface": "iic_tread_1",
+      "measurement_edge": "front",
+      "edge_x_m": 0.85,
+      "top_z_m": 0.065,
+      "point_world_m": [
+        0.85,
+        384.22467,
+        0.021637
+      ],
+      "normal_world": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "force_n": 715.2245,
+      "contact_minus_edge_xz_m": [
+        0.0,
+        -0.043363
+      ],
+      "landmarks_at_impact": {
+        "toe_center_x_minus_edge_m": -0.005008,
+        "toe_bottom_z_minus_top_m": -0.048392,
+        "heel_center_x_minus_edge_m": [
+          -0.191635,
+          -0.196134
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.060341
+      },
+      "landmarks_preimpact_2ms": {
+        "toe_center_x_minus_edge_m": -0.005621,
+        "toe_bottom_z_minus_top_m": -0.048363,
+        "heel_center_x_minus_edge_m": [
+          -0.192263,
+          -0.196807
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.059402
+      }
+    },
+    {
+      "slot": 53,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "contact_tick": 1322,
+      "contact_s": 2.644,
+      "policy_start_tick": 1320,
+      "phase": "step",
+      "reason": "low_toe_at_lip",
+      "selected_swing_foot": "right",
+      "nominal_cmd": [
+        0.309425,
+        0.0,
+        0.0
+      ],
+      "actor_cmd": [
+        0.0,
+        -0.121123,
+        -0.042244
+      ],
+      "held": true,
+      "hold_begin_tick": 1170,
+      "uninterrupted_hold_ms": 304,
+      "torso_x_change_on_hold_m": 0.072001,
+      "impact_ankle_x_change_on_hold_m": 0.205317,
+      "torso_vx_at_impact_m_s": 0.134897,
+      "torso_vx_prior_100ms_m_s": 0.137197,
+      "side": "left",
+      "foot_region": "toe",
+      "contact_point_ankle_frame_m": [
+        0.141524,
+        -0.000275,
+        -0.032826
+      ],
+      "surface": "iic_tread_1",
+      "measurement_edge": "front",
+      "edge_x_m": 0.85,
+      "top_z_m": 0.1,
+      "point_world_m": [
+        0.85,
+        424.215729,
+        0.1
+      ],
+      "normal_world": [
+        -0.500132,
+        0.0,
+        0.865949
+      ],
+      "force_n": 819.4332,
+      "contact_minus_edge_xz_m": [
+        0.0,
+        -0.0
+      ],
+      "landmarks_at_impact": {
+        "toe_center_x_minus_edge_m": -0.00155,
+        "toe_bottom_z_minus_top_m": -0.000195,
+        "heel_center_x_minus_edge_m": [
+          -0.187946,
+          -0.193114
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.002796
+      },
+      "landmarks_preimpact_2ms": {
+        "toe_center_x_minus_edge_m": -0.003378,
+        "toe_bottom_z_minus_top_m": 0.000849,
+        "heel_center_x_minus_edge_m": [
+          -0.189833,
+          -0.194929
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.002131
+      }
+    },
+    {
+      "slot": 54,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "contact_tick": 1358,
+      "contact_s": 2.716,
+      "policy_start_tick": 1350,
+      "phase": "step",
+      "reason": "low_toe_at_lip",
+      "selected_swing_foot": "right",
+      "nominal_cmd": [
+        0.462913,
+        0.0,
+        0.0
+      ],
+      "actor_cmd": [
+        0.0,
+        -0.077156,
+        -0.020586
+      ],
+      "held": true,
+      "hold_begin_tick": 1200,
+      "uninterrupted_hold_ms": 316,
+      "torso_x_change_on_hold_m": 0.108622,
+      "impact_ankle_x_change_on_hold_m": 0.290325,
+      "torso_vx_at_impact_m_s": 0.246053,
+      "torso_vx_prior_100ms_m_s": 0.226922,
+      "side": "left",
+      "foot_region": "toe",
+      "contact_point_ankle_frame_m": [
+        0.144957,
+        -0.000344,
+        -0.028634
+      ],
+      "surface": "iic_tread_1",
+      "measurement_edge": "front",
+      "edge_x_m": 0.85,
+      "top_z_m": 0.15,
+      "point_world_m": [
+        0.85,
+        432.163422,
+        0.15
+      ],
+      "normal_world": [
+        -0.989168,
+        0.0,
+        0.146785
+      ],
+      "force_n": 1104.7629,
+      "contact_minus_edge_xz_m": [
+        0.0,
+        0.0
+      ],
+      "landmarks_at_impact": {
+        "toe_center_x_minus_edge_m": -0.004954,
+        "toe_bottom_z_minus_top_m": -0.004265,
+        "heel_center_x_minus_edge_m": [
+          -0.191215,
+          -0.196542
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.003386
+      },
+      "landmarks_preimpact_2ms": {
+        "toe_center_x_minus_edge_m": -0.005779,
+        "toe_bottom_z_minus_top_m": -0.004142,
+        "heel_center_x_minus_edge_m": [
+          -0.19215,
+          -0.19736
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.004003
+      }
+    },
+    {
+      "slot": 56,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "contact_tick": 1325,
+      "contact_s": 2.65,
+      "policy_start_tick": 1320,
+      "phase": "step",
+      "reason": "low_toe_at_lip",
+      "selected_swing_foot": "right",
+      "nominal_cmd": [
+        0.462288,
+        0.0,
+        0.0
+      ],
+      "actor_cmd": [
+        0.0,
+        -0.124501,
+        -0.028549
+      ],
+      "held": true,
+      "hold_begin_tick": 1160,
+      "uninterrupted_hold_ms": 330,
+      "torso_x_change_on_hold_m": 0.097761,
+      "impact_ankle_x_change_on_hold_m": 0.237648,
+      "torso_vx_at_impact_m_s": 0.151261,
+      "torso_vx_prior_100ms_m_s": 0.160926,
+      "side": "left",
+      "foot_region": "toe",
+      "contact_point_ankle_frame_m": [
+        0.145294,
+        -0.001414,
+        -0.026501
+      ],
+      "surface": "iic_tread_1",
+      "measurement_edge": "front",
+      "edge_x_m": 0.85,
+      "top_z_m": 0.15,
+      "point_world_m": [
+        0.85,
+        448.214569,
+        0.086729
+      ],
+      "normal_world": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "force_n": 34.0567,
+      "contact_minus_edge_xz_m": [
+        0.0,
+        -0.063271
+      ],
+      "landmarks_at_impact": {
+        "toe_center_x_minus_edge_m": -0.005387,
+        "toe_bottom_z_minus_top_m": -0.069885,
+        "heel_center_x_minus_edge_m": [
+          -0.191928,
+          -0.196885
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.074794
+      },
+      "landmarks_preimpact_2ms": {
+        "toe_center_x_minus_edge_m": -0.008505,
+        "toe_bottom_z_minus_top_m": -0.068271,
+        "heel_center_x_minus_edge_m": [
+          -0.195123,
+          -0.199992
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.073158
+      }
+    },
+    {
+      "slot": 59,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "contact_tick": 1655,
+      "contact_s": 3.31,
+      "policy_start_tick": 1650,
+      "phase": "step",
+      "reason": "low_toe_at_lip",
+      "selected_swing_foot": "left",
+      "nominal_cmd": [
+        0.39919,
+        0.0,
+        0.0
+      ],
+      "actor_cmd": [
+        0.0,
+        0.054349,
+        -0.014268
+      ],
+      "held": true,
+      "hold_begin_tick": 1310,
+      "uninterrupted_hold_ms": 690,
+      "torso_x_change_on_hold_m": 0.215615,
+      "impact_ankle_x_change_on_hold_m": 0.499309,
+      "torso_vx_at_impact_m_s": 0.368575,
+      "torso_vx_prior_100ms_m_s": 0.403253,
+      "side": "right",
+      "foot_region": "toe",
+      "contact_point_ankle_frame_m": [
+        0.144801,
+        0.001731,
+        -0.027515
+      ],
+      "surface": "iic_tread_2",
+      "measurement_edge": "front",
+      "edge_x_m": 1.14,
+      "top_z_m": 0.4,
+      "point_world_m": [
+        1.14,
+        471.796204,
+        0.225219
+      ],
+      "normal_world": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "force_n": 907.9883,
+      "contact_minus_edge_xz_m": [
+        -0.0,
+        -0.174781
+      ],
+      "landmarks_at_impact": {
+        "toe_center_x_minus_edge_m": -0.005015,
+        "toe_bottom_z_minus_top_m": -0.18075,
+        "heel_center_x_minus_edge_m": [
+          -0.194949,
+          -0.183576
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.19453
+      },
+      "landmarks_preimpact_2ms": {
+        "toe_center_x_minus_edge_m": -0.006572,
+        "toe_bottom_z_minus_top_m": -0.179781,
+        "heel_center_x_minus_edge_m": [
+          -0.196688,
+          -0.185313
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.191433
+      }
+    },
+    {
+      "slot": 60,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "contact_tick": 1346,
+      "contact_s": 2.692,
+      "policy_start_tick": 1340,
+      "phase": "step",
+      "reason": "swing_monitor",
+      "selected_swing_foot": "right",
+      "nominal_cmd": [
+        0.377369,
+        0.0,
+        0.0
+      ],
+      "actor_cmd": [
+        0.377369,
+        -0.053248,
+        -0.076171
+      ],
+      "held": false,
+      "hold_begin_tick": null,
+      "uninterrupted_hold_ms": null,
+      "torso_x_change_on_hold_m": null,
+      "impact_ankle_x_change_on_hold_m": null,
+      "torso_vx_at_impact_m_s": 0.415699,
+      "torso_vx_prior_100ms_m_s": 0.390243,
+      "side": "left",
+      "foot_region": "toe",
+      "contact_point_ankle_frame_m": [
+        0.144943,
+        -0.000773,
+        -0.02807
+      ],
+      "surface": "iic_tread_1",
+      "measurement_edge": "front",
+      "edge_x_m": 0.85,
+      "top_z_m": 0.05,
+      "point_world_m": [
+        0.85,
+        480.145874,
+        0.025849
+      ],
+      "normal_world": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "force_n": 492.2234,
+      "contact_minus_edge_xz_m": [
+        0.0,
+        -0.024151
+      ],
+      "landmarks_at_impact": {
+        "toe_center_x_minus_edge_m": -0.005003,
+        "toe_bottom_z_minus_top_m": -0.029166,
+        "heel_center_x_minus_edge_m": [
+          -0.188867,
+          -0.196529
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.034116
+      },
+      "landmarks_preimpact_2ms": {
+        "toe_center_x_minus_edge_m": -0.005311,
+        "toe_bottom_z_minus_top_m": -0.029151,
+        "heel_center_x_minus_edge_m": [
+          -0.189167,
+          -0.196849
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.03359
+      }
+    },
+    {
+      "slot": 69,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "contact_tick": 1506,
+      "contact_s": 3.012,
+      "policy_start_tick": 1500,
+      "phase": "step",
+      "reason": "low_toe_at_lip",
+      "selected_swing_foot": "left",
+      "nominal_cmd": [
+        0.424772,
+        0.0,
+        0.0
+      ],
+      "actor_cmd": [
+        0.0,
+        -0.026338,
+        -0.025374
+      ],
+      "held": true,
+      "hold_begin_tick": 1320,
+      "uninterrupted_hold_ms": 372,
+      "torso_x_change_on_hold_m": 0.10531,
+      "impact_ankle_x_change_on_hold_m": 0.23536,
+      "torso_vx_at_impact_m_s": 0.302174,
+      "torso_vx_prior_100ms_m_s": 0.265902,
+      "side": "right",
+      "foot_region": "toe",
+      "contact_point_ankle_frame_m": [
+        0.144494,
+        0.000559,
+        -0.02578
+      ],
+      "surface": "iic_tread_1",
+      "measurement_edge": "front",
+      "edge_x_m": 0.85,
+      "top_z_m": 0.15,
+      "point_world_m": [
+        0.85,
+        551.912415,
+        0.146892
+      ],
+      "normal_world": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "force_n": 359.3388,
+      "contact_minus_edge_xz_m": [
+        0.0,
+        -0.003108
+      ],
+      "landmarks_at_impact": {
+        "toe_center_x_minus_edge_m": -0.005026,
+        "toe_bottom_z_minus_top_m": -0.008,
+        "heel_center_x_minus_edge_m": [
+          -0.174676,
+          -0.173082
+        ],
+        "lowest_heel_bottom_z_minus_top_m": 0.077459
+      },
+      "landmarks_preimpact_2ms": {
+        "toe_center_x_minus_edge_m": -0.007455,
+        "toe_bottom_z_minus_top_m": -0.008108,
+        "heel_center_x_minus_edge_m": [
+          -0.176883,
+          -0.175364
+        ],
+        "lowest_heel_bottom_z_minus_top_m": 0.077717
+      }
+    },
+    {
+      "slot": 73,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "contact_tick": 1303,
+      "contact_s": 2.606,
+      "policy_start_tick": 1300,
+      "phase": "step",
+      "reason": "swing_monitor",
+      "selected_swing_foot": "right",
+      "nominal_cmd": [
+        0.417285,
+        0.0,
+        0.0
+      ],
+      "actor_cmd": [
+        0.417285,
+        -0.053352,
+        -0.013513
+      ],
+      "held": false,
+      "hold_begin_tick": null,
+      "uninterrupted_hold_ms": null,
+      "torso_x_change_on_hold_m": null,
+      "impact_ankle_x_change_on_hold_m": null,
+      "torso_vx_at_impact_m_s": 0.657528,
+      "torso_vx_prior_100ms_m_s": 0.612091,
+      "side": "right",
+      "foot_region": "heel",
+      "contact_point_ankle_frame_m": [
+        -0.05536,
+        -0.025614,
+        -0.029869
+      ],
+      "surface": "iic_upper_approach",
+      "measurement_edge": "departure_front",
+      "edge_x_m": 0.85,
+      "top_z_m": 0.8,
+      "point_world_m": [
+        0.85,
+        583.975464,
+        0.752661
+      ],
+      "normal_world": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "force_n": 468.28,
+      "contact_minus_edge_xz_m": [
+        0.0,
+        -0.047339
+      ],
+      "landmarks_at_impact": {
+        "toe_center_x_minus_edge_m": 0.184975,
+        "toe_bottom_z_minus_top_m": -0.11662,
+        "heel_center_x_minus_edge_m": [
+          0.005005,
+          0.008383
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.054283
+      },
+      "landmarks_preimpact_2ms": {
+        "toe_center_x_minus_edge_m": 0.186037,
+        "toe_bottom_z_minus_top_m": -0.113899,
+        "heel_center_x_minus_edge_m": [
+          0.005733,
+          0.009317
+        ],
+        "lowest_heel_bottom_z_minus_top_m": -0.052339
+      }
+    }
+  ]
+}
