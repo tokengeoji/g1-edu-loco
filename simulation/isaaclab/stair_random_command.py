@@ -38,6 +38,25 @@ class RandomSpeedSchedule:
         return command
 
 
+def milestone_command_spec(recorded, count):
+    """Recover the input schedule from either a primary or a repeat receipt."""
+    if recorded is None:
+        return None
+    identity = {"mode", "seed", "rollout"}
+    diagnostics = {"speed_range_m_s", "hold_ticks", "blend_ticks", "targets_m_s", "phase_decisions"}
+    if (not isinstance(recorded, dict) or recorded.keys() not in (identity, identity | diagnostics)
+            or recorded["mode"] not in MODES):
+        raise ValueError("Unknown command schedule in the milestone receipt")
+    spec = {key: recorded[key] for key in ("mode", "seed", "rollout")}
+    if "targets_m_s" in recorded:
+        schedule = RandomSpeedSchedule(count, spec["seed"], spec["rollout"])
+        if (recorded["speed_range_m_s"] != list(SPEED_RANGE)
+                or recorded["hold_ticks"] != HOLD_TICKS or recorded["blend_ticks"] != BLEND_TICKS
+                or not np.array_equal(recorded["targets_m_s"], schedule.targets)):
+            raise ValueError("Recorded lane speeds differ from the milestone replay schedule")
+    return spec
+
+
 def relative_ankle_poses(state):
     import torch
     from isaaclab.utils.math import quat_apply_inverse, quat_conjugate, quat_mul

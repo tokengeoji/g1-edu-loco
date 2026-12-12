@@ -7,10 +7,31 @@ from unittest.mock import patch
 
 import numpy as np
 
-from simulation.isaaclab.stair_random_command import BOUNDED_ENTRY, ENTRY, ORDINAL_ENTRY, RandomSpeedSchedule, apply_pending_curriculum, load_curriculum
+from simulation.isaaclab.stair_random_command import (
+    BOUNDED_ENTRY, ENTRY, ORDINAL_ENTRY, RANDOM, EpisodeCommands, RandomSpeedSchedule,
+    apply_pending_curriculum, load_curriculum, milestone_command_spec,
+)
 
 
 class SpeedTests(unittest.TestCase):
+    def test_chained_milestone_replays_original_speed_targets_and_starts_new_phase_counts(self):
+        spec = dict(mode=RANDOM, seed=31001, rollout=235)
+        primary = EpisodeCommands(75, {}, milestone_command_spec(spec, 75))
+        primary.counts[2]["approach"] = 19
+        recorded = json.loads(json.dumps(primary.metadata()))
+        repeat = EpisodeCommands(75, {}, milestone_command_spec(recorded, 75))
+        np.testing.assert_array_equal(primary.schedule.targets, repeat.schedule.targets)
+        self.assertEqual(recorded["phase_decisions"][2], {"approach": 19})
+        self.assertEqual(repeat.counts[2], {})
+        self.assertIsNone(milestone_command_spec(None, 75))
+        for change in ({"rollout": 236}, {"blend_ticks": 125}, {"targets_m_s": recorded["targets_m_s"][::-1]}):
+            with self.assertRaisesRegex(ValueError, "lane speeds"):
+                milestone_command_spec(dict(recorded, **change), 75)
+        with self.assertRaisesRegex(ValueError, "lane speeds"):
+            milestone_command_spec(recorded, 74)
+        with self.assertRaisesRegex(ValueError, "Unknown command schedule"):
+            milestone_command_spec(dict(spec, ignored_input=1), 75)
+
     def test_replay_independence_and_change_during_forward(self):
         s = RandomSpeedSchedule(75, 31001, 230)
         np.testing.assert_array_equal(s.targets, RandomSpeedSchedule(75, 31001, 230).targets)

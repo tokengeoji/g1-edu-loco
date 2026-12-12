@@ -1256,8 +1256,6 @@ def main():
                               ppo_updates=progress["ppo_updates"], optimizer_steps=progress["optimizer_steps"],
                               rollout_course_counts=dict(Counter(c.kind for c in initial_batch(args.num_envs)))))
                 progress.update(physical_envs=args.num_envs, nominal_eval_envs=eval_count)
-                emit(dict(event="resume", checkpoint=str(checkpoint_path), unreadable_checkpoints=unreadable,
-                          **progress))
             elif phase_parent is not None:
                 checkpoint = phase_state
                 phase_state = None
@@ -1277,6 +1275,11 @@ def main():
             torch.set_rng_state(rng_state[0])
             torch.cuda.set_rng_state(rng_state[1], device=args.device)
             del checkpoint
+            if args.resume:
+                progress.update(status="resuming")
+                replace_json(output / "session.json", progress)
+                emit(dict(event="resume", checkpoint=str(checkpoint_path), checkpoint_sha256=file_digest(checkpoint_path),
+                          unreadable_checkpoints=unreadable, **progress))
         teacher = None
         if args.approach_teacher or "demos" in recovery_config:
             with torch.random.fork_rng(devices=[torch.device(args.device).index]):
@@ -1372,7 +1375,7 @@ def main():
                              checkpoint_sha256=file_digest(checkpoint_path),
                              source_commit=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()))
 
-        from simulation.isaaclab.stair_random_command import apply_pending_curriculum, load_curriculum
+        from simulation.isaaclab.stair_random_command import apply_pending_curriculum, load_curriculum, milestone_command_spec
         curriculum = load_curriculum(output, progress, checkpoint_path, file_digest)
         if curriculum:
             if not official or not args.until_complete or args.num_envs < required_width:
@@ -1422,14 +1425,15 @@ def main():
                 value.load_state_dict(payload["critic"], strict=True)
                 deviation = payload["log_std"].to(args.device)
             label = f'{record["mode"]}-{record["run"]}-{digest[:12]}-confirmation'
+            repeated_command = milestone_command_spec((record.get("metadata") or {}).get("command_experiment"), width)
             if record["mode"] == "deterministic":
-                reports, metadata = evaluate(actor, label=label, checkpoint_path=pinned, checkpoint_sha256=digest, count=width)
+                reports, metadata = evaluate(actor, label=label, checkpoint_path=pinned, checkpoint_sha256=digest,
+                                             count=width, command_experiment=repeated_command)
             else:
                 if viewer is not None:
                     viewer.update_status(state="confirming_sampled_progress", ppo_updates=progress["ppo_updates"])
                 repeat_seed = int(sha256(label.encode()).hexdigest()[:15], 16)
                 reset_deltas = record["metadata"].get("reset_deltas")
-                repeated_command = record["metadata"].get("command_experiment")
                 if width != args.num_envs:
                     from simulation.isaaclab.stair_width_evaluation import isolated_rollout
 
