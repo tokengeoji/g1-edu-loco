@@ -134,6 +134,8 @@ docker inspect --format 'image={{.Config.Image}} gpu={{json .HostConfig.DeviceRe
 
 새 평가에서 시작 위치와 방향을 함께 바꿀 때는 프로세스 환경 변수 `G1_STAIR_LANE_LAYOUT=centered`로 코스를 월드 원점 양쪽에 배치할 수 있다. 75개 코스의 중심은 0, +8, −8, …, +296, −296 m이며 가장 가까운 중심 사이 거리는 8 m다. 로봇, 지면, 계단, 카메라 복제 코스가 같은 좌표 규칙을 쓴다. 평가 및 재현용 작업 프로세스에도 같은 값을 전달한다. 기존 실험을 재현할 때는 해당 실험의 배치(`legacy` 또는 `centered`)를 선택한다. 배치를 기록하기 전 자료는 `legacy`다.
 
+동일 정책의 좌표 정밀도 비교에는 `G1_STAIR_LANE_LAYOUT=compact-yz-v1`을 사용할 수 있다. 75개 코스가 Y ±56 m, Z ±16 m 안에 위치하도록 8 m 간격으로 층을 배치한다. 물리 및 영상은 스테이지 좌표를 사용한다. 궤적의 몸통·발·접촉 Z는 해당 층 기준이고, 스테이지 Z를 복원할 때는 `course_geometry.collider_geometry.lane_world_z_m`을 더한다. [GPU 하중·중력·복제 영상 검증](../../docs/experiments/2026-12-12-isaac-plateau-recovery/incident-285/precision/README.md)
+
 기존 양의 Y 배치에서는 75개 중 슬롯 64의 중심이 512 m였고, 시작 위치 −8 cm·방향 −0.008 rad를 지정했을 때 PhysX가 읽어낸 몸통 Y 오차가 0.09155 mm였다. 중앙 배치로 같은 75개 위치·방향을 재실행했을 때 최대 Y 오차는 0.00763 mm였다. 위치 허용오차 0.05 mm와 방향 허용오차 0.00005 rad를 두 실험에 동일하게 적용했다. 개별 에피소드의 `lane_world_y_m`에 실제 코스 중심 Y가 저장된다.
 
 **시뮬레이션 컨테이너 내부**에서 저장소 루트를 현재 디렉터리로 사용한다.

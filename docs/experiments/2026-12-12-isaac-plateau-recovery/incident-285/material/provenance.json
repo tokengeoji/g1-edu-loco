@@ -1,0 +1,73 @@
+{
+  "parent_checkpoint": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/continuity/ppo-285.pt",
+  "parent_manifest_sha256": "2e32e9159811ff6ce04afe2d70a39ca16701e11f9a9f1445788064c50afe1f9c",
+  "bootstrap_sha256": "2bc813365c80c228294d1d16eae10284886c39da77021e4d19f83118fe71f6f8",
+  "parent": {
+    "schema": 1,
+    "parent_update": 285,
+    "parent_sha256": "11805faf272f73d949e6c8c18b44f4b96b3e78069f21555a0a5c87b5edbc611d",
+    "prior_gait": "impact-free-balanced-route-slip-v3",
+    "gait_rule_id": "impact-free-balanced-route-slip-material-v4",
+    "slip_rule_id": "per-foot-loaded-slip-500hz-material-displacement-v2"
+  },
+  "weights_adam_cpu_cuda_rng_exact": true,
+  "inherited": {
+    "ppo_updates": 285,
+    "optimizer_steps": 5678,
+    "transitions": 3240412,
+    "rollouts_attempted": 285,
+    "checkpoint_sequence": 285
+  },
+  "archival_rules": "impact-free-balanced-route-slip-v3",
+  "startup_command": [
+    "simulation/isaaclab/stair_train.py",
+    "--headless",
+    "--enable_cameras",
+    "--device",
+    "cuda:0",
+    "--until-complete",
+    "--eval-every",
+    "5",
+    "--vary-training-approach",
+    "--interleave-partial-checks",
+    "--model",
+    "/workspace/stair-model",
+    "--seed",
+    "31001",
+    "--output",
+    "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training",
+    "--num-envs",
+    "75",
+    "--resume"
+  ],
+  "legacy_source": "7abfaeff4d9a11aabf83fc570511c126ad1e5e0c",
+  "runtime_base": "5da275e0c32e6fe034f1859527ee3c4e91bb6268",
+  "runtime_patch_sha256": "f911fca846b133cfc510cebf9932cab3144fe7ad266d2765c9d0d7d2a3b91237",
+  "runtime_files": {
+    "simulation/isaaclab/stair_curriculum_health.py": "aa0eb465dfe5b8b3cfdaf0c399bf4e47267118022d5d8bc8122acdec59b06188",
+    "simulation/isaaclab/stair_train.py": "5a91a386173f7eb5a71607e762a407269ad8bd271b0a288f968d8546c53cae55",
+    "simulation/isaaclab/stair_vector_env.py": "6d680e6a03174942831f9eda4cf4cc816b785ca2ec61aeb08054f0183b85f418",
+    "simulation/isaaclab/stair_course.py": "7af13ccceead66c0e1a71aa41fdccdf031dacc47143127b1bbe3c750ade5fd08",
+    "simulation/isaaclab/stair_slip.py": "235752ad03298b346721fd518788422ef330d8ab8f693e9e8cdb2c241a0fa6e6",
+    "simulation/isaaclab/stair_contact_motion.py": "6b66161939cad7721e22e9d669b1c2c0b05eca321778cd4bc860efa6bc8cc504",
+    "simulation/isaaclab/stair_official.py": "9221a6fa655467b9c788f9af20940345d5d0b5ba4bbf782dd319813673cac1af",
+    "simulation/isaaclab/stair_material_phase.py": "664282a0d849bdad80713b2e2837834c55c7793def5e03d23e3c9362aa50a744"
+  },
+  "old_score_history_copied": false,
+  "old_initialization_boundaries_verified": [
+    0,
+    1
+  ],
+  "raw_root": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training",
+  "test_results": {
+    "full_isaaclab_runtime_default": {
+      "passed": 165,
+      "failed": 0,
+      "log": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/continuity/material-runtime-tests.log"
+    },
+    "focused_material_and_historical": {
+      "passed_per_mode": 17,
+      "failed": 0
+    }
+  }
+}

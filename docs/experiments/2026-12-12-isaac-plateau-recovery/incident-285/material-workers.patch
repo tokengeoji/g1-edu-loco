@@ -1,0 +1,211 @@
+--- a/supervise.py
++++ b/supervise.py
+@@ -10,7 +10,9 @@
+ os.environ['G1_STAIR_SAFE_FINISH'] = '1'
+ os.environ['G1_STAIR_COMMAND_PROTOCOL'] = 'operator-clock-v1'
+ os.environ['G1_STAIR_LANE_LAYOUT'] = 'legacy'
+-work = Path('/workspace/g1-official-finetune')
++os.environ['G1_STAIR_MATERIAL_PHASE'] = '1'
++os.environ['G1_STAIR_SLIP_ESTIMATOR'] = 'material-displacement-v2'
++work = Path('/workspace/g1-material-phase-285')
+ root = Path(__file__).resolve().parent
+ output = root / 'training'
+ lock = (root / '.supervisor.lock').open('a')
+@@ -19,7 +21,7 @@
+ log = root / 'trainer.log'
+ base = ['/isaac-sim/python.sh', '-u', 'simulation/isaaclab/stair_train.py',
+         '--headless', '--enable_cameras', '--device', 'cuda:0',
+-        '--until-complete', '--eval-every', '5', '--vary-training-approach', '--interleave-partial-checks', '--live-port', '8765',
++        '--until-complete', '--eval-every', '5', '--vary-training-approach', '--interleave-partial-checks', '--live-port', '8766',
+         '--model', '/workspace/stair-model', '--seed', '31001', '--output', str(output)]
+ retry_delay = 20
+ last_checkpoint = None
+--- a/health_watch.py
++++ b/health_watch.py
+@@ -13,11 +13,14 @@
+ 
+ RUN = Path(__file__).resolve().parent
+ TRAIN = RUN / 'training'
+-PROJECT = Path('/workspace/g1-official-finetune')
++PROJECT = Path('/workspace/g1-material-phase-285')
+ HERE = PROJECT / 'simulation/isaaclab'
+ STATE = RUN / 'health.json'
+ INCIDENTS = RUN / 'health-incidents.jsonl'
+ POLL = 30
++os.environ.update(G1_STAIR_SAFE_FINISH='1', G1_STAIR_COMMAND_PROTOCOL='operator-clock-v1',
++                  G1_STAIR_LANE_LAYOUT='legacy', G1_STAIR_MATERIAL_PHASE='1',
++                  G1_STAIR_SLIP_ESTIMATOR='material-displacement-v2')
+ ROOT_THREAD = '01a263b9-7294-7a93-bb49-db4a01cac84a'
+ 
+ 
+--- a/publish_checkpoint.py
++++ b/publish_checkpoint.py
+@@ -14,7 +14,7 @@
+ 
+ run = Path(__file__).resolve().parent
+ training = run / 'training'
+-latest = Path('/mnt/data/g1-official-stair-ppo-latest.pt')
++latest = Path('/mnt/data/g1-official-stair-material-v2-ppo-latest.pt')
+ receipt = latest.with_suffix('.json')
+ 
+ 
+@@ -66,8 +66,8 @@
+         new_boundary = (state['ppo_updates'] // 5 > previous['ppo_updates'] // 5
+                         or phase != previous.get('geometry_profile')
+                         or state.get('gait_rule_id') != previous.get('gait_rule_id')
+-                        or (state['ppo_updates'] == 1
+-                            and previous['ppo_updates'] == 0))
++                        or (state['ppo_updates'] == 286
++                            and previous['ppo_updates'] == 285))
+         revised_boundary = (state['ppo_updates'] == previous['ppo_updates']
+                             and sequence > previous['checkpoint_sequence'])
+         if complete and previous.get('completion_checkpoint') == complete:
+@@ -98,10 +98,12 @@
+             str(pending), digest, str(state['ppo_updates']), str(sequence)]
+     if complete:
+         args.append('--completed')
+-    result = subprocess.run(args, cwd='/workspace/g1-official-finetune', capture_output=True, text=True)
++    result = subprocess.run(args, cwd='/workspace/g1-material-phase-285', capture_output=True, text=True)
+     if result.returncode:
+         raise ValueError(f'Cannot verify pinned checkpoint metadata: {result.stderr[-300:]}')
+     metadata = json.loads(result.stdout)
++    if metadata['gait_rule_id'] != 'impact-free-balanced-route-slip-material-v4':
++        raise ValueError('Checkpoint belongs to a different safety rule')
+     record = dict(experiment=run.name, checkpoint_sequence=sequence, completion_checkpoint=complete,
+                   source=str(source), sha256=digest, bytes=pending.stat().st_size,
+                   utc=datetime.now(timezone.utc).isoformat(), **metadata)
+--- a/drive_backup.py
++++ b/drive_backup.py
+@@ -71,7 +71,8 @@
+ 
+ def private_metadata(call, file_id):
+     meta = call("get_file_metadata", fileId=file_id, fields=FIELDS)
+-    if meta["shared"] is not False:
++    roles = [(x.get("type"), x.get("role")) for x in meta.get("permissions", [])]
++    if meta["shared"] is not False or roles != [("user", "owner")]:
+         raise ValueError("Private sharing could not be confirmed")
+     return meta
+ 
+@@ -124,7 +125,7 @@
+         suffix = f'-seq-{record["checkpoint_sequence"]}'
+         if record.get("completion_checkpoint"):
+             suffix += "-final"
+-        title = f"g1-official-stair-ppo-{update:04d}{suffix}.pt"
++        title = f"g1-official-stair-material-v2-ppo-{update:04d}{suffix}.pt"
+         with drive_client() as call:
+             private_metadata(call, FOLDER)
+             file_id = find_file(call, title)
+@@ -146,7 +147,7 @@
+                         staging.unlink()
+             meta = private_metadata(call, file_id)
+         if (meta.get("sha256_checksum") != digest or int(meta["size"]) != record["bytes"]
+-                or FOLDER not in meta["parent_ids"]):
++                or meta["parent_ids"] != [FOLDER]):
+             raise ValueError("Drive checkpoint checksum, size, or location mismatch")
+         receipt = dict(record, remote_bytes=int(meta["size"]), remote_sha256=meta["sha256_checksum"], shared=meta["shared"], drive_file_id=file_id, drive_url=meta["url"],
+                        sha256_verified_utc=datetime.now(timezone.utc).isoformat())
+@@ -187,7 +188,7 @@
+                "and verify size, SHA-256, parent folder and private sharing. Preserve the pending file "
+                "until this is confirmed, and keep the current training process running.")
+     result = subprocess.run([cli, "queue", "--thread", root_thread, "--message", message,
+-                             "--resume", "-C", "/workspace/g1-official-finetune"],
++                             "--resume", "-C", "/workspace/g1-material-phase-285"],
+                             stdin=subprocess.DEVNULL, capture_output=True, timeout=45)
+     if result.returncode == 0:
+         marker.touch()
+--- a/github_checkpoint_index.py
++++ b/github_checkpoint_index.py
+@@ -10,7 +10,7 @@
+ import sys
+ import time
+ 
+-sys.path.insert(0, '/workspace/g1-official-finetune')
++sys.path.insert(0, '/workspace/g1-material-phase-285')
+ from simulation.isaaclab.stair_checkpoint_provenance import public_command_fields
+ from drive_backup import drive_client
+ 
+@@ -18,7 +18,7 @@
+ VERIFIED = RUN / "drive-verified"
+ REPO = "tokengeoji/g1-edu-loco"
+ BRANCH = "jsj"
+-INDEX = "docs/experiments/2026-12-11-official-stair-finetune/latest-checkpoint.json"
++INDEX = "docs/experiments/2026-12-12-isaac-plateau-recovery/incident-285/material-latest.json"
+ 
+ 
+ def public_record(receipt):
+@@ -35,7 +35,7 @@
+     if receipt.get("completion_checkpoint"):
+         suffix += "-final"
+     return dict(experiment=RUN.name, initialization=receipt["initialization"], command_protocol=receipt["command_protocol"], geometry_profile=receipt["geometry_profile"], gait_rule_id=receipt["gait_rule_id"], ppo_updates=update, checkpoint_sequence=sequence, sha256=digest, bytes=size,
+-                checkpoint_name=f"g1-official-stair-ppo-{update:04d}{suffix}.pt",
++                checkpoint_name=f"g1-official-stair-material-v2-ppo-{update:04d}{suffix}.pt",
+                 verified_utc=verified.astimezone(timezone.utc).isoformat(),
+                 private_backup_status="sha256_verified", **public_command_fields(receipt),
+                 **({"weights_checkpoint_sequence": receipt["weights_checkpoint_sequence"]}
+--- a/fixed_evaluation_metrics.py
++++ b/fixed_evaluation_metrics.py
+@@ -21,7 +21,7 @@
+ PARTIAL = TRAIN / 'partial-traces'
+ OUT = RUN / 'fixed-evaluation-metrics'
+ PUBLIC = Path('/mnt/data')
+-sys.path.insert(0, '/workspace/g1-official-finetune')
++sys.path.insert(0, '/workspace/g1-material-phase-285')
+ from simulation.isaaclab.stair_contact_progress import COUNTS, add_ordered_support
+ from simulation.isaaclab.stair_slip import SAFE_GAIT_RULE_ID, SLIP_RULE_ID
+ 
+@@ -32,7 +32,7 @@
+ GRID = set(product(('up','down','continuous'), (50,65,100,150,200), (250,260,275,290,300)))
+ SHA = re.compile(r'[0-9a-f]{64}')
+ RUN_ID = re.compile(re.escape(RUN.name) + r'/update-(\d{8})-([0-9a-f]{12})-primary')
+-PROTOCOL = 'official-stair-operator-clock-release-mean-75-v1'
++PROTOCOL = 'official-stair-material-v2-operator-clock-release-mean-75-v1'
+ 
+ 
+ def digest(path):
+@@ -139,7 +139,7 @@
+         with tempfile.TemporaryDirectory(dir=OUT) as work:
+             proof = Path(work) / 'regrade.json'
+             subprocess.run(['/isaac-sim/python.sh','-m','simulation.isaaclab.stair_slip_replay',
+-                            str(path),'--output',str(proof)], cwd='/workspace/g1-official-finetune',
++                            str(path),'--output',str(proof)], cwd='/workspace/g1-material-phase-285',
+                            stdin=subprocess.DEVNULL, check=True)
+             regraded = json.loads(proof.read_text())
+         safe = {row['slot'] for row in regraded['lanes'] if row['safe_complete']}
+@@ -147,7 +147,7 @@
+         safe = set()
+     # The CPU raw-contact replay verifies the archive SHA on all panels, including zero successes.
+     replay = subprocess.run(['/isaac-sim/python.sh', '-m', 'simulation.isaaclab.stair_first_contact',
+-                             str(path)], cwd='/workspace/g1-official-finetune', stdin=subprocess.DEVNULL,
++                             str(path)], cwd='/workspace/g1-material-phase-285', stdin=subprocess.DEVNULL,
+                             capture_output=True, text=True, check=True)
+     contact_rows = json.loads(replay.stdout)
+     if len(contact_rows) != len(lanes):
+@@ -180,7 +180,7 @@
+     step = int(manifest['argv'][manifest['argv'].index('--eval-every')+1])
+     if manifest['official_initialization']['command_protocol'] != 'operator-clock-v1':
+         raise ValueError('Unexpected official command protocol')
+-    first = 0
++    first = manifest["material_phase"]["parent_update"]
+     with (PARTIAL/'all-rollouts/index.jsonl').open() as index:
+         entries = [json.loads(line) for line in index if line.endswith('\n')]
+     OUT.mkdir(parents=True,exist_ok=True)
+@@ -195,7 +195,7 @@
+         update, short = int(match[1]), match[2]
+         try:
+             if (not SHA.fullmatch(entry['checkpoint_sha256']) or not entry['checkpoint_sha256'].startswith(short)
+-                    or (update not in (0, 1) and (update < 0 or update%step))
++                    or (update != first and (update < first or update%step))
+                     or entry['policy_mode'] != 'student_mean' or entry['status'] != 'recorded'):
+                 raise ValueError('Unexpected primary name, cadence, or policy')
+             key = update, entry['checkpoint_sha256']
+@@ -247,8 +247,8 @@
+     atomic(OUT/'conditions.csv',table(rows))
+     atomic(OUT/'courses.csv',table(course_sums))
+     atomic(OUT/'latest.json',dump(latest))
+-    atomic(PUBLIC/'g1-official-stair-fixed-evaluation-history.csv',table(sums))
+-    atomic(PUBLIC/'g1-official-stair-fixed-evaluation-latest-conditions.csv',table(latest['conditions']))
++    atomic(PUBLIC/'g1-official-stair-material-v2-fixed-evaluation-history.csv',table(sums))
++    atomic(PUBLIC/'g1-official-stair-material-v2-fixed-evaluation-latest-conditions.csv',table(latest['conditions']))
+     if rejected:
+         print('Excluded or unreadable fixed primaries:',dump(rejected),flush=True)
+     return latest['summary']

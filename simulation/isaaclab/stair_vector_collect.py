@@ -7,7 +7,7 @@ import math
 import numpy as np
 import torch
 
-from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL
+from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL, PLANTED_RESTART_EVAL
 from simulation.isaaclab.stair_collect import COURSE_ORDER
 from simulation.isaaclab.stair_course import common_gait_rule
 from simulation.isaaclab.stair_dynamics import configured_reset_profile
@@ -44,7 +44,10 @@ def _capture_policy_depth(world, policy, viewer, measured_depth, trace=None):
         slot = int(np.flatnonzero(world.active)[0])
         viewer.update_status(active_envs=int(world.active.sum()), shown_slot=slot,
                              simulation_time_s=world.tick / PHYSICS_HZ)
-        viewer.prepare(world.state["torso_pose"][slot])
+        viewer_pose = world.state["torso_pose"][slot].clone()
+        if getattr(world, "elevated", False):
+            viewer_pose[2] += world.lane_z_t[slot]
+        viewer.prepare(viewer_pose)
     axial, camera_meta = world.camera.read(world.sim, world.state["torso_pose"])
     policy.capture(axial, world.tick)
     source = getattr(world, "command_source", None)
@@ -332,6 +335,13 @@ def _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_actio
     if command_experiment is not None and command_experiment.get("mode") == ASCENT_SWEEP_EVAL:
         from simulation.isaaclab.stair_entry_sweep_evaluation import FrozenSweepCommands
         env.command_source = FrozenSweepCommands(count, env.cfg["scene"]["camera"], command_experiment)
+    elif command_experiment is not None and command_experiment.get("mode") == PLANTED_RESTART_EVAL:
+        from simulation.isaaclab.stair_entry_planted_restart import PlantedRestartReadiness
+        from simulation.isaaclab.stair_random_command import EpisodeCommands, RANDOM
+        camera = env.cfg["scene"]["camera"]
+        env.command_source = EpisodeCommands(count, camera, {**command_experiment, "mode": RANDOM})
+        env.command_source.spec = dict(command_experiment)
+        env.command_source.gate = PlantedRestartReadiness(count, camera)
     else:
         _configure_commands(env, command_experiment)
     _reset_inputs(policy, "eval", command_experiment, trace)

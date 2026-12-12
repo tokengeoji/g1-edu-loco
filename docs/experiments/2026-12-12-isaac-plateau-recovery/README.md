@@ -71,3 +71,5 @@ PPO 273 높이 5 cm·디딤 깊이 26 cm, 세 방향 비교에서 접지 리셋�
 주 실행과 독립 실험의 전체 NPZ는 `/workspace/runs/isaac-g1-official-stair-ft-v1/` 아래에 보존했다. 각 표에 연결한 JSON에는 원시 기록 경로 및 해시가 있다. 실험 자식과 대조 가중치는 사용자 지정 비공개 Google Drive 폴더의 메타데이터에서 크기·SHA-256·소유자 단독 권한을 확인했다. [체크포인트 검증](checkpoint-backups.json)
 
 2026-12-12 16:03 UTC 점검에서 주 학습 프로세스 PID 641869는 PPO 277과 Adam 5,518스텝을 저장한 뒤 278회차를 수집 중이었다. 보존된 277회차의 SHA-256은 `c545b702da71e118c493d8fb110e3c3543fa957c29fe95955ba75031ab2be923`다. 수정 실험 275회차의 SHA-256은 `3c50cf9f3268abd515cd5a7579f96a9d2d210a231133c67da9df20a930055dc1`다. `PYTHONPATH=. /isaac-sim/python.sh -m pytest -q simulation/isaaclab`로 회귀 테스트 181개가 통과했다.
+
+PPO 285의 무작위 속도 평가에서 안전 완주 정체가 재발했다. 보존된 같은 궤적의 재채점, GPU 좌표 정밀도 시험, 진입 정지 게이트 대조군, 수정 판정으로 이어 학습한 체크포인트를 해당 사건에 기록했다. [285회차 장애 조사](incident-285/README.md)

@@ -12,6 +12,7 @@ from random import Random
 
 import numpy as np
 
+from simulation.isaaclab.stair_lane_layout import render_offsets
 from simulation.isaaclab.stair_vision_probe import MODES, LANDMARK, PhysicsTrace, arr, digest
 from simulation.isaaclab.stair_command import FORWARD_INTERVALS, OPERATOR_CLOCK_PROTOCOL, command_protocol, operator_clock_command
 
@@ -183,7 +184,7 @@ def execute(args, rows):
     if use_cf:
         for ix, edge in enumerate(("first_riser_x_m","opposite_x_m"),1):
             y = [spawn_course(ix*n+i,course(row,edge))[0] for i,row in enumerate(rows)]
-            offsets.append(env.lanes_t.new_tensor(y)-env.lanes_t)
+            offsets.append(render_offsets(env.lanes_t, n, ix, y))
     for i,(c,row) in enumerate(zip(courses,rows)):
         first = (c.up_treads or c.down_treads)[0]
         mesh=env.stage.GetPrimAtPath(f"/World/Course{i}/{first}/geometry/mesh")
@@ -224,7 +225,7 @@ def execute(args, rows):
         for ix,(pol,offset,buf) in enumerate(zip(policies,offsets,delays)):
             pose=world.state["torso_pose"].clone()
             if offset is not None:
-                pose[:,1]+=offset
+                pose[:,1:3]+=offset
             axial,meta=world.camera.read(world.sim,pose)
             if ix==0:
                 record_pixel_bounds(env,axial,meta,pixels)

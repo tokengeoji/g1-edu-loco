@@ -1,0 +1,55 @@
+{
+  "parent": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/continuity/ppo-285.pt",
+  "parent_sha256": "11805faf272f73d949e6c8c18b44f4b96b3e78069f21555a0a5c87b5edbc611d",
+  "child": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/continuity/ppo-286.pt",
+  "child_sha256": "a6d864df7e3040ef46cfcd4e9c80be439ca310d45ca5f550be690bfd3694b468",
+  "bytes": 18613577,
+  "ppo_updates": [
+    285,
+    286
+  ],
+  "adam_steps": [
+    5678,
+    5698
+  ],
+  "new_transitions": 14737,
+  "trainable_parameters": {
+    "actor": {
+      "changed": 8,
+      "tensors": 8,
+      "max_abs_change": 2.0407140254974365e-05
+    },
+    "encoder": {
+      "changed": 8,
+      "tensors": 8,
+      "max_abs_change": 3.414414823055267e-05
+    },
+    "critic": {
+      "changed": 6,
+      "tensors": 6,
+      "max_abs_change": 1.8037855625152588e-05
+    },
+    "log_std": {
+      "changed": 1,
+      "tensors": 1,
+      "max_abs_change": 8.821487426757812e-06
+    }
+  },
+  "gait_rule_id": "impact-free-balanced-route-slip-v3",
+  "slip_rule_id": "per-foot-loaded-slip-500hz-v1",
+  "command_protocol": "random-speed-entry-v3",
+  "learning_rate": 4.6875e-07,
+  "exact_kl": 0.004115513525903225,
+  "episodes": 75,
+  "sampled_terminal_reasons": {
+    "foot_side_collision": 36,
+    "complete": 2,
+    "deadline": 3,
+    "loaded_foot_slip": 29,
+    "hardware_limit_exceeded": 4,
+    "course_exit": 1
+  },
+  "episode_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/d03d102999f399323c40b4d814fcfd37ee8348088ba769af6a352ad0b973f5fe/receipt.json",
+  "receipt_sha256": "d03d102999f399323c40b4d814fcfd37ee8348088ba769af6a352ad0b973f5fe",
+  "dataset_sha256": "60d1968c411ee6041cf19a4d9661ea531cabfb3c2b67965ecfdd52cc87f9beb4"
+}

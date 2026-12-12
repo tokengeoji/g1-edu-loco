@@ -10,7 +10,7 @@ import torch
 
 from simulation.isaaclab.stair_command import OPERATOR_CLOCK_PROTOCOL, command_protocol
 from simulation.isaaclab.stair_episode_archive import file_sha256
-from simulation.isaaclab.stair_slip import SAFE_GAIT_RULE_ID
+from simulation.isaaclab.stair_slip import LEGACY_SAFE_GAIT_RULE_ID, SAFE_GAIT_RULE_ID
 from simulation.isaaclab.stair_verification import actor_digest
 from simulation.policy.prepare import FILES, ZIP_HASH, URL, verify
 
@@ -28,7 +28,7 @@ def provenance(model, gait_rule):
         data = verify((model / name).read_bytes(), expected)
         files[name] = dict(path=name, sha256=sha256(data).hexdigest())
     return dict(mode=MODE, archive_sha256=ZIP_HASH, release_url=URL, files=files,
-                command_protocol=OPERATOR_CLOCK_PROTOCOL, gait_rule_id=gait_rule,
+                command_protocol=OPERATOR_CLOCK_PROTOCOL, gait_rule_id=LEGACY_SAFE_GAIT_RULE_ID,
                 trainable=["actor", "encoder", "critic", "log_std"], teacher=False,
                 fresh_critic=True, fresh_adam=True, initial_learning_rate=INITIAL_LR)
 
@@ -85,7 +85,7 @@ def seal_boundary(output, checkpoint, index, actor_sha, nominal_width, replace_j
         replace_json(name, record)
 
 
-def verify_prior_boundary(output, index, nominal_width):
+def verify_prior_boundary(output, index, nominal_width, expected_gait=SAFE_GAIT_RULE_ID):
     name = output / (BASELINE if index == 0 else CANDIDATE)
     rec = json.loads(name.read_text())
     archive = rec["archive"]
@@ -93,7 +93,7 @@ def verify_prior_boundary(output, index, nominal_width):
     if (rec["ppo_updates"] != index or rec["checkpoint_path"] != pin.name
             or rec["checkpoint_sha256"] != file_sha256(pin)
             or rec["command_protocol"] != OPERATOR_CLOCK_PROTOCOL or rec["nominal_lanes"] != nominal_width
-            or rec["gait_rule_id"] != SAFE_GAIT_RULE_ID or archive["checkpoint_sha256"] != rec["checkpoint_sha256"]
+            or rec["gait_rule_id"] != expected_gait or archive["checkpoint_sha256"] != rec["checkpoint_sha256"]
             or file_sha256(output / "partial-traces" / archive["receipt_path"]) != archive["receipt_sha256"]):
         raise ValueError("Invalid preceding official evaluation boundary")
 

@@ -20,7 +20,7 @@ from simulation.isaaclab.stair_course import Contact, CourseTracker
 from simulation.isaaclab.stair_dynamics import configured_reset_profile
 from simulation.isaaclab.stair_sole_geometry import sole_lower_z, sole_tensors
 from simulation.isaaclab.stair_policy import JointControl
-from simulation.isaaclab.stair_lane_layout import lane_center_y, lane_layout
+from simulation.isaaclab.stair_lane_layout import lane_center_y, lane_elevation, lane_layout
 from simulation.mujoco.depth_profile import (
     CAMERA_RANGE_M, DEPTH_VGA_HFOV_DEG, DEPTH_VGA_VFOV_DEG, STEREO_BASELINE_M,
 )
@@ -136,6 +136,7 @@ def spawn_course(index, course):
     path = f"/World/Course{index}"
     layout = lane_layout()
     lane = lane_center_y(index, layout)
+    elevation = lane_elevation(index, layout)
     # MuJoCo uses 1.0 sliding friction in the LAB model. The actual shoe–stair
     # friction and the equivalence of the two solvers' material laws are UNKNOWN.
     material = sim_utils.RigidBodyMaterialCfg(static_friction=getattr(course, "terrain_static_friction", 1.),
@@ -152,7 +153,7 @@ def spawn_course(index, course):
             physics_material=material,
             visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=tuple(box["rgba"][:3])),
         )
-        xyz = tuple(x + offset for x, offset in zip(box["pos"], (0., lane, 0.)))
+        xyz = tuple(x + offset for x, offset in zip(box["pos"], (0., lane, elevation)))
         prim_path = f"{path}/{name}"
         cfg.func(prim_path, cfg, translation=xyz)
         paths[name] = f"{prim_path}/geometry/mesh"
@@ -161,7 +162,8 @@ def spawn_course(index, course):
 
     measure = getattr(course, "measure_colliders", measure_tread_colliders)
     stage = get_context().get_stage()
-    course.collider_geometry = measure(stage, paths, course, lane)
+    placement = {"lane_z": elevation} if elevation else {}
+    course.collider_geometry = measure(stage, paths, course, lane, **placement)
     from pxr import UsdGeom
     first = (course.up_treads or course.down_treads)[0]
     prim = stage.GetPrimAtPath(paths[first])
@@ -169,11 +171,15 @@ def spawn_course(index, course):
     if not math.isfinite(measured) or abs(measured - lane) > 1e-6:
         raise RuntimeError(f"Unexpected physical center for stair lane {index}: {measured}")
     course.collider_geometry.update(lane_layout=layout, lane_world_y_m=measured)
+    if layout == "compact-yz-v1":
+        course.collider_geometry.update(lane_world_z_m=elevation,
+            recorded_pose_and_contact_frame="stage X/Y; Z relative to lane_world_z_m; unchanged axes and units")
     return lane, paths
 
 
 class StairEnv:
     def __init__(self, courses, policy, usd, device):
+        self.lane_z = 0.
         self.slip_estimator = configured_estimator()
         self.policy = policy
         self.device = device
@@ -228,6 +234,9 @@ class StairEnv:
         force, points, normals, separation, counts, starts = [
             t.cpu().numpy() for t in view.get_contact_data(dt=DT)
         ]
+        if self.lane_z:
+            points = points.copy()
+            points[:, 2] -= self.lane_z
         check_contact_buffer(counts, starts, view.max_contact_data_count)
         contacts = []
         nonfoot_by_link = {}
@@ -255,7 +264,7 @@ class StairEnv:
         return contacts, nonfoot_by_link, impact
 
     def state(self):
-        return dict(
+        state = dict(
             root=self.robot.data.root_state_w[0].clone(),
             q=self.robot.data.joint_pos[0].clone(),
             dq=self.robot.data.joint_vel[0].clone(),
@@ -266,7 +275,16 @@ class StairEnv:
             torque=self.view.get_dof_actuation_forces()[0].clone(),
         )
 
+        if self.lane_z:
+            state["root"][2] -= self.lane_z
+            state["torso_pose"][2] -= self.lane_z
+            state["foot_pose"][:, 2] -= self.lane_z
+        return state
+
     def write_state(self, root, q, dq, effort):
+        if self.lane_z:
+            root = root.clone()
+            root[2] += self.lane_z
         self.robot.write_root_state_to_sim(root[None])
         self.robot.write_joint_state_to_sim(q[None], dq[None])
         self.set_effort(effort)
@@ -277,7 +295,8 @@ class StairEnv:
         self.view.set_dof_actuation_forces(effort[None].contiguous(), self.all_indices)
 
     def restored_state_error(self, expected):
-        root = self.view.get_root_transforms()[0]
+        root = self.view.get_root_transforms()[0].clone()
+        root[2] -= self.lane_z
         values = dict(
             root=torch.cat((root[:3], convert_quat(root[3:], to="wxyz"), self.view.get_root_velocities()[0])),
             q=self.view.get_dof_positions()[0], dq=self.view.get_dof_velocities()[0],
@@ -289,6 +308,7 @@ class StairEnv:
         reset_profile = configured_reset_profile(reset_profile)
         self.layout_index = index
         self.lane = self.layouts[index][0]
+        self.lane_z = lane_elevation(index, lane_layout())
         self.tracker = CourseTracker(course, self.mass_kg, self.ankles)
         self.tick = 0
         self.outcome = None
@@ -309,7 +329,7 @@ class StairEnv:
                 self.sole_shapes = sole_tensors(self.stage, ROBOT_PATH, root)
             z = course.spawn_floor_z
             observed = sole_lower_z(self.robot.data.body_link_pose_w[:, self.feet], self.sole_shapes).amin()
-        root[2] += z - observed
+        root[2] += z - (observed - self.lane_z)
         self.write_state(root, q, zeros, zeros)
         state = self.state()
         sole = None if reset_profile == "release" else sole_lower_z(state["foot_pose"][None], self.sole_shapes)[0]
@@ -327,7 +347,9 @@ class StairEnv:
 
     def expose(self, state):
         if self.policy.exposure_due(self.tick):
-            raw, meta = self.camera.read(self.sim, state["torso_pose"])
+            pose = state["torso_pose"].clone()
+            pose[2] += self.lane_z
+            raw, meta = self.camera.read(self.sim, pose)
             raw, processed = self.policy.capture(raw, self.tick)
             return dict(frame_id=self.policy.frame_id, raw_m=raw, processed=processed, **meta)
         return None

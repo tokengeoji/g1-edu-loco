@@ -2,13 +2,19 @@
 """Physics-tick evidence for loaded foot slip; external contact points on stationary terrain."""
 from collections import deque
 import math
+import os
 
 
-from simulation.isaaclab.stair_contact_motion import LEGACY, RULE_IDS, configured_estimator
+from simulation.isaaclab.stair_contact_motion import LEGACY, MATERIAL, RULE_IDS, configured_estimator
 
 
-SAFE_GAIT_RULE_ID = "impact-free-balanced-route-slip-v3"
-SLIP_RULE_ID = RULE_IDS[LEGACY]
+LEGACY_SAFE_GAIT_RULE_ID = "impact-free-balanced-route-slip-v3"
+MATERIAL_GAIT_RULE_ID = "impact-free-balanced-route-slip-material-v4"
+MATERIAL_PHASE = os.environ.get("G1_STAIR_MATERIAL_PHASE", "0")
+if MATERIAL_PHASE not in ("0", "1") or (MATERIAL_PHASE == "1" and configured_estimator() != MATERIAL):
+    raise ValueError("The material safety phase requires material-displacement-v2")
+SAFE_GAIT_RULE_ID = MATERIAL_GAIT_RULE_ID if MATERIAL_PHASE == "1" else LEGACY_SAFE_GAIT_RULE_ID
+SLIP_RULE_ID = RULE_IDS[MATERIAL if MATERIAL_PHASE == "1" else LEGACY]
 DT = .002
 WINDOW_TICKS = 500
 SPEED_FLOOR_M_S = .06
@@ -99,6 +105,8 @@ def slip_report_valid(report, ticks):
     if (report.get("slip_rule_id") not in RULE_IDS.values() or type(ticks) is not int or ticks < 1
             or type(report.get("slip_checked_ticks")) is not int or report["slip_checked_ticks"] != ticks
             or "slip_violation" not in report or report["slip_violation"] is not None):
+        return False
+    if report.get("gait_rule_id") == MATERIAL_GAIT_RULE_ID and report["slip_rule_id"] != RULE_IDS[MATERIAL]:
         return False
     loaded = report.get("slip_loaded_ticks")
     if (not isinstance(loaded, list) or len(loaded) != 2

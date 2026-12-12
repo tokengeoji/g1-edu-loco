@@ -184,7 +184,7 @@ class Course:
         }
 
 
-def measure_tread_colliders(stage, paths, course, lane_y):
+def measure_tread_colliders(stage, paths, course, lane_y, *, lane_z=0.):
     """Read the enabled USD collision cubes used by the simulator's terrain contacts."""
     from pxr import Gf, UsdGeom, UsdPhysics
 
@@ -200,7 +200,7 @@ def measure_tread_colliders(stage, paths, course, lane_y):
         half = UsdGeom.Cube(prim).GetSizeAttr().Get() / 2
         xf = transforms.GetLocalToWorldTransform(prim)
         lo, hi = (np.asarray(xf.Transform(Gf.Vec3d(sign * half))) for sign in (-1, 1))
-        center = np.asarray(box["pos"]) + np.array([0., lane_y, 0.])
+        center = np.asarray(box["pos"]) + np.array([0., lane_y, lane_z])
         radius = np.asarray(box["size"])
         if not (np.allclose(lo, center - radius, atol=COLLIDER_TOLERANCE_M, rtol=0)
                 and np.allclose(hi, center + radius, atol=COLLIDER_TOLERANCE_M, rtol=0)):

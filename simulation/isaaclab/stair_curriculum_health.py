@@ -94,6 +94,13 @@ def _panel(training, path, manifest, scope, update):
                  and bool(contact) == (tick is not None) and (not contact or 1 <= tick <= lane["accepted_ticks"]),
                  "Inconsistent first-contact tick")
         support = lane["support"]
+        if manifest.get("material_phase"):
+            rule = manifest["material_phase"]["slip_rule_id"]
+            _require(support["slip_rule_id"] == rule == geometry["loaded_slip_criteria"]["rule_id"]
+                     and support["slip_checked_ticks"] == lane["accepted_ticks"], "Material slip coverage mismatch")
+            if lane["success"]:
+                from simulation.isaaclab.stair_slip import slip_report_valid
+                _require(slip_report_valid(support, lane["accepted_ticks"]), "Invalid material slip finish")
         if hit:
             guard = support["forbidden_contact"]
             _require(lane["outcome"] in ("body_collision", "foot_side_collision") and guard
@@ -129,6 +136,10 @@ def curriculum_progress(training, session, prior, review_interval=25):
         mode, parent, digest = phase["mode"], phase["parent_update"], _sha(phase["parent_sha256"])
         _require(phase.get("schema") == 1 and isinstance(mode, str) and re.fullmatch(r"[a-z][a-z0-9-]*", mode)
                  and type(parent) is int and 0 <= parent <= session["ppo_updates"], "Invalid active curriculum")
+        material_phase = manifest.get("material_phase")
+        if material_phase:
+            _require(material_phase == session.get("material_phase"), "Mismatched checkpoint safety phase")
+            parent, digest = material_phase["parent_update"], _sha(manifest["material_bootstrap_sha256"])
         scope = dict(mode=mode, parent_update=parent, parent_sha256=digest, seed=manifest["seed"],
                      gait_rule_id=manifest["gait_rule_id"])
         argv = manifest["argv"]

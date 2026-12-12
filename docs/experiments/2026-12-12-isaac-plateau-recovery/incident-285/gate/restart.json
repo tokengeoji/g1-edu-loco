@@ -1,0 +1,1630 @@
+{
+  "mode": "planted-toe-restart-eval",
+  "checkpoint_sha256": "11805faf272f73d949e6c8c18b44f4b96b3e78069f21555a0a5c87b5edbc611d",
+  "seed": 31001,
+  "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/gate/restart/partial-traces/all-rollouts/c35540048bb5e3f5132bd5ba38dbe84f4e0413e66b28c42b173d364f08287a41/receipt.json",
+  "receipt_sha256": "c35540048bb5e3f5132bd5ba38dbe84f4e0413e66b28c42b173d364f08287a41",
+  "dataset_sha256": "ae0a7a0b490a49267af1aa22c4fd076d2473c4c60574ef66d79983da00231f14",
+  "overall": {
+    "trials": 75,
+    "reached": 51,
+    "first_collision": 16,
+    "first_stable": 24,
+    "safe": 2,
+    "reasons": {
+      "loaded_foot_slip": 25,
+      "deadline": 9,
+      "foot_side_collision": 35,
+      "hardware_limit_exceeded": 4,
+      "complete": 2
+    },
+    "lanes_braked": 0,
+    "lanes_waypoint_hold": 0,
+    "lanes_retreated": 0,
+    "gates_transferred": 15,
+    "gates_transferred_verified": 15
+  },
+  "by_course": {
+    "up": {
+      "trials": 25,
+      "reached": 18,
+      "first_collision": 6,
+      "first_stable": 9,
+      "safe": 0,
+      "reasons": {
+        "loaded_foot_slip": 7,
+        "deadline": 5,
+        "foot_side_collision": 12,
+        "hardware_limit_exceeded": 1
+      },
+      "lanes_braked": 0,
+      "lanes_waypoint_hold": 0,
+      "lanes_retreated": 0,
+      "gates_transferred": 4,
+      "gates_transferred_verified": 4
+    },
+    "down": {
+      "trials": 25,
+      "reached": 15,
+      "first_collision": 5,
+      "first_stable": 8,
+      "safe": 2,
+      "reasons": {
+        "loaded_foot_slip": 9,
+        "foot_side_collision": 11,
+        "hardware_limit_exceeded": 3,
+        "complete": 2
+      },
+      "lanes_braked": 0,
+      "lanes_waypoint_hold": 0,
+      "lanes_retreated": 0,
+      "gates_transferred": 7,
+      "gates_transferred_verified": 7
+    },
+    "continuous": {
+      "trials": 25,
+      "reached": 18,
+      "first_collision": 5,
+      "first_stable": 7,
+      "safe": 0,
+      "reasons": {
+        "deadline": 4,
+        "loaded_foot_slip": 9,
+        "foot_side_collision": 12
+      },
+      "lanes_braked": 0,
+      "lanes_waypoint_hold": 0,
+      "lanes_retreated": 0,
+      "gates_transferred": 4,
+      "gates_transferred_verified": 4
+    }
+  },
+  "mean_episode_return": -3.2311830484717707,
+  "gate_observations": {
+    "low_toe_at_lip_decisions": 3210,
+    "low_toe_at_lip_selected_foot_loaded": 3155,
+    "low_toe_at_lip_both_loaded": 2930,
+    "low_toe_at_lip_lanes": 28,
+    "planted_toe_restart_decisions": 37,
+    "planted_toe_restart_selected_foot_loaded": 37,
+    "planted_toe_restart_both_loaded": 37,
+    "planted_toe_restart_lanes": 5
+  },
+  "material_replay_on_canonical_completions": {
+    "34": {
+      "first_violation": null,
+      "max_burst_mm": [
+        0.9160333351068977,
+        1.8653588171856037
+      ],
+      "max_duration_ms": [
+        6,
+        8
+      ],
+      "max_window_mm": [
+        1.354869359114955,
+        3.3685606177361613
+      ]
+    },
+    "64": {
+      "first_violation": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 473,
+        "time_s": 0.9460000000000001,
+        "foot": "left",
+        "speed_m_s": 0.08647281551559316,
+        "top_load_n": 196.59844398498535,
+        "contiguous_ticks": 11,
+        "contiguous_path_m": 0.0021271076737244244,
+        "rolling_excess_path_m": 0.006556735797270474,
+        "exceeded": [
+          "contiguous_duration"
+        ],
+        "loaded_surfaces_n": {
+          "iic_upper_approach": 196.59844398498535
+        }
+      },
+      "max_burst_mm": [
+        2.1271076737244243,
+        1.8908656015519336
+      ],
+      "max_duration_ms": [
+        22,
+        14
+      ],
+      "max_window_mm": [
+        8.307204982852406,
+        5.009279492408481
+      ]
+    }
+  },
+  "verified_safe": 1,
+  "lanes": [
+    {
+      "slot": 0,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 1.594
+    },
+    {
+      "slot": 1,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 1.566
+    },
+    {
+      "slot": 2,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.25,
+      "outcome": "deadline",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 24.0,
+      "low_toe_at_lip": {
+        "decisions": 383,
+        "selected_foot_loaded": 381,
+        "both_loaded": 369,
+        "first_tick": 1270,
+        "last_tick": 6140,
+        "first_foot": "left",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 130.9025583267212,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.05780981744917002,
+        "longest_consecutive_decisions": 215
+      }
+    },
+    {
+      "slot": 3,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "outcome": "deadline",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 12.0,
+      "low_toe_at_lip": {
+        "decisions": 263,
+        "selected_foot_loaded": 263,
+        "both_loaded": 254,
+        "first_tick": 1170,
+        "last_tick": 5990,
+        "first_foot": "right",
+        "first_load_n": 217.89486503601074,
+        "selected_foot_median_load_n": 180.30558395385742,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.07295976538068749,
+        "longest_consecutive_decisions": 146
+      },
+      "planted_toe_restart": {
+        "decisions": 4,
+        "selected_foot_loaded": 4,
+        "both_loaded": 4,
+        "first_tick": 1320,
+        "last_tick": 1360,
+        "first_foot": "right",
+        "first_load_n": 125.13676238059998,
+        "selected_foot_median_load_n": 105.3177170753479,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.07323948269892983,
+        "longest_consecutive_decisions": 3
+      }
+    },
+    {
+      "slot": 4,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 0,
+      "time_s": 3.604
+    },
+    {
+      "slot": 5,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 2.962
+    },
+    {
+      "slot": 6,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 0,
+      "time_s": 2.912
+    },
+    {
+      "slot": 7,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 0,
+      "time_s": 4.528
+    },
+    {
+      "slot": 8,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 3.084,
+      "low_toe_at_lip": {
+        "decisions": 2,
+        "selected_foot_loaded": 0,
+        "both_loaded": 0,
+        "first_tick": 1500,
+        "last_tick": 1510,
+        "first_foot": "right",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 0.0,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.06294970932535937,
+        "longest_consecutive_decisions": 2
+      }
+    },
+    {
+      "slot": 9,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 0,
+      "time_s": 3.582
+    },
+    {
+      "slot": 10,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 1,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 3.33
+    },
+    {
+      "slot": 11,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 3.182,
+      "low_toe_at_lip": {
+        "decisions": 16,
+        "selected_foot_loaded": 15,
+        "both_loaded": 3,
+        "first_tick": 1420,
+        "last_tick": 1590,
+        "first_foot": "right",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 315.6277668476105,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.06569775154291174,
+        "longest_consecutive_decisions": 9
+      }
+    },
+    {
+      "slot": 12,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "outcome": "hardware_limit_exceeded",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 3.178
+    },
+    {
+      "slot": 13,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 1.564
+    },
+    {
+      "slot": 14,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 0,
+      "time_s": 3.828
+    },
+    {
+      "slot": 15,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 1,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 2.912,
+      "low_toe_at_lip": {
+        "decisions": 5,
+        "selected_foot_loaded": 0,
+        "both_loaded": 0,
+        "first_tick": 1400,
+        "last_tick": 1440,
+        "first_foot": "right",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 0.0,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.06231423949031811,
+        "longest_consecutive_decisions": 5
+      }
+    },
+    {
+      "slot": 16,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 1.666
+    },
+    {
+      "slot": 17,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "outcome": "deadline",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 24.0,
+      "low_toe_at_lip": {
+        "decisions": 384,
+        "selected_foot_loaded": 382,
+        "both_loaded": 371,
+        "first_tick": 1180,
+        "last_tick": 6140,
+        "first_foot": "right",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 175.29480361938477,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.05914178077149784,
+        "longest_consecutive_decisions": 220
+      },
+      "planted_toe_restart": {
+        "decisions": 6,
+        "selected_foot_loaded": 6,
+        "both_loaded": 6,
+        "first_tick": 1350,
+        "last_tick": 1410,
+        "first_foot": "right",
+        "first_load_n": 105.45314598083496,
+        "selected_foot_median_load_n": 111.53456020355225,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.05927599226197783,
+        "longest_consecutive_decisions": 4
+      }
+    },
+    {
+      "slot": 18,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 1,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 2.664,
+      "low_toe_at_lip": {
+        "decisions": 16,
+        "selected_foot_loaded": 15,
+        "both_loaded": 2,
+        "first_tick": 1180,
+        "last_tick": 1330,
+        "first_foot": "right",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 300.09430408477783,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.07477340029544449,
+        "longest_consecutive_decisions": 16
+      }
+    },
+    {
+      "slot": 19,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 1.45
+    },
+    {
+      "slot": 20,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 1.646
+    },
+    {
+      "slot": 21,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 0,
+      "time_s": 3.28
+    },
+    {
+      "slot": 22,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 1,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 2.566
+    },
+    {
+      "slot": 23,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 3.024
+    },
+    {
+      "slot": 24,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 1,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 3.0,
+      "low_toe_at_lip": {
+        "decisions": 18,
+        "selected_foot_loaded": 17,
+        "both_loaded": 2,
+        "first_tick": 1320,
+        "last_tick": 1490,
+        "first_foot": "left",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 322.2312259674072,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.08151055470379254,
+        "longest_consecutive_decisions": 18
+      }
+    },
+    {
+      "slot": 25,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "outcome": "hardware_limit_exceeded",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 2.988
+    },
+    {
+      "slot": 26,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 0,
+      "time_s": 2.952
+    },
+    {
+      "slot": 27,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 1.704
+    },
+    {
+      "slot": 28,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 1,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 2.592
+    },
+    {
+      "slot": 29,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 1.692
+    },
+    {
+      "slot": 30,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "outcome": "loaded_foot_slip",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 2.676
+    },
+    {
+      "slot": 31,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 2.926
+    },
+    {
+      "slot": 32,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "outcome": "deadline",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 24.0,
+      "low_toe_at_lip": {
+        "decisions": 384,
+        "selected_foot_loaded": 380,
+        "both_loaded": 370,
+        "first_tick": 1160,
+        "last_tick": 6140,
+        "first_foot": "right",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 189.97101211547852,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.01655463690601,
+        "longest_consecutive_decisions": 218
+      }
+    },
+    {
+      "slot": 33,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 1,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 2.664,
+      "low_toe_at_lip": {
+        "decisions": 15,
+        "selected_foot_loaded": 14,
+        "both_loaded": 2,
+        "first_tick": 1190,
+        "last_tick": 1330,
+        "first_foot": "right",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 292.19097900390625,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.06947300292129632,
+        "longest_consecutive_decisions": 15
+      }
+    },
+    {
+      "slot": 34,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "outcome": "complete",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 1,
+      "time_s": 7.676
+    },
+    {
+      "slot": 35,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 1,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 2.65,
+      "low_toe_at_lip": {
+        "decisions": 17,
+        "selected_foot_loaded": 13,
+        "both_loaded": 2,
+        "first_tick": 1160,
+        "last_tick": 1320,
+        "first_foot": "right",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 288.1833567619324,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.02732112513823093,
+        "longest_consecutive_decisions": 17
+      }
+    },
+    {
+      "slot": 36,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 0,
+      "time_s": 3.322
+    },
+    {
+      "slot": 37,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 0,
+      "time_s": 4.484
+    },
+    {
+      "slot": 38,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "outcome": "loaded_foot_slip",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 3.01
+    },
+    {
+      "slot": 39,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "outcome": "deadline",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 0,
+      "time_s": 12.0,
+      "low_toe_at_lip": {
+        "decisions": 1,
+        "selected_foot_loaded": 0,
+        "both_loaded": 0,
+        "first_tick": 1300,
+        "last_tick": 1300,
+        "first_foot": "left",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 0.0,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.07748753801986052,
+        "longest_consecutive_decisions": 1
+      }
+    },
+    {
+      "slot": 40,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "outcome": "hardware_limit_exceeded",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 2.584
+    },
+    {
+      "slot": 41,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 0,
+      "time_s": 3.376,
+      "low_toe_at_lip": {
+        "decisions": 2,
+        "selected_foot_loaded": 0,
+        "both_loaded": 0,
+        "first_tick": 1560,
+        "last_tick": 1570,
+        "first_foot": "right",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 0.0,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.05668075612809176,
+        "longest_consecutive_decisions": 2
+      }
+    },
+    {
+      "slot": 42,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "outcome": "loaded_foot_slip",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 0,
+      "time_s": 3.688,
+      "low_toe_at_lip": {
+        "decisions": 2,
+        "selected_foot_loaded": 0,
+        "both_loaded": 0,
+        "first_tick": 1300,
+        "last_tick": 1310,
+        "first_foot": "left",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 0.0,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.06872038675539927,
+        "longest_consecutive_decisions": 2
+      }
+    },
+    {
+      "slot": 43,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 1,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 2.616
+    },
+    {
+      "slot": 44,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 0,
+      "time_s": 3.364,
+      "low_toe_at_lip": {
+        "decisions": 1,
+        "selected_foot_loaded": 0,
+        "both_loaded": 0,
+        "first_tick": 1300,
+        "last_tick": 1300,
+        "first_foot": "left",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 0.0,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.04343920286910086,
+        "longest_consecutive_decisions": 1
+      }
+    },
+    {
+      "slot": 45,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "outcome": "deadline",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 12.0,
+      "low_toe_at_lip": {
+        "decisions": 329,
+        "selected_foot_loaded": 329,
+        "both_loaded": 325,
+        "first_tick": 1190,
+        "last_tick": 5990,
+        "first_foot": "right",
+        "first_load_n": 381.4014892578125,
+        "selected_foot_median_load_n": 190.92269587516785,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.026208730354172483,
+        "longest_consecutive_decisions": 183
+      },
+      "planted_toe_restart": {
+        "decisions": 4,
+        "selected_foot_loaded": 4,
+        "both_loaded": 4,
+        "first_tick": 3980,
+        "last_tick": 4010,
+        "first_foot": "right",
+        "first_load_n": 162.5357689857483,
+        "selected_foot_median_load_n": 163.30299496650696,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.0262188329497538,
+        "longest_consecutive_decisions": 4
+      }
+    },
+    {
+      "slot": 46,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "outcome": "loaded_foot_slip",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 1.66
+    },
+    {
+      "slot": 47,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 1,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 8.712,
+      "low_toe_at_lip": {
+        "decisions": 165,
+        "selected_foot_loaded": 163,
+        "both_loaded": 155,
+        "first_tick": 1170,
+        "last_tick": 4030,
+        "first_foot": "right",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 185.2771053314209,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.00218857236525849,
+        "longest_consecutive_decisions": 115
+      }
+    },
+    {
+      "slot": 48,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 1,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 2.376,
+      "low_toe_at_lip": {
+        "decisions": 3,
+        "selected_foot_loaded": 0,
+        "both_loaded": 0,
+        "first_tick": 1160,
+        "last_tick": 1180,
+        "first_foot": "right",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 0.0,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.03602569814938528,
+        "longest_consecutive_decisions": 3
+      }
+    },
+    {
+      "slot": 49,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 0,
+      "time_s": 3.444
+    },
+    {
+      "slot": 50,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 0,
+      "time_s": 2.944,
+      "low_toe_at_lip": {
+        "decisions": 1,
+        "selected_foot_loaded": 0,
+        "both_loaded": 0,
+        "first_tick": 1470,
+        "last_tick": 1470,
+        "first_foot": "right",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 0.0,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.09246484263617027,
+        "longest_consecutive_decisions": 1
+      }
+    },
+    {
+      "slot": 51,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 0,
+      "time_s": 3.284
+    },
+    {
+      "slot": 52,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "outcome": "loaded_foot_slip",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 0,
+      "time_s": 3.5
+    },
+    {
+      "slot": 53,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 1,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 2.63,
+      "low_toe_at_lip": {
+        "decisions": 8,
+        "selected_foot_loaded": 8,
+        "both_loaded": 3,
+        "first_tick": 1190,
+        "last_tick": 1260,
+        "first_foot": "right",
+        "first_load_n": 119.64945983886719,
+        "selected_foot_median_load_n": 296.77484703063965,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.05888610559896973,
+        "longest_consecutive_decisions": 8
+      }
+    },
+    {
+      "slot": 54,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "outcome": "loaded_foot_slip",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 0,
+      "time_s": 3.512,
+      "low_toe_at_lip": {
+        "decisions": 4,
+        "selected_foot_loaded": 0,
+        "both_loaded": 0,
+        "first_tick": 1520,
+        "last_tick": 1550,
+        "first_foot": "right",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 0.0,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.04790819103902416,
+        "longest_consecutive_decisions": 4
+      }
+    },
+    {
+      "slot": 55,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 3.082
+    },
+    {
+      "slot": 56,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 1,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 2.632,
+      "low_toe_at_lip": {
+        "decisions": 16,
+        "selected_foot_loaded": 13,
+        "both_loaded": 2,
+        "first_tick": 1160,
+        "last_tick": 1310,
+        "first_foot": "right",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 298.20979595184326,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.056749245563489814,
+        "longest_consecutive_decisions": 16
+      }
+    },
+    {
+      "slot": 57,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "outcome": "deadline",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 12.0,
+      "low_toe_at_lip": {
+        "decisions": 380,
+        "selected_foot_loaded": 377,
+        "both_loaded": 360,
+        "first_tick": 1200,
+        "last_tick": 5990,
+        "first_foot": "right",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 185.81668758392334,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.06676157107955238,
+        "longest_consecutive_decisions": 205
+      }
+    },
+    {
+      "slot": 58,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "outcome": "loaded_foot_slip",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 1.578
+    },
+    {
+      "slot": 59,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 1,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 3.3,
+      "low_toe_at_lip": {
+        "decisions": 32,
+        "selected_foot_loaded": 30,
+        "both_loaded": 2,
+        "first_tick": 1330,
+        "last_tick": 1640,
+        "first_foot": "left",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 335.9136824607849,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.05551775755766436,
+        "longest_consecutive_decisions": 32
+      }
+    },
+    {
+      "slot": 60,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 1,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 2.684
+    },
+    {
+      "slot": 61,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "outcome": "loaded_foot_slip",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 1.538
+    },
+    {
+      "slot": 62,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "outcome": "loaded_foot_slip",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 2.62,
+      "low_toe_at_lip": {
+        "decisions": 2,
+        "selected_foot_loaded": 0,
+        "both_loaded": 0,
+        "first_tick": 1290,
+        "last_tick": 1300,
+        "first_foot": "left",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 0.0,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.058265202481554534,
+        "longest_consecutive_decisions": 2
+      }
+    },
+    {
+      "slot": 63,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 0,
+      "time_s": 2.834
+    },
+    {
+      "slot": 64,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "outcome": "complete",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 1,
+      "time_s": 7.55
+    },
+    {
+      "slot": 65,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "outcome": "loaded_foot_slip",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 2.94
+    },
+    {
+      "slot": 66,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.3,
+      "outcome": "loaded_foot_slip",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 1.426
+    },
+    {
+      "slot": 67,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 0,
+      "time_s": 3.062
+    },
+    {
+      "slot": 68,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 0,
+      "time_s": 3.268
+    },
+    {
+      "slot": 69,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "outcome": "loaded_foot_slip",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 3.182,
+      "low_toe_at_lip": {
+        "decisions": 27,
+        "selected_foot_loaded": 25,
+        "both_loaded": 3,
+        "first_tick": 1330,
+        "last_tick": 1590,
+        "first_foot": "left",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 329.3750114440918,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.04187035671635653,
+        "longest_consecutive_decisions": 27
+      }
+    },
+    {
+      "slot": 70,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 1,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 2.634
+    },
+    {
+      "slot": 71,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "reached": 1,
+      "first_collision": 0,
+      "first_stable": 1,
+      "safe": 0,
+      "time_s": 3.488
+    },
+    {
+      "slot": 72,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "outcome": "deadline",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 12.0,
+      "low_toe_at_lip": {
+        "decisions": 352,
+        "selected_foot_loaded": 350,
+        "both_loaded": 340,
+        "first_tick": 1150,
+        "last_tick": 5990,
+        "first_foot": "right",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 194.07328176498413,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.06382215274915859,
+        "longest_consecutive_decisions": 186
+      },
+      "planted_toe_restart": {
+        "decisions": 12,
+        "selected_foot_loaded": 12,
+        "both_loaded": 12,
+        "first_tick": 1350,
+        "last_tick": 1460,
+        "first_foot": "right",
+        "first_load_n": 126.1080551147461,
+        "selected_foot_median_load_n": 184.81065487861633,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.06275002572596278,
+        "longest_consecutive_decisions": 12
+      }
+    },
+    {
+      "slot": 73,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "outcome": "hardware_limit_exceeded",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 2.562
+    },
+    {
+      "slot": 74,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "outcome": "deadline",
+      "reached": 0,
+      "first_collision": 0,
+      "first_stable": 0,
+      "safe": 0,
+      "time_s": 24.0,
+      "low_toe_at_lip": {
+        "decisions": 382,
+        "selected_foot_loaded": 380,
+        "both_loaded": 365,
+        "first_tick": 1200,
+        "last_tick": 6140,
+        "first_foot": "right",
+        "first_load_n": 0.0,
+        "selected_foot_median_load_n": 199.7745330557227,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.07608289374458405,
+        "longest_consecutive_decisions": 220
+      },
+      "planted_toe_restart": {
+        "decisions": 11,
+        "selected_foot_loaded": 11,
+        "both_loaded": 11,
+        "first_tick": 1430,
+        "last_tick": 1540,
+        "first_foot": "right",
+        "first_load_n": 123.36239242553711,
+        "selected_foot_median_load_n": 179.92439806461334,
+        "median_signed_actual_toe_distance_behind_lip_m": 0.07412465637430743,
+        "longest_consecutive_decisions": 9
+      }
+    }
+  ],
+  "pair": {
+    "trials": 75,
+    "checkpoint_sha256": "11805faf272f73d949e6c8c18b44f4b96b3e78069f21555a0a5c87b5edbc611d",
+    "seed": 31001,
+    "receipts": [
+      "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/gate/control/partial-traces/all-rollouts/ecb9b81700487d52723b48fb9e4ce187eb41d0990492c5f4ffa17972ec80130d/receipt.json",
+      "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/gate/restart/partial-traces/all-rollouts/c35540048bb5e3f5132bd5ba38dbe84f4e0413e66b28c42b173d364f08287a41/receipt.json"
+    ],
+    "receipt_sha256": [
+      "ecb9b81700487d52723b48fb9e4ce187eb41d0990492c5f4ffa17972ec80130d",
+      "c35540048bb5e3f5132bd5ba38dbe84f4e0413e66b28c42b173d364f08287a41"
+    ],
+    "identical_initial_states": 75,
+    "identical_geometries": 75,
+    "identical_initial_body_depth_action_request": {
+      "body": 75,
+      "depth": 75,
+      "action": 75,
+      "request": 75
+    },
+    "terminal_outcome_changes": [
+      {
+        "slot": 9,
+        "before": "loaded_foot_slip",
+        "after": "foot_side_collision"
+      },
+      {
+        "slot": 11,
+        "before": "foot_side_collision",
+        "after": "loaded_foot_slip"
+      }
+    ]
+  },
+  "first_restart_comparison": [
+    {
+      "slot": 3,
+      "tick": 1320,
+      "elapsed_s": 2.64,
+      "decisions_with_restart": 4,
+      "control_reached_same_tick": true,
+      "control_reason": "low_toe_at_lip",
+      "control_vx": 0.0,
+      "restart_vx": 0.18000000715255737,
+      "action_raw_action_identical_before_restart": true,
+      "action_command_identical_before_restart": true,
+      "action_depth_history_sha256_identical_before_restart": true,
+      "physics_q_max_abs_through_command": 0.0,
+      "physics_torso_pose_max_abs_through_command": 0.0,
+      "control_following_motion": {
+        "interval_s": 0.5,
+        "torso_forward_delta_m": 0.04070383310317993,
+        "max_lift_m_per_foot": [
+          2.106295057834051e-06,
+          1.1926771676593062e-06
+        ]
+      },
+      "restart_following_motion": {
+        "interval_s": 0.5,
+        "torso_forward_delta_m": 0.05201929807662964,
+        "max_lift_m_per_foot": [
+          3.2097142735887374e-06,
+          2.3202911996131337e-06
+        ]
+      }
+    },
+    {
+      "slot": 17,
+      "tick": 1350,
+      "elapsed_s": 2.7,
+      "decisions_with_restart": 6,
+      "control_reached_same_tick": true,
+      "control_reason": "low_toe_at_lip",
+      "control_vx": 0.0,
+      "restart_vx": 0.18000000715255737,
+      "action_raw_action_identical_before_restart": true,
+      "action_command_identical_before_restart": true,
+      "action_depth_history_sha256_identical_before_restart": true,
+      "physics_q_max_abs_through_command": 0.0,
+      "physics_torso_pose_max_abs_through_command": 0.0,
+      "control_following_motion": {
+        "interval_s": 0.5,
+        "torso_forward_delta_m": 0.024941742420196533,
+        "max_lift_m_per_foot": [
+          1.642336955577639e-06,
+          1.4119739525295105e-06
+        ]
+      },
+      "restart_following_motion": {
+        "interval_s": 0.5,
+        "torso_forward_delta_m": 0.04919075965881348,
+        "max_lift_m_per_foot": [
+          1.599369073949919e-06,
+          3.2068391991948997e-06
+        ]
+      }
+    },
+    {
+      "slot": 45,
+      "tick": 3980,
+      "elapsed_s": 7.96,
+      "decisions_with_restart": 4,
+      "control_reached_same_tick": true,
+      "control_reason": "low_toe_at_lip",
+      "control_vx": 0.0,
+      "restart_vx": 0.18000000715255737,
+      "action_raw_action_identical_before_restart": false,
+      "action_command_identical_before_restart": false,
+      "action_depth_history_sha256_identical_before_restart": false,
+      "physics_q_max_abs_through_command": 0.01589609682559967,
+      "physics_torso_pose_max_abs_through_command": 0.006868124008178711,
+      "control_following_motion": {
+        "interval_s": 0.5,
+        "torso_forward_delta_m": 0.005524933338165283,
+        "max_lift_m_per_foot": [
+          2.485078809677521e-06,
+          2.534548991933727e-06
+        ]
+      },
+      "restart_following_motion": {
+        "interval_s": 0.5,
+        "torso_forward_delta_m": 0.017450153827667236,
+        "max_lift_m_per_foot": [
+          2.9111842278287114e-06,
+          5.751684749158437e-06
+        ]
+      }
+    },
+    {
+      "slot": 72,
+      "tick": 1350,
+      "elapsed_s": 2.7,
+      "decisions_with_restart": 12,
+      "control_reached_same_tick": true,
+      "control_reason": "low_toe_at_lip",
+      "control_vx": 0.0,
+      "restart_vx": 0.18000000715255737,
+      "action_raw_action_identical_before_restart": true,
+      "action_command_identical_before_restart": true,
+      "action_depth_history_sha256_identical_before_restart": true,
+      "physics_q_max_abs_through_command": 0.0,
+      "physics_torso_pose_max_abs_through_command": 0.0,
+      "control_following_motion": {
+        "interval_s": 0.5,
+        "torso_forward_delta_m": 0.035029828548431396,
+        "max_lift_m_per_foot": [
+          1.1499032792759711e-05,
+          1.306037505784119e-05
+        ]
+      },
+      "restart_following_motion": {
+        "interval_s": 0.5,
+        "torso_forward_delta_m": 0.06797105073928833,
+        "max_lift_m_per_foot": [
+          0.0017571284502232313,
+          1.4905571573846366e-05
+        ]
+      }
+    },
+    {
+      "slot": 74,
+      "tick": 1430,
+      "elapsed_s": 2.86,
+      "decisions_with_restart": 11,
+      "control_reached_same_tick": true,
+      "control_reason": "low_toe_at_lip",
+      "control_vx": 0.0,
+      "restart_vx": 0.18000000715255737,
+      "action_raw_action_identical_before_restart": true,
+      "action_command_identical_before_restart": true,
+      "action_depth_history_sha256_identical_before_restart": true,
+      "physics_q_max_abs_through_command": 0.0,
+      "physics_torso_pose_max_abs_through_command": 0.0,
+      "control_following_motion": {
+        "interval_s": 0.5,
+        "torso_forward_delta_m": 0.0396653413772583,
+        "max_lift_m_per_foot": [
+          0.0001398863138140083,
+          1.5296382301306644e-05
+        ]
+      },
+      "restart_following_motion": {
+        "interval_s": 0.5,
+        "torso_forward_delta_m": 0.07776367664337158,
+        "max_lift_m_per_foot": [
+          0.0017496814750659487,
+          0.0005677280260132575
+        ]
+      }
+    }
+  ]
+}

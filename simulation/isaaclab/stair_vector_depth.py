@@ -39,6 +39,7 @@ class VectorStairDepth:
 
         # Spawn under neutral Xforms. The USD XForm view of a camera parented
         # under an articulation can be stale with Fabric active.
+        self.lane_z = None
         self.parents = [f"/World/StairBatchCameras/Slot_{i:04d}" for i in range(num_envs)]
         for parent in self.parents:
             define_prim(parent, "Xform")
@@ -86,6 +87,9 @@ class VectorStairDepth:
 
         if torso_pose.shape != (self.num_envs, 7):
             raise ValueError("Tiled stereo needs one accepted torso pose per slot")
+        if self.lane_z is not None:
+            torso_pose = torso_pose.clone()
+            torso_pose[:, 2] += self.lane_z
         torso_q = torso_pose[:, 3:]
         orientation = quat_mul(torso_q, self.rotation.expand_as(torso_q))
         positions = [torso_pose[:, :3] + quat_apply(torso_q, offset.expand_as(torso_pose[:, :3]))

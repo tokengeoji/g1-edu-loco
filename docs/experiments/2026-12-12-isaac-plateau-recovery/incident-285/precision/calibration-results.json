@@ -1,0 +1,813 @@
+{
+  "cpu-readback": {
+    "engine": {
+      "device": "cpu",
+      "dynamics_gpu": false,
+      "solver": "TGS",
+      "broadphase": "MBP",
+      "tensor_device": "numpy"
+    },
+    "raw": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/precision/cpu-readback/lateral-raw.npz",
+    "raw_sha256": "9a840db3e5fa2c420b8656a7606bf2161f8b6e0f1818f829f894a3d2a9a3045c",
+    "score": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/precision/cpu-readback/lateral.json",
+    "summary": {
+      "attempts": 32,
+      "actual_negatives": 20,
+      "false_positives": [],
+      "actual_positives": 12,
+      "false_negatives": [
+        "slide_65",
+        "slide_65",
+        "slide_90",
+        "slide_90",
+        "alternating_65",
+        "alternating_65"
+      ],
+      "min_load_n": 196.19981384277344,
+      "max_post_twist_mismatch_m_s": 0.0,
+      "max_horizontal_normal_n": 0.0
+    },
+    "sites": [
+      {
+        "y": -256.0,
+        "z": 0.0,
+        "attempts": 8,
+        "actual_negatives": 5,
+        "false_positives": [],
+        "actual_positives": 3,
+        "false_negatives": [],
+        "min_load_n": 196.19984436035156,
+        "max_post_twist_mismatch_m_s": 0.0,
+        "max_horizontal_normal_n": 0.0
+      },
+      {
+        "y": 0.0,
+        "z": 0.0,
+        "attempts": 8,
+        "actual_negatives": 5,
+        "false_positives": [],
+        "actual_positives": 3,
+        "false_negatives": [],
+        "min_load_n": 196.19981384277344,
+        "max_post_twist_mismatch_m_s": 0.0,
+        "max_horizontal_normal_n": 0.0
+      },
+      {
+        "y": 256.0,
+        "z": 0.0,
+        "attempts": 8,
+        "actual_negatives": 5,
+        "false_positives": [],
+        "actual_positives": 3,
+        "false_negatives": [
+          "slide_65",
+          "slide_90",
+          "alternating_65"
+        ],
+        "min_load_n": 196.1998291015625,
+        "max_post_twist_mismatch_m_s": 0.0,
+        "max_horizontal_normal_n": 0.0
+      },
+      {
+        "y": 512.0,
+        "z": 0.0,
+        "attempts": 8,
+        "actual_negatives": 5,
+        "false_positives": [],
+        "actual_positives": 3,
+        "false_negatives": [
+          "slide_65",
+          "slide_90",
+          "alternating_65"
+        ],
+        "min_load_n": 196.1998291015625,
+        "max_post_twist_mismatch_m_s": 0.0,
+        "max_horizontal_normal_n": 0.0
+      }
+    ]
+  },
+  "gpu": {
+    "engine": {
+      "device": "cuda:0",
+      "dynamics_gpu": true,
+      "solver": "TGS",
+      "broadphase": "GPU",
+      "tensor_device": "cuda:0"
+    },
+    "raw": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/precision/gpu/lateral-raw.npz",
+    "raw_sha256": "b129b469ccde6233f9cf91b0bc29c706e345630ada3e1cf68711c5538eb20b82",
+    "score": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/precision/gpu/lateral.json",
+    "summary": {
+      "attempts": 48,
+      "actual_negatives": 30,
+      "false_positives": [
+        "slide_55",
+        "slide_55",
+        "alternating_55",
+        "alternating_55"
+      ],
+      "actual_positives": 18,
+      "false_negatives": [],
+      "min_load_n": 196.1999969482422,
+      "max_post_twist_mismatch_m_s": 0.0,
+      "max_horizontal_normal_n": 0.0
+    },
+    "sites": [
+      {
+        "y": -256.0,
+        "z": 0.0,
+        "attempts": 8,
+        "actual_negatives": 5,
+        "false_positives": [],
+        "actual_positives": 3,
+        "false_negatives": [],
+        "min_load_n": 196.1999969482422,
+        "max_post_twist_mismatch_m_s": 0.0,
+        "max_horizontal_normal_n": 0.0
+      },
+      {
+        "y": -64.0,
+        "z": 0.0,
+        "attempts": 8,
+        "actual_negatives": 5,
+        "false_positives": [],
+        "actual_positives": 3,
+        "false_negatives": [],
+        "min_load_n": 196.1999969482422,
+        "max_post_twist_mismatch_m_s": 0.0,
+        "max_horizontal_normal_n": 0.0
+      },
+      {
+        "y": 0.0,
+        "z": 0.0,
+        "attempts": 8,
+        "actual_negatives": 5,
+        "false_positives": [],
+        "actual_positives": 3,
+        "false_negatives": [],
+        "min_load_n": 196.1999969482422,
+        "max_post_twist_mismatch_m_s": 0.0,
+        "max_horizontal_normal_n": 0.0
+      },
+      {
+        "y": 64.0,
+        "z": 0.0,
+        "attempts": 8,
+        "actual_negatives": 5,
+        "false_positives": [],
+        "actual_positives": 3,
+        "false_negatives": [],
+        "min_load_n": 196.1999969482422,
+        "max_post_twist_mismatch_m_s": 0.0,
+        "max_horizontal_normal_n": 0.0
+      },
+      {
+        "y": 256.0,
+        "z": 0.0,
+        "attempts": 8,
+        "actual_negatives": 5,
+        "false_positives": [
+          "slide_55",
+          "alternating_55"
+        ],
+        "actual_positives": 3,
+        "false_negatives": [],
+        "min_load_n": 196.1999969482422,
+        "max_post_twist_mismatch_m_s": 0.0,
+        "max_horizontal_normal_n": 0.0
+      },
+      {
+        "y": 512.0,
+        "z": 0.0,
+        "attempts": 8,
+        "actual_negatives": 5,
+        "false_positives": [
+          "slide_55",
+          "alternating_55"
+        ],
+        "actual_positives": 3,
+        "false_negatives": [],
+        "min_load_n": 196.1999969482422,
+        "max_post_twist_mismatch_m_s": 0.0,
+        "max_horizontal_normal_n": 0.0
+      }
+    ]
+  },
+  "compact-gpu": {
+    "engine": {
+      "device": "cuda:0",
+      "dynamics_gpu": true,
+      "solver": "TGS",
+      "broadphase": "GPU",
+      "tensor_device": "cuda:0"
+    },
+    "raw": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/precision/compact-gpu/lateral-raw.npz",
+    "raw_sha256": "616dfb14a2a9b391a333379ee2092dc7519ef48e2a1bd2217847707b6f8fdd48",
+    "score": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/precision/compact-gpu/lateral.json",
+    "summary": {
+      "attempts": 40,
+      "actual_negatives": 25,
+      "false_positives": [],
+      "actual_positives": 15,
+      "false_negatives": [],
+      "min_load_n": 196.19998168945312,
+      "max_post_twist_mismatch_m_s": 0.0,
+      "max_horizontal_normal_n": 0.0
+    },
+    "sites": [
+      {
+        "y": -56.0,
+        "z": -16.0,
+        "attempts": 8,
+        "actual_negatives": 5,
+        "false_positives": [],
+        "actual_positives": 3,
+        "false_negatives": [],
+        "min_load_n": 196.19998168945312,
+        "max_post_twist_mismatch_m_s": 0.0,
+        "max_horizontal_normal_n": 0.0
+      },
+      {
+        "y": -56.0,
+        "z": 16.0,
+        "attempts": 8,
+        "actual_negatives": 5,
+        "false_positives": [],
+        "actual_positives": 3,
+        "false_negatives": [],
+        "min_load_n": 196.19998168945312,
+        "max_post_twist_mismatch_m_s": 0.0,
+        "max_horizontal_normal_n": 0.0
+      },
+      {
+        "y": 0.0,
+        "z": 0.0,
+        "attempts": 8,
+        "actual_negatives": 5,
+        "false_positives": [],
+        "actual_positives": 3,
+        "false_negatives": [],
+        "min_load_n": 196.1999969482422,
+        "max_post_twist_mismatch_m_s": 0.0,
+        "max_horizontal_normal_n": 0.0
+      },
+      {
+        "y": 56.0,
+        "z": -16.0,
+        "attempts": 8,
+        "actual_negatives": 5,
+        "false_positives": [],
+        "actual_positives": 3,
+        "false_negatives": [],
+        "min_load_n": 196.19998168945312,
+        "max_post_twist_mismatch_m_s": 0.0,
+        "max_horizontal_normal_n": 0.0
+      },
+      {
+        "y": 56.0,
+        "z": 16.0,
+        "attempts": 8,
+        "actual_negatives": 5,
+        "false_positives": [],
+        "actual_positives": 3,
+        "false_negatives": [],
+        "min_load_n": 196.19998168945312,
+        "max_post_twist_mismatch_m_s": 0.0,
+        "max_horizontal_normal_n": 0.0
+      }
+    ]
+  },
+  "g1cpu": {
+    "engine": "Camera-free 4-lane Isaac Lab PhysX, same supplied local root, q, dq, torques and 29 installed targets, closed-loop PD recomputed at 500 Hz.",
+    "device": "cpu",
+    "raw_counts": {
+      "reported": 0,
+      "positive": 0,
+      "negative_normal": 0,
+      "positive_normal": 0
+    },
+    "stop_s": 0.34,
+    "slot": 64,
+    "source_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/3117716b9e011d21a73a1e147380eb27130759d4890135d04161c4f44c28d572/receipt.json",
+    "receipt_sha256": "3117716b9e011d21a73a1e147380eb27130759d4890135d04161c4f44c28d572",
+    "dataset_sha256": "f9e705d1e4410d6930c04518a3bfd4ae3ff7ec28aa4a15b5e23ff7a374953cb4",
+    "raw": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/precision/g1cpu/g1-state-control.npz",
+    "raw_sha256": "7d0077ab8e93dc2a19378a0ab2ddda410b0bfc7de948c07e60dd3db0d01d1e59",
+    "rows": [
+      {
+        "y": 0.0,
+        "material_witness": null,
+        "legacy_witness": null,
+        "post_witness": null,
+        "first_ge_10pctBW_tick": null,
+        "first_q_or_foot_diverged_above_0p0001": 7,
+        "max_joint_error_rad": 0.0020202994346618652,
+        "max_foot_center_error_m": 0.0008261581681025823,
+        "left_speed_material_ticks_151_161": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "left_load_n_ticks_151_161": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max_contiguous_material_ms": [
+          0,
+          0
+        ],
+        "max_contiguous_material_mm": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "y": -256.0,
+        "material_witness": null,
+        "legacy_witness": null,
+        "post_witness": null,
+        "first_ge_10pctBW_tick": null,
+        "first_q_or_foot_diverged_above_0p0001": 7,
+        "max_joint_error_rad": 0.00442136824131012,
+        "max_foot_center_error_m": 0.0009823906592033864,
+        "left_speed_material_ticks_151_161": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "left_load_n_ticks_151_161": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max_contiguous_material_ms": [
+          0,
+          0
+        ],
+        "max_contiguous_material_mm": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "y": 256.0,
+        "material_witness": null,
+        "legacy_witness": null,
+        "post_witness": null,
+        "first_ge_10pctBW_tick": null,
+        "first_q_or_foot_diverged_above_0p0001": 7,
+        "max_joint_error_rad": 0.0022624321281909943,
+        "max_foot_center_error_m": 0.0011906463153249633,
+        "left_speed_material_ticks_151_161": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "left_load_n_ticks_151_161": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max_contiguous_material_ms": [
+          0,
+          0
+        ],
+        "max_contiguous_material_mm": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "y": 512.0,
+        "material_witness": null,
+        "legacy_witness": null,
+        "post_witness": null,
+        "first_ge_10pctBW_tick": null,
+        "first_q_or_foot_diverged_above_0p0001": 2,
+        "max_joint_error_rad": 0.003098227083683014,
+        "max_foot_center_error_m": 0.0014664464489002208,
+        "left_speed_material_ticks_151_161": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "left_load_n_ticks_151_161": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max_contiguous_material_ms": [
+          0,
+          0
+        ],
+        "max_contiguous_material_mm": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "initial_errors": {
+      "q": 0.0,
+      "dq": 0.0,
+      "root": 0.0,
+      "torque": 0.0,
+      "foot_pose_max_abs": 3.0517578125e-05
+    }
+  },
+  "g1gpu": {
+    "engine": "Camera-free 4-lane Isaac Lab PhysX, same supplied local root, q, dq, torques and 29 installed targets, closed-loop PD recomputed at 500 Hz.",
+    "device": "cuda:0",
+    "raw_counts": {
+      "reported": 4120,
+      "positive": 2930,
+      "negative_normal": 0,
+      "positive_normal": 4120
+    },
+    "stop_s": 0.34,
+    "slot": 64,
+    "source_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/3117716b9e011d21a73a1e147380eb27130759d4890135d04161c4f44c28d572/receipt.json",
+    "receipt_sha256": "3117716b9e011d21a73a1e147380eb27130759d4890135d04161c4f44c28d572",
+    "dataset_sha256": "f9e705d1e4410d6930c04518a3bfd4ae3ff7ec28aa4a15b5e23ff7a374953cb4",
+    "raw": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/precision/g1gpu/g1-state-control.npz",
+    "raw_sha256": "79ba732f6815b529fb5c1641aec37331708ce703cef1a1c6de7e7d88410a4f1e",
+    "rows": [
+      {
+        "y": 0.0,
+        "material_witness": null,
+        "legacy_witness": null,
+        "post_witness": null,
+        "first_ge_10pctBW_tick": 64,
+        "first_q_or_foot_diverged_above_0p0001": 7,
+        "max_joint_error_rad": 0.0022786110639572144,
+        "max_foot_center_error_m": 0.0007724395044903206,
+        "left_speed_material_ticks_151_161": [
+          0.00035614477284178837,
+          0.0002531497740871273,
+          0.0001875728240032624,
+          0.00019778951347697722,
+          0.000129978186733236,
+          0.0002974395157026554,
+          0.0001897987651577856,
+          0.00016541861657776136,
+          0.0002169253639292558,
+          0.00019177578980824174,
+          0.00019842537579377987
+        ],
+        "left_load_n_ticks_151_161": [
+          133.57586669921875,
+          155.83453369140625,
+          133.85025024414062,
+          136.61717224121094,
+          131.177734375,
+          148.49697875976562,
+          129.88436889648438,
+          136.49655151367188,
+          130.15797424316406,
+          137.99435424804688,
+          134.4144287109375
+        ],
+        "max_contiguous_material_ms": [
+          0,
+          2
+        ],
+        "max_contiguous_material_mm": [
+          0.0,
+          0.18110692694549807
+        ]
+      },
+      {
+        "y": -256.0,
+        "material_witness": null,
+        "legacy_witness": null,
+        "post_witness": null,
+        "first_ge_10pctBW_tick": 64,
+        "first_q_or_foot_diverged_above_0p0001": 2,
+        "max_joint_error_rad": 0.0029685422778129578,
+        "max_foot_center_error_m": 0.0007182951328415855,
+        "left_speed_material_ticks_151_161": [
+          0.01957137224952422,
+          0.025642767288246365,
+          0.03092636941724208,
+          0.026166731734304668,
+          0.034370263424319536,
+          0.01952626753424595,
+          0.00970804381280426,
+          0.004453218777890226,
+          0.00971528349248068,
+          0.019463519031795648,
+          0.012938969525061255
+        ],
+        "left_load_n_ticks_151_161": [
+          138.66433715820312,
+          145.00436401367188,
+          136.46444702148438,
+          133.18978881835938,
+          130.69007873535156,
+          156.33877563476562,
+          129.5185089111328,
+          137.9225616455078,
+          128.35723876953125,
+          133.9395294189453,
+          146.2909698486328
+        ],
+        "max_contiguous_material_ms": [
+          0,
+          2
+        ],
+        "max_contiguous_material_mm": [
+          0.0,
+          0.16183963001487434
+        ]
+      },
+      {
+        "y": 256.0,
+        "material_witness": null,
+        "legacy_witness": null,
+        "post_witness": null,
+        "first_ge_10pctBW_tick": 64,
+        "first_q_or_foot_diverged_above_0p0001": 8,
+        "max_joint_error_rad": 0.0021380968391895294,
+        "max_foot_center_error_m": 0.0006136802300049642,
+        "left_speed_material_ticks_151_161": [
+          0.0048528201884565905,
+          0.02042363796638044,
+          0.022539753217897352,
+          0.03350293676598988,
+          0.027895867569799206,
+          0.01123531117088615,
+          0.008404366843330556,
+          0.027375791154584914,
+          0.0031764303414615405,
+          0.03275092142930666,
+          0.0022410386749188607
+        ],
+        "left_load_n_ticks_151_161": [
+          135.14898681640625,
+          142.43487548828125,
+          142.62490844726562,
+          129.87765502929688,
+          145.25747680664062,
+          130.26368713378906,
+          154.11590576171875,
+          132.29171752929688,
+          130.76382446289062,
+          129.8828125,
+          143.9043426513672
+        ],
+        "max_contiguous_material_ms": [
+          4,
+          2
+        ],
+        "max_contiguous_material_mm": [
+          0.29501078610109605,
+          0.18062245235130328
+        ]
+      },
+      {
+        "y": 512.0,
+        "material_witness": null,
+        "legacy_witness": null,
+        "post_witness": null,
+        "first_ge_10pctBW_tick": 64,
+        "first_q_or_foot_diverged_above_0p0001": 68,
+        "max_joint_error_rad": 0.002661649137735367,
+        "max_foot_center_error_m": 0.0006269187436482989,
+        "left_speed_material_ticks_151_161": [
+          0.06660157203217479,
+          0.06733613854744208,
+          0.006901912557468384,
+          0.0037445452266194096,
+          0.003722798836447833,
+          0.001325469077825125,
+          0.0010185385948752582,
+          0.0003562963564145941,
+          0.060366074970365634,
+          0.1195241453525943,
+          0.07002582632226044
+        ],
+        "left_load_n_ticks_151_161": [
+          137.29983520507812,
+          137.72610473632812,
+          135.89340209960938,
+          152.45394897460938,
+          134.82943725585938,
+          133.0573272705078,
+          136.85519409179688,
+          130.14230346679688,
+          145.18527221679688,
+          132.6994171142578,
+          131.509521484375
+        ],
+        "max_contiguous_material_ms": [
+          8,
+          4
+        ],
+        "max_contiguous_material_mm": [
+          0.5341729377067224,
+          0.3285614447812441
+        ]
+      }
+    ],
+    "initial_errors": {
+      "q": 0.0,
+      "dq": 0.0,
+      "root": 0.0,
+      "torque": 0.0,
+      "foot_pose_max_abs": 3.0517578125e-05
+    }
+  },
+  "compact_scene": {
+    "mode": "compact-yz-v1",
+    "cuda_dynamics": true,
+    "global_plane_prims": 0,
+    "gravity_z": -9.81,
+    "robot_slots": [
+      0,
+      58,
+      74
+    ],
+    "physical_start_yz": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        56.0,
+        16.0
+      ],
+      [
+        -56.0,
+        -16.0
+      ]
+    ],
+    "first_filtered_loaded_tick": [
+      72,
+      72,
+      71
+    ],
+    "max_single_foot_normal_n": [
+      3793.04736328125,
+      3795.969970703125,
+      4576.63330078125
+    ],
+    "max_approach_top_z_delta_m": 3.8743019104003906e-07,
+    "foot_fall_before_settling_m": [
+      0.10029811412096024,
+      0.10027694702148438,
+      0.09932994842529297
+    ],
+    "cameras": [
+      {
+        "view": 0,
+        "slot": 0,
+        "y": 0.0,
+        "z": 0.0,
+        "expected_pixels": 442,
+        "within_1cm": 442,
+        "physical_eye_z_m": 1.3378028869628906
+      },
+      {
+        "view": 0,
+        "slot": 58,
+        "y": 56.0,
+        "z": 16.0,
+        "expected_pixels": 442,
+        "within_1cm": 442,
+        "physical_eye_z_m": 17.337804794311523
+      },
+      {
+        "view": 0,
+        "slot": 74,
+        "y": -56.0,
+        "z": -16.0,
+        "expected_pixels": 168,
+        "within_1cm": 168,
+        "physical_eye_z_m": -14.26219654083252
+      },
+      {
+        "view": 1,
+        "slot": 15,
+        "y": 0.0,
+        "z": 8.0,
+        "expected_pixels": 442,
+        "within_1cm": 442,
+        "physical_eye_z_m": 9.33780288696289
+      },
+      {
+        "view": 1,
+        "slot": 28,
+        "y": 56.0,
+        "z": 8.0,
+        "expected_pixels": 442,
+        "within_1cm": 442,
+        "physical_eye_z_m": 9.337804794311523
+      },
+      {
+        "view": 1,
+        "slot": 44,
+        "y": -56.0,
+        "z": -8.0,
+        "expected_pixels": 168,
+        "within_1cm": 168,
+        "physical_eye_z_m": -6.262197017669678
+      },
+      {
+        "view": 2,
+        "slot": 30,
+        "y": 0.0,
+        "z": -8.0,
+        "expected_pixels": 356,
+        "within_1cm": 356,
+        "physical_eye_z_m": -6.662197589874268
+      },
+      {
+        "view": 2,
+        "slot": 13,
+        "y": 56.0,
+        "z": 0.0,
+        "expected_pixels": 356,
+        "within_1cm": 356,
+        "physical_eye_z_m": 1.3378045558929443
+      },
+      {
+        "view": 2,
+        "slot": 14,
+        "y": -56.0,
+        "z": 0.0,
+        "expected_pixels": 113,
+        "within_1cm": 113,
+        "physical_eye_z_m": 1.737802267074585
+      }
+    ],
+    "displacement_effect_pixels": [
+      415,
+      415,
+      197
+    ]
+  }
+}

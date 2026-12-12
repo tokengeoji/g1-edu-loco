@@ -1124,6 +1124,10 @@ def main():
         parser.error("Resume an existing continual run without an external initial checkpoint")
     output = args.output.resolve()
     recorded_manifest = json.loads((output / "manifest.json").read_text()) if args.resume else None
+    from simulation.isaaclab.stair_slip import LEGACY_SAFE_GAIT_RULE_ID, MATERIAL_GAIT_RULE_ID
+    material_phase = (recorded_manifest or {}).get("material_phase")
+    if bool(material_phase) != (GAIT_RULE_ID == MATERIAL_GAIT_RULE_ID):
+        parser.error("Start the prepared material phase with its matching gait and estimator")
     saved_official = (recorded_manifest or {}).get("official_initialization")
     if args.resume and args.official_init and not saved_official:
         parser.error("This resume target was initialized with a different policy")
@@ -1260,11 +1264,16 @@ def main():
                 # existed. Only this exact refactor is compatible, and only in legacy motion mode.
                 if (GAIT_RULE_ID == SAFE_GAIT_RULE_ID and configured_estimator() == LEGACY
                         and stored.get("slip_source_sha256") == "ee8143a0719cf160f7bf7f1bee4968de5050450a8bbb0b2ebbab023f28785377"
-                        and gait_record["slip_source_sha256"] == "9ccfffa727e166993a5a60a7b0fb7d76902a938c42ac5137f5276ec6fea0ff89"
+                        and gait_record["slip_source_sha256"] == "235752ad03298b346721fd518788422ef330d8ab8f693e9e8cdb2c241a0fa6e6"
                         and gait_record["contact_motion_sha256"] == "6b66161939cad7721e22e9d669b1c2c0b05eca321778cd4bc860efa6bc8cc504"
                         and "slip_rule_id" not in stored and "contact_motion_sha256" not in stored):
                     for key in ("slip_source_sha256", "slip_rule_id", "contact_motion_sha256"):
                         stored[key] = gait_record[key]
+                if (GAIT_RULE_ID != MATERIAL_GAIT_RULE_ID and configured_estimator() == LEGACY
+                        and stored.get("slip_source_sha256") == "9ccfffa727e166993a5a60a7b0fb7d76902a938c42ac5137f5276ec6fea0ff89"
+                        and stored.get("slip_rule_id") == RULE_IDS[LEGACY]
+                        and gait_record.get("slip_source_sha256") == "235752ad03298b346721fd518788422ef330d8ab8f693e9e8cdb2c241a0fa6e6"):
+                    stored["slip_source_sha256"] = gait_record["slip_source_sha256"]
                 if stored != gait_record:
                     raise ValueError("The current gait rule differs from this continual run's committed rule")
             if not gait_config.is_file():
@@ -1322,6 +1331,8 @@ def main():
                         stair_official.MODE, origin["command_protocol"]):
                     raise ValueError("Rolling official provenance or command protocol differs")
                 check_phase_lineage(progress, recorded_manifest)
+                if progress.get("material_phase") != material_phase or (material_phase and progress.get("gait_rule_id") != GAIT_RULE_ID):
+                    raise ValueError("Checkpoint safety phase differs from this successor")
                 saved_rule = progress.get("gait_rule_id", LEGACY_GAIT_RULE_ID)
                 new_gait_after_resume = saved_rule != GAIT_RULE_ID
                 if new_gait_after_resume:
@@ -1622,7 +1633,8 @@ def main():
 
         def evaluate_if_due(checkpoint, *, force=False):
             index = progress["ppo_updates"]
-            if curriculum and (index in (curriculum["parent_update"], curriculum["parent_update"] + 1)
+            first_update = material_phase["parent_update"] if material_phase else curriculum["parent_update"] if curriculum else None
+            if curriculum and (index in (first_update, first_update + 1)
                                or index % args.eval_every == 0):
                 evaluate_curriculum(checkpoint)
             if not args.until_complete or (not force and (index == 0 or index % args.eval_every)):
@@ -1718,7 +1730,11 @@ def main():
         def official_boundary(checkpoint):
             index = progress["ppo_updates"]
             for prior in range(min(index, 2)):
-                stair_official.verify_prior_boundary(output, prior, eval_count)
+                if material_phase:
+                    stair_official.verify_prior_boundary(output / "initialization-evidence", prior, eval_count,
+                                                         expected_gait=LEGACY_SAFE_GAIT_RULE_ID)
+                else:
+                    stair_official.verify_prior_boundary(output, prior, eval_count)
             if index > 1:
                 return
             live_digest = actor_digest(net.state_dict())
@@ -1766,7 +1782,8 @@ def main():
         if (args.resume or phase_parent is not None) and not (official and progress["ppo_updates"] <= 1):
             # A migrated policy gets a fresh nominal baseline even between normal
             # evaluation boundaries. A restart can finish the same baseline.
-            is_phase_baseline = progress.get("phase_start_ppo_updates") == progress["ppo_updates"]
+            is_phase_baseline = (progress.get("phase_start_ppo_updates") == progress["ppo_updates"]
+                                 or (material_phase and material_phase["parent_update"] == progress["ppo_updates"]))
             if is_phase_baseline:
                 progress["status"] = "evaluating_phase_baseline"
                 replace_json(output / "session.json", progress)

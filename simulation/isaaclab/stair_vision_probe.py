@@ -1,6 +1,9 @@
 # Author: Codex (IIC)
 """Matched frozen-policy depth interventions before the first physical stair contact."""
 import argparse
+from copy import copy
+
+from simulation.isaaclab.stair_lane_layout import render_offsets
 from collections import defaultdict
 from hashlib import file_digest, sha256
 from itertools import product
@@ -137,11 +140,11 @@ def probe(args):
                          camera_factory=lambda cfg, count, device: VectorStairDepth(count, cfg, device))
     own, other = [], []
     for i, (row, course) in enumerate(zip(rows, courses)):
-        own.append(spawn_course(n + i, course)[0])
+        own.append(spawn_course(n + i, copy(course))[0])
         far = "far" if row["distance"] == "near" else "near"
         other.append(spawn_course(2 * n + i, Course(row["course"], row["rise_m"], going_m=row["going_m"],
                                                     approach_m=DISTANCES[far]))[0])
-    shifts = [None, env.lanes_t.new_tensor(own) - env.lanes_t, env.lanes_t.new_tensor(other) - env.lanes_t]
+    shifts = [None, render_offsets(env.lanes_t, n, 1, own), render_offsets(env.lanes_t, n, 2, other)]
     env.reset(reset_profile="release", reset_deltas=[row["reset_delta"] for row in rows])
     state = env.state["root"].clone()
     state[:, 1] -= env.lanes_t
@@ -173,7 +176,7 @@ def probe(args):
         for inputs, shift, label in zip((native, sham, swapped), shifts, ("native", "sham", "swapped")):
             pose = world.state["torso_pose"].clone()
             if shift is not None:
-                pose[:, 1] += shift
+                pose[:, 1:3] += shift
             axial, meta = world.camera.read(world.sim, pose)
             _, frame = inputs.capture(axial, world.tick)
             exposures[label + "_frame"].append(arr(frame).copy())

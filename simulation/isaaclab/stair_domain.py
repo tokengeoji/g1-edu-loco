@@ -6,6 +6,8 @@ import os
 import numpy as np
 import torch
 
+from simulation.isaaclab.stair_lane_layout import lane_elevation, lane_layout
+
 
 PROFILES = ("off", "terrain-friction-v1", "link-mass-v1", "link-com-v1", "pd-gains-v1",
             "entry-pose-v1", "lateral-push-v1")
@@ -61,7 +63,7 @@ def prepare_friction(stage, layouts):
         cfg = sim.CuboidCfg(size=(.02,.02,.02), visible=False, collision_props=sim.CollisionPropertiesCfg(),
                             rigid_props=sim.RigidBodyPropertiesCfg(kinematic_enabled=True, disable_gravity=True),
                             physics_material=None)
-        cfg.func(robot_free_path, cfg, translation=(-40., lane_y, 3.))
+        cfg.func(robot_free_path, cfg, translation=(-40., lane_y, 3. + lane_elevation(slot, lane_layout())))
         for shape in (*paths.values(), robot_free_path + "/geometry/mesh"):
             bind_physics_material(shape, path, stage=stage)
             actual, _ = UsdShade.MaterialBindingAPI(stage.GetPrimAtPath(shape)).ComputeBoundMaterial("physics")

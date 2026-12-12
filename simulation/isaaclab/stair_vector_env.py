@@ -78,6 +78,9 @@ class StairVectorEnv:
         materials = prepare_friction(stage, layouts) if dr == "terrain-friction-v1" else []
         self.lanes = np.asarray([lane for lane, _ in layouts], dtype=np.float32)
         self.lanes_t = torch.as_tensor(self.lanes, device=self.device)
+        self.lane_z = np.asarray([c.collider_geometry.get("lane_world_z_m", 0.) for c in courses], dtype=np.float32)
+        self.elevated = bool(np.any(self.lane_z))
+        self.lane_z_t = torch.as_tensor(self.lane_z, device=self.device)
         robot_cfg = UNITREE_G1_29DOF_CFG.replace(prim_path=f"{ENV_ROOT}/env_.*/Robot")
         robot_cfg.spawn = robot_cfg.spawn.replace(usd_path=str(usd), activate_contact_sensors=True)
         # Copy the validated explicit-PD setup: no gain from a hidden drive.
@@ -86,6 +89,8 @@ class StairVectorEnv:
         self.robot = Articulation(robot_cfg)
         isolate_collisions(stage, sim_cfg.physics_prim_path, self.count)
         self.camera = None if camera_factory is None else camera_factory(cfg["scene"]["camera"], self.count, device)
+        if self.camera is not None:
+            self.camera.lane_z = self.lane_z_t if self.elevated else None
         self.sim.reset()
         self.robot.update(DT)
         self.view = self.robot.root_physx_view
@@ -135,7 +140,7 @@ class StairVectorEnv:
 
     def _read_state(self):
         data = self.robot.data
-        return dict(
+        state = dict(
             root=data.root_state_w.clone(),
             q=data.joint_pos.clone(),
             dq=data.joint_vel.clone(),
@@ -146,7 +151,16 @@ class StairVectorEnv:
             torque=self.view.get_dof_actuation_forces().clone(),
         )
 
+        if self.elevated:
+            state["root"][:, 2] -= self.lane_z_t
+            state["torso_pose"][:, 2] -= self.lane_z_t
+            state["foot_pose"][:, :, 2] -= self.lane_z_t[:, None]
+        return state
+
     def _write_state(self, root, q, dq, efforts, ids=None):
+        if self.elevated:
+            root = root.clone()
+            root[:, 2] += self.lane_z_t if ids is None else self.lane_z_t[ids]
         self.robot.write_root_state_to_sim(root, env_ids=ids)
         self.robot.write_joint_state_to_sim(q, dq, env_ids=ids)
         self.view.set_dof_actuation_forces(efforts.contiguous(), self.indices if ids is None else ids)
@@ -157,6 +171,8 @@ class StairVectorEnv:
         # Tensor setters take full-sized efforts even when selecting rows.
         self._write_state(before["root"][ids], before["q"][ids], before["dq"][ids], before["torque"], ids)
         root = self.view.get_root_transforms()[ids]
+        if getattr(self, "elevated", False):
+            root[:, 2] -= self.lane_z_t[ids]
         readback = dict(
             root=torch.cat((root[:, :3], convert_quat(root[:, 3:], to="wxyz"),
                             self.view.get_root_velocities()[ids]), dim=1),
@@ -239,6 +255,8 @@ class StairVectorEnv:
             height = floors
             foot_pose = self.robot.data.body_link_pose_w[:, self.feet]
             observed = sole_lower_z(foot_pose, self.sole_shapes).amin(dim=1)
+        if self.elevated:
+            observed = observed - self.lane_z_t
         root[:, 2] += height - observed
         self._write_state(root, q, zeros, zeros)
         self.state = self._read_state()
@@ -365,6 +383,14 @@ class StairVectorEnv:
             starts = flat[offset:offset + pair_count].reshape(count_shape).astype(np.int64)
             offset += pair_count
             check_contact_buffer(counts, starts, point_shape[0])
+            if self.elevated:
+                # Raw PhysX point rows may be sparse. Use the pair starts and
+                # counts to put each contact into its own foot-pose frame.
+                for sensor, surface in zip(*np.nonzero(counts)):
+                    start = starts[sensor, surface]
+                    stop = start + counts[sensor, surface]
+                    lane = ids[sensor // len(self.terrain_sensor_links)]
+                    points[start:stop, 3] -= self.lane_z[lane]
             groups.append((surfaces, ids, points, counts, starts))
         return states, groups
 

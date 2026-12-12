@@ -79,7 +79,7 @@ class StressCourse(Course):
         self._heights = np.asarray([b["pos"][2] + b["size"][2] for b in self.boxes])
 
     @staticmethod
-    def measure_colliders(stage, paths, course, lane_y):
+    def measure_colliders(stage, paths, course, lane_y, *, lane_z=0.):
         """Measure each flight against its own per-step heights with the production USD verifier."""
         from simulation.isaaclab.stair_course import measure_tread_colliders
 
@@ -92,7 +92,8 @@ class StressCourse(Course):
                     view.down_treads = ()
                 else:
                     view.up_treads = ()
-                flights.append(measure_tread_colliders(stage, paths, view, lane_y))
+                placement = {"lane_z": lane_z} if lane_z else {}
+                flights.append(measure_tread_colliders(stage, paths, view, lane_y, **placement))
         if len(flights) == 1:
             return flights[0]
         up, down = flights
@@ -128,7 +129,7 @@ def physical_receipt(env, lane, course):
         half = UsdGeom.Cube(prim).GetSizeAttr().Get() / 2
         matrix = transforms.GetLocalToWorldTransform(prim)
         lo, hi = [np.asarray(matrix.Transform(Gf.Vec3d(sign * half))) for sign in (-1, 1)]
-        surfaces[name] = dict(top_z_m=float(hi[2]), leading_x_m=float(lo[0]), trailing_x_m=float(hi[0]),
+        surfaces[name] = dict(top_z_m=float(hi[2]) - course.collider_geometry.get("lane_world_z_m", 0.), leading_x_m=float(lo[0]), trailing_x_m=float(hi[0]),
                               width_m=float(hi[1] - lo[1]), going_m=float(hi[0] - lo[0]), material=str(material.GetPath()),
                               friction_combine_mode=str(combine),
                               static_friction=coefficients[0], dynamic_friction=coefficients[1])
