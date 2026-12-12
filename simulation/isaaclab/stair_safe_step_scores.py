@@ -118,8 +118,10 @@ def score(directory):
             values[f"{foot}_last_lift_onset_s"] = item.get("last_lift_onset_s")
             values[f"{foot}_peak_precontact_rise_cm"] = (None if item["peak_rise_from_settled_start_m"] is None
                                                         else 100*item["peak_rise_from_settled_start_m"])
-            values[f"{foot}_edge_clearance_cm"] = (None if item["z_minus_tread_at_x_offset_m"]["0.00"] is None
-                                                   else 100*item["z_minus_tread_at_x_offset_m"]["0.00"])
+            clearance = item["toe_clearance_at_edge_m"]
+            values[f"{foot}_edge_clearance_cm"] = None if clearance is None else 100 * clearance
+            relative_to_tread = item["z_minus_tread_at_x_offset_m"]["0.00"]
+            values[f"{foot}_edge_height_above_first_tread_cm"] = None if relative_to_tread is None else 100 * relative_to_tread
             values[f"{foot}_descent_onset_s"] = item["descent_onset_s"]
         result[key] = (values, np.array(row["initial_state"]), row["initial_state_sha256"])
     return m, result

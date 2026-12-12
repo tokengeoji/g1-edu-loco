@@ -27,6 +27,16 @@ def first_stair_contact_mask(lane, names, ticks, sensors, surfaces, points):
     return raw & (ticks == first_tick) if first_tick is not None else raw
 
 
+def terminal_contact_witness(guard, names, links, ticks, sensors, surfaces, points):
+    here = ((ticks == guard["accepted_tick"]) & (surfaces == names.index(guard["surface"]))
+            & (sensors == links.index(guard["link"])) & (points[:, 0] == guard["normal_n"])
+            & np.all(points[:, 1:4] == guard["point_w"], axis=1)
+            & np.all(points[:, 4:7] == guard["normal_w"], axis=1))
+    if not here.any():
+        raise ValueError("Terminal witness absent from the accepted raw contacts")
+    return here
+
+
 def classify_first_contact(lane, names, links, ticks, sensors, surfaces, points):
     """Group every simultaneous positive contact before deciding where the first encounter occurred."""
     at_first = first_stair_contact_mask(lane, names, ticks, sensors, surfaces, points)
@@ -42,12 +52,7 @@ def classify_first_contact(lane, names, links, ticks, sensors, surfaces, points)
     if collision:
         if guard["cause"] != lane["outcome"] or guard["accepted_tick"] != end:
             raise ValueError("Terminal contact tick or cause mismatch")
-        here = ((ticks == end) & (surfaces == names.index(guard["surface"]))
-                & (sensors == links.index(guard["link"])) & (points[:, 0] == guard["normal_n"])
-                & np.all(points[:, 1:4] == guard["point_w"], axis=1)
-                & np.all(points[:, 4:7] == guard["normal_w"], axis=1))
-        if not here.any():
-            raise ValueError("Terminal witness absent from the accepted raw contacts")
+        here = terminal_contact_witness(guard, names, links, ticks, sensors, surfaces, points)
         first_collision = bool((here & at_first).any())
     return dict(slot=lane["slot"], first_stair_contact_tick=first_tick, first_stair_surfaces=first_surfaces,
                 first_stair_contact_observed=int(first_tick is not None),

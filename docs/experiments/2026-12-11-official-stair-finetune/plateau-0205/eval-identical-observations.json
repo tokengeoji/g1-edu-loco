@@ -1,0 +1,91 @@
+{
+  "method": "CPU PyTorch raw joint command means on the exact same 768 body features and 8 x 18 x 32 depth values from each real trajectory, once at reset and once at the last policy decision strictly before first stair encounter. This conditional policy difference is separate from closed-loop safety outcomes.",
+  "parents": {
+    "control": "746120e0cd853f8c6de1dd3cddd23c5739ad43979c49ed52bce19c19ddea4f4b",
+    "treatment": "6177dec0c5543a5c9b1d8b6a1a93049536738eccf865cc695ee401348206ec3d"
+  },
+  "sources": {
+    "control": {
+      "dataset_sha256": "f49617e8365b643031adc8c79e32fd11a0510c4d72c59c70f0dd227753c95dd1",
+      "sections": {
+        "reset": {
+          "trials": 75,
+          "bits_identical_body_and_depth_provided_to_both_actors": true,
+          "raw_action_dimension": 29,
+          "source_actor_replay_error": {
+            "n": 75,
+            "median_abs": 7.450580596923828e-08,
+            "rms": 1.5212048678353645e-07,
+            "max_abs": 5.960464477539062e-07
+          },
+          "paired_raw_action_difference": {
+            "n": 75,
+            "median_abs": 2.407282590866089e-05,
+            "rms": 4.95950467903763e-05,
+            "max_abs": 0.00015479326248168945
+          },
+          "lanes_with_any_abs_change_over_1e4th": 75
+        },
+        "last_precontact_policy_input": {
+          "trials": 75,
+          "bits_identical_body_and_depth_provided_to_both_actors": true,
+          "raw_action_dimension": 29,
+          "source_actor_replay_error": {
+            "n": 75,
+            "median_abs": 8.940696716308594e-08,
+            "rms": 2.0888345076193144e-07,
+            "max_abs": 1.296401023864746e-06
+          },
+          "paired_raw_action_difference": {
+            "n": 75,
+            "median_abs": 5.0455331802368164e-05,
+            "rms": 0.00012341137327740335,
+            "max_abs": 0.0007201433181762695
+          },
+          "lanes_with_any_abs_change_over_1e4th": 75
+        }
+      }
+    },
+    "treatment": {
+      "dataset_sha256": "c4ef809b4eef796f90c5fd240687fe11bb0986521100da3a488213e8ec841100",
+      "sections": {
+        "reset": {
+          "trials": 75,
+          "bits_identical_body_and_depth_provided_to_both_actors": true,
+          "raw_action_dimension": 29,
+          "source_actor_replay_error": {
+            "n": 75,
+            "median_abs": 7.450580596923828e-08,
+            "rms": 1.5820968963086005e-07,
+            "max_abs": 9.238719940185547e-07
+          },
+          "paired_raw_action_difference": {
+            "n": 75,
+            "median_abs": 2.407282590866089e-05,
+            "rms": 4.95950467903763e-05,
+            "max_abs": 0.00015479326248168945
+          },
+          "lanes_with_any_abs_change_over_1e4th": 75
+        },
+        "last_precontact_policy_input": {
+          "trials": 75,
+          "bits_identical_body_and_depth_provided_to_both_actors": true,
+          "raw_action_dimension": 29,
+          "source_actor_replay_error": {
+            "n": 75,
+            "median_abs": 1.0244548320770264e-07,
+            "rms": 1.9987584465255085e-07,
+            "max_abs": 9.5367431640625e-07
+          },
+          "paired_raw_action_difference": {
+            "n": 75,
+            "median_abs": 4.973262548446655e-05,
+            "rms": 0.00011962367766367705,
+            "max_abs": 0.0005451440811157227
+          },
+          "lanes_with_any_abs_change_over_1e4th": 75
+        }
+      }
+    }
+  }
+}

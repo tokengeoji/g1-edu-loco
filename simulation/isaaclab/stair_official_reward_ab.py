@@ -15,7 +15,7 @@ import numpy as np
 import torch
 
 from simulation.isaaclab.stair_command import OPERATOR_CLOCK_PROTOCOL, command_protocol
-from simulation.isaaclab.stair_departure_lip_reward import analyze_departure_impulses
+from simulation.isaaclab.stair_departure_lip_reward import analyze_departure_impulses, analyze_rear_departure_cost
 from simulation.isaaclab.stair_episode_archive import file_sha256
 from simulation.isaaclab.stair_official import MODE
 from simulation.isaaclab.stair_safe_step_archive import first_support_timing, recorded_episode
@@ -194,7 +194,7 @@ def ordered_landing_events(receipt):
 
 def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_deficit_only=False,
         departure_lip_impulse=False, treatment_lr_scale=None, actor_gae_lambda=None, remove_approach=False,
-        first_ordered_landing=False):
+        first_ordered_landing=False, rear_departure_cost=False):
     """Start both arms from the saved policy and Adam state at every learning rate trial."""
     if GAIT_RULE_ID != SAFE_GAIT_RULE_ID or command_protocol() != OPERATOR_CLOCK_PROTOCOL:
         raise ValueError("The experiment requires the official command and safe-finish contract")
@@ -215,9 +215,12 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_def
     if provenance["checkpoint_sha256"] != zero_sha:
         raise ValueError("The bootstrap provenance no longer matches the run")
     if sum((first_riser_deficit_only, departure_lip_impulse, treatment_lr_scale is not None,
-            actor_gae_lambda is not None, remove_approach, first_ordered_landing)) > 1:
+            actor_gae_lambda is not None, remove_approach, first_ordered_landing, rear_departure_cost)) > 1:
         raise ValueError("Select one isolated intervention")
-    if first_ordered_landing:
+    if rear_departure_cost:
+        events = analyze_rear_departure_cost(archive)
+        feature_inputs = {}
+    elif first_ordered_landing:
         events = ordered_landing_events(archive)
         feature_inputs = dict(first_ordered_landing_bonus=.5)
     elif remove_approach:
@@ -370,6 +373,8 @@ def main():
                           help="Remove approach credit from each action using its archived physics reward components")
     features.add_argument("--first-ordered-landing", action="store_true",
                           help="Add a single half point at the first verified foothold without skipping a tread")
+    features.add_argument("--rear-departure-cost", action="store_true",
+                          help="Charge one extra hazard cost for a verified rear-foot departure-face strike")
     parser.add_argument("--wait-for-sample", action="store_true")
     parser.add_argument("--fit", action="store_true")
     parser.add_argument("--landmark-receipt", type=Path)
@@ -377,12 +382,14 @@ def main():
     args = parser.parse_args()
     if args.fit:
         if (not args.departure_lip_impulse and args.treatment_lr_scale is None and args.actor_gae_lambda is None
-                and not args.remove_approach and not args.first_ordered_landing and not args.landmark_receipt):
+                and not args.remove_approach and not args.first_ordered_landing and not args.rear_departure_cost
+                and not args.landmark_receipt):
             parser.error("--fit requires the native --landmark-receipt")
         result = fit(args.output.resolve(), args.landmark_receipt, torch.device(args.device),
                      first_riser_deficit_only=args.first_riser_deficit_only, departure_lip_impulse=args.departure_lip_impulse,
                      treatment_lr_scale=args.treatment_lr_scale, actor_gae_lambda=args.actor_gae_lambda,
-                     remove_approach=args.remove_approach, first_ordered_landing=args.first_ordered_landing)
+                     remove_approach=args.remove_approach, first_ordered_landing=args.first_ordered_landing,
+                     rear_departure_cost=args.rear_departure_cost)
         print(json.dumps({k: v for k, v in result.items() if k != "children"}), flush=True)
         return
     if args.wait_for_sample:

@@ -6,8 +6,8 @@ from unittest import TestCase
 
 import numpy as np
 
-from simulation.isaaclab.stair_safe_step_archive import command_window, first_support_timing
-from simulation.isaaclab.stair_vision_metrics import analyze, contact_from_manifest
+from simulation.isaaclab.stair_safe_step_archive import command_window, departure_strike_motion, first_support_timing
+from simulation.isaaclab.stair_vision_metrics import analyze, contact_from_manifest, foot_metrics
 from simulation.isaaclab.stair_vision_probe import PhysicsTrace
 
 
@@ -38,6 +38,41 @@ def fixture():
 
 
 class VisionMetricsTests(TestCase):
+    def test_descent_edge_clearance_uses_upper_platform_and_preserves_lower_tread_height(self):
+        for tread, start in ((.6,.8), (.2,0.)):
+            result = foot_metrics(np.array([1,2]), np.array([.7,.9]), np.array([.81,.83]),
+                                  .81, .81, 1, .8, tread, start, .002, None)
+            self.assertAlmostEqual(result["toe_clearance_at_edge_m"], .82 - max(tread,start))
+            self.assertAlmostEqual(result["z_minus_tread_at_x_offset_m"]["0.00"], .82 - tread)
+        censored = foot_metrics(np.array([1]), np.array([.7]), np.array([.81]), .81, .81, 1,
+                                .8, .6, .8, .002, None)
+        self.assertIsNone(censored["toe_clearance_at_edge_m"])
+
+    def test_leading_foot_rear_witness_clears_then_returns_before_impact(self):
+        ticks = np.arange(1,6)
+        poses = np.zeros((5,2,7))
+        poses[...,3] = 1.
+        poses[:,1,0] = [.73, .78, .91, .87, .85]
+        poses[:,1,2] = [.88, .88, .86, .79, .78]
+        poses[:,0,0] = .55
+        guard = dict(link="right_ankle_roll_link", normal_w=[1.,0.,0.], point_w=[.8,0.,.78], accepted_tick=5)
+        result = departure_strike_motion(guard,ticks,poses,.8,.80,.002,np.array([0,3]),np.array([3,5]))
+        np.testing.assert_allclose(result["contact_point_in_ankle_frame_m"], [-.05,0.,0.], atol=1e-12)
+        self.assertEqual(result["generating_policy_action_tick"],3)
+        self.assertEqual(result["first_preimpact_forward_crossing"]["bracket_ticks"],[2,3])
+        self.assertGreater(result["first_preimpact_forward_crossing"]["clearance_m"],0.)
+        before = result["last_preimpact"]
+        self.assertLess(before["z_from_lip_m"],0.)
+        self.assertLess(before["vx_m_s"],0.)
+        self.assertGreater(before["striking_minus_other_ankle_x_m"],0.)
+        self.assertAlmostEqual(before["vx_m_s"], before["ankle_translation_vx_m_s"] + before["ankle_rotation_contribution_vx_m_s"])
+        # Rotating the same local heel point about the ankle also produces horizontal motion.
+        a = -.3
+        poses[-2,1,3:] = [np.cos(a/2),0.,np.sin(a/2),0.]
+        before = departure_strike_motion(guard,ticks,poses,.8,.80,.002,np.array([0]),np.array([5]))["last_preimpact"]
+        self.assertNotEqual(before["ankle_rotation_contribution_vx_m_s"],0.)
+        self.assertAlmostEqual(before["vx_m_s"], before["ankle_translation_vx_m_s"] + before["ankle_rotation_contribution_vx_m_s"])
+
     def test_archive_places_first_stable_support_relative_to_terminal_collision(self):
         ticks = np.arange(1, 26)
         loads = np.zeros((len(ticks), 2, 3))

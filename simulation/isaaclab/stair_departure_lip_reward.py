@@ -8,6 +8,8 @@ import numpy as np
 from simulation.isaaclab.stair_contacts import FOOT_NAMES, MIN_TOP_NORMAL_Z
 from simulation.isaaclab.stair_course import MIN_SUPPORT_BODYWEIGHT, PHYSICS_DT, WEIGHTS
 from simulation.isaaclab.stair_episode_archive import file_sha256
+from simulation.isaaclab.stair_first_contact import analyze as verify_stair_contacts
+from simulation.isaaclab.stair_safe_step_archive import point_in_foot_frame
 
 
 FEATURE = "descent_departure_lip_side_impulse_v1"
@@ -21,6 +23,56 @@ def departure_lip_points(course, edge, surfaces, sensor_ids, surface_ids, points
             & (surface_ids == surfaces.index("iic_upper_approach")) & (points[:, 0] > 0)
             & (points[:, 6] < MIN_TOP_NORMAL_Z) & (points[:, 4] > np.abs(points[:, 5]))
             & (np.abs(points[:, 1] - edge) <= .02))
+
+
+def rear_departure_witness(lane, foot_pose):
+    """Locate an outward departure-face impact in the contacting foot's own coordinate frame."""
+    guard = lane["support"].get("forbidden_contact")
+    if (lane["course"] != "down" or lane["outcome"] != "foot_side_collision" or not guard
+            or guard["surface"] != "iic_upper_approach" or guard["link"] not in FOOT_NAMES):
+        return None
+    normal = guard["normal_w"]
+    point = np.asarray(guard["point_w"], dtype=float)
+    edge = lane["course_geometry"]["geometry"]["start_x_m"]
+    if abs(point[0] - edge) > .02 or normal[2] >= MIN_TOP_NORMAL_Z or normal[0] <= abs(normal[1]):
+        return None
+    pose = foot_pose[FOOT_NAMES.index(guard["link"])]
+    local = point_in_foot_frame(point, pose)
+    return dict(link=guard["link"], foot_local_contact_m=local.tolist(), rear=bool(local[0] < 0.))
+
+
+def analyze_rear_departure_cost(receipt):
+    """Apply one additional hazard charge to a measured rear-foot impact on the downhill departure face."""
+    raw_contacts = verify_stair_contacts(receipt)
+    record = json.loads(receipt.read_text())
+    dataset = receipt.parent / record["dataset"]["path"]
+    with np.load(dataset, allow_pickle=False) as archive:
+        slots, ticks, poses = (archive["physics_" + k] for k in ("slot", "accepted_tick", "foot_pose"))
+        action_slots, starts, ends = (archive["action_" + k] for k in ("slot", "episode_tick", "accepted_tick"))
+        hazard = archive["action_reward_terms"][:, record["reward_names"].index("hazard")]
+    events = []
+    for lane, contact in zip(record["lanes"], raw_contacts, strict=True):
+        slot, end = lane["slot"], lane["accepted_ticks"]
+        if slot != contact["slot"]:
+            raise ValueError("Course contact belongs to a different lane")
+        witness = None
+        if lane["outcome"] == "foot_side_collision" and lane["course"] == "down":
+            rows = np.flatnonzero((slots == slot) & (ticks == end))
+            if len(rows) != 1:
+                raise ValueError("Missing the physical foot pose at the verified contact")
+            witness = rear_departure_witness(lane, poses[rows[0]])
+        qualifies = witness is not None and witness["rear"]
+        if qualifies:
+            action = (action_slots == slot) & (starts < end) & (end <= ends)
+            if action.sum() != 1 or hazard[action].item() != WEIGHTS["hazard"]:
+                raise ValueError("Rear-foot strike does not map to the original terminal hazard charge")
+        events.append(dict(slot=slot, course=lane["course"], rise_m=lane["rise_m"], going_m=lane["going_m"],
+                           outcome=lane["outcome"], contact=witness, credit_tick=end if qualifies else None,
+                           reward_delta=WEIGHTS["hazard"] if qualifies else 0.))
+    return dict(reward_feature="rear_departure_impact_cost", archive_sha256=file_sha256(receipt),
+                dataset_sha256=record["dataset"]["sha256"], checkpoint_sha256=record["checkpoint_sha256"],
+                nonzero_episodes=sum(e["reward_delta"] < 0 for e in events),
+                total_reward_delta=sum(e["reward_delta"] for e in events), lanes=events)
 
 
 def analyze_departure_impulses(receipt):

@@ -1,0 +1,1177 @@
+{
+  "method": "All accepted ticks, both feet. Recompute load-weighted tangential speeds from the saved per-surface point-force integrals, then reconstruct every threshold crossing, even in non-slip trials. Compare distances and first event against online monitoring and map the crossing to named supports.",
+  "panels": {
+    "native130": {
+      "checkpoint_sha256": "19a661f43e9be2bf9cc9346ca873fad708d0f4941695b3c7f2439eea8f915128",
+      "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/0e89e2c95fde3581819f616e5748c94cbb72f813b7acf43c4158771a90feeec9/receipt.json",
+      "dataset_sha256": "595aca04982fb3d71f56380096e574b1f700da6bf94f8682c42d7b38421888b3",
+      "trials": 75,
+      "physical_ticks_checked": 106119,
+      "thresholds": {
+        "rule_id": "per-foot-loaded-slip-500hz-v1",
+        "dt_s": 0.002,
+        "min_bodyweight_fraction": 0.1,
+        "speed_floor_m_s": 0.06,
+        "max_contiguous_above_floor_s": 0.02,
+        "max_contiguous_above_floor_path_m": 0.009,
+        "window_s": 1.0,
+        "max_window_excess_distance_m": 0.013
+      },
+      "recorded_vs_raw_per_foot_distances_max_abs_diff_m": 0,
+      "recorded_vs_raw_violation_flags_disagree": 0,
+      "slip_failures": 7,
+      "outcomes": {
+        "foot_side_collision": 64,
+        "loaded_foot_slip": 7,
+        "course_exit": 4
+      },
+      "failure_by_foot": {
+        "right": 6,
+        "left": 1
+      },
+      "failure_by_rise_mm": {
+        "100": 6,
+        "65": 1
+      },
+      "failure_by_stage": {
+        "before_first_ordered_support": 6,
+        "after_first_ordered_support": 1
+      },
+      "failure_thresholds_crossed": {
+        "contiguous_path": 7
+      },
+      "failure_witnesses": [
+        {
+          "slot": 6,
+          "course": "up",
+          "rise_mm": 100,
+          "going_mm": 250,
+          "outcome": "loaded_foot_slip",
+          "safe": false,
+          "checked_ticks": 1245,
+          "per_foot_loaded_ticks": [
+            926,
+            772
+          ],
+          "cumulative_loaded_path_m": [
+            0.0074526417053070605,
+            0.018083969824901007
+          ],
+          "max_contiguous_distance_m": [
+            0.001472661852836609,
+            0.009411155223846435
+          ],
+          "max_contiguous_duration_s": [
+            0.006,
+            0.01
+          ],
+          "max_rolling_excess_m": [
+            0.0015598047437137576,
+            0.01009100063982786
+          ],
+          "failure": {
+            "foot": "right",
+            "violation_tick": 1245,
+            "speed_m_s": 0.914635181427002,
+            "contiguous_s": 0.008,
+            "contiguous_path_m": 0.009411155223846435,
+            "rolling_excess_path_m": 0.01009100063982786,
+            "threshold_n": 32.70765907287598,
+            "loaded_surfaces_n": {
+              "iic_tread_1": 109.3673095703125
+            },
+            "exceeded": [
+              "contiguous_path"
+            ],
+            "phase": "before_first_ordered_support",
+            "seconds_from_first_encounter": 0.006
+          }
+        },
+        {
+          "slot": 23,
+          "course": "continuous",
+          "rise_mm": 100,
+          "going_mm": 260,
+          "outcome": "loaded_foot_slip",
+          "safe": false,
+          "checked_ticks": 1238,
+          "per_foot_loaded_ticks": [
+            922,
+            762
+          ],
+          "cumulative_loaded_path_m": [
+            0.011307361067631288,
+            0.020928511687012586
+          ],
+          "max_contiguous_distance_m": [
+            0.0019500150829553607,
+            0.009784092664718629
+          ],
+          "max_contiguous_duration_s": [
+            0.006,
+            0.006
+          ],
+          "max_rolling_excess_m": [
+            0.0017809014953270909,
+            0.010518355571854333
+          ],
+          "failure": {
+            "foot": "right",
+            "violation_tick": 1238,
+            "speed_m_s": 1.4517022371292114,
+            "contiguous_s": 0.006,
+            "contiguous_path_m": 0.009784092664718629,
+            "rolling_excess_path_m": 0.010518355571854333,
+            "threshold_n": 32.70765907287598,
+            "loaded_surfaces_n": {
+              "iic_tread_1": 109.487060546875
+            },
+            "exceeded": [
+              "contiguous_path"
+            ],
+            "phase": "before_first_ordered_support",
+            "seconds_from_first_encounter": 0.004
+          }
+        },
+        {
+          "slot": 35,
+          "course": "continuous",
+          "rise_mm": 65,
+          "going_mm": 275,
+          "outcome": "loaded_foot_slip",
+          "safe": false,
+          "checked_ticks": 1225,
+          "per_foot_loaded_ticks": [
+            909,
+            767
+          ],
+          "cumulative_loaded_path_m": [
+            0.011344323266093298,
+            0.022106116235368508
+          ],
+          "max_contiguous_distance_m": [
+            0.0014948670566081999,
+            0.010601631164550781
+          ],
+          "max_contiguous_duration_s": [
+            0.006,
+            0.01
+          ],
+          "max_rolling_excess_m": [
+            0.001848452262991956,
+            0.011643848011194093
+          ],
+          "failure": {
+            "foot": "right",
+            "violation_tick": 1225,
+            "speed_m_s": 1.2016925811767578,
+            "contiguous_s": 0.008,
+            "contiguous_path_m": 0.010601631164550781,
+            "rolling_excess_path_m": 0.011643848011194093,
+            "threshold_n": 32.70765907287598,
+            "loaded_surfaces_n": {
+              "iic_tread_1": 80.36215209960938
+            },
+            "exceeded": [
+              "contiguous_path"
+            ],
+            "phase": "before_first_ordered_support",
+            "seconds_from_first_encounter": 0.006
+          }
+        },
+        {
+          "slot": 36,
+          "course": "up",
+          "rise_mm": 100,
+          "going_mm": 275,
+          "outcome": "loaded_foot_slip",
+          "safe": false,
+          "checked_ticks": 1516,
+          "per_foot_loaded_ticks": [
+            986,
+            1013
+          ],
+          "cumulative_loaded_path_m": [
+            0.024231018083821346,
+            0.025783735995637252
+          ],
+          "max_contiguous_distance_m": [
+            0.010106883764266968,
+            0.005246166361896455
+          ],
+          "max_contiguous_duration_s": [
+            0.006,
+            0.01
+          ],
+          "max_rolling_excess_m": [
+            0.009752895228922843,
+            0.004905971278624936
+          ],
+          "failure": {
+            "foot": "left",
+            "violation_tick": 1516,
+            "speed_m_s": 1.5272935628890991,
+            "contiguous_s": 0.006,
+            "contiguous_path_m": 0.010106883764266968,
+            "rolling_excess_path_m": 0.009752895228922843,
+            "threshold_n": 32.70765907287598,
+            "loaded_surfaces_n": {
+              "iic_tread_2": 114.69710540771484
+            },
+            "exceeded": [
+              "contiguous_path"
+            ],
+            "phase": "after_first_ordered_support",
+            "seconds_from_first_encounter": 0.502
+          }
+        },
+        {
+          "slot": 38,
+          "course": "continuous",
+          "rise_mm": 100,
+          "going_mm": 275,
+          "outcome": "loaded_foot_slip",
+          "safe": false,
+          "checked_ticks": 1259,
+          "per_foot_loaded_ticks": [
+            936,
+            781
+          ],
+          "cumulative_loaded_path_m": [
+            0.013849984603706723,
+            0.02992859578614983
+          ],
+          "max_contiguous_distance_m": [
+            0.0018035728335380557,
+            0.009547567486763001
+          ],
+          "max_contiguous_duration_s": [
+            0.006,
+            0.01
+          ],
+          "max_rolling_excess_m": [
+            0.0017898939169303922,
+            0.01050262722195931
+          ],
+          "failure": {
+            "foot": "right",
+            "violation_tick": 1259,
+            "speed_m_s": 0.6147977113723755,
+            "contiguous_s": 0.01,
+            "contiguous_path_m": 0.009547567486763001,
+            "rolling_excess_path_m": 0.01050262722195931,
+            "threshold_n": 32.70765907287598,
+            "loaded_surfaces_n": {
+              "iic_tread_1": 138.497314453125
+            },
+            "exceeded": [
+              "contiguous_path"
+            ],
+            "phase": "before_first_ordered_support",
+            "seconds_from_first_encounter": 0.008
+          }
+        },
+        {
+          "slot": 66,
+          "course": "up",
+          "rise_mm": 100,
+          "going_mm": 300,
+          "outcome": "loaded_foot_slip",
+          "safe": false,
+          "checked_ticks": 1269,
+          "per_foot_loaded_ticks": [
+            941,
+            766
+          ],
+          "cumulative_loaded_path_m": [
+            0.01740265596116207,
+            0.032880783221346
+          ],
+          "max_contiguous_distance_m": [
+            0.0015547930002212525,
+            0.00965275502204895
+          ],
+          "max_contiguous_duration_s": [
+            0.006,
+            0.008
+          ],
+          "max_rolling_excess_m": [
+            0.0022497103170058463,
+            0.010795366063305882
+          ],
+          "failure": {
+            "foot": "right",
+            "violation_tick": 1269,
+            "speed_m_s": 1.3964719772338867,
+            "contiguous_s": 0.006,
+            "contiguous_path_m": 0.00965275502204895,
+            "rolling_excess_path_m": 0.010795366063305882,
+            "threshold_n": 32.70765907287598,
+            "loaded_surfaces_n": {
+              "iic_tread_1": 122.12740325927734
+            },
+            "exceeded": [
+              "contiguous_path"
+            ],
+            "phase": "before_first_ordered_support",
+            "seconds_from_first_encounter": 0.004
+          }
+        },
+        {
+          "slot": 68,
+          "course": "continuous",
+          "rise_mm": 100,
+          "going_mm": 300,
+          "outcome": "loaded_foot_slip",
+          "safe": false,
+          "checked_ticks": 1261,
+          "per_foot_loaded_ticks": [
+            938,
+            773
+          ],
+          "cumulative_loaded_path_m": [
+            0.017038438142254177,
+            0.025740814479752152
+          ],
+          "max_contiguous_distance_m": [
+            0.0015159170627593995,
+            0.009726975321769714
+          ],
+          "max_contiguous_duration_s": [
+            0.008,
+            0.01
+          ],
+          "max_rolling_excess_m": [
+            0.001875220155221856,
+            0.01084626415614944
+          ],
+          "failure": {
+            "foot": "right",
+            "violation_tick": 1261,
+            "speed_m_s": 0.6683492660522461,
+            "contiguous_s": 0.01,
+            "contiguous_path_m": 0.009726975321769714,
+            "rolling_excess_path_m": 0.01084626415614944,
+            "threshold_n": 32.70765907287598,
+            "loaded_surfaces_n": {
+              "iic_tread_1": 114.26524353027344
+            },
+            "exceeded": [
+              "contiguous_path"
+            ],
+            "phase": "before_first_ordered_support",
+            "seconds_from_first_encounter": 0.008
+          }
+        }
+      ]
+    },
+    "native180": {
+      "checkpoint_sha256": "42da649566a15e527d1cd104bcb123468233c5f8c7c934eeea4706612a359239",
+      "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/18db9ac81a7694571c0fc77efadabdc9234566ee4868777786550abe6b87e865/receipt.json",
+      "dataset_sha256": "22ab7543af3f67d59516de645adbed7cf1c92375417a274dcfdf76be6987b2ed",
+      "trials": 75,
+      "physical_ticks_checked": 100944,
+      "thresholds": {
+        "rule_id": "per-foot-loaded-slip-500hz-v1",
+        "dt_s": 0.002,
+        "min_bodyweight_fraction": 0.1,
+        "speed_floor_m_s": 0.06,
+        "max_contiguous_above_floor_s": 0.02,
+        "max_contiguous_above_floor_path_m": 0.009,
+        "window_s": 1.0,
+        "max_window_excess_distance_m": 0.013
+      },
+      "recorded_vs_raw_per_foot_distances_max_abs_diff_m": 0,
+      "recorded_vs_raw_violation_flags_disagree": 0,
+      "slip_failures": 7,
+      "outcomes": {
+        "foot_side_collision": 67,
+        "course_exit": 1,
+        "loaded_foot_slip": 7
+      },
+      "failure_by_foot": {
+        "right": 6,
+        "left": 1
+      },
+      "failure_by_rise_mm": {
+        "100": 7
+      },
+      "failure_by_stage": {
+        "before_first_ordered_support": 6,
+        "after_first_ordered_support": 1
+      },
+      "failure_thresholds_crossed": {
+        "contiguous_path": 6,
+        "rolling_excess_path": 3
+      },
+      "failure_witnesses": [
+        {
+          "slot": 6,
+          "course": "up",
+          "rise_mm": 100,
+          "going_mm": 250,
+          "outcome": "loaded_foot_slip",
+          "safe": false,
+          "checked_ticks": 1256,
+          "per_foot_loaded_ticks": [
+            929,
+            779
+          ],
+          "cumulative_loaded_path_m": [
+            0.009091269913374462,
+            0.017358021572640967
+          ],
+          "max_contiguous_distance_m": [
+            0.0021658208221197127,
+            0.010128914952278138
+          ],
+          "max_contiguous_duration_s": [
+            0.01,
+            0.01
+          ],
+          "max_rolling_excess_m": [
+            0.0020009722527171863,
+            0.010384225570559501
+          ],
+          "failure": {
+            "foot": "right",
+            "violation_tick": 1256,
+            "speed_m_s": 0.6983562707901001,
+            "contiguous_s": 0.01,
+            "contiguous_path_m": 0.010128914952278138,
+            "rolling_excess_path_m": 0.010384225570559501,
+            "threshold_n": 32.70765907287598,
+            "loaded_surfaces_n": {
+              "iic_tread_1": 154.7590789794922
+            },
+            "exceeded": [
+              "contiguous_path"
+            ],
+            "phase": "before_first_ordered_support",
+            "seconds_from_first_encounter": 0.008
+          }
+        },
+        {
+          "slot": 8,
+          "course": "continuous",
+          "rise_mm": 100,
+          "going_mm": 250,
+          "outcome": "loaded_foot_slip",
+          "safe": false,
+          "checked_ticks": 1213,
+          "per_foot_loaded_ticks": [
+            890,
+            777
+          ],
+          "cumulative_loaded_path_m": [
+            0.0101400781019873,
+            0.023805873884920278
+          ],
+          "max_contiguous_distance_m": [
+            0.001914293231643006,
+            0.01273945426940918
+          ],
+          "max_contiguous_duration_s": [
+            0.01,
+            0.006
+          ],
+          "max_rolling_excess_m": [
+            0.0017673666996469693,
+            0.01324061837673187
+          ],
+          "failure": {
+            "foot": "right",
+            "violation_tick": 1213,
+            "speed_m_s": 2.048734188079834,
+            "contiguous_s": 0.006,
+            "contiguous_path_m": 0.01273945426940918,
+            "rolling_excess_path_m": 0.01324061837673187,
+            "threshold_n": 32.70765907287598,
+            "loaded_surfaces_n": {
+              "iic_tread_1": 46.48550796508789
+            },
+            "exceeded": [
+              "contiguous_path",
+              "rolling_excess_path"
+            ],
+            "phase": "before_first_ordered_support",
+            "seconds_from_first_encounter": 0.004
+          }
+        },
+        {
+          "slot": 21,
+          "course": "up",
+          "rise_mm": 100,
+          "going_mm": 260,
+          "outcome": "loaded_foot_slip",
+          "safe": false,
+          "checked_ticks": 1239,
+          "per_foot_loaded_ticks": [
+            917,
+            770
+          ],
+          "cumulative_loaded_path_m": [
+            0.011503415711462585,
+            0.01983939639072869
+          ],
+          "max_contiguous_distance_m": [
+            0.002090382936749659,
+            0.010748779296875
+          ],
+          "max_contiguous_duration_s": [
+            0.01,
+            0.008
+          ],
+          "max_rolling_excess_m": [
+            0.0020506352614191974,
+            0.011513845955049765
+          ],
+          "failure": {
+            "foot": "right",
+            "violation_tick": 1239,
+            "speed_m_s": 1.611465573310852,
+            "contiguous_s": 0.006,
+            "contiguous_path_m": 0.010748779296875,
+            "rolling_excess_path_m": 0.011513845955049765,
+            "threshold_n": 32.70765907287598,
+            "loaded_surfaces_n": {
+              "iic_tread_1": 96.14813232421875
+            },
+            "exceeded": [
+              "contiguous_path"
+            ],
+            "phase": "before_first_ordered_support",
+            "seconds_from_first_encounter": 0.004
+          }
+        },
+        {
+          "slot": 36,
+          "course": "up",
+          "rise_mm": 100,
+          "going_mm": 275,
+          "outcome": "loaded_foot_slip",
+          "safe": false,
+          "checked_ticks": 1549,
+          "per_foot_loaded_ticks": [
+            998,
+            1042
+          ],
+          "cumulative_loaded_path_m": [
+            0.02345188667310211,
+            0.024903784645512975
+          ],
+          "max_contiguous_distance_m": [
+            0.009619921803474426,
+            0.0029620275544561775
+          ],
+          "max_contiguous_duration_s": [
+            0.01,
+            0.008
+          ],
+          "max_rolling_excess_m": [
+            0.009174345726879763,
+            0.002586879833439488
+          ],
+          "failure": {
+            "foot": "left",
+            "violation_tick": 1549,
+            "speed_m_s": 0.8558012843132019,
+            "contiguous_s": 0.008,
+            "contiguous_path_m": 0.009619921803474426,
+            "rolling_excess_path_m": 0.009174345726879763,
+            "threshold_n": 32.70765907287598,
+            "loaded_surfaces_n": {
+              "iic_tread_2": 178.64639282226562
+            },
+            "exceeded": [
+              "contiguous_path"
+            ],
+            "phase": "after_first_ordered_support",
+            "seconds_from_first_encounter": 0.528
+          }
+        },
+        {
+          "slot": 38,
+          "course": "continuous",
+          "rise_mm": 100,
+          "going_mm": 275,
+          "outcome": "loaded_foot_slip",
+          "safe": false,
+          "checked_ticks": 1262,
+          "per_foot_loaded_ticks": [
+            938,
+            782
+          ],
+          "cumulative_loaded_path_m": [
+            0.014188364847982058,
+            0.025812498525636145
+          ],
+          "max_contiguous_distance_m": [
+            0.0022088162899017334,
+            0.00995173227787018
+          ],
+          "max_contiguous_duration_s": [
+            0.01,
+            0.01
+          ],
+          "max_rolling_excess_m": [
+            0.0022886271626276844,
+            0.010571428432100662
+          ],
+          "failure": {
+            "foot": "right",
+            "violation_tick": 1262,
+            "speed_m_s": 0.7024279832839966,
+            "contiguous_s": 0.01,
+            "contiguous_path_m": 0.00995173227787018,
+            "rolling_excess_path_m": 0.010571428432100662,
+            "threshold_n": 32.70765907287598,
+            "loaded_surfaces_n": {
+              "iic_tread_1": 121.9323959350586
+            },
+            "exceeded": [
+              "contiguous_path"
+            ],
+            "phase": "before_first_ordered_support",
+            "seconds_from_first_encounter": 0.008
+          }
+        },
+        {
+          "slot": 51,
+          "course": "up",
+          "rise_mm": 100,
+          "going_mm": 290,
+          "outcome": "loaded_foot_slip",
+          "safe": false,
+          "checked_ticks": 1232,
+          "per_foot_loaded_ticks": [
+            908,
+            780
+          ],
+          "cumulative_loaded_path_m": [
+            0.013552778394420284,
+            0.026976238539130955
+          ],
+          "max_contiguous_distance_m": [
+            0.002007387936115265,
+            0.008623193740844727
+          ],
+          "max_contiguous_duration_s": [
+            0.01,
+            0.008
+          ],
+          "max_rolling_excess_m": [
+            0.002051759857541774,
+            0.01439754516785284
+          ],
+          "failure": {
+            "foot": "right",
+            "violation_tick": 1232,
+            "speed_m_s": 2.1167681217193604,
+            "contiguous_s": 0.004,
+            "contiguous_path_m": 0.008623193740844727,
+            "rolling_excess_path_m": 0.01439754516785284,
+            "threshold_n": 32.70765907287598,
+            "loaded_surfaces_n": {
+              "iic_tread_1": 129.1023406982422
+            },
+            "exceeded": [
+              "rolling_excess_path"
+            ],
+            "phase": "before_first_ordered_support",
+            "seconds_from_first_encounter": 0.008
+          }
+        },
+        {
+          "slot": 68,
+          "course": "continuous",
+          "rise_mm": 100,
+          "going_mm": 300,
+          "outcome": "loaded_foot_slip",
+          "safe": false,
+          "checked_ticks": 1248,
+          "per_foot_loaded_ticks": [
+            911,
+            777
+          ],
+          "cumulative_loaded_path_m": [
+            0.016387665764458204,
+            0.028182674268310778
+          ],
+          "max_contiguous_distance_m": [
+            0.0015848007202148439,
+            0.012662904977798463
+          ],
+          "max_contiguous_duration_s": [
+            0.004,
+            0.006
+          ],
+          "max_rolling_excess_m": [
+            0.0018235716529591557,
+            0.013576374600616357
+          ],
+          "failure": {
+            "foot": "right",
+            "violation_tick": 1248,
+            "speed_m_s": 1.9600046873092651,
+            "contiguous_s": 0.006,
+            "contiguous_path_m": 0.012662904977798463,
+            "rolling_excess_path_m": 0.013576374600616357,
+            "threshold_n": 32.70765907287598,
+            "loaded_surfaces_n": {
+              "iic_tread_1": 83.07794189453125
+            },
+            "exceeded": [
+              "contiguous_path",
+              "rolling_excess_path"
+            ],
+            "phase": "before_first_ordered_support",
+            "seconds_from_first_encounter": 0.004
+          }
+        }
+      ]
+    },
+    "native200": {
+      "checkpoint_sha256": "789d65c88517b18e54ec5f45c323f4efd65f66e05dfe3a96370a253b33b7eab5",
+      "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/0b4500e6f1bc779c8517c8330da911fa6d57c09ad991c38be8b05946fe81b30b/receipt.json",
+      "dataset_sha256": "78a561c3dbfa1aed30da236eb7ecbadbb3991e80f5dbbae85de7aa79a55f987c",
+      "trials": 75,
+      "physical_ticks_checked": 100589,
+      "thresholds": {
+        "rule_id": "per-foot-loaded-slip-500hz-v1",
+        "dt_s": 0.002,
+        "min_bodyweight_fraction": 0.1,
+        "speed_floor_m_s": 0.06,
+        "max_contiguous_above_floor_s": 0.02,
+        "max_contiguous_above_floor_path_m": 0.009,
+        "window_s": 1.0,
+        "max_window_excess_distance_m": 0.013
+      },
+      "recorded_vs_raw_per_foot_distances_max_abs_diff_m": 0,
+      "recorded_vs_raw_violation_flags_disagree": 0,
+      "slip_failures": 4,
+      "outcomes": {
+        "foot_side_collision": 68,
+        "course_exit": 3,
+        "loaded_foot_slip": 4
+      },
+      "failure_by_foot": {
+        "right": 2,
+        "left": 2
+      },
+      "failure_by_rise_mm": {
+        "65": 1,
+        "150": 2,
+        "100": 1
+      },
+      "failure_by_stage": {
+        "before_first_ordered_support": 2,
+        "after_first_ordered_support": 2
+      },
+      "failure_thresholds_crossed": {
+        "contiguous_path": 4
+      },
+      "failure_witnesses": [
+        {
+          "slot": 5,
+          "course": "continuous",
+          "rise_mm": 65,
+          "going_mm": 250,
+          "outcome": "loaded_foot_slip",
+          "safe": false,
+          "checked_ticks": 1195,
+          "per_foot_loaded_ticks": [
+            880,
+            761
+          ],
+          "cumulative_loaded_path_m": [
+            0.008837760468181303,
+            0.02047543088578781
+          ],
+          "max_contiguous_distance_m": [
+            0.002068924754858017,
+            0.011692495107650757
+          ],
+          "max_contiguous_duration_s": [
+            0.006,
+            0.008
+          ],
+          "max_rolling_excess_m": [
+            0.0021864215226314633,
+            0.012785991806387901
+          ],
+          "failure": {
+            "foot": "right",
+            "violation_tick": 1195,
+            "speed_m_s": 1.8668458461761475,
+            "contiguous_s": 0.006,
+            "contiguous_path_m": 0.011692495107650757,
+            "rolling_excess_path_m": 0.012785991806387901,
+            "threshold_n": 32.70765907287598,
+            "loaded_surfaces_n": {
+              "iic_tread_1": 45.63914489746094
+            },
+            "exceeded": [
+              "contiguous_path"
+            ],
+            "phase": "before_first_ordered_support",
+            "seconds_from_first_encounter": 0.004
+          }
+        },
+        {
+          "slot": 9,
+          "course": "up",
+          "rise_mm": 150,
+          "going_mm": 250,
+          "outcome": "loaded_foot_slip",
+          "safe": false,
+          "checked_ticks": 1558,
+          "per_foot_loaded_ticks": [
+            979,
+            1052
+          ],
+          "cumulative_loaded_path_m": [
+            0.020029995372996618,
+            0.013157245466560198
+          ],
+          "max_contiguous_distance_m": [
+            0.009482146263122559,
+            0.0028739174231428564
+          ],
+          "max_contiguous_duration_s": [
+            0.008,
+            0.006
+          ],
+          "max_rolling_excess_m": [
+            0.009293746048212051,
+            0.002527516500503399
+          ],
+          "failure": {
+            "foot": "left",
+            "violation_tick": 1558,
+            "speed_m_s": 0.8736039400100708,
+            "contiguous_s": 0.008,
+            "contiguous_path_m": 0.009482146263122559,
+            "rolling_excess_path_m": 0.009293746048212051,
+            "threshold_n": 32.70765907287598,
+            "loaded_surfaces_n": {
+              "iic_tread_2": 154.903076171875
+            },
+            "exceeded": [
+              "contiguous_path"
+            ],
+            "phase": "after_first_ordered_support",
+            "seconds_from_first_encounter": 0.522
+          }
+        },
+        {
+          "slot": 11,
+          "course": "continuous",
+          "rise_mm": 150,
+          "going_mm": 250,
+          "outcome": "loaded_foot_slip",
+          "safe": false,
+          "checked_ticks": 1564,
+          "per_foot_loaded_ticks": [
+            982,
+            1059
+          ],
+          "cumulative_loaded_path_m": [
+            0.019623928831151886,
+            0.018367976331987824
+          ],
+          "max_contiguous_distance_m": [
+            0.009095940470695495,
+            0.005912148836530536
+          ],
+          "max_contiguous_duration_s": [
+            0.01,
+            0.01
+          ],
+          "max_rolling_excess_m": [
+            0.008495940470695495,
+            0.005347393790958889
+          ],
+          "failure": {
+            "foot": "left",
+            "violation_tick": 1564,
+            "speed_m_s": 0.5330470204353333,
+            "contiguous_s": 0.01,
+            "contiguous_path_m": 0.009095940470695495,
+            "rolling_excess_path_m": 0.008495940470695495,
+            "threshold_n": 32.70765907287598,
+            "loaded_surfaces_n": {
+              "iic_tread_2": 161.15821838378906
+            },
+            "exceeded": [
+              "contiguous_path"
+            ],
+            "phase": "after_first_ordered_support",
+            "seconds_from_first_encounter": 0.536
+          }
+        },
+        {
+          "slot": 38,
+          "course": "continuous",
+          "rise_mm": 100,
+          "going_mm": 275,
+          "outcome": "loaded_foot_slip",
+          "safe": false,
+          "checked_ticks": 1235,
+          "per_foot_loaded_ticks": [
+            900,
+            771
+          ],
+          "cumulative_loaded_path_m": [
+            0.012521584309851947,
+            0.025438714318765935
+          ],
+          "max_contiguous_distance_m": [
+            0.0015642364025115966,
+            0.010819613218307494
+          ],
+          "max_contiguous_duration_s": [
+            0.008,
+            0.008
+          ],
+          "max_rolling_excess_m": [
+            0.0016086610996723174,
+            0.011639484543099338
+          ],
+          "failure": {
+            "foot": "right",
+            "violation_tick": 1235,
+            "speed_m_s": 1.6914829015731812,
+            "contiguous_s": 0.006,
+            "contiguous_path_m": 0.010819613218307494,
+            "rolling_excess_path_m": 0.011639484543099338,
+            "threshold_n": 32.70765907287598,
+            "loaded_surfaces_n": {
+              "iic_tread_1": 66.67005920410156
+            },
+            "exceeded": [
+              "contiguous_path"
+            ],
+            "phase": "before_first_ordered_support",
+            "seconds_from_first_encounter": 0.004
+          }
+        }
+      ]
+    },
+    "native205": {
+      "checkpoint_sha256": "bd7226ebda552a07d644e0336f6ca66c711edb5f42bf27a8f2a623ca011408cc",
+      "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/be6c412a8e878089150a45ea4a536526665799247f196405a8dfd2e5c5993602/receipt.json",
+      "dataset_sha256": "356fcdd298d1fcd43bd68f4140faeb45c945bda00867b761643a64a86d9116bc",
+      "trials": 75,
+      "physical_ticks_checked": 95500,
+      "thresholds": {
+        "rule_id": "per-foot-loaded-slip-500hz-v1",
+        "dt_s": 0.002,
+        "min_bodyweight_fraction": 0.1,
+        "speed_floor_m_s": 0.06,
+        "max_contiguous_above_floor_s": 0.02,
+        "max_contiguous_above_floor_path_m": 0.009,
+        "window_s": 1.0,
+        "max_window_excess_distance_m": 0.013
+      },
+      "recorded_vs_raw_per_foot_distances_max_abs_diff_m": 0,
+      "recorded_vs_raw_violation_flags_disagree": 0,
+      "slip_failures": 1,
+      "outcomes": {
+        "foot_side_collision": 74,
+        "loaded_foot_slip": 1
+      },
+      "failure_by_foot": {
+        "right": 1
+      },
+      "failure_by_rise_mm": {
+        "65": 1
+      },
+      "failure_by_stage": {
+        "before_first_ordered_support": 1
+      },
+      "failure_thresholds_crossed": {
+        "contiguous_path": 1
+      },
+      "failure_witnesses": [
+        {
+          "slot": 18,
+          "course": "up",
+          "rise_mm": 65,
+          "going_mm": 260,
+          "outcome": "loaded_foot_slip",
+          "safe": false,
+          "checked_ticks": 1199,
+          "per_foot_loaded_ticks": [
+            886,
+            763
+          ],
+          "cumulative_loaded_path_m": [
+            0.010385124869369653,
+            0.019650031578040152
+          ],
+          "max_contiguous_distance_m": [
+            0.0016151270866394043,
+            0.01156031322479248
+          ],
+          "max_contiguous_duration_s": [
+            0.006,
+            0.008
+          ],
+          "max_rolling_excess_m": [
+            0.002123586999548405,
+            0.01245696764482106
+          ],
+          "failure": {
+            "foot": "right",
+            "violation_tick": 1199,
+            "speed_m_s": 1.8680039644241333,
+            "contiguous_s": 0.006,
+            "contiguous_path_m": 0.01156031322479248,
+            "rolling_excess_path_m": 0.01245696764482106,
+            "threshold_n": 32.70765907287598,
+            "loaded_surfaces_n": {
+              "iic_tread_1": 34.61160659790039
+            },
+            "exceeded": [
+              "contiguous_path"
+            ],
+            "phase": "before_first_ordered_support",
+            "seconds_from_first_encounter": 0.004
+          }
+        }
+      ]
+    },
+    "isolated205": {
+      "checkpoint_sha256": "bd7226ebda552a07d644e0336f6ca66c711edb5f42bf27a8f2a623ca011408cc",
+      "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/367ff94fb5a176505141/investigation/eval-independent-0205/partial-traces/all-rollouts/0aa693516b76086e5d7b5f4400a21d59ae1d86485f216f4d53122317938380a8/receipt.json",
+      "dataset_sha256": "56d5fadbb8c96fd8781e4614aef50a58f892d06c673e3794f11fab6155ed7f82",
+      "trials": 75,
+      "physical_ticks_checked": 98086,
+      "thresholds": {
+        "rule_id": "per-foot-loaded-slip-500hz-v1",
+        "dt_s": 0.002,
+        "min_bodyweight_fraction": 0.1,
+        "speed_floor_m_s": 0.06,
+        "max_contiguous_above_floor_s": 0.02,
+        "max_contiguous_above_floor_path_m": 0.009,
+        "window_s": 1.0,
+        "max_window_excess_distance_m": 0.013
+      },
+      "recorded_vs_raw_per_foot_distances_max_abs_diff_m": 0,
+      "recorded_vs_raw_violation_flags_disagree": 0,
+      "slip_failures": 2,
+      "outcomes": {
+        "foot_side_collision": 72,
+        "loaded_foot_slip": 2,
+        "course_exit": 1
+      },
+      "failure_by_foot": {
+        "left": 2
+      },
+      "failure_by_rise_mm": {
+        "150": 2
+      },
+      "failure_by_stage": {
+        "after_first_ordered_support": 2
+      },
+      "failure_thresholds_crossed": {
+        "contiguous_path": 2
+      },
+      "failure_witnesses": [
+        {
+          "slot": 11,
+          "course": "continuous",
+          "rise_mm": 150,
+          "going_mm": 250,
+          "outcome": "loaded_foot_slip",
+          "safe": false,
+          "checked_ticks": 1553,
+          "per_foot_loaded_ticks": [
+            977,
+            1051
+          ],
+          "cumulative_loaded_path_m": [
+            0.02182132669620982,
+            0.01627522828808479
+          ],
+          "max_contiguous_distance_m": [
+            0.010164589762687684,
+            0.004078773720581241
+          ],
+          "max_contiguous_duration_s": [
+            0.008,
+            0.008
+          ],
+          "max_rolling_excess_m": [
+            0.009684589762687682,
+            0.0037187737205812412
+          ],
+          "failure": {
+            "foot": "left",
+            "violation_tick": 1553,
+            "speed_m_s": 0.9504238963127136,
+            "contiguous_s": 0.008,
+            "contiguous_path_m": 0.010164589762687684,
+            "rolling_excess_path_m": 0.009684589762687682,
+            "threshold_n": 32.70765907287598,
+            "loaded_surfaces_n": {
+              "iic_tread_2": 183.58656311035156
+            },
+            "exceeded": [
+              "contiguous_path"
+            ],
+            "phase": "after_first_ordered_support",
+            "seconds_from_first_encounter": 0.516
+          }
+        },
+        {
+          "slot": 26,
+          "course": "continuous",
+          "rise_mm": 150,
+          "going_mm": 260,
+          "outcome": "loaded_foot_slip",
+          "safe": false,
+          "checked_ticks": 1559,
+          "per_foot_loaded_ticks": [
+            985,
+            1054
+          ],
+          "cumulative_loaded_path_m": [
+            0.022086978227785315,
+            0.02125255146394405
+          ],
+          "max_contiguous_distance_m": [
+            0.009089143633842469,
+            0.002404414415359497
+          ],
+          "max_contiguous_duration_s": [
+            0.01,
+            0.008
+          ],
+          "max_rolling_excess_m": [
+            0.009258800375461578,
+            0.0027002638900040917
+          ],
+          "failure": {
+            "foot": "left",
+            "violation_tick": 1559,
+            "speed_m_s": 0.7599499821662903,
+            "contiguous_s": 0.008,
+            "contiguous_path_m": 0.009089143633842469,
+            "rolling_excess_path_m": 0.009258800375461578,
+            "threshold_n": 32.70765907287598,
+            "loaded_surfaces_n": {
+              "iic_tread_2": 173.8957977294922
+            },
+            "exceeded": [
+              "contiguous_path"
+            ],
+            "phase": "after_first_ordered_support",
+            "seconds_from_first_encounter": 0.524
+          }
+        }
+      ]
+    }
+  }
+}

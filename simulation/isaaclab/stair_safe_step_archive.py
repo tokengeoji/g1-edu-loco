@@ -7,10 +7,11 @@ from pathlib import Path
 
 import numpy as np
 
+from simulation.isaaclab.stair_contacts import FOOT_NAMES, MIN_TOP_NORMAL_Z
 from simulation.isaaclab.stair_course import Course, HAZARDS, MAX_SUPPORT_SLIP, SUPPORT_STEPS
 from simulation.isaaclab.stair_episode_archive import file_sha256
 from simulation.isaaclab.stair_episode_analysis import measured_course_checks
-from simulation.isaaclab.stair_first_contact import first_stair_contact_records
+from simulation.isaaclab.stair_first_contact import first_stair_contact_records, terminal_contact_witness
 from simulation.isaaclab.stair_lane_layout import recorded_lane_y
 from simulation.isaaclab.stair_vision_metrics import contact_order, foot_metrics
 
@@ -19,6 +20,54 @@ def rotate(q,v):
     u = q[...,1:]
     t = 2 * np.cross(u, v)
     return v + q[...,:1]*t + np.cross(u,t)
+
+
+def point_in_foot_frame(point_w, pose):
+    quat = pose[3:].astype(float)
+    if not np.isclose(np.linalg.norm(quat), 1., rtol=0., atol=1e-5):
+        raise ValueError("Invalid terminal foot orientation")
+    return rotate(quat * np.asarray([1., -1., -1., -1.]), np.asarray(point_w, dtype=float) - pose[:3])
+
+
+def departure_strike_motion(guard, ticks, poses, edge, top, dt, action_starts, action_ends):
+    """Track the eventual PhysX contact point in its own moving ankle frame up to impact."""
+    if guard["link"] not in FOOT_NAMES or guard["normal_w"][2] >= MIN_TOP_NORMAL_Z or abs(guard["point_w"][0] - edge) > .02:
+        return None
+    impact = guard["accepted_tick"]
+    if not len(ticks) or ticks[-1] != impact or not np.all(np.diff(ticks) == 1):
+        raise ValueError("Departure impact is missing its accepted foot pose history")
+    actions = np.flatnonzero((action_starts < impact) & (impact <= action_ends))
+    if len(actions) != 1:
+        raise ValueError("Departure impact has no unique generating policy action")
+    side = FOOT_NAMES.index(guard["link"])
+    foot = poses[:,side].astype(float)
+    quat = foot[:,3:]
+    point = np.asarray(guard["point_w"])
+    local = point_in_foot_frame(point, foot[-1])
+    offset = rotate(quat, local)
+    xyz = foot[:,:3] + offset
+    if not np.allclose(xyz[-1],point,rtol=0.,atol=1e-6):
+        raise ValueError("Back-projected point disagrees with the terminal PhysX witness")
+    # Strict pre-impact samples, including any after an earlier landing of the other foot.
+    x, z = xyz[:-1,0] - edge, xyz[:-1,2] - top
+    crossings = np.flatnonzero((x[:-1] < 0.) & (x[1:] >= 0.))
+    crossing = None
+    if len(crossings):
+        j = int(crossings[0])
+        frac = -x[j] / (x[j+1] - x[j])
+        crossing = dict(bracket_ticks=ticks[j:j+2].tolist(), clearance_m=float(z[j] + frac*(z[j+1] - z[j])))
+    previous = None
+    if len(x):
+        previous = dict(tick=int(ticks[-2]), x_from_edge_m=float(x[-1]), z_from_lip_m=float(z[-1]),
+                        striking_minus_other_ankle_x_m=float(foot[-2,0] - poses[-2,1-side,0]),
+                        max_prior_x_from_edge_m=float(x.max()), max_prior_x_tick=int(ticks[np.argmax(x)]))
+        if len(x) >= 2:
+            previous.update(vx_m_s=float((x[-1] - x[-2]) / dt),
+                            ankle_translation_vx_m_s=float((foot[-2,0] - foot[-3,0]) / dt),
+                            ankle_rotation_contribution_vx_m_s=float((offset[-2,0] - offset[-3,0]) / dt))
+    return dict(foot=("left","right")[side], impact_tick=int(impact), generating_policy_action_tick=int(action_starts[actions[0]]),
+                contact_point_in_ankle_frame_m=local.tolist(), first_preimpact_forward_crossing=crossing,
+                last_preimpact=previous, witness_z_from_lip_m=float(point[2]-top))
 
 
 def recorded_course(lane):
@@ -106,7 +155,7 @@ def analyze(receipt, toe_manifest):
     landmark=np.array(json.loads(toe_manifest.read_text())["toe_landmarks_foot_local_m"])
     n=np.load(path)
     views={key:n[key] for key in ("physics_slot","physics_accepted_tick","physics_foot_pose",
-           "physics_torso_pose","physics_foot_surface_load","action_slot","action_episode_tick","action_command")}
+           "physics_torso_pose","physics_foot_surface_load","action_slot","action_episode_tick","action_accepted_tick","action_command")}
     pts=tuple(n[k] for k in ("contact_slot","contact_accepted_tick","contact_sensor_id","contact_surface_id","contact_points"))
     slots,ct,link,surf,point=pts
     loaded=point[:,0]>0
@@ -141,6 +190,13 @@ def analyze(receipt, toe_manifest):
         toe=f[...,:3]+rotate(f[...,3:],landmark)
         a=np.flatnonzero(views["action_slot"]==i)
         cmd=views["action_command"][a]; at=views["action_episode_tick"][a]
+        strike = None
+        if c.kind == "down" and final_surface == c.approach_name:
+            terminal = lane_contacts & (ct == lane["accepted_ticks"])
+            terminal_contact_witness(guard, m["surface_names"], m["terrain_sensor_links"], ct[terminal],
+                                     link[terminal], surf[terminal], point[terminal])
+            strike = departure_strike_motion(guard, ticks, f, edge, c.spawn_floor_z, m["physics_dt_s"],
+                                             at, views["action_accepted_tick"][a])
         stop=first["tick"] if first else lane["accepted_ticks"]+1
         start,before,settled=command_window(at,cmd,ticks,stop)
         foot_out={}
@@ -160,6 +216,7 @@ def analyze(receipt, toe_manifest):
                 centers[i], views["physics_foot_surface_load"][ids[-1], :, floor, 1], f[-1])
         out.append(dict(slot=i,course=c.kind,rise_m=c.rise_m,going_m=c.going_m,outcome=lane["outcome"],
             failed_contact=guard,failed_surface_geometry=bounds,
+            downhill_departure_strike_motion=strike,
             course_exit_checks=exit_checks,
             joint_limit_violations=(rejected or {}).get("violations"),first_stair_contact=first,
             first_stair_contacts=first_contacts,

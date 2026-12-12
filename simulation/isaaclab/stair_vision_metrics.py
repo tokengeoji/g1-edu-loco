@@ -68,11 +68,14 @@ def foot_metrics(ticks, x, z, reset_z, settled_z, start, edge, top, floor, dt, g
                   lift_onset_s=None, lift_onset_tick=None, lift_onset_x_minus_riser_m=None,
                   final_precontact_z_minus_tread_m=None, final_precontact_rise_from_reset_m=None,
                   last_lift_onset_s=None, last_lift_onset_x_minus_riser_m=None, peak_rise_from_reset_m=None,
-                  peak_z_minus_tread_m=None, z_minus_tread_at_x_offset_m={})
+                  peak_z_minus_tread_m=None, z_minus_tread_at_x_offset_m={}, toe_clearance_at_edge_m=None)
     offsets = result["z_minus_tread_at_x_offset_m"]
     for offset in EDGE_OFFSETS_M:
         height = first_crossing(x, z, edge + offset)
         offsets[f"{offset:.2f}"] = None if height is None else height - top
+        if offset == 0 and height is not None:
+            # A descending departure edge belongs to its upper platform.
+            result["toe_clearance_at_edge_m"] = height - max(floor, top)
     if not len(ticks):
         return result
     if not np.all(np.diff(ticks) == 1):

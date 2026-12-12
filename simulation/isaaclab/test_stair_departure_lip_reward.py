@@ -8,11 +8,27 @@ import unittest
 import numpy as np
 
 from simulation.isaaclab.stair_contacts import FOOT_NAMES
-from simulation.isaaclab.stair_departure_lip_reward import analyze_departure_impulses, departure_lip_points
+from simulation.isaaclab.stair_departure_lip_reward import analyze_departure_impulses, departure_lip_points, rear_departure_witness
 from simulation.isaaclab.stair_episode_archive import file_sha256
 
 
 class DepartureLipRewardTest(unittest.TestCase):
+    def test_rear_face_cost_uses_the_striking_link_frame(self):
+        # With a half turn in yaw, a point forward in world x is behind in foot x.
+        poses = np.array([[0., 0., .6, 1., 0., 0., 0.], [.80, 4., .59, 0., 0., 0., 1.]])
+        contact = dict(link=FOOT_NAMES[1], surface="iic_upper_approach",
+                       point_w=[.85, 4., .59], normal_w=[1., 0., 0.])
+        lane = dict(course="down", outcome="foot_side_collision", support={"forbidden_contact": contact},
+                    course_geometry={"geometry": {"start_x_m": .85}})
+        result = rear_departure_witness(lane, poses)
+        self.assertTrue(result["rear"])
+        np.testing.assert_allclose(result["foot_local_contact_m"], [-.05, 0., 0.])
+        poses[1, 3:] = [1., 0., 0., 0.]
+        self.assertFalse(rear_departure_witness(lane, poses)["rear"])
+        for normal in ([0., 0., 1.], [0., 1., 0.]):
+            contact["normal_w"] = normal
+            self.assertIsNone(rear_departure_witness(lane, poses))
+
     def test_only_departure_face_adds_to_the_original_tread_cost(self):
         surfaces = ["iic_upper_approach", "iic_tread_1"]
         points = np.array([
