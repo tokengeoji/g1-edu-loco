@@ -1,0 +1,2313 @@
+{
+  "incident": "11d3d23c89885a41d974",
+  "scope": "Independently checked exact fixed-policy checkpoint, receipt and dataset bytes, terminal contact witnesses and all loaded-foot slip decisions. Only raw load-defined observations are asserted. One trial per condition.",
+  "method": "Pre-stair slips have no positive tread or descending departure-lip contact. Load-transition durations count consecutive 2 ms ticks above each lane support threshold and immediately preceding below-threshold duration.",
+  "first_collision_foot_region": "To distinguish toe/heel from contact coordinates, rotate world contact into the ankle frame then threshold local x>0.09 m or x<-0.015 m, respectively. Link/surface/tick from the native contact and terminal witness.",
+  "panels": [
+    {
+      "update": 255,
+      "mode": "operator-clock-v1",
+      "seed": 31001,
+      "actor_sha256": "36b63807d16594a4f57551f2227a4c6463e0b690c10ab77c5279675b89ee69d2",
+      "checkpoint_sha256": "95865415272c55df7fcb4b41ee6a674a9059fee330204347ef485d44e652dd68",
+      "dataset_sha256": "111ce2b89a196dbabf68f97d1194378b0c64c1e1e9e331758e2f167df5d05a09",
+      "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/f5be09fe5fdbf696b590c0263e6d1bb8ca6d090244058569c9512044db64cfe2/receipt.json",
+      "receipt_sha256": "f5be09fe5fdbf696b590c0263e6d1bb8ca6d090244058569c9512044db64cfe2",
+      "overall": {
+        "trials": 75,
+        "reached": 75,
+        "hits": 58,
+        "safe": 0,
+        "terminations": {
+          "foot_side_collision": 72,
+          "loaded_foot_slip": 2,
+          "body_collision": 1
+        }
+      },
+      "by_course": {
+        "up": {
+          "trials": 25,
+          "reached": 25,
+          "hits": 16,
+          "safe": 0,
+          "terminations": {
+            "foot_side_collision": 23,
+            "loaded_foot_slip": 1,
+            "body_collision": 1
+          }
+        },
+        "down": {
+          "trials": 25,
+          "reached": 25,
+          "hits": 23,
+          "safe": 0,
+          "terminations": {
+            "foot_side_collision": 25
+          }
+        },
+        "continuous": {
+          "trials": 25,
+          "reached": 25,
+          "hits": 19,
+          "safe": 0,
+          "terminations": {
+            "foot_side_collision": 24,
+            "loaded_foot_slip": 1
+          }
+        }
+      },
+      "before_stair_slips": [],
+      "first_collision_witnesses": [
+        {
+          "slot": 0,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 1,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 2,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 3,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 4,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 5,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 6,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 7,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 8,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 10,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 13,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 15,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 16,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 17,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 18,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 20,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 21,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 22,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 23,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 25,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 28,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 30,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 31,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 32,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 33,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 34,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 35,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 37,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 38,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 40,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 43,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 44,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 45,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 46,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 47,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 48,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 49,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 50,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 51,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 52,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 55,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 56,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 57,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 58,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 59,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 60,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 61,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 62,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 63,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 65,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 66,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 67,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 68,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 70,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 71,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 72,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 73,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 74,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        }
+      ]
+    },
+    {
+      "update": 255,
+      "mode": "random-speed-entry-v3",
+      "seed": 31001,
+      "actor_sha256": "36b63807d16594a4f57551f2227a4c6463e0b690c10ab77c5279675b89ee69d2",
+      "checkpoint_sha256": "95865415272c55df7fcb4b41ee6a674a9059fee330204347ef485d44e652dd68",
+      "dataset_sha256": "df57f323d7d271e7d96848e83f294be236d0058c9cf02529dd9829756952446e",
+      "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/a9a8de48db4529834cda79fc0ccb948afba1e3e16dcdd4a7e5065a9e448a4a3a/receipt.json",
+      "receipt_sha256": "a9a8de48db4529834cda79fc0ccb948afba1e3e16dcdd4a7e5065a9e448a4a3a",
+      "overall": {
+        "trials": 75,
+        "reached": 49,
+        "hits": 22,
+        "safe": 2,
+        "terminations": {
+          "loaded_foot_slip": 24,
+          "deadline": 7,
+          "foot_side_collision": 38,
+          "hardware_limit_exceeded": 4,
+          "complete": 2
+        }
+      },
+      "by_course": {
+        "up": {
+          "trials": 25,
+          "reached": 18,
+          "hits": 7,
+          "safe": 0,
+          "terminations": {
+            "loaded_foot_slip": 8,
+            "foot_side_collision": 14,
+            "deadline": 3
+          }
+        },
+        "down": {
+          "trials": 25,
+          "reached": 13,
+          "hits": 6,
+          "safe": 2,
+          "terminations": {
+            "loaded_foot_slip": 10,
+            "foot_side_collision": 9,
+            "hardware_limit_exceeded": 4,
+            "complete": 2
+          }
+        },
+        "continuous": {
+          "trials": 25,
+          "reached": 18,
+          "hits": 9,
+          "safe": 0,
+          "terminations": {
+            "deadline": 4,
+            "loaded_foot_slip": 6,
+            "foot_side_collision": 15
+          }
+        }
+      },
+      "before_stair_slips": [
+        {
+          "slot": 0,
+          "course": "up",
+          "rise_m": 0.05,
+          "going_m": 0.25,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 801,
+          "time_s": 1.602,
+          "foot": "left",
+          "speed_m_s": 1.1645523309707642,
+          "top_load_n": 61.5561408996582,
+          "contiguous_ticks": 4,
+          "contiguous_path_m": 0.010927847623825072,
+          "rolling_excess_path_m": 0.010447847623825075,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 4,
+          "ticks_below_threshold_immediately_before_load": 47,
+          "peak_tangential_speed_last_20ms": 1.81440007686615,
+          "opposite_load_n_at_violation": 228.32526397705078,
+          "top_surface": "iic_approach",
+          "command_m_s": 0.26870086789131165,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 1,
+          "course": "down",
+          "rise_m": 0.05,
+          "going_m": 0.25,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 803,
+          "time_s": 1.606,
+          "foot": "left",
+          "speed_m_s": 1.5219205617904663,
+          "top_load_n": 50.27934265136719,
+          "contiguous_ticks": 3,
+          "contiguous_path_m": 0.010300067901611329,
+          "rolling_excess_path_m": 0.009940067901611328,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 3,
+          "ticks_below_threshold_immediately_before_load": 40,
+          "peak_tangential_speed_last_20ms": 1.8859211206436157,
+          "opposite_load_n_at_violation": 234.70707511901855,
+          "top_surface": "iic_upper_approach",
+          "command_m_s": 0.2557959258556366,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 5,
+          "course": "continuous",
+          "rise_m": 0.065,
+          "going_m": 0.25,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 726,
+          "time_s": 1.452,
+          "foot": "right",
+          "speed_m_s": 0.41059500626030615,
+          "top_load_n": 97.05307006835938,
+          "contiguous_ticks": 8,
+          "contiguous_path_m": 0.00979392178625312,
+          "rolling_excess_path_m": 0.010914291859571603,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 8,
+          "ticks_below_threshold_immediately_before_load": 17,
+          "peak_tangential_speed_last_20ms": 0.8086689962983508,
+          "opposite_load_n_at_violation": 224.25535249710083,
+          "top_surface": "iic_approach",
+          "command_m_s": 0.31100690364837646,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 12,
+          "course": "up",
+          "rise_m": 0.2,
+          "going_m": 0.25,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 864,
+          "time_s": 1.728,
+          "foot": "left",
+          "speed_m_s": 0.5544725656509399,
+          "top_load_n": 181.33851623535156,
+          "contiguous_ticks": 5,
+          "contiguous_path_m": 0.009231701254844665,
+          "rolling_excess_path_m": 0.008631701254844665,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 5,
+          "ticks_below_threshold_immediately_before_load": 79,
+          "peak_tangential_speed_last_20ms": 1.4233853816986084,
+          "opposite_load_n_at_violation": 165.56561279296875,
+          "top_surface": "iic_approach",
+          "command_m_s": 0.25440678000450134,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 13,
+          "course": "down",
+          "rise_m": 0.2,
+          "going_m": 0.25,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 782,
+          "time_s": 1.564,
+          "foot": "left",
+          "speed_m_s": 0.8229333162307739,
+          "top_load_n": 58.186973571777344,
+          "contiguous_ticks": 5,
+          "contiguous_path_m": 0.009945815205574035,
+          "rolling_excess_path_m": 0.009345815205574036,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 5,
+          "ticks_below_threshold_immediately_before_load": 37,
+          "peak_tangential_speed_last_20ms": 1.4141031503677368,
+          "opposite_load_n_at_violation": 231.85751247406006,
+          "top_surface": "iic_upper_approach",
+          "command_m_s": 0.25093623995780945,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 16,
+          "course": "down",
+          "rise_m": 0.05,
+          "going_m": 0.26,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 811,
+          "time_s": 1.622,
+          "foot": "right",
+          "speed_m_s": 1.533103346824646,
+          "top_load_n": 41.641151428222656,
+          "contiguous_ticks": 3,
+          "contiguous_path_m": 0.01026670527458191,
+          "rolling_excess_path_m": 0.00990670527458191,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 3,
+          "ticks_below_threshold_immediately_before_load": 68,
+          "peak_tangential_speed_last_20ms": 1.9757071733474731,
+          "opposite_load_n_at_violation": 137.98504829406738,
+          "top_surface": "iic_upper_approach",
+          "command_m_s": 0.2744728624820709,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 19,
+          "course": "down",
+          "rise_m": 0.065,
+          "going_m": 0.26,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 774,
+          "time_s": 1.548,
+          "foot": "right",
+          "speed_m_s": 1.2386846542358398,
+          "top_load_n": 42.159278869628906,
+          "contiguous_ticks": 4,
+          "contiguous_path_m": 0.011358548641204835,
+          "rolling_excess_path_m": 0.010878548641204834,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 4,
+          "ticks_below_threshold_immediately_before_load": 60,
+          "peak_tangential_speed_last_20ms": 1.772326946258545,
+          "opposite_load_n_at_violation": 214.20639085769653,
+          "top_surface": "iic_upper_approach",
+          "command_m_s": 0.27092236280441284,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 20,
+          "course": "continuous",
+          "rise_m": 0.065,
+          "going_m": 0.26,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 821,
+          "time_s": 1.6420000000000001,
+          "foot": "left",
+          "speed_m_s": 1.1054879426956177,
+          "top_load_n": 57.68849563598633,
+          "contiguous_ticks": 4,
+          "contiguous_path_m": 0.010559074640274047,
+          "rolling_excess_path_m": 0.01007907464027405,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 4,
+          "ticks_below_threshold_immediately_before_load": 57,
+          "peak_tangential_speed_last_20ms": 1.7624118328094482,
+          "opposite_load_n_at_violation": 201.34402656555176,
+          "top_surface": "iic_approach",
+          "command_m_s": 0.2769924998283386,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 27,
+          "course": "up",
+          "rise_m": 0.2,
+          "going_m": 0.26,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 749,
+          "time_s": 1.498,
+          "foot": "right",
+          "speed_m_s": 0.19954017352344608,
+          "top_load_n": 110.1568431854248,
+          "contiguous_ticks": 9,
+          "contiguous_path_m": 0.009355668019280474,
+          "rolling_excess_path_m": 0.010078870176301043,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 9,
+          "ticks_below_threshold_immediately_before_load": 7,
+          "peak_tangential_speed_last_20ms": 0.8334267139434814,
+          "opposite_load_n_at_violation": 182.3292064666748,
+          "top_surface": "iic_approach",
+          "command_m_s": 0.2535686790943146,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 29,
+          "course": "continuous",
+          "rise_m": 0.2,
+          "going_m": 0.26,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 741,
+          "time_s": 1.482,
+          "foot": "right",
+          "speed_m_s": 0.3975573778152466,
+          "top_load_n": 83.99658203125,
+          "contiguous_ticks": 11,
+          "contiguous_path_m": 0.009457524240016937,
+          "rolling_excess_path_m": 0.008137524240016937,
+          "exceeded": [
+            "contiguous_duration",
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 11,
+          "ticks_below_threshold_immediately_before_load": 30,
+          "peak_tangential_speed_last_20ms": 0.45052891969680786,
+          "opposite_load_n_at_violation": 176.5833969116211,
+          "top_surface": "iic_approach",
+          "command_m_s": 0.25056248903274536,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 37,
+          "course": "down",
+          "rise_m": 0.1,
+          "going_m": 0.275,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 1289,
+          "time_s": 2.578,
+          "foot": "right",
+          "speed_m_s": 0.08689438332593459,
+          "top_load_n": 179.92027282714844,
+          "contiguous_ticks": 11,
+          "contiguous_path_m": 0.001848091763022531,
+          "rolling_excess_path_m": 0.004272284680783099,
+          "exceeded": [
+            "contiguous_duration"
+          ],
+          "ticks_since_crossing_support_threshold": 31,
+          "ticks_below_threshold_immediately_before_load": 238,
+          "peak_tangential_speed_last_20ms": 0.08856754035138371,
+          "opposite_load_n_at_violation": 148.34900283813477,
+          "top_surface": "iic_upper_approach",
+          "command_m_s": 0.29980069398880005,
+          "reason": "swing_monitor",
+          "phase": "step"
+        },
+        {
+          "slot": 46,
+          "course": "down",
+          "rise_m": 0.05,
+          "going_m": 0.29,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 849,
+          "time_s": 1.698,
+          "foot": "right",
+          "speed_m_s": 1.4110877513885498,
+          "top_load_n": 35.490516662597656,
+          "contiguous_ticks": 3,
+          "contiguous_path_m": 0.009521828174591065,
+          "rolling_excess_path_m": 0.009351281024852533,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 3,
+          "ticks_below_threshold_immediately_before_load": 76,
+          "peak_tangential_speed_last_20ms": 1.7664860486984253,
+          "opposite_load_n_at_violation": 212.67394828796387,
+          "top_surface": "iic_upper_approach",
+          "command_m_s": 0.2591184079647064,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 58,
+          "course": "down",
+          "rise_m": 0.2,
+          "going_m": 0.29,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 783,
+          "time_s": 1.566,
+          "foot": "left",
+          "speed_m_s": 0.9658167362213135,
+          "top_load_n": 55.17924880981445,
+          "contiguous_ticks": 4,
+          "contiguous_path_m": 0.009621750354766846,
+          "rolling_excess_path_m": 0.009239038608436511,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 4,
+          "ticks_below_threshold_immediately_before_load": 49,
+          "peak_tangential_speed_last_20ms": 1.630965232849121,
+          "opposite_load_n_at_violation": 238.71895217895508,
+          "top_surface": "iic_upper_approach",
+          "command_m_s": 0.26120367646217346,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 61,
+          "course": "down",
+          "rise_m": 0.05,
+          "going_m": 0.3,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 790,
+          "time_s": 1.58,
+          "foot": "right",
+          "speed_m_s": 1.650613784790039,
+          "top_load_n": 71.16417694091797,
+          "contiguous_ticks": 3,
+          "contiguous_path_m": 0.010614954233169556,
+          "rolling_excess_path_m": 0.010296719492359987,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 3,
+          "ticks_below_threshold_immediately_before_load": 67,
+          "peak_tangential_speed_last_20ms": 1.899319052696228,
+          "opposite_load_n_at_violation": 143.65151071548462,
+          "top_surface": "iic_upper_approach",
+          "command_m_s": 0.2872386574745178,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 62,
+          "course": "continuous",
+          "rise_m": 0.05,
+          "going_m": 0.3,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 1249,
+          "time_s": 2.498,
+          "foot": "left",
+          "speed_m_s": 0.39366126188666006,
+          "top_load_n": 452.58584213256836,
+          "contiguous_ticks": 8,
+          "contiguous_path_m": 0.009465196552456027,
+          "rolling_excess_path_m": 0.008819731468380028,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 8,
+          "ticks_below_threshold_immediately_before_load": 51,
+          "peak_tangential_speed_last_20ms": 1.292974591255188,
+          "opposite_load_n_at_violation": 281.58252334594727,
+          "top_surface": "iic_approach",
+          "command_m_s": 0.0,
+          "reason": "realign_before_crossing",
+          "phase": "step"
+        },
+        {
+          "slot": 66,
+          "course": "up",
+          "rise_m": 0.1,
+          "going_m": 0.3,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 713,
+          "time_s": 1.426,
+          "foot": "right",
+          "speed_m_s": 0.512780788504604,
+          "top_load_n": 79.67280197143555,
+          "contiguous_ticks": 8,
+          "contiguous_path_m": 0.009971512118871097,
+          "rolling_excess_path_m": 0.010590488630432836,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 8,
+          "ticks_below_threshold_immediately_before_load": 4,
+          "peak_tangential_speed_last_20ms": 0.7273821034251152,
+          "opposite_load_n_at_violation": 278.83635330200195,
+          "top_surface": "iic_approach",
+          "command_m_s": 0.28682199120521545,
+          "reason": "observed_approach",
+          "phase": "approach"
+        }
+      ],
+      "first_collision_witnesses": [
+        {
+          "slot": 11,
+          "course": "continuous",
+          "link": "left_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 14,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_2",
+          "part": "toe"
+        },
+        {
+          "slot": 15,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 22,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "midfoot"
+        },
+        {
+          "slot": 24,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_2",
+          "part": "toe"
+        },
+        {
+          "slot": 28,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 30,
+          "course": "up",
+          "link": "left_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 35,
+          "course": "continuous",
+          "link": "left_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 38,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 43,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 45,
+          "course": "up",
+          "link": "left_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 47,
+          "course": "continuous",
+          "link": "left_ankle_roll_link",
+          "surface": "iic_tread_2",
+          "part": "toe"
+        },
+        {
+          "slot": 48,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 49,
+          "course": "down",
+          "link": "left_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "midfoot"
+        },
+        {
+          "slot": 53,
+          "course": "continuous",
+          "link": "left_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 56,
+          "course": "continuous",
+          "link": "left_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 57,
+          "course": "up",
+          "link": "left_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 59,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 65,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 67,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 69,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_2",
+          "part": "toe"
+        },
+        {
+          "slot": 70,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "midfoot"
+        }
+      ],
+      "before_stair_slips_summary": {
+        "count": 16,
+        "median_contiguous_support_until_slip_ms": 9.0,
+        "range_contiguous_support_until_slip_ms": [
+          6,
+          62
+        ],
+        "with_40ms_or_more_consecutive_prior_unloading": 13,
+        "median_speed_at_slip_m_s": 0.8943750262260437,
+        "median_opposite_load_at_slip_n": 213.4401695728302,
+        "median_delivered_vx_at_slip_m_s": 0.26495227217674255,
+        "during_observed_approach": 14
+      },
+      "first_random_forward_target_strata": [
+        {
+          "low_inclusive": 0.25,
+          "high_exclusive": 0.3,
+          "trials": 20,
+          "reached": 6,
+          "before_stair_slips": 13
+        },
+        {
+          "low_inclusive": 0.3,
+          "high_exclusive": 0.35,
+          "trials": 14,
+          "reached": 11,
+          "before_stair_slips": 1
+        },
+        {
+          "low_inclusive": 0.35,
+          "high_exclusive": 0.4,
+          "trials": 18,
+          "reached": 15,
+          "before_stair_slips": 0
+        },
+        {
+          "low_inclusive": 0.4,
+          "high_exclusive": 0.45,
+          "trials": 8,
+          "reached": 5,
+          "before_stair_slips": 1
+        },
+        {
+          "low_inclusive": 0.45,
+          "high_exclusive": 0.5,
+          "trials": 15,
+          "reached": 12,
+          "before_stair_slips": 1
+        }
+      ]
+    },
+    {
+      "update": 260,
+      "mode": "random-speed-entry-v3",
+      "seed": 31001,
+      "actor_sha256": "dc429099df2ea23970b60eba30f2474a9547cac3203581fd22e5e2a47028aba6",
+      "checkpoint_sha256": "1f78e4d1152d7fed8f691075632038370883f34ede66efea5d4966f58deec76e",
+      "dataset_sha256": "60ac5f32a4d17346c8bc18e2ac12761964990b1ae45dc0b2ccfce2353a6da85e",
+      "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/cad088f8ff556a103a3abbbdf51c79fb58ff7465f2dcd09be21116744d65837b/receipt.json",
+      "receipt_sha256": "cad088f8ff556a103a3abbbdf51c79fb58ff7465f2dcd09be21116744d65837b",
+      "overall": {
+        "trials": 75,
+        "reached": 49,
+        "hits": 23,
+        "safe": 0,
+        "terminations": {
+          "loaded_foot_slip": 23,
+          "foot_side_collision": 39,
+          "deadline": 8,
+          "hardware_limit_exceeded": 5
+        }
+      },
+      "by_course": {
+        "up": {
+          "trials": 25,
+          "reached": 18,
+          "hits": 11,
+          "safe": 0,
+          "terminations": {
+            "loaded_foot_slip": 6,
+            "deadline": 4,
+            "foot_side_collision": 15
+          }
+        },
+        "down": {
+          "trials": 25,
+          "reached": 14,
+          "hits": 6,
+          "safe": 0,
+          "terminations": {
+            "loaded_foot_slip": 8,
+            "foot_side_collision": 12,
+            "hardware_limit_exceeded": 5
+          }
+        },
+        "continuous": {
+          "trials": 25,
+          "reached": 17,
+          "hits": 6,
+          "safe": 0,
+          "terminations": {
+            "foot_side_collision": 12,
+            "loaded_foot_slip": 9,
+            "deadline": 4
+          }
+        }
+      },
+      "before_stair_slips": [
+        {
+          "slot": 0,
+          "course": "up",
+          "rise_m": 0.05,
+          "going_m": 0.25,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 800,
+          "time_s": 1.6,
+          "foot": "left",
+          "speed_m_s": 1.4785279035568237,
+          "top_load_n": 95.8193130493164,
+          "contiguous_ticks": 3,
+          "contiguous_path_m": 0.009870591163635254,
+          "rolling_excess_path_m": 0.009510591163635253,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 3,
+          "ticks_below_threshold_immediately_before_load": 47,
+          "peak_tangential_speed_last_20ms": 1.7912251949310303,
+          "opposite_load_n_at_violation": 256.8552131652832,
+          "top_surface": "iic_approach",
+          "command_m_s": 0.26870086789131165,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 1,
+          "course": "down",
+          "rise_m": 0.05,
+          "going_m": 0.25,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 796,
+          "time_s": 1.592,
+          "foot": "left",
+          "speed_m_s": 1.266002893447876,
+          "top_load_n": 56.57999038696289,
+          "contiguous_ticks": 3,
+          "contiguous_path_m": 0.009278833866119385,
+          "rolling_excess_path_m": 0.008918833866119384,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 3,
+          "ticks_below_threshold_immediately_before_load": 43,
+          "peak_tangential_speed_last_20ms": 1.957380771636963,
+          "opposite_load_n_at_violation": 240.5555191040039,
+          "top_surface": "iic_upper_approach",
+          "command_m_s": 0.2557959258556366,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 5,
+          "course": "continuous",
+          "rise_m": 0.065,
+          "going_m": 0.25,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 718,
+          "time_s": 1.436,
+          "foot": "right",
+          "speed_m_s": 0.30333620942908207,
+          "top_load_n": 84.98478746414185,
+          "contiguous_ticks": 9,
+          "contiguous_path_m": 0.009148325009993179,
+          "rolling_excess_path_m": 0.009861717076948745,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 9,
+          "ticks_below_threshold_immediately_before_load": 18,
+          "peak_tangential_speed_last_20ms": 0.7106405190624191,
+          "opposite_load_n_at_violation": 242.6430892944336,
+          "top_surface": "iic_approach",
+          "command_m_s": 0.31100690364837646,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 12,
+          "course": "up",
+          "rise_m": 0.2,
+          "going_m": 0.25,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 856,
+          "time_s": 1.712,
+          "foot": "left",
+          "speed_m_s": 0.9269015753553693,
+          "top_load_n": 415.7670440673828,
+          "contiguous_ticks": 4,
+          "contiguous_path_m": 0.00940853046661345,
+          "rolling_excess_path_m": 0.008928530466613448,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 4,
+          "ticks_below_threshold_immediately_before_load": 72,
+          "peak_tangential_speed_last_20ms": 1.52544105052948,
+          "opposite_load_n_at_violation": 167.69693756103516,
+          "top_surface": "iic_approach",
+          "command_m_s": 0.25440678000450134,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 13,
+          "course": "down",
+          "rise_m": 0.2,
+          "going_m": 0.25,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 781,
+          "time_s": 1.562,
+          "foot": "left",
+          "speed_m_s": 1.0454384088516235,
+          "top_load_n": 101.7688980102539,
+          "contiguous_ticks": 4,
+          "contiguous_path_m": 0.009725029468536378,
+          "rolling_excess_path_m": 0.009255556355584262,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 4,
+          "ticks_below_threshold_immediately_before_load": 37,
+          "peak_tangential_speed_last_20ms": 1.409704566001892,
+          "opposite_load_n_at_violation": 197.7493019104004,
+          "top_surface": "iic_upper_approach",
+          "command_m_s": 0.25093623995780945,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 16,
+          "course": "down",
+          "rise_m": 0.05,
+          "going_m": 0.26,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 812,
+          "time_s": 1.624,
+          "foot": "right",
+          "speed_m_s": 1.5059832334518433,
+          "top_load_n": 39.47684860229492,
+          "contiguous_ticks": 3,
+          "contiguous_path_m": 0.009499714374542237,
+          "rolling_excess_path_m": 0.013094345159727192,
+          "exceeded": [
+            "contiguous_path",
+            "rolling_excess_path"
+          ],
+          "ticks_since_crossing_support_threshold": 3,
+          "ticks_below_threshold_immediately_before_load": 1,
+          "peak_tangential_speed_last_20ms": 2.0184621810913086,
+          "opposite_load_n_at_violation": 199.41882705688477,
+          "top_surface": "iic_upper_approach",
+          "command_m_s": 0.2744728624820709,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 19,
+          "course": "down",
+          "rise_m": 0.065,
+          "going_m": 0.26,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 763,
+          "time_s": 1.526,
+          "foot": "right",
+          "speed_m_s": 1.0617529045939935,
+          "top_load_n": 308.1619167327881,
+          "contiguous_ticks": 4,
+          "contiguous_path_m": 0.010027473189711669,
+          "rolling_excess_path_m": 0.009547473189711669,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 4,
+          "ticks_below_threshold_immediately_before_load": 59,
+          "peak_tangential_speed_last_20ms": 1.6369956731796265,
+          "opposite_load_n_at_violation": 182.62751388549805,
+          "top_surface": "iic_upper_approach",
+          "command_m_s": 0.27092236280441284,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 20,
+          "course": "continuous",
+          "rise_m": 0.065,
+          "going_m": 0.26,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 812,
+          "time_s": 1.624,
+          "foot": "left",
+          "speed_m_s": 1.147230863571167,
+          "top_load_n": 51.000308990478516,
+          "contiguous_ticks": 4,
+          "contiguous_path_m": 0.010916629314422607,
+          "rolling_excess_path_m": 0.010436629314422609,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 4,
+          "ticks_below_threshold_immediately_before_load": 58,
+          "peak_tangential_speed_last_20ms": 1.7936265468597412,
+          "opposite_load_n_at_violation": 157.14023208618164,
+          "top_surface": "iic_approach",
+          "command_m_s": 0.2769924998283386,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 27,
+          "course": "up",
+          "rise_m": 0.2,
+          "going_m": 0.26,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 857,
+          "time_s": 1.714,
+          "foot": "left",
+          "speed_m_s": 0.6320338249206543,
+          "top_load_n": 157.94741821289062,
+          "contiguous_ticks": 5,
+          "contiguous_path_m": 0.00958137834072113,
+          "rolling_excess_path_m": 0.008981378340721128,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 5,
+          "ticks_below_threshold_immediately_before_load": 72,
+          "peak_tangential_speed_last_20ms": 1.410719394683838,
+          "opposite_load_n_at_violation": 172.6655044555664,
+          "top_surface": "iic_approach",
+          "command_m_s": 0.2535686790943146,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 29,
+          "course": "continuous",
+          "rise_m": 0.2,
+          "going_m": 0.26,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 854,
+          "time_s": 1.708,
+          "foot": "left",
+          "speed_m_s": 0.6793256998062134,
+          "top_load_n": 168.4801788330078,
+          "contiguous_ticks": 5,
+          "contiguous_path_m": 0.010218356609344484,
+          "rolling_excess_path_m": 0.009618356609344483,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 5,
+          "ticks_below_threshold_immediately_before_load": 69,
+          "peak_tangential_speed_last_20ms": 1.4794377088546753,
+          "opposite_load_n_at_violation": 160.6068572998047,
+          "top_surface": "iic_approach",
+          "command_m_s": 0.25056248903274536,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 46,
+          "course": "down",
+          "rise_m": 0.05,
+          "going_m": 0.29,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 866,
+          "time_s": 1.732,
+          "foot": "right",
+          "speed_m_s": 1.0009765625,
+          "top_load_n": 50.08763885498047,
+          "contiguous_ticks": 4,
+          "contiguous_path_m": 0.010048779487609863,
+          "rolling_excess_path_m": 0.009760286540812969,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 4,
+          "ticks_below_threshold_immediately_before_load": 82,
+          "peak_tangential_speed_last_20ms": 1.698310136795044,
+          "opposite_load_n_at_violation": 147.95791625976562,
+          "top_surface": "iic_upper_approach",
+          "command_m_s": 0.2591184079647064,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 58,
+          "course": "down",
+          "rise_m": 0.2,
+          "going_m": 0.29,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 791,
+          "time_s": 1.582,
+          "foot": "left",
+          "speed_m_s": 0.8441555838130126,
+          "top_load_n": 455.25119400024414,
+          "contiguous_ticks": 5,
+          "contiguous_path_m": 0.010538182564644458,
+          "rolling_excess_path_m": 0.010182335395728248,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 5,
+          "ticks_below_threshold_immediately_before_load": 56,
+          "peak_tangential_speed_last_20ms": 1.5602883100509644,
+          "opposite_load_n_at_violation": 138.92874765396118,
+          "top_surface": "iic_upper_approach",
+          "command_m_s": 0.26120367646217346,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 61,
+          "course": "down",
+          "rise_m": 0.05,
+          "going_m": 0.3,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 775,
+          "time_s": 1.55,
+          "foot": "right",
+          "speed_m_s": 1.4489635229110718,
+          "top_load_n": 36.645328521728516,
+          "contiguous_ticks": 3,
+          "contiguous_path_m": 0.009829867124557495,
+          "rolling_excess_path_m": 0.009485880559958637,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 3,
+          "ticks_below_threshold_immediately_before_load": 62,
+          "peak_tangential_speed_last_20ms": 1.9095152616500854,
+          "opposite_load_n_at_violation": 210.15473556518555,
+          "top_surface": "iic_upper_approach",
+          "command_m_s": 0.2872386574745178,
+          "reason": "observed_approach",
+          "phase": "approach"
+        },
+        {
+          "slot": 62,
+          "course": "continuous",
+          "rise_m": 0.05,
+          "going_m": 0.3,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 1256,
+          "time_s": 2.512,
+          "foot": "left",
+          "speed_m_s": 0.32957351207733154,
+          "top_load_n": 66.37979888916016,
+          "contiguous_ticks": 7,
+          "contiguous_path_m": 0.009477734863758087,
+          "rolling_excess_path_m": 0.00918005686485727,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 7,
+          "ticks_below_threshold_immediately_before_load": 49,
+          "peak_tangential_speed_last_20ms": 1.2732943296432495,
+          "opposite_load_n_at_violation": 256.50323486328125,
+          "top_surface": "iic_approach",
+          "command_m_s": 0.0,
+          "reason": "low_toe_at_lip",
+          "phase": "step"
+        },
+        {
+          "slot": 66,
+          "course": "up",
+          "rise_m": 0.1,
+          "going_m": 0.3,
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 709,
+          "time_s": 1.418,
+          "foot": "right",
+          "speed_m_s": 0.4791490137577057,
+          "top_load_n": 33.541568756103516,
+          "contiguous_ticks": 9,
+          "contiguous_path_m": 0.009313879311084749,
+          "rolling_excess_path_m": 0.008236714513831967,
+          "exceeded": [
+            "contiguous_path"
+          ],
+          "ticks_since_crossing_support_threshold": 9,
+          "ticks_below_threshold_immediately_before_load": 40,
+          "peak_tangential_speed_last_20ms": 0.553910493850708,
+          "opposite_load_n_at_violation": 298.9208869934082,
+          "top_surface": "iic_approach",
+          "command_m_s": 0.28682199120521545,
+          "reason": "observed_approach",
+          "phase": "approach"
+        }
+      ],
+      "first_collision_witnesses": [
+        {
+          "slot": 2,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 10,
+          "course": "down",
+          "link": "left_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 14,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_2",
+          "part": "toe"
+        },
+        {
+          "slot": 15,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 17,
+          "course": "continuous",
+          "link": "left_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 18,
+          "course": "up",
+          "link": "left_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 21,
+          "course": "up",
+          "link": "left_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 22,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "midfoot"
+        },
+        {
+          "slot": 24,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_2",
+          "part": "toe"
+        },
+        {
+          "slot": 28,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 30,
+          "course": "up",
+          "link": "left_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 39,
+          "course": "up",
+          "link": "left_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 40,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "midfoot"
+        },
+        {
+          "slot": 43,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 45,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 48,
+          "course": "up",
+          "link": "left_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 49,
+          "course": "down",
+          "link": "left_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "midfoot"
+        },
+        {
+          "slot": 56,
+          "course": "continuous",
+          "link": "left_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 59,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_2",
+          "part": "toe"
+        },
+        {
+          "slot": 60,
+          "course": "up",
+          "link": "left_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 63,
+          "course": "up",
+          "link": "left_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 65,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 69,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        }
+      ],
+      "before_stair_slips_summary": {
+        "count": 15,
+        "median_contiguous_support_until_slip_ms": 8,
+        "range_contiguous_support_until_slip_ms": [
+          6,
+          18
+        ],
+        "with_40ms_or_more_consecutive_prior_unloading": 13,
+        "median_speed_at_slip_m_s": 1.0009765625,
+        "median_opposite_load_at_slip_n": 197.7493019104004,
+        "median_delivered_vx_at_slip_m_s": 0.26120367646217346,
+        "during_observed_approach": 14
+      },
+      "first_random_forward_target_strata": [
+        {
+          "low_inclusive": 0.25,
+          "high_exclusive": 0.3,
+          "trials": 20,
+          "reached": 6,
+          "before_stair_slips": 13
+        },
+        {
+          "low_inclusive": 0.3,
+          "high_exclusive": 0.35,
+          "trials": 14,
+          "reached": 11,
+          "before_stair_slips": 1
+        },
+        {
+          "low_inclusive": 0.35,
+          "high_exclusive": 0.4,
+          "trials": 18,
+          "reached": 16,
+          "before_stair_slips": 0
+        },
+        {
+          "low_inclusive": 0.4,
+          "high_exclusive": 0.45,
+          "trials": 8,
+          "reached": 8,
+          "before_stair_slips": 0
+        },
+        {
+          "low_inclusive": 0.45,
+          "high_exclusive": 0.5,
+          "trials": 15,
+          "reached": 8,
+          "before_stair_slips": 1
+        }
+      ]
+    },
+    {
+      "update": 260,
+      "mode": "operator-clock-v1",
+      "seed": 31001,
+      "actor_sha256": "dc429099df2ea23970b60eba30f2474a9547cac3203581fd22e5e2a47028aba6",
+      "checkpoint_sha256": "1f78e4d1152d7fed8f691075632038370883f34ede66efea5d4966f58deec76e",
+      "dataset_sha256": "ba14c3a7774fc1bb2b09b77718bc37898e53717218af4308646bda8928ac461f",
+      "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/506ccaa5b8d932d8b6b75bb16b00888d3804b19e4597bea98f07904f5d3189f5/receipt.json",
+      "receipt_sha256": "506ccaa5b8d932d8b6b75bb16b00888d3804b19e4597bea98f07904f5d3189f5",
+      "overall": {
+        "trials": 75,
+        "reached": 75,
+        "hits": 63,
+        "safe": 0,
+        "terminations": {
+          "foot_side_collision": 72,
+          "loaded_foot_slip": 3
+        }
+      },
+      "by_course": {
+        "up": {
+          "trials": 25,
+          "reached": 25,
+          "hits": 20,
+          "safe": 0,
+          "terminations": {
+            "foot_side_collision": 24,
+            "loaded_foot_slip": 1
+          }
+        },
+        "down": {
+          "trials": 25,
+          "reached": 25,
+          "hits": 23,
+          "safe": 0,
+          "terminations": {
+            "foot_side_collision": 25
+          }
+        },
+        "continuous": {
+          "trials": 25,
+          "reached": 25,
+          "hits": 20,
+          "safe": 0,
+          "terminations": {
+            "foot_side_collision": 23,
+            "loaded_foot_slip": 2
+          }
+        }
+      },
+      "before_stair_slips": [],
+      "first_collision_witnesses": [
+        {
+          "slot": 0,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 1,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 2,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 3,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 4,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 5,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 6,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 7,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 10,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 12,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_2",
+          "part": "toe"
+        },
+        {
+          "slot": 13,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 14,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_2",
+          "part": "toe"
+        },
+        {
+          "slot": 15,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 17,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 18,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 19,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 20,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 21,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 22,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 23,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 25,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 28,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 30,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 31,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 32,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 33,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 34,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 35,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 37,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 38,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 40,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 42,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 43,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 44,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 45,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 46,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 47,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 48,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 49,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 50,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 51,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 52,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 53,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 54,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 55,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 56,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 57,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 58,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 59,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 60,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 61,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 62,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 63,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 65,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 66,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 67,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 68,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 69,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 70,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 71,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 72,
+          "course": "up",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        },
+        {
+          "slot": 73,
+          "course": "down",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_upper_approach",
+          "part": "heel"
+        },
+        {
+          "slot": 74,
+          "course": "continuous",
+          "link": "right_ankle_roll_link",
+          "surface": "iic_tread_1",
+          "part": "toe"
+        }
+      ]
+    }
+  ],
+  "inference_limits": "First-target speed strata describe paired checkpoints with the same slot/seed; geometry, direction, and optical approach are not controlled between strata, so cannot isolate speed as a cause. Sub-threshold load is a contact observation, not proof of full liftoff."
+}

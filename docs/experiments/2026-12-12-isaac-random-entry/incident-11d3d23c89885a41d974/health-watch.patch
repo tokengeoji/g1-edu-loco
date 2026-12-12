@@ -1,0 +1,53 @@
+--- a/health_watch.py
++++ b/health_watch.py
+@@ -82,6 +82,26 @@
+     return result
+ 
+ 
++def failure_streak(log, sequence):
++    """Find failed exits at the active checkpoint or immediately adjacent updates."""
++    exits = re.findall(r'^(\S+) trainer exited rc=\S+ status=(\S+) checkpoint=(\S+);', log, re.MULTILINE)
++    first = None
++    count = 0
++    following = sequence
++    for utc, status, checkpoint in reversed(exits):
++        if status != 'failed' or not checkpoint.isdigit():
++            break
++        current = int(checkpoint)
++        if not count and current != sequence:
++            break
++        if following - current not in (0, 1):
++            break
++        first = dict(first_checkpoint=current, first_exit_utc=utc)
++        following = current
++        count += 1
++    return dict(first or {}, count=count)
++
++
+ def complete(session):
+     name = session.get('completion_checkpoint', '')
+     if Path(name).name != name or not name.startswith('checkpoint-') or not name.endswith('.pt'):
+@@ -137,6 +157,9 @@
+         sig = [kind, review['last_review_update']]
+         if review.get('scope'):
+             sig.append(review['scope'])
++    elif kind == 'repeated_trainer_failures' and state.get('failed_exit_streak', {}).get('count', 0) >= 3:
++        streak = state['failed_exit_streak']
++        sig = [kind, streak['first_checkpoint'], streak['first_exit_utc']]
+     elif kind == 'curriculum_evaluation_evidence':
+         review = state['evaluation']
+         sig = [kind, review.get('scope'), review.get('expected_update'), review.get('error')]
+@@ -289,9 +312,11 @@
+         kind = 'supervisor_missing_with_writer'
+     else:
+         state['status'] = 'training' if worker else 'supervised_retry'
+-        count = retries(tail(RUN / 'supervisor.log'), seq)
++        log = tail(RUN / 'supervisor.log')
++        count = retries(log, seq)
++        state['failed_exit_streak'] = failure_streak(log, seq)
+         state['retries_at_checkpoint'] = count
+-        if count >= 3:
++        if count >= 3 or state['failed_exit_streak']['count'] >= 3:
+             kind = 'repeated_trainer_failures'
+         elif worker and now - activity > 1800 and now - state['last_cpu_activity'] > 600:
+             kind = 'no_artifact_or_cpu_progress'
