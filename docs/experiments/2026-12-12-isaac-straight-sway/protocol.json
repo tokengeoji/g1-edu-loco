@@ -1,0 +1,40 @@
+{
+  "recorded_utc": "2026-12-12T12:02:41.728399+00:00",
+  "run": "isaac-g1-official-stair-ft-v1",
+  "parent_update": 265,
+  "parent_sha256": "a4fdbc6cbbc6866e6057a6cd3bc1d57c2fc0c5411ae83fc30b39bb5f7c9c3d08",
+  "official_initialization": "author-stair-onnx-finetune-v1",
+  "active_command": {
+    "schema": 1,
+    "previous": {
+      "schema": 1,
+      "mode": "random-speed-entry-v2",
+      "previous": {
+        "schema": 1,
+        "mode": "random-speed-entry-v1",
+        "parent_update": 230,
+        "parent_sha256": "c3ecef5ef1c7a0c3eb3b2870055a9442ccff640949577202e202fc9a0d1c7020"
+      },
+      "parent_update": 231,
+      "parent_sha256": "d13c109d2c762dde23dcdd99094cc5ff6aa693bf75064f73168deda8cb6b3e59"
+    },
+    "mode": "random-speed-entry-v3",
+    "parent_update": 232,
+    "parent_sha256": "e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294"
+  },
+  "independent_variable": "Jointly enable the symmetric straight-walking yaw, center offset and alternating-sway training reward.",
+  "comparison": "One native on-policy PPO collection, one update per arm starting from identical mean, encoder, critic, exploration, Adam and post-collection RNG. The control excludes all three shaping terms from rewards and recomputes GAE. Frozen 75-lane deterministic evaluation of each child, mean actions with speed seed 31001 rollout 0. The same 75 conditions and safe-finish rules apply to all arms.",
+  "heading_endpoints": [
+    "signed/absolute torso yaw and lateral deviation immediately before first contact",
+    "same fixed approach time and repeated support cycle when observed",
+    "separate sustained lateral drift and excessive alternating movement, using both directions"
+  ],
+  "safety_endpoints": [
+    "first contacts reached / all attempts",
+    "first-contact collisions / those reaching",
+    "stable first supports",
+    "safe finishes / all trials",
+    "causes by course"
+  ],
+  "interpretation": "Report both arms, signed values, absolute values, common-reached cohorts and nonreach. A single update and one fixed speed draw are insufficient to establish a persistent improvement. No changes to external forward requests, depth inputs or safety criteria."
+}

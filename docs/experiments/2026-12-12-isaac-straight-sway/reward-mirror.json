@@ -1,0 +1,80 @@
+{
+  "verified_utc": "2026-12-12T12:03:02.412495+00:00",
+  "model_update": 260,
+  "mode": "student_mean",
+  "checkpoint_sha256": "1f78e4d1152d7fed8f691075632038370883f34ede66efea5d4966f58deec76e",
+  "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/cad088f8ff556a103a3abbbdf51c79fb58ff7465f2dcd09be21116744d65837b/receipt.json",
+  "receipt_sha256": "cad088f8ff556a103a3abbbdf51c79fb58ff7465f2dcd09be21116744d65837b",
+  "dataset_sha256": "60ac5f32a4d17346c8bc18e2ac12761964990b1ae45dc0b2ccfce2353a6da85e",
+  "spec": {
+    "mode": "straight-stair-heading-v1",
+    "axis_world_xy": [
+      1.0,
+      0.0
+    ],
+    "filter_time_constant_s": 0.2,
+    "yaw_deadband_deg": 1.0,
+    "yaw_saturation_deg": 12.0,
+    "yaw_max_cost_per_s": 0.1,
+    "drift_deadband_m": 0.04,
+    "drift_saturation_m": 0.12,
+    "drift_max_cost_per_s": 0.08,
+    "sway_deadband_m": 0.02,
+    "sway_saturation_m": 0.08,
+    "sway_max_cost_per_s": 0.04,
+    "peak_decay_time_s": 0.8,
+    "command_gate": "external straight forward request"
+  },
+  "lanes": 75,
+  "policy_rows": 17705,
+  "accepted_physics_rows": 176734,
+  "externally_requested_straight_physics_rows": 102028,
+  "mean_total_per_attempt": -0.12166682777688588,
+  "terms": {
+    "torso_heading": {
+      "total": -4.0034935361946,
+      "active_policy_rows": 9887,
+      "maximum_abs_mirror_error": 0.0,
+      "active_lanes": 75
+    },
+    "lateral_drift": {
+      "total": -5.121518547071729,
+      "active_policy_rows": 5662,
+      "maximum_abs_mirror_error": 0.0,
+      "active_lanes": 58
+    },
+    "lateral_sway": {
+      "total": 0.0,
+      "active_policy_rows": 0,
+      "maximum_abs_mirror_error": 0.0,
+      "active_lanes": 0
+    }
+  },
+  "reflection": "Mirror global torso Y about that lane's center, conjugate body orientation by diag(1,-1,1), mirror vy and yaw command. Initial-state pose and all accepted native physics samples transformed.",
+  "synthetic_sinusoid": {
+    "period_s": 0.72,
+    "duration_s": 3.0,
+    "external_command": [
+      0.35,
+      0,
+      0
+    ],
+    "peak_signed_displacement_m_results": {
+      "0.02": {
+        "torso_heading": 0.0,
+        "lateral_drift": 0.0,
+        "lateral_sway": 0.0
+      },
+      "0.11": {
+        "torso_heading": 0.0,
+        "lateral_drift": -0.015486660556047497,
+        "lateral_sway": -0.062146414472313394
+      },
+      "-0.11": {
+        "torso_heading": 0.0,
+        "lateral_drift": -0.015486660556047497,
+        "lateral_sway": -0.062146414472313394
+      }
+    }
+  }
+}
