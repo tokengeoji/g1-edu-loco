@@ -34,12 +34,25 @@ def live_parent():
     session = json.loads((training / "session.json").read_text())
     if (RUN / "health.stop").exists() or session["status"] in ("completed", "interrupted", "failed"):
         raise ValueError("Preserve the stopped, failed or completed session for review")
-    pid = int((RUN / "trainer.pid").read_text())
+    # The supervisor may record /isaac-sim/python.sh as its Popen child.
+    # Bind any subsequent guard to the actual Python trainer process and start time.
+    wrapper = int((RUN / "trainer.pid").read_text())
+    candidates = [wrapper, *(int(pid) for pid in Path(f"/proc/{wrapper}/task/{wrapper}/children").read_text().split())]
+    bound = []
+    for pid in candidates:
+        proc = Path("/proc") / str(pid)
+        try:
+            cmd = proc.joinpath("cmdline").read_bytes().decode().split("\0")
+            if (proc.joinpath("cwd").resolve() == LIVE and proc.joinpath("exe").resolve().name.startswith("python")
+                    and "simulation/isaaclab/stair_train.py" in cmd and "--resume" in cmd and "--output" in cmd
+                    and cmd[cmd.index("--output") + 1] == str(training)):
+                bound.append((pid, proc.joinpath("stat").read_text().rsplit(")", 1)[1].split()[19]))
+        except FileNotFoundError:
+            pass
+    if len(bound) != 1:
+        raise ValueError("Could not bind one current Python trainer to the supervisor and run")
+    pid, start_ticks = bound[0]
     proc = Path("/proc") / str(pid)
-    cmd = proc.joinpath("cmdline").read_bytes().decode().split("\0")
-    if (proc.joinpath("cwd").resolve() != LIVE or "--resume" not in cmd or "--output" not in cmd
-            or cmd[cmd.index("--output") + 1] != str(training)):
-        raise ValueError("Recorded trainer PID does not own this run")
     seq = int(session["checkpoint_sequence"])
     checkpoint = training / "rolling" / f"checkpoint-{seq % 2}.pt"
     # Keep one descriptor open throughout the hash and deserialize operations.
@@ -58,9 +71,10 @@ def live_parent():
             or receipt.get("ppo_updates") != progress["ppo_updates"] or not receipt.get("sha256_verified_utc")):
         raise ValueError("Remote private checkpoint verification differs from the current durable parent")
     if (json.loads((training / "session.json").read_text())["checkpoint_sequence"] != seq
-            or proc.joinpath("cwd").resolve() != LIVE):
+            or proc.joinpath("cwd").resolve() != LIVE
+            or proc.joinpath("stat").read_text().rsplit(")", 1)[1].split()[19] != start_ticks):
         raise ValueError("Trainer boundary changed while reading backup evidence")
-    return dict(pid=pid, checkpoint_sequence=seq, ppo_updates=progress["ppo_updates"], sha256=sha,
+    return dict(pid=pid, pid_start_ticks=start_ticks, checkpoint_sequence=seq, ppo_updates=progress["ppo_updates"], sha256=sha,
                 backup_receipt=str(receipt_path), drive_file_id=receipt["drive_file_id"],
                 append_on_guarded_resume=["--adaptive-official-ppo", "--optimizer-parent-sha256", sha])
 

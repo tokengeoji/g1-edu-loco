@@ -191,15 +191,14 @@ def audit_bootstrap(root, capture):
                  critic_max_abs_change=delta, actor_adam_states=0, critic_adam_states=len(opt.state), stats=stats))
 
 
-def grade_frozen(root):
+def grade_pair(panels, *, strict_initial):
     from simulation.isaaclab.stair_entry_evaluation_score import grade
     from simulation.isaaclab.stair_heading_frozen_score import summarize
-    compare = json.loads((root / "matched-optimizer.json").read_text())
     result = {}
     rows = {}
-    for arm, panel in (("control", "pinned-original"), ("adaptive", "pinned-adaptive")):
-        data, meta = grade(root/panel)
-        if meta["checkpoint_sha256"] != compare[arm]["checkpoint_sha256"]:
+    for arm, (panel, sha) in panels.items():
+        data, meta = grade(panel)
+        if meta["checkpoint_sha256"] != sha:
             raise ValueError("Frozen replay checkpoint differs from the PPO fit")
         rows[arm] = data
         result[arm] = dict(
@@ -212,7 +211,7 @@ def grade_frozen(root):
         raise ValueError("Frozen panel seeds differ")
     result["initial_matches"] = {k:sum(a[k] == b[k] for a,b in pairs) for k in
                                  ("initial_physics_sha256","initial_body_sha256","initial_depth_sha256","config_sha256")}
-    if list(result["initial_matches"].values()) != [75]*4:
+    if strict_initial and list(result["initial_matches"].values()) != [75]*4:
         raise ValueError(f"Paired frozen conditions differ: {result['initial_matches']}")
     result["paired_changes"] = {
         metric:dict(control_only=sum(a[metric] and not b[metric] for a,b in pairs),
@@ -223,7 +222,74 @@ def grade_frozen(root):
                                   **{arm:{key:r[key] for key in ("outcome","first_stair_observed","first_collision",
                                                                 "stable_first_support","safe_complete","reward")}
                                      for arm,r in (("control",a),("adaptive",b))}) for a,b in pairs]
+    return result
+
+
+def grade_frozen(root):
+    common = json.loads((root / "matched-optimizer.json").read_text())
+    panels = {arm:(root/directory, common[arm]["checkpoint_sha256"])
+              for arm, directory in (("control","pinned-original"),("adaptive","pinned-adaptive"))}
+    result = grade_pair(panels, strict_initial=True)
     replace_json(root/"frozen-optimizer.json", result)
+    return result
+
+
+def primary_panel(root, training, final, seed):
+    native, = (training/"curriculum-evaluations"/"random-speed-entry-v3").glob(f"{final:08d}-*.json")
+    native_info = json.loads(native.read_text())
+    spec = native_info["command_experiment"]
+    if spec != dict(seed=seed, rollout=0, mode="random-speed-entry-v3"):
+        raise ValueError("Native comparison used a different command protocol")
+    raw = native_info["raw"]
+    receipt = training/"partial-traces"/raw["receipt_path"]
+    manifest = json.loads(receipt.read_text())
+    if (native_info["trials"] != 75 or raw["checkpoint_sha256"] != native_info["checkpoint_sha256"]
+            or any(l["course_geometry"]["command_experiment"] != spec for l in manifest["lanes"])):
+        raise ValueError("Native comparison provenance differs from the raw archive")
+    # Reuse the strict frozen scorer, including per-decision RNG schedule and geometry
+    # checks. Its auxiliary list of targets comes from the actual source receipt.
+    main_panel = root/f"archived-primary-{final}"
+    main_panel.mkdir(exist_ok=True)
+    targets = [lane["course_geometry"]["speed_targets_m_s"] for lane in manifest["lanes"]]
+    with np.load(receipt.parent/manifest["dataset"]["path"], allow_pickle=False) as data:
+        ids, phases = data["action_slot"], data["action_entry_phase"]
+        counts = [dict(Counter(x.decode() for x in phases[ids == lane["slot"]])) for lane in manifest["lanes"]]
+    replace_json(main_panel/"verified.json", dict(arm=spec["mode"], update=final, seed=spec["seed"], rollout=spec["rollout"],
+                 optimizer_steps=0, checkpoint_sha256=raw["checkpoint_sha256"], receipt=str(receipt), receipt_sha256=raw["receipt_sha256"],
+                 dataset_sha256=raw["dataset_sha256"], actor_sha256=raw["behavior_policy_sha256"],
+                 command_experiment=dict(spec, targets_m_s=targets, phase_decisions=counts)))
+    return main_panel, native, native_info
+
+
+def grade_continuation(root, training):
+    source = json.loads((root/"matched-optimizer.json").read_text())
+    first = source["parent_update"] + 1
+    final = first + 2
+    main_panel, native, native_info = primary_panel(root, training, final, source["seed"])
+    prior_sha = source["adaptive"]["checkpoint_sha256"]
+    adaptive_budgets = [dict(ppo_update=first, transitions=source["transitions"], adam_steps=source["adaptive"]["stats"]["optimizer_steps"])]
+    for n in (first+1, final):
+        rec = json.loads((root/f"adaptive-continuation-{n}"/"train-verified.json").read_text())
+        if (rec["parent_sha256"] != prior_sha or rec["child_progress"]["ppo_updates"] != n or rec["slots"] != 75
+                or rec["command_experiment"]["rollout"] != n or not rec["restored_adam"] or not rec["samples_sha256"]):
+            raise ValueError("Adaptive continuation lineage or on-policy evidence differs")
+        prior_sha = rec["checkpoint_sha256"]
+        adaptive_budgets.append(dict(ppo_update=n, transitions=rec["new_transitions"], adam_steps=rec["ppo"]["optimizer_steps"]))
+    panels = dict(control=(main_panel,native_info["checkpoint_sha256"]),adaptive=(root/f"frozen-adaptive-{final}",prior_sha))
+    score = grade_pair(panels, strict_initial=False)
+    old = score["control"]["by_course"]["all"]
+    for native_key, computed_key in (("first_collisions","first_collisions"), ("safe_completions","safe"), ("reached","reached")):
+        if old[computed_key] != native_info[native_key]:
+            raise ValueError(f"Regrading primary raw traces differs for {native_key}")
+    records = {event["ppo_updates"]:event for path in training.glob("progress*.jsonl") for line in path.open()
+               if (event:=json.loads(line)).get("event") == "ppo_update" and first-1 <= event["ppo_updates"] <= final}
+    native_budgets = [dict(ppo_update=n, transitions=records[n]["transitions"] - records[n-1]["transitions"],
+                           adam_steps=records[n]["optimizer_steps_this_update"]) for n in range(first,final+1)]
+    if records[first]["episode_archive"]["checkpoint_sha256"] != source["parent_sha256"]:
+        raise ValueError("Original and adaptive branches have different parents")
+    score.update(common_parent_sha256=source["parent_sha256"], original_training=native_budgets,
+                 adaptive_training=adaptive_budgets, native_frozen_receipt=str(native), native_frozen_receipt_sha256=file_digest(native))
+    replace_json(root/f"frozen-optimizer-{final}.json", score)
 
 
 if __name__ == "__main__":
@@ -233,10 +299,13 @@ if __name__ == "__main__":
     p.add_argument("--heldout-critic-only", action="store_true")
     p.add_argument("--bootstrap-capture", type=Path)
     p.add_argument("--grade-frozen", action="store_true")
+    p.add_argument("--grade-continuation", action="store_true")
     p.add_argument("--optimizer-factors", action="store_true")
     args = p.parse_args()
     torch.set_num_threads(1)
-    if args.optimizer_factors:
+    if args.grade_continuation:
+        grade_continuation(args.output.resolve(), args.training.resolve())
+    elif args.optimizer_factors:
         compare(args.output.resolve(), args.training.resolve(), factorial=True)
     elif args.grade_frozen:
         grade_frozen(args.output.resolve())
