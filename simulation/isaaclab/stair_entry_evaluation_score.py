@@ -15,6 +15,7 @@ from simulation.isaaclab.stair_command import OPERATOR_CLOCK_PROTOCOL, operator_
 from simulation.isaaclab.stair_course import HEIGHTS_M, KINDS, TRAIN_GOINGS_M
 from simulation.isaaclab.stair_entry_evaluation import ARMS, ENTRY_ARMS
 from simulation.isaaclab.stair_episode_archive import file_sha256
+from simulation.isaaclab.stair_entry_transfer_audit import assess_claim
 from simulation.isaaclab.stair_first_contact import classify_first_contact
 from simulation.isaaclab.stair_safe_step_archive import first_support_timing, rotate
 from simulation.isaaclab.stair_slip import SAFE_GAIT_RULE_ID
@@ -45,7 +46,7 @@ def load(arm_path):
             actions.update(read("action", "requested_command"))
         if source["arm"] in ENTRY_ARMS:
             actions.update(read("action", "entry_phase entry_reason entry_swing_foot entry_toe_clearance_m entry_edge_m entry_center_offset_m entry_yaw_error_rad"))
-        if source["arm"] == ENTRY_ARMS[1]:
+        if source["arm"] == ENTRY_ARMS[1] and "action_entry_first_tread_front_m" in data.files:
             actions.update(read("action", "entry_first_tread_front_m entry_first_tread_back_m "
                                          "entry_first_tread_target_z_m entry_target_last_optical_tick"))
         require(np.array_equal(data["action_raw_action"], data["action_behavior_mean"]), "Policy actions are not frozen means")
@@ -138,7 +139,7 @@ def grade(arm_path):
         edge_at_release = center_at_release = yaw_at_release = None
         actual_release_y_m = actual_release_yaw_deg = None
         phase_at_contact = reason_at_contact = None
-        witness_transfer = None
+        witness_transfer = verdict = None
         if arm in ENTRY_ARMS:
             if first_index is not None:
                 phase_at_contact = trial["entry_phase"][first_index].decode()
@@ -166,7 +167,9 @@ def grade(arm_path):
                 toe_world = foot_pose[:3] + rotate(foot_pose[3:], np.array([.145, 0., -.028]))
                 first_top_z = cfg["spawn_floor_z_m"] + (-1 if lane["course"] == "down" else 1) * lane["rise_m"]
                 estimated_clearance = float(trial["entry_toe_clearance_m"][claim_index])
-                witness_transfer = dict(
+                verdict = assess_claim(loads, phys["accepted_tick"], surfaces, foot_id, transferred,
+                                       lane["support"]["support_threshold_n"])
+                witness_transfer = dict(**verdict,
                     toe_world_xz_m=toe_world[[0, 2]].tolist(), raw_minus_first_top_z_m=float(toe_world[2] - first_top_z),
                     estimated_toe_clearance_m=estimated_clearance if np.isfinite(estimated_clearance) else None,
                     first_tread_interval_x_m=[cfg["geometry"]["start_x_m"],cfg["geometry"]["start_x_m"]+lane["going_m"]],
@@ -175,7 +178,7 @@ def grade(arm_path):
                     max_same_foot_first_tread_load_n=float(loads[:transferred, foot_id, surfaces.index("iic_tread_1"),1].max()),
                     all_measured_first_tread_support_times_s=lane["support"][key][0],
                     live_edge_at_claim=bool(np.isfinite(trial["entry_edge_m"][claim_index])))
-                if arm == ENTRY_ARMS[1]:
+                if "entry_first_tread_front_m" in trial:
                     witness_transfer.update(
                         bounded_front_m=float(trial["entry_first_tread_front_m"][claim_index]),
                         bounded_back_m=float(trial["entry_first_tread_back_m"][claim_index]),
@@ -197,6 +200,7 @@ def grade(arm_path):
             traverse_foot_first_support_tick=transfer_foot_support_tick,
             transfer_evidence=json.dumps(witness_transfer, sort_keys=True, allow_nan=False) if witness_transfer else "",
             traverse_before_verified_first_support=premature_transfer,
+            transfer_status=verdict["status"] if verdict else None,
             reached_before_entry_authorized=bool(arm in ENTRY_ARMS and first_tick is not None and (released is None or first_tick<released)),
             entry_phase_at_contact=phase_at_contact, entry_reason_at_contact=reason_at_contact,
             first_contact_tick=first_tick, first_stair_observed=bool(first["first_stair_contact_observed"]),
@@ -228,6 +232,8 @@ def counts(rows):
     n = len(rows)
     first = sum(r["first_stair_observed"] for r in rows)
     hits = sum(r["first_collision"] for r in rows)
+    deadline_returns = [r["reward"] for r in rows if r["outcome"] == "deadline"]
+    hazard_returns = [r["reward"] for r in rows if r["outcome"] not in ("deadline", "complete")]
     phase_counts, reason_counts = Counter(), Counter()
     for r in rows:
         phase_counts.update(json.loads(r["entry_phases"]))
@@ -253,6 +259,9 @@ def counts(rows):
         lanes_ever_held=sum(r["held_forward_steps"]>0 for r in rows),
         lanes_requested_forward_held_continuously_one_second=sum(r["longest_requested_hold_s"]>=1. for r in rows),
         lanes_step_authorized=sum(r["step_authorized_tick"] is not None for r in rows),
+        transfer_actually_on_first_tread_at_claim=sum(r["transfer_status"] == "verified_current" for r in rows),
+        transfer_after_previously_supported_first_tread_left=sum(r["transfer_status"] == "late_after_first_foot_left" for r in rows),
+        transfer_without_same_foot_window_by_claim=sum(r["transfer_status"] == "unverified_same_foot" for r in rows),
         lanes_traverse_authorized=sum(r["traverse_authorized_tick"] is not None for r in rows),
         traverse_after_verified_same_foot_support=sum(r["traverse_authorized_tick"] is not None
                                               and not r["traverse_before_verified_first_support"] for r in rows),
@@ -266,6 +275,8 @@ def counts(rows):
         lanes_within_burst_request_changed=sum(r["within_burst_request_changes"]>0 for r in rows),
         median_abs_precontact_lateral_m=median(abs(r["precontact_lateral_m"]) for r in rows if r["first_stair_observed"]) if first else None,
         median_abs_precontact_yaw_deg=median(abs(r["precontact_yaw_deg"]) for r in rows if r["first_stair_observed"]) if first else None,
+        median_deadline_return=median(deadline_returns) if deadline_returns else None,
+        median_other_failure_return=median(hazard_returns) if hazard_returns else None,
         median_max_advance_m=median(r["max_advance_m"] for r in rows), median_return=median(r["reward"] for r in rows))
 
 

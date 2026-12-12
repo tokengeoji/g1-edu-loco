@@ -1,0 +1,76 @@
+{
+  "parent_ppo": 230,
+  "child_ppo": 231,
+  "parent_sha256": "c3ecef5ef1c7a0c3eb3b2870055a9442ccff640949577202e202fc9a0d1c7020",
+  "child_sha256": "d13c109d2c762dde23dcdd99094cc5ff6aa693bf75064f73168deda8cb6b3e59",
+  "optimizer_steps": 20,
+  "stochastic_transitions": 14377,
+  "parameters": {
+    "actor": {
+      "changed_tensors": 8,
+      "total_tensors": 8,
+      "max_abs_delta": 5.202298052608967e-05
+    },
+    "encoder": {
+      "changed_tensors": 8,
+      "total_tensors": 8,
+      "max_abs_delta": 3.452599048614502e-05
+    },
+    "critic": {
+      "changed_tensors": 6,
+      "total_tensors": 6,
+      "max_abs_delta": 5.3379684686660767e-05
+    },
+    "log_std": {
+      "changed_tensors": 1,
+      "total_tensors": 1,
+      "max_abs_delta": 8.106231689453125e-06
+    }
+  },
+  "command_experiment": {
+    "mode": "random-speed-entry-v1",
+    "rollout": 231,
+    "seed": 31001
+  },
+  "moving_requested_vx_range_m_s": [
+    0.2501000761985779,
+    0.499942809343338
+  ],
+  "modified_command_decisions": 5569,
+  "phase_decisions": {
+    "approach": 6463,
+    "align": 503,
+    "step": 7326,
+    "traverse": 85
+  },
+  "command_reasons": {
+    "operator_stop": 5632,
+    "observed_approach": 2706,
+    "align_or_settle": 403,
+    "aligned_stance": 59,
+    "waiting_for_liftoff": 1352,
+    "unobserved_entry": 7,
+    "swing_monitor": 1695,
+    "low_toe_at_lip": 2288,
+    "low_heel_at_departure_lip": 3,
+    "settle_first_foot": 161,
+    "first_transfer_observed": 70,
+    "posture": 1
+  },
+  "outcomes": {
+    "loaded_foot_slip": 37,
+    "foot_side_collision": 32,
+    "deadline": 3,
+    "hardware_limit_exceeded": 3
+  },
+  "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/9521f0382a2941672a76964b4ffc7e136f5340db9eb2bf0adc713086130cde17/receipt.json",
+  "receipt_sha256": "9521f0382a2941672a76964b4ffc7e136f5340db9eb2bf0adc713086130cde17",
+  "dataset_sha256": "eba9c67f0b94b9d641617b9d989d11495285d521e83a4574694394fa54f2c03b",
+  "remote_backup": {
+    "sha256": "d13c109d2c762dde23dcdd99094cc5ff6aa693bf75064f73168deda8cb6b3e59",
+    "bytes": 18612489,
+    "shared": false,
+    "local_validation_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/drive-verified/231-d13c109d2c762dde23dcdd99094cc5ff6aa693bf75064f73168deda8cb6b3e59.json",
+    "receipt_sha256": "6ff035876e99ec6be79094fd6a8e935c99c5f4895ca641eee664e8c82bac399c"
+  }
+}

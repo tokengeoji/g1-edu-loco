@@ -1485,12 +1485,33 @@ def main():
                 return
             record.parent.mkdir(parents=True, exist_ok=True)
             spec = dict(mode=curriculum["mode"], seed=args.seed, rollout=0)
-            reports, meta = evaluate(net, label=f"{curriculum['mode']}-{index:08d}-{digest[:12]}",
-                                     checkpoint_path=checkpoint, checkpoint_sha256=digest, command_experiment=spec)
-            raw = meta["episode_archive"]
-            contacts = analyze(Path(meta["partial_trace_index"]).parent / raw["receipt_path"])
+            # A separate native evaluator can finish the next phase's baseline while the
+            # preceding phase evaluates its child. Accept only its sealed, matched 75 lanes.
+            prepared = output / "prepared-curriculum-panels" / spec["mode"] / digest / "verified.json"
+            if prepared.is_file():
+                evidence = json.loads(prepared.read_text())
+                receipt_path = Path(evidence["receipt"])
+                manifest = json.loads(receipt_path.read_text())
+                if (evidence["checkpoint_sha256"] != digest or evidence["update"] != index
+                        or evidence["optimizer_steps"] != 0 or file_digest(receipt_path) != evidence["receipt_sha256"]
+                        or manifest["checkpoint_sha256"] != digest or manifest["policy_mode"] != "student_mean"
+                        or manifest["status"] != "recorded" or manifest["seed"] != spec["seed"]
+                        or evidence["dataset_sha256"] != manifest["dataset"]["sha256"]
+                        or any(lane["course_geometry"].get("command_experiment") != spec for lane in manifest["lanes"])):
+                    raise ValueError("Independent curriculum baseline does not match the active evaluation")
+                reports = manifest["lanes"]
+                raw = dict(receipt_path=str(receipt_path), receipt_sha256=evidence["receipt_sha256"],
+                           dataset_sha256=evidence["dataset_sha256"])
+            else:
+                reports, meta = evaluate(net, label=f"{curriculum['mode']}-{index:08d}-{digest[:12]}",
+                                         checkpoint_path=checkpoint, checkpoint_sha256=digest, command_experiment=spec)
+                raw = meta["episode_archive"]
+                receipt_path = Path(meta["partial_trace_index"]).parent / raw["receipt_path"]
+            complete_conditions(reports, nominal_courses)
+            contacts = analyze(receipt_path)
             cells = [dict(course=r["course"], rise_m=r["rise_m"], going_m=r["going_m"], outcome=r["outcome"],
-                          first_stable=(r["support"]["descent_levels" if r["course"] == "down" else "ascent_levels"] >= 1),
+                          first_stable=(not contact["first_stair_contact_later_treads_only"]
+                                        and r["support"]["descent_levels" if r["course"] == "down" else "ascent_levels"] >= 1),
                           reward=r["reward"], **contact)
                      for r, contact in zip(reports, contacts, strict=True)]
             replace_json(record, dict(ppo_updates=index, checkpoint_sha256=digest, command_experiment=spec,
