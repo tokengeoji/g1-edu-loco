@@ -52,3 +52,18 @@ PYTHONPATH=. /isaac-sim/python.sh "$study/rescore.py" --run "$run" --output "$ou
 PYTHONPATH=. /isaac-sim/python.sh "$study/summarize_contact.py" --study "$out"
 PYTHONPATH=. /isaac-sim/python.sh "$study/portable_replay.py" "$out/replay-map.json" "$out/contact-prefixes.npz" --pack
 ```
+
+## 기존 종료 상태 복원
+
+물질점 이동 기준으로 기존 종료까지 살아남은 33건의 하중·순차 지지·종료 판정·명령 감독기를 원시 기록으로 복원했다. 기존 판정은 33/33건에서 원래 틱과 발로 다시 종료했고, 물질점 기준은 33/33건 모두 같은 시각까지 주행을 허용했다. 두 검출기 각각 39,705개 물리 틱을 확인했다. 3,983번의 지령과 754번의 깊이 노출을 재생했고, 복원된 지령과 원래 지령의 최대 성분 차이는 3.73×10⁻⁸이었다. 이 상태에서 실제로 다음 물리 시각까지 진행하는 별도 실험이 필요하다.
+
+나머지 61건은 동일한 물질점 기준을 전체 코스 검사기에 적용해 수정 후 첫 종료 틱까지 75,747개 틱을 재생했다. 두 구현의 첫 미끄럼 시점과 발은 61/61건 모두 일치했다. 첫 단 안정 지지·네 단 순차 지지·안전 완주는 각각 0/61이었다. 실행별 원시 경로와 해시는 [복원 결과 요약](guard-restore-summary.json)에 기록했다.
+
+**Isaac 학습 컨테이너 내부, 원본 추적이 있는 저장소 루트**에서 다음 명령으로 두 집단의 코스 검사기·명령 감독기 상태를 재생한다.
+
+```bash
+raw=/workspace/runs/isaac-g1-official-stair-ft-v1/slip-contact-study
+out=$(mktemp -d)
+G1_STAIR_COMMAND_PROTOCOL=operator-clock-v1 PYTHONPATH=. /isaac-sim/python.sh -m simulation.isaaclab.stair_slip_branch_state "$raw" --output "$out/admitted"
+G1_STAIR_COMMAND_PROTOCOL=operator-clock-v1 PYTHONPATH=. /isaac-sim/python.sh -m simulation.isaaclab.stair_slip_branch_state "$raw" --positive --output "$out/positive"
+```

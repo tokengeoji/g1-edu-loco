@@ -460,6 +460,13 @@ class StairVectorEnv:
         action_tick = self.tick
         commands = self.observe()["command"].cpu().numpy()
         targets = self._targets(raw_action)
+        return self.advance_issued_targets(action_tick, commands, targets, after_substep=after_substep, trace=trace)
+
+    def advance_issued_targets(self, action_tick, commands, targets, *, after_substep=None, trace=None):
+        """Finish the existing 20 ms hold, including a restored mid-interval state."""
+        remaining = action_tick + POLICY_TICKS - self.tick
+        if not self.active.any() or action_tick % POLICY_TICKS or not 1 <= remaining <= POLICY_TICKS:
+            raise ValueError("Issued target interval does not contain the current active physics tick")
         if trace is not None:
             trace.targets(targets)
         clips = ((targets["mapped_target"] - targets["applied_target"]).abs()
@@ -467,7 +474,7 @@ class StairVectorEnv:
         terms = [defaultdict(float) for _ in self.courses]
         terminals = [None] * self.count
         rejected = [None] * self.count
-        for _ in range(POLICY_TICKS):
+        for _ in range(remaining):
             before = self.state
             requested = self.joints.kp * (self.previous_target - before["q"]) - self.joints.kd * before["dq"]
             limited = requested.clamp(-self.joints.torque, self.joints.torque)

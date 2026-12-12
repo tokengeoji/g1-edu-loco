@@ -1,0 +1,58 @@
+{
+  "policy_mode": "scripted_diagnostic",
+  "action_prefix": "all 75 lanes use their original archived raw samples, including the original terminal action; each surviving lane subsequently uses the frozen actor with fresh seeded Gaussian samples",
+  "slip_estimator": "prior-twist-v1",
+  "source_receipt_sha256": "f567ffe13d72a4c0f74329dccdeff7f57d536b1961179fd7520dc9a008525b41",
+  "checkpoint_sha256": "1d05d3e9e6ef30d786ddef1bc7aea47b1c8c8b9e9eefce2a57d54cffa7e69309",
+  "source_seed": 31001,
+  "original_slot": 15,
+  "initial_state_matches": true,
+  "original_endpoint_tick": 845,
+  "original_outcome": "loaded_foot_slip",
+  "outcome": "loaded_foot_slip",
+  "accepted_ticks": 843,
+  "stable_first_support": false,
+  "all_four": false,
+  "safe_complete": false,
+  "prefix_comparison": {
+    "physics_q": {
+      "common_rows": 843,
+      "bitwise_equal_rows": 70,
+      "max_absolute_error": 0.025366440415382385,
+      "first_row_over_1e_4": 71
+    },
+    "physics_torso_pose": {
+      "common_rows": 843,
+      "bitwise_equal_rows": 70,
+      "max_absolute_error": 0.0152435302734375,
+      "first_row_over_1e_4": 84
+    },
+    "physics_foot_pose": {
+      "common_rows": 843,
+      "bitwise_equal_rows": 70,
+      "max_absolute_error": 0.010119589511305094,
+      "first_row_over_1e_4": 71
+    },
+    "action_raw_action": {
+      "common_rows": 85,
+      "bitwise_equal_rows": 85,
+      "max_absolute_error": 0.0,
+      "first_row_over_1e_4": null
+    },
+    "action_command": {
+      "common_rows": 85,
+      "bitwise_equal_rows": 50,
+      "max_absolute_error": 0.029612358659505844,
+      "first_row_over_1e_4": 50
+    },
+    "action_depth_history_sha256": {
+      "common_rows": 85,
+      "bitwise_equal_rows": 5,
+      "max_absolute_error": 253.0,
+      "first_row_over_1e_4": 2
+    }
+  },
+  "replay_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/slip-contact-study/native-265-prior-twist-v1/trace/all-rollouts/95105e1379aace7e41c610ac63d77cd6709dcb6a588e1b32e24a30a536d88069/receipt.json",
+  "receipt_sha256": "95105e1379aace7e41c610ac63d77cd6709dcb6a588e1b32e24a30a536d88069",
+  "dataset_sha256": "da9932606f64e3eacb8c1b07a8468447e99a9d8cbcdd33ed5f10808fa3121412"
+}

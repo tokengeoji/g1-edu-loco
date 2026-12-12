@@ -2,13 +2,14 @@
 import argparse
 from collections import Counter
 from copy import deepcopy
+import fcntl
 import json
 from pathlib import Path
 
 import numpy as np
 import torch
 
-from simulation.isaaclab.stair_contact_motion import MATERIAL, RULE_IDS, configured_estimator
+from simulation.isaaclab.stair_contact_motion import MATERIAL, RULE_IDS, configured_estimator, rotation_wxyz
 from simulation.isaaclab.stair_safe_step_train import rollout_gae
 from simulation.isaaclab.stair_train import atomic_write, file_digest, make_critic, ppo_update, replace_json
 from simulation.isaaclab.stair_verification import actor_digest
@@ -51,7 +52,6 @@ def touchdown_events(receipt):
                     raise ValueError("Landing load lacks matching raw contact points")
                 # Attach this tick's contact positions to the foot, then evaluate those material
                 # marks using the foot twist immediately before impact and the prior orientation.
-                from simulation.isaaclab.stair_contact_motion import rotation_wxyz
                 p0, p1 = pose[i, foot], pose[i+1, foot]
                 offset = (rows[:,1:4] - p1[:3]) @ rotation_wxyz(p1[3:]) @ rotation_wxyz(p0[3:]).T
                 v = twist[i, foot, :3] + np.cross(twist[i, foot, 3:], offset)
@@ -64,7 +64,7 @@ def touchdown_events(receipt):
     return events
 
 
-def train(root, parent, digest, seed, parent_update):
+def collect(root, parent, digest, seed):
     collection = root / "collection.json"
     if not collection.is_file():
         common = root / "common"
@@ -80,7 +80,15 @@ def train(root, parent, digest, seed, parent_update):
         replace_json(collection, dict(parent_sha256=digest, seed=seed, protocol=SPEC, receipt=str(receipt),
                     receipt_sha256=file_digest(receipt), batch=str(batch), batch_sha256=file_digest(batch),
                     outcomes=dict(Counter(row["outcome"] for row in reports))))
-    info = json.loads(collection.read_text())
+    return json.loads(collection.read_text())
+
+
+def train(root, parent, digest, seed, parent_update, *, collect_only=False):
+    with (root/".collection.lock").open("a+b") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        info = collect(root, parent, digest, seed)
+    if collect_only:
+        return
     batch_path, receipt = Path(info["batch"]), Path(info["receipt"])
     if (info["parent_sha256"] != digest or info["batch_sha256"] != file_digest(batch_path)
             or info["receipt_sha256"] != file_digest(receipt) or info["seed"] != seed or info["protocol"] != SPEC):
@@ -100,7 +108,8 @@ def train(root, parent, digest, seed, parent_update):
         raise ValueError("No measured fast landing in this batch")
     replace_json(root/"touchdowns.json", dict(protocol=SPEC, events=events))
     weights = torch.load(parent, map_location="cpu", weights_only=True)
-    assert weights["progress"]["ppo_updates"] == parent_update
+    if weights["progress"]["ppo_updates"] != parent_update:
+        raise ValueError("Unexpected parent PPO update")
     result = {}
     for arm in ("control", "treatment"):
         target = root / f"{arm}.pt"
@@ -143,10 +152,11 @@ if __name__ == "__main__":
     p.add_argument("--parent", type=Path, required=True)
     p.add_argument("--sha256", required=True)
     p.add_argument("--parent-update", required=True, type=int)
+    p.add_argument("--collect-only", action="store_true", help="Seal the shared sampled batch without optimizing")
     p.add_argument("--seed", type=int, default=31001)
     args = p.parse_args()
     if configured_estimator() != MATERIAL or file_digest(args.parent) != args.sha256:
         raise ValueError("Expected calibrated material detector and sealed common parent")
     args.study.mkdir(exist_ok=True)
     torch.set_num_threads(1)
-    train(args.study, args.parent, args.sha256, args.seed, args.parent_update)
+    train(args.study, args.parent, args.sha256, args.seed, args.parent_update, collect_only=args.collect_only)

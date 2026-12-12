@@ -82,8 +82,10 @@ def score_panel(directory, expected_sha, update, seed):
                 'Invalid physical lane or slip estimator')
         up, down = lane['support']['ascent_levels'], lane['support']['descent_levels']
         kind = cell['course']
-        all_required = (kind == 'down' or up == 4) and (kind == 'up' or down == 4)
-        cell.update(ordered_ascent=up, ordered_descent=down, all_required_steps=all_required,
+        crossed_upper = lane['support']['upper_crossed_s'] is not None
+        all_required = ((kind == 'down' or up == 4) and (kind == 'up' or down == 4)
+                        and (kind != 'continuous' or crossed_upper))
+        cell.update(ordered_ascent=up, ordered_descent=down, crossed_upper=crossed_upper, all_required_steps=all_required,
                     finish_hold_s=lane['support']['bilateral_stop_contact_s'])
         require(not cell['safe_complete'] or (all_required and
                 cell['finish_hold_s'] >= lane['course_geometry']['finish_hold_s'] - 1e-8),
@@ -123,7 +125,7 @@ def aggregate(rows):
                 deadline_without_reach=sum(r['outcome']=='deadline' and not r['first_stair_observed'] for r in rows),
                 deadline_without_first_support=sum(r['outcome']=='deadline' and not r['stable_first_support'] for r in rows),
                 median_peak_advance_m=center(r['max_advance_m'] for r in rows),
-                median_release_wait_s=center(r['longest_requested_hold_s'] for r in rows),
+                median_longest_requested_forward_hold_s=center(r['longest_requested_hold_s'] for r in rows),
                 median_base_evaluation_return=center(r['reward'] for r in rows),
                 outcomes=dict(Counter(r['outcome'] for r in rows)),
                 landing=dict(total_reloads=len(events), episodes_with_reload=sum(bool(r['touchdowns']) for r in rows),
