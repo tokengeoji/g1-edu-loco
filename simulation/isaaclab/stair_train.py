@@ -1372,7 +1372,7 @@ def main():
                              checkpoint_sha256=file_digest(checkpoint_path),
                              source_commit=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()))
 
-        from simulation.isaaclab.stair_random_command import load_curriculum
+        from simulation.isaaclab.stair_random_command import apply_pending_curriculum, load_curriculum
         curriculum = load_curriculum(output, progress, checkpoint_path, file_digest)
         if curriculum:
             if not official or not args.until_complete or args.num_envs < required_width:
@@ -1668,6 +1668,13 @@ def main():
             start = perf_counter()
             if finish_verified():
                 break
+            if curriculum:
+                selected = apply_pending_curriculum(output, progress, checkpoint_path, curriculum, file_digest, replace_json)
+                if selected != curriculum:
+                    curriculum = selected
+                    progress["training_command_curriculum"] = selected
+                    emit(dict(event="changed_training_commands", curriculum=selected))
+                    evaluate_curriculum(checkpoint_path)
             folder = output / f"rollout-{index:04d}"
             if args.until_complete:
                 progress["rollouts_attempted"] = index

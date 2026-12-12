@@ -244,7 +244,7 @@ class VectorStairTrace:
                 for key in ("phase", "reason"):
                     columns["entry_" + key] = np.asarray([source.gate.last[i][key] for i in slots], dtype="S64")
                 numeric_fields = ("edge_m", "center_offset_m", "yaw_error_rad", "rise_m", "toe_clearance_m", "heel_clearance_m")
-                if source.spec["mode"] == "random-speed-entry-v2":
+                if source.spec["mode"] in ("random-speed-entry-v2", "random-speed-entry-v3"):
                     numeric_fields += ("first_tread_front_m", "first_tread_back_m", "first_tread_target_z_m", "target_last_optical_tick")
                 for key in numeric_fields:
                     columns["entry_" + key] = np.asarray([source.gate.last[i].get(key) for i in slots], dtype=np.float32)

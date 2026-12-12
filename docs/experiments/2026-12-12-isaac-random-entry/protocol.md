@@ -23,7 +23,7 @@ export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 training=/workspace/runs/isaac-g1-official-stair-ft-v1/training
 digest=e6536b062a775929147fca5c50a9c9b6e6919dd2d9c21ee2dea32f9a6ed47b1f
 out=/workspace/runs/isaac-g1-random-entry-0225-reproduction
-for arm in fixed random-speed-v1 random-speed-entry-v1 random-speed-entry-v2
+for arm in fixed random-speed-v1 random-speed-entry-v1 random-speed-entry-v2 random-speed-entry-v3
 do
   /isaac-sim/python.sh -m simulation.isaaclab.stair_entry_evaluation \
     --arm "$arm" --update 225 --seed 31001 --rollout 0 \

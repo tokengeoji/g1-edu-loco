@@ -7,7 +7,8 @@ from simulation.isaaclab.stair_command import FORWARD_INTERVALS
 RANDOM = "random-speed-v1"
 ENTRY = "random-speed-entry-v1"
 BOUNDED_ENTRY = "random-speed-entry-v2"
-MODES = (RANDOM, ENTRY, BOUNDED_ENTRY)
+ORDINAL_ENTRY = "random-speed-entry-v3"
+MODES = (RANDOM, ENTRY, BOUNDED_ENTRY, ORDINAL_ENTRY)
 # Speeds are drawn independently of terrain, including for the second forward interval.
 SPEED_RANGE = (.25, .50)
 HOLD_TICKS = 400
@@ -37,6 +38,19 @@ class RandomSpeedSchedule:
         return command
 
 
+def relative_ankle_poses(state):
+    import torch
+    from isaaclab.utils.math import quat_apply_inverse, quat_conjugate, quat_mul
+
+    # Translation and world yaw cancel before these values enter the supervisor.
+    torso = state["torso_pose"]
+    offsets = state["foot_pose"][:, :, :3] - torso[:, None, :3]
+    flat_rot = torso[:, None, 3:].expand(-1, 2, -1).reshape(-1, 4)
+    xyz = quat_apply_inverse(flat_rot, offsets.reshape(-1, 3)).reshape(-1, 2, 3)
+    local_q = quat_mul(quat_conjugate(flat_rot), state["foot_pose"][:, :, 3:].reshape(-1, 4)).reshape(-1, 2, 4)
+    return torch.cat((xyz, local_q), dim=-1).detach().cpu().numpy()
+
+
 class EpisodeCommands:
     def __init__(self, count, camera_config, spec):
         if set(spec) != {"mode", "seed", "rollout"} or spec["mode"] not in MODES:
@@ -50,36 +64,34 @@ class EpisodeCommands:
         elif spec["mode"] == BOUNDED_ENTRY:
             from simulation.isaaclab.stair_entry_readiness_v2 import BoundedStairEntryReadiness
             self.gate = BoundedStairEntryReadiness(count, camera_config)
+        elif spec["mode"] == ORDINAL_ENTRY:
+            from simulation.isaaclab.stair_entry_readiness_v3 import OrdinalStairEntryReadiness
+            self.gate = OrdinalStairEntryReadiness(count, camera_config)
         self.tick = None
         self.value = None
         self.nominal = None
         self.counts = [{} for _ in range(count)]
 
-    def capture(self, tick, axial, quat, active):
+    def capture(self, tick, axial, state, active):
         if self.gate is not None:
             self.gate.active_indices = np.flatnonzero(active)
-            self.gate.capture(tick, axial.detach().cpu().numpy(), quat.detach().cpu().numpy())
+            inputs = (tick, axial.detach().cpu().numpy(), state["torso_pose"][:, 3:].detach().cpu().numpy())
+            if self.spec["mode"] == ORDINAL_ENTRY:
+                self.gate.capture(*inputs, relative_ankle_poses(state))
+            else:
+                self.gate.capture(*inputs)
 
     def command(self, env, gravity, angular):
         import torch
-        from isaaclab.utils.math import quat_apply_inverse, quat_conjugate, quat_mul
 
         if self.tick == env.tick:
             return self.value
         self.nominal = self.schedule.requested(env.tick)
         desired = self.nominal.copy()
         if self.gate is not None:
-            state = env.state
-            # Only relative link kinematics leave this adapter. Translation and world yaw cancel.
-            torso = state["torso_pose"]
-            offsets = state["foot_pose"][:, :, :3] - torso[:, None, :3]
-            rotation = torso[:, None, 3:].expand(-1, 2, -1)
-            flat_rot = rotation.reshape(-1, 4)
-            xyz = quat_apply_inverse(flat_rot, offsets.reshape(-1, 3)).reshape(-1, 2, 3)
-            local_q = quat_mul(quat_conjugate(flat_rot), state["foot_pose"][:, :, 3:].reshape(-1, 4)).reshape(-1, 2, 4)
-            feet = torch.cat((xyz, local_q), dim=-1)
             self.gate.active_indices = np.flatnonzero(env.active)
-            desired = self.gate.command(env.tick, desired, gravity.cpu().numpy(), angular.cpu().numpy(), feet.cpu().numpy())
+            desired = self.gate.command(env.tick, desired, gravity.cpu().numpy(), angular.cpu().numpy(),
+                                        relative_ankle_poses(env.state))
             if desired.shape != self.nominal.shape or not np.isfinite(desired[env.active]).all():
                 raise ValueError("Invalid readiness command")
             for index in np.flatnonzero(env.active):
@@ -114,8 +126,26 @@ def load_curriculum(output, progress, checkpoint, file_digest):
         return curriculum
     if previous != curriculum.get("previous"):
         raise ValueError("Curriculum differs from the resumed policy")
-    if previous is not None and (previous["mode"], curriculum["mode"]) != (ENTRY, BOUNDED_ENTRY):
+    if previous is not None and (previous["mode"], curriculum["mode"]) not in ((ENTRY, BOUNDED_ENTRY),
+                                                                                (BOUNDED_ENTRY, ORDINAL_ENTRY)):
         raise ValueError("Unsupported curriculum transition")
     if progress["ppo_updates"] != curriculum["parent_update"] or file_digest(checkpoint) != curriculum["parent_sha256"]:
         raise ValueError("Command curriculum does not match the source checkpoint")
     return curriculum
+
+def apply_pending_curriculum(output, progress, checkpoint, current, file_digest, replace_json):
+    """Adopt a reviewed descendant only at its exact durable PPO boundary."""
+    import json
+    pending = output / "training-command-next.json"
+    if not pending.exists():
+        return current
+    proposal = json.loads(pending.read_text())
+    if (not current or current["mode"] != BOUNDED_ENTRY or proposal.get("previous") != current
+            or proposal.get("parent_update") != progress["ppo_updates"] or proposal.get("mode") != ORDINAL_ENTRY):
+        return current
+    expected = dict(schema=1, previous=current, mode=ORDINAL_ENTRY, parent_update=progress["ppo_updates"],
+                    parent_sha256=file_digest(checkpoint))
+    if proposal != expected:
+        return current
+    replace_json(output / "training-command-curriculum.json", expected)
+    return expected

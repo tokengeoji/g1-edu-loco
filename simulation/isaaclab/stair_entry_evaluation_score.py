@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter
 import csv
+from hashlib import sha256
 from itertools import product
 import json
 from pathlib import Path
@@ -46,10 +47,11 @@ def load(arm_path):
             actions.update(read("action", "requested_command"))
         if source["arm"] in ENTRY_ARMS:
             actions.update(read("action", "entry_phase entry_reason entry_swing_foot entry_toe_clearance_m entry_edge_m entry_center_offset_m entry_yaw_error_rad"))
-        if source["arm"] == ENTRY_ARMS[1] and "action_entry_first_tread_front_m" in data.files:
+        if source["arm"] in ENTRY_ARMS[1:] and "action_entry_first_tread_front_m" in data.files:
             actions.update(read("action", "entry_first_tread_front_m entry_first_tread_back_m "
                                          "entry_first_tread_target_z_m entry_target_last_optical_tick"))
-        require(np.array_equal(data["action_raw_action"], data["action_behavior_mean"]), "Policy actions are not frozen means")
+        actions["raw_action"] = data["action_raw_action"]
+        require(np.array_equal(actions["raw_action"], data["action_behavior_mean"]), "Policy actions are not frozen means")
         require(np.array_equal(actions["body_history"][:,69:72], actions["command"]), "Actual actor command mismatch")
         physics = read("physics", "slot accepted_tick torso_pose foot_pose foot_surface_load")
         contacts = read("contact", "slot accepted_tick sensor_id surface_id points")
@@ -68,7 +70,7 @@ def alignment(phys, lane, tick):
     return float(state[1] - lane["lane_world_y_m"]), float(yaw)
 
 
-def grade(arm_path):
+def grade(arm_path, *, fingerprint_actions=False):
     source, manifest, a, p, c = load(arm_path)
     arm = source["arm"]
     ticks = sorted(set(a["episode_tick"].tolist()))
@@ -223,6 +225,9 @@ def grade(arm_path):
             initial_physics_sha256=hash_json(lane["initial_state"]), config_sha256=hash_json(config_signature),
             initial_body_sha256=hash_json(trial["body_history"][0].tolist()),
             initial_depth_sha256=trial["depth_history_sha256"][0].tobytes().hex()))
+        if fingerprint_actions:
+            cells[-1]["applied_command_stream_sha256"] = sha256(np.ascontiguousarray(given).tobytes()).hexdigest()
+            cells[-1]["joint_action_stream_sha256"] = sha256(np.ascontiguousarray(trial["raw_action"]).tobytes()).hexdigest()
     require({(r["course"],r["rise_m"],r["going_m"]) for r in cells} == set(product(KINDS,HEIGHTS_M,TRAIN_GOINGS_M)),
             "Incomplete geometry panel")
     return cells, source
@@ -285,19 +290,20 @@ def main():
     parser.add_argument("run", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--with-v2", action="store_true", help="Score the fourth paired arm into a separate output directory")
+    parser.add_argument("--with-v3", action="store_true", help="Include both bounded v2 and optically descending v3 arms")
     args = parser.parse_args()
-    panel = (*ARMS, ENTRY_ARMS[1]) if args.with_v2 else ARMS
+    panel = (*ARMS, *ENTRY_ARMS[1:]) if args.with_v3 else (*ARMS, ENTRY_ARMS[1]) if args.with_v2 else ARMS
     arms, metadata = {}, {}
     for arm in panel:
-        arms[arm], metadata[arm] = grade(args.run / arm)
+        arms[arm], metadata[arm] = grade(args.run / arm, fingerprint_actions=args.with_v3)
     reference = metadata[ARMS[0]]
     for arm in panel:
         require(all(metadata[arm][k] == reference[k] for k in ("seed", "rollout", "update", "checkpoint_sha256", "actor_sha256")),
                 "Unpaired model or seed")
     pairwise = []
     comparisons = list(zip(panel, panel[1:]))
-    if args.with_v2:
-        comparisons.append(("random-speed-v1", ENTRY_ARMS[1]))
+    for mode in panel[len(ARMS):]:
+        comparisons.append(("random-speed-v1", mode))
     for earlier, later in comparisons:
         paired = list(zip(arms[earlier], arms[later], strict=True))
         require(all(all(a[k] == b[k] for k in ("slot", "initial_physics_sha256", "config_sha256", "initial_body_sha256"))
@@ -317,6 +323,22 @@ def main():
             new_first_collision=sum(not a["first_collision"] and b["first_collision"] for a, b in both),
             gained_first_support=sum(not a["stable_first_support"] and b["stable_first_support"] for a, b in paired),
             lost_first_support=sum(a["stable_first_support"] and not b["stable_first_support"] for a, b in paired)))
+        if later == ENTRY_ARMS[-1]:
+            scope = {}
+            for kind in KINDS:
+                group = [(a,b) for a,b in paired if a["course"] == kind]
+                common = [(a,b) for a,b in group if a["first_stair_observed"] and b["first_stair_observed"]]
+                scope[kind] = dict(
+                    pairs=len(group), both_reached=len(common),
+                    identical_command_history=sum(a["applied_command_stream_sha256"]==b["applied_command_stream_sha256"] for a,b in group),
+                    identical_29_joint_decisions=sum(a["joint_action_stream_sha256"]==b["joint_action_stream_sha256"] for a,b in group),
+                    avoided_first_collision=sum(a["first_collision"] and not b["first_collision"] for a,b in common),
+                    new_first_collision=sum(not a["first_collision"] and b["first_collision"] for a,b in common),
+                    gained_verified_first_transfer=sum(a["transfer_status"]!="verified_current" and b["transfer_status"]=="verified_current" for a,b in group),
+                    lost_verified_first_transfer=sum(a["transfer_status"]=="verified_current" and b["transfer_status"]!="verified_current" for a,b in group),
+                    gained_stable_support=sum(not a["stable_first_support"] and b["stable_first_support"] for a,b in group),
+                    lost_stable_support=sum(a["stable_first_support"] and not b["stable_first_support"] for a,b in group))
+            pairwise[-1]["matched_by_course"] = scope
     args.output.mkdir(parents=True,exist_ok=True)
     table = args.output / "conditions.csv"
     with table.open("w", newline="") as stream:

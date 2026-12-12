@@ -39,7 +39,7 @@ def _capture_policy_depth(world, policy, viewer, measured_depth, trace=None):
     policy.capture(axial, world.tick)
     source = getattr(world, "command_source", None)
     if source is not None:
-        source.capture(world.tick, axial, world.state["torso_pose"][:, 3:], world.active)
+        source.capture(world.tick, axial, world.state, world.active)
     if trace is not None:
         trace.depth(world, policy, camera_meta, axial)
     if len(measured_depth) < 3:

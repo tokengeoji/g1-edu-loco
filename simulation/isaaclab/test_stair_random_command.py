@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from simulation.isaaclab.stair_random_command import BOUNDED_ENTRY, ENTRY, RandomSpeedSchedule, load_curriculum
+from simulation.isaaclab.stair_random_command import BOUNDED_ENTRY, ENTRY, ORDINAL_ENTRY, RandomSpeedSchedule, apply_pending_curriculum, load_curriculum
 
 
 class SpeedTests(unittest.TestCase):
@@ -45,6 +45,24 @@ class SpeedTests(unittest.TestCase):
             marker.unlink()
             with self.assertRaises(ValueError):
                 load_curriculum(root, child, "file", lambda _: "b" * 64)
+
+    def test_boundary_adopts_reviewed_checkpoint_once(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            old = dict(schema=1, mode=BOUNDED_ENTRY, parent_update=231, parent_sha256="a"*64)
+            p = {"ppo_updates": 232}
+            next_phase = dict(schema=1, mode=ORDINAL_ENTRY, parent_update=232, parent_sha256="b"*64, previous=old)
+            (root/"training-command-next.json").write_text(json.dumps(next_phase))
+            def write(path, value):
+                path.write_text(json.dumps(value))
+            def apply(current, digest):
+                return apply_pending_curriculum(root, p, None, current, lambda _: digest, write)
+            self.assertEqual(apply(old, "c"*64), old)
+            self.assertFalse((root/"training-command-curriculum.json").exists())
+            self.assertEqual(apply(old, "b"*64), next_phase)
+            self.assertEqual(apply(next_phase, "b"*64), next_phase)
+            p["training_command_curriculum"] = old
+            self.assertEqual(load_curriculum(root, p, None, lambda _: "b"*64), next_phase)
 
     def test_final_completion_requires_active_curriculum_and_two_safe_panels(self):
         from simulation.isaaclab.stair_train import RobustFinish
