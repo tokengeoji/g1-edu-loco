@@ -11,7 +11,7 @@ import sys
 from tempfile import mkdtemp
 
 
-def isolated_rollout(output, model, label, seed, mode, count, checkpoint, digest, *, reset_deltas=None):
+def isolated_rollout(output, model, label, seed, mode, count, checkpoint, digest, *, reset_deltas=None, first_burst_speed=None):
     from simulation.isaaclab.stair_train import complete_conditions, initial_batch, pin_trace_checkpoint, replace_json
 
     checkpoint = pin_trace_checkpoint(output, checkpoint, digest)
@@ -20,6 +20,10 @@ def isolated_rollout(output, model, label, seed, mode, count, checkpoint, digest
     job = Path(mkdtemp(prefix=f"{label}-", dir=root))
     request = dict(output=str(output), model=str(model.resolve()), run_id=f"{output.parent.name}/{label}",
                    seed=seed, mode=mode, count=count, reset_deltas=reset_deltas, checkpoint=str(checkpoint), checkpoint_sha256=digest)
+    if first_burst_speed is not None:
+        if mode != "student_mean":
+            raise ValueError("First-burst comparison requires frozen mean actions")
+        request["first_burst_speed_m_s"] = first_burst_speed
     replace_json(job / "request.json", request)
     with (job / "console.log").open("xb") as log:
         process = subprocess.Popen(
@@ -90,7 +94,13 @@ def main():
         model = Path(request["model"])
         policy = VectorStairInputs(model, len(courses), device)
         config = StairInputs(model, device, net=actor).cfg
-        env = StairVectorEnv(courses, config, USD, device, camera_factory=lambda cfg, count, device: VectorStairDepth(count, cfg, device))
+        options = {}
+        if "first_burst_speed_m_s" in request:
+            from simulation.isaaclab.stair_approach_speed import FirstBurstTracker, configure_courses
+            configure_courses(courses, request["first_burst_speed_m_s"])
+            options["tracker_factory"] = FirstBurstTracker
+        env = StairVectorEnv(courses, config, USD, device,
+                             camera_factory=lambda cfg, count, device: VectorStairDepth(count, cfg, device), **options)
         axes = env.joints.verify_axes(env.robot, env.sim, get_context().get_stage(), env.robot_prim_path)
         trace_root = Path(request["output"]) / "partial-traces"
         trace = VectorStairTrace(trace_root, run_id=request["run_id"], seed=request["seed"], policy_mode=request["mode"])

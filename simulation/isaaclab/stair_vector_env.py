@@ -102,9 +102,10 @@ def sole_lower_z(foot_pose, feet):
 class StairVectorEnv:
     """Lockstep active episodes, individual terminals, and independent lane isolation."""
 
-    def __init__(self, courses, cfg, usd, device, *, camera_factory=None):
+    def __init__(self, courses, cfg, usd, device, *, camera_factory=None, tracker_factory=CourseTracker):
         if not courses:
             raise ValueError("Require at least one course for the shared scene")
+        self.tracker_factory = tracker_factory
         self.courses = tuple(courses)
         self.count = len(courses)
         self.robot_prim_path = robot_path(0)
@@ -260,7 +261,7 @@ class StairVectorEnv:
         self.active_t = torch.ones(self.count, dtype=torch.bool, device=self.device)
         self.accepted_ticks = np.zeros(self.count, dtype=np.int64)
         self.terminations = [None] * self.count
-        self.trackers = [CourseTracker(course, mass, self.ankles)
+        self.trackers = [self.tracker_factory(course, mass, self.ankles)
                          for course, mass in zip(self.courses, self.all_masses)]
         self.view.set_disable_gravities(self.gravity_flags, self.gravity_indices)
         self.robot.reset()

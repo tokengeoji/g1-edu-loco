@@ -1,0 +1,542 @@
+{
+  "definition": "Offline geometric visibility of actual valid rays near landmarks, not a perception/estimation success rate.",
+  "scope": "Fixed PPO220 in Isaac. Known geometry and accepted camera extrinsics used only for scoring. A return near a true boundary does not establish a visible contrast or reliable actor use. Preprocessing replaces misses with far distance, clips at 2.5 m and blurs the cropped image.",
+  "criteria": {
+    "front": "4 distinct image columns, >=20 cm lateral span, within 4 cm in X/Z of known first upper lip",
+    "sides": ">=2 actual tread-top returns per side on first two treads within 4 cm of that known boundary",
+    "front_and_both": "front and both side evidence must occur in a single frame"
+  },
+  "speeds_m_s": {
+    "0.25": {
+      "receipt_sha256": "34070f61f199cccf7fd60543349bdda2fe814578800dbfc589473e6ef60d3b5d",
+      "dataset_sha256": "96c85ed2d2eeecd17dc4716174fbcb35f1af9a29d19c6bec41c285dad276b78f",
+      "sample": {
+        "attempted": 75,
+        "eligible": 4,
+        "excluded": {
+          "no_first_stair_contact": 71
+        },
+        "eligibility_by_course": {
+          "up": {
+            "eligible": 2,
+            "attempted": 25
+          },
+          "down": {
+            "eligible": 0,
+            "attempted": 25
+          },
+          "continuous": {
+            "eligible": 2,
+            "attempted": 25
+          }
+        },
+        "liftoff_to_contact_s_min_median_max": [
+          0.29,
+          0.3,
+          0.394
+        ],
+        "decision_before_liftoff_s_min_median_max": [
+          0.002,
+          0.002,
+          0.002
+        ],
+        "reason": "First contacting foot selected retrospectively from raw accepted contacts; last loaded to unloaded transition (10% BW) with >=20ms sustained unloading before that encounter. An unloaded foot can still touch the ground. Image evidence is not an online decision to lift."
+      },
+      "eligible_coverage_by_course": {
+        "all": {
+          "raw": {
+            "lanes": 4,
+            "newest_valid_fraction_median": 0.7486979166666667,
+            "newest_frame": {
+              "front": 4,
+              "left": 4,
+              "right": 0,
+              "both": 0,
+              "front_and_both": 0
+            },
+            "any_one_of_eight_input_frames": {
+              "front": 4,
+              "left": 4,
+              "right": 4,
+              "both": 4,
+              "front_and_both": 4
+            }
+          },
+          "crop": {
+            "lanes": 4,
+            "newest_valid_fraction_median": 0.96875,
+            "newest_frame": {
+              "front": 4,
+              "left": 4,
+              "right": 0,
+              "both": 0,
+              "front_and_both": 0
+            },
+            "any_one_of_eight_input_frames": {
+              "front": 4,
+              "left": 4,
+              "right": 0,
+              "both": 0,
+              "front_and_both": 0
+            }
+          }
+        },
+        "up": {
+          "raw": {
+            "lanes": 2,
+            "newest_valid_fraction_median": 0.7491319444444444,
+            "newest_frame": {
+              "front": 2,
+              "left": 2,
+              "right": 0,
+              "both": 0,
+              "front_and_both": 0
+            },
+            "any_one_of_eight_input_frames": {
+              "front": 2,
+              "left": 2,
+              "right": 2,
+              "both": 2,
+              "front_and_both": 2
+            }
+          },
+          "crop": {
+            "lanes": 2,
+            "newest_valid_fraction_median": 0.96875,
+            "newest_frame": {
+              "front": 2,
+              "left": 2,
+              "right": 0,
+              "both": 0,
+              "front_and_both": 0
+            },
+            "any_one_of_eight_input_frames": {
+              "front": 2,
+              "left": 2,
+              "right": 0,
+              "both": 0,
+              "front_and_both": 0
+            }
+          }
+        },
+        "continuous": {
+          "raw": {
+            "lanes": 2,
+            "newest_valid_fraction_median": 0.7486979166666667,
+            "newest_frame": {
+              "front": 2,
+              "left": 2,
+              "right": 0,
+              "both": 0,
+              "front_and_both": 0
+            },
+            "any_one_of_eight_input_frames": {
+              "front": 2,
+              "left": 2,
+              "right": 2,
+              "both": 2,
+              "front_and_both": 2
+            }
+          },
+          "crop": {
+            "lanes": 2,
+            "newest_valid_fraction_median": 0.96875,
+            "newest_frame": {
+              "front": 2,
+              "left": 2,
+              "right": 0,
+              "both": 0,
+              "front_and_both": 0
+            },
+            "any_one_of_eight_input_frames": {
+              "front": 2,
+              "left": 2,
+              "right": 0,
+              "both": 0,
+              "front_and_both": 0
+            }
+          }
+        }
+      }
+    },
+    "0.35": {
+      "receipt_sha256": "bff54fa02677ec4c302a6af044644e5acb29309e75953dbfd04ee9ce390d404a",
+      "dataset_sha256": "020383a5e129b11dc3c99bc73f3081b426bb44045ed13267c3196435dbfd0d38",
+      "sample": {
+        "attempted": 75,
+        "eligible": 59,
+        "excluded": {
+          "no_observed_sustained_unload": 6,
+          "no_first_stair_contact": 10
+        },
+        "eligibility_by_course": {
+          "up": {
+            "eligible": 25,
+            "attempted": 25
+          },
+          "down": {
+            "eligible": 9,
+            "attempted": 25
+          },
+          "continuous": {
+            "eligible": 25,
+            "attempted": 25
+          }
+        },
+        "liftoff_to_contact_s_min_median_max": [
+          0.252,
+          0.41000000000000003,
+          0.524
+        ],
+        "decision_before_liftoff_s_min_median_max": [
+          0.002,
+          0.002,
+          0.016
+        ],
+        "reason": "First contacting foot selected retrospectively from raw accepted contacts; last loaded to unloaded transition (10% BW) with >=20ms sustained unloading before that encounter. An unloaded foot can still touch the ground. Image evidence is not an online decision to lift."
+      },
+      "eligible_coverage_by_course": {
+        "all": {
+          "raw": {
+            "lanes": 59,
+            "newest_valid_fraction_median": 0.7408854166666666,
+            "newest_frame": {
+              "front": 45,
+              "left": 59,
+              "right": 52,
+              "both": 52,
+              "front_and_both": 39
+            },
+            "any_one_of_eight_input_frames": {
+              "front": 59,
+              "left": 59,
+              "right": 59,
+              "both": 59,
+              "front_and_both": 59
+            }
+          },
+          "crop": {
+            "lanes": 59,
+            "newest_valid_fraction_median": 0.9704861111111112,
+            "newest_frame": {
+              "front": 45,
+              "left": 59,
+              "right": 0,
+              "both": 0,
+              "front_and_both": 0
+            },
+            "any_one_of_eight_input_frames": {
+              "front": 59,
+              "left": 59,
+              "right": 6,
+              "both": 6,
+              "front_and_both": 6
+            }
+          }
+        },
+        "up": {
+          "raw": {
+            "lanes": 25,
+            "newest_valid_fraction_median": 0.7430555555555556,
+            "newest_frame": {
+              "front": 22,
+              "left": 25,
+              "right": 23,
+              "both": 23,
+              "front_and_both": 20
+            },
+            "any_one_of_eight_input_frames": {
+              "front": 25,
+              "left": 25,
+              "right": 25,
+              "both": 25,
+              "front_and_both": 25
+            }
+          },
+          "crop": {
+            "lanes": 25,
+            "newest_valid_fraction_median": 0.9704861111111112,
+            "newest_frame": {
+              "front": 22,
+              "left": 25,
+              "right": 0,
+              "both": 0,
+              "front_and_both": 0
+            },
+            "any_one_of_eight_input_frames": {
+              "front": 25,
+              "left": 25,
+              "right": 1,
+              "both": 1,
+              "front_and_both": 1
+            }
+          }
+        },
+        "continuous": {
+          "raw": {
+            "lanes": 25,
+            "newest_valid_fraction_median": 0.7426215277777778,
+            "newest_frame": {
+              "front": 21,
+              "left": 25,
+              "right": 21,
+              "both": 21,
+              "front_and_both": 17
+            },
+            "any_one_of_eight_input_frames": {
+              "front": 25,
+              "left": 25,
+              "right": 25,
+              "both": 25,
+              "front_and_both": 25
+            }
+          },
+          "crop": {
+            "lanes": 25,
+            "newest_valid_fraction_median": 0.9704861111111112,
+            "newest_frame": {
+              "front": 21,
+              "left": 25,
+              "right": 0,
+              "both": 0,
+              "front_and_both": 0
+            },
+            "any_one_of_eight_input_frames": {
+              "front": 25,
+              "left": 25,
+              "right": 0,
+              "both": 0,
+              "front_and_both": 0
+            }
+          }
+        },
+        "down": {
+          "raw": {
+            "lanes": 9,
+            "newest_valid_fraction_median": 0.5985243055555556,
+            "newest_frame": {
+              "front": 2,
+              "left": 9,
+              "right": 8,
+              "both": 8,
+              "front_and_both": 2
+            },
+            "any_one_of_eight_input_frames": {
+              "front": 9,
+              "left": 9,
+              "right": 9,
+              "both": 9,
+              "front_and_both": 9
+            }
+          },
+          "crop": {
+            "lanes": 9,
+            "newest_valid_fraction_median": 0.96875,
+            "newest_frame": {
+              "front": 2,
+              "left": 9,
+              "right": 0,
+              "both": 0,
+              "front_and_both": 0
+            },
+            "any_one_of_eight_input_frames": {
+              "front": 9,
+              "left": 9,
+              "right": 5,
+              "both": 5,
+              "front_and_both": 5
+            }
+          }
+        }
+      }
+    },
+    "0.50": {
+      "receipt_sha256": "e43f6439130c7d2402b22e3f9884af0c197780d60db2a1b83adfb1ad48449559",
+      "dataset_sha256": "d4f6b2508f20ea92838ada0e79ed56a2e976daa145ecd08d2aec06ea667fe96b",
+      "sample": {
+        "attempted": 75,
+        "eligible": 75,
+        "excluded": {},
+        "eligibility_by_course": {
+          "up": {
+            "eligible": 25,
+            "attempted": 25
+          },
+          "down": {
+            "eligible": 25,
+            "attempted": 25
+          },
+          "continuous": {
+            "eligible": 25,
+            "attempted": 25
+          }
+        },
+        "liftoff_to_contact_s_min_median_max": [
+          0.322,
+          0.47200000000000003,
+          0.606
+        ],
+        "decision_before_liftoff_s_min_median_max": [
+          0.002,
+          0.002,
+          0.004
+        ],
+        "reason": "First contacting foot selected retrospectively from raw accepted contacts; last loaded to unloaded transition (10% BW) with >=20ms sustained unloading before that encounter. An unloaded foot can still touch the ground. Image evidence is not an online decision to lift."
+      },
+      "eligible_coverage_by_course": {
+        "all": {
+          "raw": {
+            "lanes": 75,
+            "newest_valid_fraction_median": 0.7157118055555556,
+            "newest_frame": {
+              "front": 75,
+              "left": 75,
+              "right": 75,
+              "both": 75,
+              "front_and_both": 75
+            },
+            "any_one_of_eight_input_frames": {
+              "front": 75,
+              "left": 75,
+              "right": 75,
+              "both": 75,
+              "front_and_both": 75
+            }
+          },
+          "crop": {
+            "lanes": 75,
+            "newest_valid_fraction_median": 0.9635416666666666,
+            "newest_frame": {
+              "front": 75,
+              "left": 75,
+              "right": 0,
+              "both": 0,
+              "front_and_both": 0
+            },
+            "any_one_of_eight_input_frames": {
+              "front": 75,
+              "left": 75,
+              "right": 45,
+              "both": 45,
+              "front_and_both": 45
+            }
+          }
+        },
+        "up": {
+          "raw": {
+            "lanes": 25,
+            "newest_valid_fraction_median": 0.7361111111111112,
+            "newest_frame": {
+              "front": 25,
+              "left": 25,
+              "right": 25,
+              "both": 25,
+              "front_and_both": 25
+            },
+            "any_one_of_eight_input_frames": {
+              "front": 25,
+              "left": 25,
+              "right": 25,
+              "both": 25,
+              "front_and_both": 25
+            }
+          },
+          "crop": {
+            "lanes": 25,
+            "newest_valid_fraction_median": 0.9635416666666666,
+            "newest_frame": {
+              "front": 25,
+              "left": 25,
+              "right": 0,
+              "both": 0,
+              "front_and_both": 0
+            },
+            "any_one_of_eight_input_frames": {
+              "front": 25,
+              "left": 25,
+              "right": 10,
+              "both": 10,
+              "front_and_both": 10
+            }
+          }
+        },
+        "down": {
+          "raw": {
+            "lanes": 25,
+            "newest_valid_fraction_median": 0.5698784722222222,
+            "newest_frame": {
+              "front": 25,
+              "left": 25,
+              "right": 25,
+              "both": 25,
+              "front_and_both": 25
+            },
+            "any_one_of_eight_input_frames": {
+              "front": 25,
+              "left": 25,
+              "right": 25,
+              "both": 25,
+              "front_and_both": 25
+            }
+          },
+          "crop": {
+            "lanes": 25,
+            "newest_valid_fraction_median": 0.9618055555555556,
+            "newest_frame": {
+              "front": 25,
+              "left": 25,
+              "right": 0,
+              "both": 0,
+              "front_and_both": 0
+            },
+            "any_one_of_eight_input_frames": {
+              "front": 25,
+              "left": 25,
+              "right": 25,
+              "both": 25,
+              "front_and_both": 25
+            }
+          }
+        },
+        "continuous": {
+          "raw": {
+            "lanes": 25,
+            "newest_valid_fraction_median": 0.7365451388888888,
+            "newest_frame": {
+              "front": 25,
+              "left": 25,
+              "right": 25,
+              "both": 25,
+              "front_and_both": 25
+            },
+            "any_one_of_eight_input_frames": {
+              "front": 25,
+              "left": 25,
+              "right": 25,
+              "both": 25,
+              "front_and_both": 25
+            }
+          },
+          "crop": {
+            "lanes": 25,
+            "newest_valid_fraction_median": 0.9635416666666666,
+            "newest_frame": {
+              "front": 25,
+              "left": 25,
+              "right": 0,
+              "both": 0,
+              "front_and_both": 0
+            },
+            "any_one_of_eight_input_frames": {
+              "front": 25,
+              "left": 25,
+              "right": 10,
+              "both": 10,
+              "front_and_both": 10
+            }
+          }
+        }
+      }
+    }
+  }
+}

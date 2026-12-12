@@ -28,6 +28,25 @@ class OperatorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             operator_clock_command(-1)
 
+    def test_frozen_speed_arm_changes_only_the_initial_forward_window(self):
+        from simulation.isaaclab.stair_approach_speed import FirstBurstTracker, configure_courses
+
+        with patch.dict(os.environ, G1_STAIR_COMMAND_PROTOCOL=OPERATOR_CLOCK_PROTOCOL):
+            for speed in (.25, .35, .50):
+                course = Course("up", .20, safe_finish=True)
+                configure_courses([course], speed)
+                tracker = FirstBurstTracker(course, 35., ((0, 1), (2, 3)))
+                for tick in range(12001):
+                    tracker.tick = tick
+                    expected = operator_clock_command(tick)
+                    if 500 <= tick < 2950:
+                        expected[0] = speed
+                    for arrived in (None, 1.):
+                        tracker.landing_first_reached_s = arrived
+                        self.assertEqual(tracker.velocity_command(None), expected)
+                self.assertEqual(course.metadata()["speed_m_s"], speed)
+                self.assertIn("first-burst", course.metadata()["command_protocol"])
+
     def test_every_route_allows_the_common_command_to_land(self):
         for block in ("nominal0","nominal1","heldout10","heldout20","distance20"):
             for row in trial_grid(block):
