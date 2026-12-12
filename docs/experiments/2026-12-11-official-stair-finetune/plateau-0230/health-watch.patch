@@ -1,0 +1,38 @@
+--- a/health_watch.py
++++ b/health_watch.py
+@@ -135,3 +135,9 @@
+     if kind == 'evaluation_plateau':
+-        sig = [kind, state['evaluation']['last_review_update']]
++        review = state['evaluation']
++        sig = [kind, review['last_review_update']]
++        if review.get('scope'):
++            sig.append(review['scope'])
++    elif kind == 'curriculum_evaluation_evidence':
++        review = state['evaluation']
++        sig = [kind, review.get('scope'), review.get('expected_update'), review.get('error')]
+     elif kind == 'drive_backlog':
+@@ -212,3 +218,3 @@
+     record = read_json(TRAIN / 'latest-evaluation.json')
+-    prior = previous.get('evaluation', {})
++    prior = previous.get('fixed_evaluation', previous.get('evaluation', {}))
+     rows = record.get('primary') or []
+@@ -297,4 +303,12 @@
+     delayed = False
+-    if state['status'] not in ('interrupted', 'verified_complete'):
+-        state['evaluation'], plateau = learning_progress(previous)
++    if state['status'] not in ('interrupted', 'verified_complete', 'completion_receipt_inconsistent'):
++        fixed, plateau = learning_progress(previous)
++        state['fixed_evaluation'] = fixed
++        if session.get('training_command_curriculum'):
++            from simulation.isaaclab.stair_curriculum_health import curriculum_progress
++            state['evaluation'], plateau = curriculum_progress(TRAIN, session, previous.get('evaluation', {}))
++            if not kind and state['evaluation']['status'] in ('missing_panel', 'invalid_evaluation_evidence'):
++                kind = 'curriculum_evaluation_evidence'
++        else:
++            state['evaluation'] = fixed
+         workers = backup_workers(previous.get('backup_workers', {}), now)
+@@ -325,3 +339,3 @@
+                 previous = tick(previous)
+-                if previous['status'] in ('interrupted','verified_complete'):
++                if previous['status'] in ('interrupted','verified_complete','completion_receipt_inconsistent'):
+                     journal('watch_ended', status=previous['status'])

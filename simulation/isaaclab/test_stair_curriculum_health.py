@@ -1,0 +1,97 @@
+# Author: Codex (IIC)
+from hashlib import sha256
+import json
+from pathlib import Path
+
+import pytest
+
+from simulation.isaaclab.stair_curriculum_health import curriculum_progress
+
+
+def write(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data))
+
+
+def setup_run(training):
+    courses = [dict(kind=k, geometry=dict(riser_height_m=h, going_m=g), command_protocol="operator-clock-v1")
+               for g in (.25, .26, .275, .29, .3) for h in (.05, .065, .1, .15, .2)
+               for k in ("up", "down", "continuous")]
+    manifest = dict(argv=["--eval-every", "5"], courses=courses, seed=31001, gait_rule_id="strict")
+    write(training/"manifest.json", manifest)
+    phase = dict(schema=1, mode="entry", parent_update=10, parent_sha256=sha256(b"10").hexdigest())
+    return manifest, dict(training_command_curriculum=phase, gait_rule_id="strict", ppo_updates=11)
+
+
+def make_panel(training, manifest, phase, update, *, mode=None, policy="student_mean", raw_seed=31001):
+    digest = sha256(str(update).encode()).hexdigest()
+    checkpoint = training/"trace-checkpoints"/f"{digest}.pt"
+    checkpoint.parent.mkdir(exist_ok=True)
+    checkpoint.write_bytes(str(update).encode())
+    blob = b"sealed dataset"
+    dataset = dict(path="episodes.npz", sha256=sha256(blob).hexdigest())
+    spec = dict(mode=mode or phase["mode"], seed=31001, rollout=0)
+    cells, lanes = [], []
+    for slot, course in enumerate(manifest["courses"]):
+        name = dict(course=course["kind"], rise_m=course["geometry"]["riser_height_m"],
+                    going_m=course["geometry"]["going_m"], slot=slot, outcome="deadline")
+        lanes.append(dict(**name, success=False, support=dict(descent_levels=0, ascent_levels=0),
+                          accepted_ticks=10, course_geometry={**course, "command_protocol":spec["mode"], "command_experiment":spec}))
+        cells.append(dict(**name, first_stair_contact_observed=0, first_stair_contact_tick=None,
+                          first_stair_contact_later_treads_only=0, first_stable=False, collision_on_first_stair_contact=0))
+    rec = dict(lanes=lanes, status="recorded", archive_kind="all_started_episodes", policy_mode=policy,
+               checkpoint_sha256=digest, checkpoint_path=str(checkpoint), seed=raw_seed, gait_rule_id="strict", dataset=dataset)
+    payload = json.dumps(rec).encode()
+    rhash = sha256(payload).hexdigest()
+    receipt = Path("all-rollouts")/rhash/"receipt.json"
+    archived = training/"partial-traces"/receipt
+    archived.parent.mkdir(parents=True)
+    archived.write_bytes(payload)
+    (archived.parent/dataset["path"]).write_bytes(blob)
+    folder = training/"curriculum-evaluations"
+    if phase.get("previous"):
+        folder /= phase["mode"]
+    panel = folder/f"{update:08d}-{digest}.json"
+    write(panel, dict(ppo_updates=update, checkpoint_sha256=digest, command_experiment=spec, trials=75,
+                      reached=0, first_collisions=0, safe_completions=0, cells=cells, terminal_causes={"deadline":75},
+                      raw=dict(receipt_path=str(receipt), receipt_sha256=rhash, dataset_sha256=dataset["sha256"])))
+    return panel, archived
+
+
+def test_wrong_phase_cannot_set_best_or_cooldown(tmp_path):
+    manifest, session = setup_run(tmp_path)
+    phase = session["training_command_curriculum"]
+    make_panel(tmp_path, manifest, phase, 10)
+    make_panel(tmp_path, manifest, phase, 11)
+    poll = lambda prior: curriculum_progress(tmp_path, session, prior, review_interval=1)
+    state, alert = poll({"last_review_update":500, "best":[75,75,75]})
+    assert alert and state["update"] == 11 and state["best"] == [0,0,0]
+    assert poll(state) == (state,False)
+    phase = dict(phase, mode="next-entry", previous=phase, parent_update=11, parent_sha256=state["sha256"])
+    session["training_command_curriculum"] = phase
+    waiting, alert = poll(state)
+    assert waiting["status"] == "awaiting_panel" and not alert and "primary" not in waiting
+    make_panel(tmp_path, manifest, phase, 11)
+    fresh, alert = poll(state)
+    assert not alert and fresh["last_improved_update"] == fresh["last_review_update"] == 11
+
+
+@pytest.mark.parametrize("bad", ["policy", "seed", "hash", "grid", "missing", "duplicate"])
+def test_wrong_evidence_never_alerts(tmp_path, bad):
+    manifest, session = setup_run(tmp_path)
+    phase = session["training_command_curriculum"]
+    if bad != "missing":
+        make_panel(tmp_path, manifest, phase, 10)
+    panel, archive = make_panel(tmp_path, manifest, phase, 11, policy="ppo_sample" if bad=="policy" else "student_mean",
+                                raw_seed=2 if bad=="seed" else 31001)
+    if bad == "hash":
+        assert curriculum_progress(tmp_path, session, {})[0]["status"] == "verified"
+        (archive.parent/"episodes.npz").write_bytes(b"damaged")
+    if bad == "grid":
+        record = json.loads(panel.read_text())
+        record["cells"][16]["slot"] = 15
+        write(panel, record)
+    if bad == "duplicate":
+        (panel.parent/("00000011-"+"0"*64+".json")).write_bytes(panel.read_bytes())
+    state, alert = curriculum_progress(tmp_path, session, {}, review_interval=1)
+    assert not alert and state["status"] in ("missing_panel","invalid_evaluation_evidence")

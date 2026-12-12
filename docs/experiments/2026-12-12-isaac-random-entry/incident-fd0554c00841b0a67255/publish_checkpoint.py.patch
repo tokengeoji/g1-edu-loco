@@ -1,0 +1,21 @@
+--- a/publish_checkpoint.py
++++ b/publish_checkpoint.py
+@@ -10,0 +11 @@
++import subprocess
+@@ -94,3 +95,13 @@
+-    record = dict(experiment=run.name, initialization="official-stair-onnx", command_protocol="operator-clock-v1", geometry_profile=phase, gait_rule_id=state.get('gait_rule_id'), ppo_updates=state['ppo_updates'], checkpoint_sequence=sequence,
+-                  completion_checkpoint=complete, source=str(source), sha256=digest,
+-                  bytes=pending.stat().st_size, utc=datetime.now(timezone.utc).isoformat())
++    # Inspect the verified immutable copy. A session near a phase boundary may already
++    # be collecting under different commands than the checkpoint's embedded progress.
++    args = ['/isaac-sim/python.sh', '-m', 'simulation.isaaclab.stair_checkpoint_provenance',
++            str(pending), digest, str(state['ppo_updates']), str(sequence)]
++    if complete:
++        args.append('--completed')
++    result = subprocess.run(args, cwd='/workspace/g1-official-finetune', capture_output=True, text=True)
++    if result.returncode:
++        raise ValueError(f'Cannot verify pinned checkpoint metadata: {result.stderr[-300:]}')
++    metadata = json.loads(result.stdout)
++    record = dict(experiment=run.name, checkpoint_sequence=sequence, completion_checkpoint=complete,
++                  source=str(source), sha256=digest, bytes=pending.stat().st_size,
++                  utc=datetime.now(timezone.utc).isoformat(), **metadata)
