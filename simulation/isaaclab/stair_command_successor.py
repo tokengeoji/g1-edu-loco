@@ -78,9 +78,27 @@ def service_sources(parent, work):
             '            _require(mode == successor["training_mode"] and phase["parent_update"] == successor["parent_update"]\n'
             '                     and phase["parent_sha256"] == successor["parent_sha256"], "Mismatched successor phase")\n'
             '        elif material_phase:\n')
+    replace("curriculum_evidence_watch.py", 'mode, parent, digest = phase["mode"]',
+            'from simulation.isaaclab.stair_command_successor import active_diagnostic_phase\n'
+            '        phase = active_diagnostic_phase(training, manifest, session, phase)\n'
+            '        mode, parent, digest = phase["mode"]')
     for name, code in service.items():
         compile(code, name, "exec")
     return service
+
+
+def active_diagnostic_phase(training, manifest, session, recorded):
+    """An exact fork may still expose the inherited curriculum while validating the first frozen panel."""
+    successor = manifest.get("command_successor")
+    if (not successor or session["status"] != "resuming" or session["ppo_updates"] != successor["parent_update"]
+            or recorded["mode"] != successor["previous_mode"]):
+        return recorded
+    activation = read(training / "training-command-curriculum.json")
+    expected = dict(schema=1, previous=recorded, mode=successor["training_mode"],
+                    parent_update=successor["parent_update"], parent_sha256=successor["parent_sha256"])
+    if activation != expected or session["checkpoint_sequence"] != successor["parent_sequence"]:
+        raise ValueError("Inconsistent preparation boundary for the frozen diagnostic")
+    return activation
 
 
 def signature(root, private):

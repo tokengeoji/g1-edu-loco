@@ -180,3 +180,142 @@ def test_domain_composition_preserves_standalone_samples_and_restores_training_s
     torch.testing.assert_close(env.view.mass,torch.ones(2,3));torch.testing.assert_close(env.joints.kp,torch.ones(29))
     assert domain.reset(None,nominal)==(nominal,None)
     assert domain.reset((75,24),nominal)[0]==offsets
+
+
+def test_sampled_validation_and_deterministic_evaluation_reset_training_signals(monkeypatch):
+    from simulation.isaaclab.stair_vector_collect import collect_vector_rollout, evaluate_vector_rollout
+    from simulation.isaaclab.stair_contact_curriculum import ContactResponse
+
+    monkeypatch.setenv("G1_STAIR_DENSE_PROFILE", SPEED)
+    monkeypatch.setenv("G1_STAIR_TRAIN_CONTACT", "bounded-contact-v2")
+    courses = [Course("up", .05, going_m=.26, safe_finish=True), Course("down", .20, going_m=.30, safe_finish=True)]
+    class AtPolicyReset(Exception):
+        pass
+
+    class Scene:
+        def reset(self, **kwargs):
+            self.trackers = [CourseTracker(c, 300. / 9.81, ((0, 1), (2, 3))) for c in self.courses]
+            self.reset_metadata = {}
+            self.response_guards = []
+            self.dense_signal = None
+
+    class Policy:
+        def configure_trial(self, stage, seed, rollout):
+            self.configured = (stage, seed, rollout)
+
+        def reset(self):
+            raise AtPolicyReset
+
+    env, policy, net = Scene(), Policy(), torch.nn.Identity()
+    env.device, env.courses, env.camera = "cpu", courses, SimpleNamespace(reset=lambda: None)
+    def sampled(**kwargs):
+        with pytest.raises(AtPolicyReset):
+            collect_vector_rollout(env, courses, 10, None, torch.zeros(29), net, policy, **kwargs)
+
+    sampled(training_identity=(1, 7))
+    guards = [g for _, g in env.response_guards]
+    assert [i for i, _ in env.response_guards] == [0, 1] and guards[0] is not guards[1]
+    assert all(isinstance(g, ContactResponse) for g in guards)
+    assert env.reset_metadata["dense_training_profile"] == SPEED
+    assert policy.configured == ("train", 1, 7)
+    sampled()
+    assert all(t.training_contact is None for t in env.trackers)
+    assert not env.response_guards and env.dense_signal is None and not env.reset_metadata
+    assert policy.configured == ("eval", 0, 0)
+    sampled(training_identity=(1, 8))
+    with pytest.raises(AtPolicyReset):
+        evaluate_vector_rollout(env, courses, net, policy)
+    assert all(t.training_contact is None for t in env.trackers)
+    assert not env.response_guards and env.dense_signal is None and not env.reset_metadata
+    assert policy.configured == ("eval", 0, 0) and net.training
+
+
+def test_strict_parent_can_resume_only_the_checked_course_hash(monkeypatch):
+    from hashlib import sha256
+    from pathlib import Path
+    from simulation.isaaclab import stair_course
+    from simulation.isaaclab.stair_resume_contract import (INTEGRATED, PRE_INTEGRATION, ROUND1,
+                                                            compatible_resume_course)
+    from simulation.isaaclab.stair_slip import MATERIAL_GAIT_RULE_ID
+    monkeypatch.setenv("G1_STAIR_TRAIN_CONTACT", "strict")
+    monkeypatch.setenv("G1_STAIR_REWARD_PROFILE", "legacy")
+    monkeypatch.setenv("G1_STAIR_DISCOUNT", "1")
+    checked = sha256(Path(stair_course.__file__).read_bytes()).hexdigest()
+    assert checked == ROUND1
+    for parent in (PRE_INTEGRATION, INTEGRATED):
+        assert compatible_resume_course(parent, checked, MATERIAL_GAIT_RULE_ID)
+        assert not compatible_resume_course(parent, "f" * 64, MATERIAL_GAIT_RULE_ID)
+    monkeypatch.setenv("G1_STAIR_TRAIN_CONTACT", "bounded-contact-v2")
+    assert not compatible_resume_course(PRE_INTEGRATION, checked, MATERIAL_GAIT_RULE_ID)
+
+
+@pytest.mark.parametrize("case", ["single", "another_brush", "body_and_foot", "initial_body", "exit"])
+def test_raw_first_contact_with_buffered_or_preempting_terminal(case, tmp_path):
+    import hashlib
+    import json
+    from simulation.isaaclab.stair_contacts import FOOT_NAMES
+    from simulation.isaaclab.stair_first_contact import analyze
+
+    t = tracker()
+    install_training_contact(t, "bounded-contact-v2", 80)
+    names = list(t.course.surface_names)
+    links = [*FOOT_NAMES, "right_knee_link"]
+    records = []
+    outcome = None
+    for tick in range(1, 30):
+        if (tick - 1) % POLICY_STEPS == 0:
+            issue(t)
+        brush = tick == 2 or (tick == 6 and case in ("another_brush", "body_and_foot"))
+        contacts = []
+        body = None
+        if brush:
+            normal = (.435889894, 0., .9)
+            foot = 0 if tick == 2 else 1
+            surface = t.course.up_treads[foot]
+            point = (.85 + .26 * foot, 0., .05)
+            contacts = [Contact(surface, foot, 10., 0., False, point, normal, 0.)]
+            records.append((tick, foot, names.index(surface), [10., *point, *normal, 0.]))
+        if (tick == 6 and case == "body_and_foot") or (tick == 2 and case == "initial_body"):
+            surface = t.course.up_treads[1]
+            body = dict(link=links[2], surface=surface, normal_n=3., point_w=[1.1, .1, .1],
+                        normal_w=[1., 0., 0.], separation_m=0.)
+            records.append((tick, 2, names.index(surface), [3., *body["point_w"], *body["normal_w"], 0.]))
+        pos = (0., 2. if case == "exit" and tick == 6 else 0., .8)
+        _, outcome = step(t, contacts, pos=pos, nonfoot=body)
+        if outcome is not None:
+            break
+    if case in ("single", "another_brush"):
+        assert (tick, outcome) == (22, "foot_side_collision")
+    elif case == "initial_body":
+        assert (tick, outcome) == (2, "body_collision")
+    else:
+        assert (tick, outcome) == (6, "body_collision" if case == "body_and_foot" else "course_exit")
+    sup = t.report()
+    assert sup["forbidden_contact"]["accepted_tick"] == (6 if case in ("body_and_foot", "another_brush") else 2)
+    raw = tmp_path / "raw.npz"
+    np.savez(raw, contact_slot=np.zeros(len(records), dtype=int), contact_accepted_tick=[r[0] for r in records],
+             contact_sensor_id=[r[1] for r in records], contact_surface_id=[r[2] for r in records],
+             contact_points=[r[3] for r in records])
+    lane = dict(slot=0, course=t.course.kind, accepted_ticks=t.tick, course_geometry=t.course.metadata(),
+                outcome=outcome, support=sup)
+    receipt = dict(dataset=dict(path=raw.name, sha256=hashlib.sha256(raw.read_bytes()).hexdigest()),
+                   policy_mode="ppo_sample", surface_names=names, terrain_sensor_links=links, lanes=[lane])
+    receipt_file = tmp_path / "receipt.json"
+    def score():
+        receipt_file.write_text(json.dumps(receipt))
+        return analyze(receipt_file)[0]
+    row = score()
+    assert row["first_stair_contact_tick"] == 2 and row["collision_on_first_stair_contact"] == 1
+    if case in ("body_and_foot", "initial_body"):
+        nested = sup["forbidden_contact"]["simultaneous_body_contact"]
+        nested["normal_n"] += 1.
+        with pytest.raises(ValueError, match="absent"):
+            score()
+        nested["normal_n"] -= 1.
+    receipt["policy_mode"] = "deterministic_mean"
+    with pytest.raises(ValueError, match="fixed-policy"):
+        score()
+    if case == "single":
+        sup.pop("training_contact_profile")
+        with pytest.raises(ValueError, match="Terminal contact tick"):
+            score()

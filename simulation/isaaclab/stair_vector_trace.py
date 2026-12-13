@@ -586,7 +586,7 @@ class VectorStairTrace:
             positive_prefix=prefix, failure_diagnostics=diagnostic,
             terrain_collision_inventory=self.sensor_inventory, excluded_foot_links=self.foot_assembly,
             surface_names=self.surface_names, nonfoot_link_order=self.nonfoot_links,
-            **({"reward_names": self.reward_names} if self.heading_penalty else {}),
+            **({"reward_names": self.reward_names} if self.reward_names != tuple(WEIGHTS) else {}),
             foot_surface_load_features=("normal_n", "top_normal_n", "top_normal_times_slip_n_m_s"),
             **levels,
         )

@@ -1,0 +1,320 @@
+{
+  "run": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2",
+  "updates": [
+    {
+      "ppo_updates": 315,
+      "optimizer_schedule": "official-split-adaptive-v2",
+      "optimizer_steps": 6278,
+      "optimizer_steps_this_update": 20,
+      "transitions": 3707893,
+      "critic_only": false,
+      "learning_rate": 2.5e-06,
+      "next_learning_rate": 6.6666666666666675e-06,
+      "accepted_log_std_lr": 0.00025,
+      "next_log_std_lr": 0.001,
+      "critic_lr": 0.0003,
+      "min_action_std": 0.049653273075819016,
+      "mean_action_std": 0.050342388451099396,
+      "max_action_std": 0.050838254392147064,
+      "value_loss": 0.057491860911250116,
+      "post_update_exact_kl": 0.009713379666209221,
+      "mean_slot_return": -3.174064127604167,
+      "training_contact_profile": "strict",
+      "reward_profile": "legacy",
+      "gait_rule_id": "impact-free-balanced-route-slip-material-v4",
+      "training_command": "random-speed-entry-v3",
+      "sampled_outcomes": {
+        "loaded_foot_slip": 22,
+        "complete": 4,
+        "foot_side_collision": 40,
+        "hardware_limit_exceeded": 5,
+        "deadline": 3,
+        "incomplete_descent": 1
+      },
+      "sampled_by_course": {
+        "up": {
+          "attempts": 25,
+          "reached": 19,
+          "first_collision": 10,
+          "safe": 0,
+          "horizons_s": [
+            12.0
+          ]
+        },
+        "down": {
+          "attempts": 25,
+          "reached": 15,
+          "first_collision": 7,
+          "safe": 4,
+          "horizons_s": [
+            12.0
+          ]
+        },
+        "continuous": {
+          "attempts": 25,
+          "reached": 22,
+          "first_collision": 12,
+          "safe": 0,
+          "horizons_s": [
+            24.0
+          ]
+        }
+      },
+      "rejected_attempts": [
+        {
+          "learning_rate": 1e-05,
+          "reason": "minibatch_kl",
+          "exact_kl": null,
+          "minibatch_kl": 0.032902199774980545,
+          "discarded_minibatches": 2,
+          "log_std_lr": 0.001
+        },
+        {
+          "learning_rate": 5e-06,
+          "reason": "full_rollout_kl",
+          "exact_kl": 0.013605699874460697,
+          "discarded_minibatches": 20,
+          "log_std_lr": 0.0005
+        }
+      ],
+      "behavior_checkpoint": "47525e64db27f99a213ceea5f26f201dc9c9b3c492bc13e3df9dedd6fe7af8bf",
+      "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/partial-traces/all-rollouts/533f83dcccfbe430e89e5a0d80af78baf094768524c4c6898ab2133844d6cdfa/receipt.json",
+      "receipt_sha256": "533f83dcccfbe430e89e5a0d80af78baf094768524c4c6898ab2133844d6cdfa",
+      "data_path": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/partial-traces/all-rollouts/533f83dcccfbe430e89e5a0d80af78baf094768524c4c6898ab2133844d6cdfa/episodes.npz",
+      "dataset_sha256": "474985974d8ad045fd87010f60eb18075309ee94872a1f50abd044b25c45f423"
+    },
+    {
+      "ppo_updates": 316,
+      "optimizer_schedule": "official-split-adaptive-v2",
+      "optimizer_steps": 6298,
+      "optimizer_steps_this_update": 20,
+      "transitions": 3720531,
+      "critic_only": false,
+      "learning_rate": 1.6666666666666669e-06,
+      "next_learning_rate": 4.444444444444445e-06,
+      "accepted_log_std_lr": 0.00025,
+      "next_log_std_lr": 0.001,
+      "critic_lr": 0.0003,
+      "min_action_std": 0.04958208277821541,
+      "mean_action_std": 0.05061507225036621,
+      "max_action_std": 0.05143256112933159,
+      "value_loss": 0.0789265662431717,
+      "post_update_exact_kl": 0.009061512537300587,
+      "mean_slot_return": -3.0301534016927083,
+      "training_contact_profile": "strict",
+      "reward_profile": "legacy",
+      "gait_rule_id": "impact-free-balanced-route-slip-material-v4",
+      "training_command": "random-speed-entry-v3",
+      "sampled_outcomes": {
+        "foot_side_collision": 42,
+        "hardware_limit_exceeded": 6,
+        "loaded_foot_slip": 22,
+        "complete": 5
+      },
+      "sampled_by_course": {
+        "up": {
+          "attempts": 25,
+          "reached": 22,
+          "first_collision": 11,
+          "safe": 0,
+          "horizons_s": [
+            12.0
+          ]
+        },
+        "down": {
+          "attempts": 25,
+          "reached": 17,
+          "first_collision": 8,
+          "safe": 5,
+          "horizons_s": [
+            12.0
+          ]
+        },
+        "continuous": {
+          "attempts": 25,
+          "reached": 18,
+          "first_collision": 7,
+          "safe": 0,
+          "horizons_s": [
+            24.0
+          ]
+        }
+      },
+      "rejected_attempts": [
+        {
+          "learning_rate": 6.6666666666666675e-06,
+          "reason": "minibatch_kl",
+          "exact_kl": null,
+          "minibatch_kl": 0.026808729395270348,
+          "discarded_minibatches": 17,
+          "log_std_lr": 0.001
+        },
+        {
+          "learning_rate": 3.3333333333333337e-06,
+          "reason": "full_rollout_kl",
+          "exact_kl": 0.013789246790111065,
+          "discarded_minibatches": 20,
+          "log_std_lr": 0.0005
+        }
+      ],
+      "behavior_checkpoint": "5c5b0a832d488e45ffcb8a572df7501cb88c97d3dd15d301f69cbf1a76c037c6",
+      "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/partial-traces/all-rollouts/03fcffca52be8e7e64c65e6317f09b2cf0b47027f868a32c62ce2ace7c5a9772/receipt.json",
+      "receipt_sha256": "03fcffca52be8e7e64c65e6317f09b2cf0b47027f868a32c62ce2ace7c5a9772",
+      "data_path": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/partial-traces/all-rollouts/03fcffca52be8e7e64c65e6317f09b2cf0b47027f868a32c62ce2ace7c5a9772/episodes.npz",
+      "dataset_sha256": "ec2aba999e498dafb1c24d0f9726fd678d9f97e27b313f990074a1c71b6c65a8"
+    },
+    {
+      "ppo_updates": 317,
+      "optimizer_schedule": "official-split-adaptive-v2",
+      "optimizer_steps": 6318,
+      "optimizer_steps_this_update": 20,
+      "transitions": 3734497,
+      "critic_only": false,
+      "learning_rate": 2.2222222222222225e-06,
+      "next_learning_rate": 3.703703703703704e-06,
+      "accepted_log_std_lr": 0.0005,
+      "next_log_std_lr": 0.001,
+      "critic_lr": 0.0003,
+      "min_action_std": 0.04990725591778755,
+      "mean_action_std": 0.05089668557047844,
+      "max_action_std": 0.05216654762625694,
+      "value_loss": 0.03323869295418262,
+      "post_update_exact_kl": 0.009935013018548489,
+      "mean_slot_return": -3.510104166666667,
+      "training_contact_profile": "strict",
+      "reward_profile": "legacy",
+      "gait_rule_id": "impact-free-balanced-route-slip-material-v4",
+      "training_command": "random-speed-entry-v3",
+      "sampled_outcomes": {
+        "foot_side_collision": 47,
+        "complete": 1,
+        "loaded_foot_slip": 24,
+        "hardware_limit_exceeded": 1,
+        "deadline": 2
+      },
+      "sampled_by_course": {
+        "up": {
+          "attempts": 25,
+          "reached": 21,
+          "first_collision": 10,
+          "safe": 0,
+          "horizons_s": [
+            12.0
+          ]
+        },
+        "down": {
+          "attempts": 25,
+          "reached": 17,
+          "first_collision": 8,
+          "safe": 1,
+          "horizons_s": [
+            12.0
+          ]
+        },
+        "continuous": {
+          "attempts": 25,
+          "reached": 23,
+          "first_collision": 12,
+          "safe": 0,
+          "horizons_s": [
+            24.0
+          ]
+        }
+      },
+      "rejected_attempts": [
+        {
+          "learning_rate": 4.444444444444445e-06,
+          "reason": "full_rollout_kl",
+          "exact_kl": 0.012014423497021198,
+          "discarded_minibatches": 20,
+          "log_std_lr": 0.001
+        }
+      ],
+      "behavior_checkpoint": "f184c4000be5a0425f712c0b033e9bac34a2a0bdfa69b8989b25b05cf2da1820",
+      "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/partial-traces/all-rollouts/bf0d0acedff4fdb95c6519ae4d70caed0ac11d144273e69405238300a27ec7e4/receipt.json",
+      "receipt_sha256": "bf0d0acedff4fdb95c6519ae4d70caed0ac11d144273e69405238300a27ec7e4",
+      "data_path": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/partial-traces/all-rollouts/bf0d0acedff4fdb95c6519ae4d70caed0ac11d144273e69405238300a27ec7e4/episodes.npz",
+      "dataset_sha256": "bd608c1020dcbc32d2ad405617b10aa29b3d8092b758f88b1adeb66796e58167"
+    },
+    {
+      "ppo_updates": 318,
+      "optimizer_schedule": "official-split-adaptive-v2",
+      "optimizer_steps": 6338,
+      "optimizer_steps_this_update": 20,
+      "transitions": 3748546,
+      "critic_only": false,
+      "learning_rate": 1.851851851851852e-06,
+      "next_learning_rate": 3.0864197530864204e-06,
+      "accepted_log_std_lr": 0.0005,
+      "next_log_std_lr": 0.001,
+      "critic_lr": 0.0003,
+      "min_action_std": 0.050019074231386185,
+      "mean_action_std": 0.051098454743623734,
+      "max_action_std": 0.05323074758052826,
+      "value_loss": 0.04411856047809124,
+      "post_update_exact_kl": 0.008161787874996662,
+      "mean_slot_return": -3.257676188151042,
+      "training_contact_profile": "strict",
+      "reward_profile": "legacy",
+      "gait_rule_id": "impact-free-balanced-route-slip-material-v4",
+      "training_command": "random-speed-entry-v3",
+      "sampled_outcomes": {
+        "loaded_foot_slip": 22,
+        "foot_side_collision": 42,
+        "hardware_limit_exceeded": 4,
+        "deadline": 4,
+        "complete": 3
+      },
+      "sampled_by_course": {
+        "up": {
+          "attempts": 25,
+          "reached": 20,
+          "first_collision": 6,
+          "safe": 0,
+          "horizons_s": [
+            12.0
+          ]
+        },
+        "down": {
+          "attempts": 25,
+          "reached": 15,
+          "first_collision": 8,
+          "safe": 3,
+          "horizons_s": [
+            12.0
+          ]
+        },
+        "continuous": {
+          "attempts": 25,
+          "reached": 18,
+          "first_collision": 6,
+          "safe": 0,
+          "horizons_s": [
+            24.0
+          ]
+        }
+      },
+      "rejected_attempts": [
+        {
+          "learning_rate": 3.703703703703704e-06,
+          "reason": "full_rollout_kl",
+          "exact_kl": 0.013023695908486843,
+          "discarded_minibatches": 20,
+          "log_std_lr": 0.001
+        }
+      ],
+      "behavior_checkpoint": "3d8137ed622c282763f9aca61e341a0e2c51a620fb218bd36f4f58069c329c60",
+      "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/partial-traces/all-rollouts/fce2c0f1b8098d7265e7a37d071c2252ca72e2dee88e380406ae2fd01042b7e6/receipt.json",
+      "receipt_sha256": "fce2c0f1b8098d7265e7a37d071c2252ca72e2dee88e380406ae2fd01042b7e6",
+      "data_path": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/partial-traces/all-rollouts/fce2c0f1b8098d7265e7a37d071c2252ca72e2dee88e380406ae2fd01042b7e6/episodes.npz",
+      "dataset_sha256": "9a8b22f9cdb7bebfb377b63aa166146a67d05f70395fefcdb106a5e5d8c2d1bf"
+    }
+  ],
+  "target_kl": 0.01,
+  "theoretical_scale_only_kl_by_uniform_delta": {
+    "0.02": 0.011446867708686581,
+    "-0.02": 0.011756225789629243,
+    "0.006": 0.0010398364979928394,
+    "-0.006": 0.0010481885581274455
+  }
+}

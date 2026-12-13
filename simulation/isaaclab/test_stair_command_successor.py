@@ -3,7 +3,7 @@ import subprocess
 
 import pytest
 
-from simulation.isaaclab.stair_command_successor import RECORD, due_evaluations, save, sha, signature, verify
+from simulation.isaaclab.stair_command_successor import RECORD, active_diagnostic_phase, due_evaluations, save, sha, signature, verify
 
 
 def test_phase_baseline_and_first_update_get_both_distinct_panels():
@@ -33,3 +33,17 @@ def test_deployment_signature_detects_service_or_manifest_changes(tmp_path):
     (tmp_path / RECORD).write_text("{}")
     with pytest.raises(subprocess.CalledProcessError):
         verify(tmp_path)
+
+
+def test_awaiting_fork_baseline_uses_exact_signed_activation(tmp_path):
+    prior = {"mode": "random-speed-entry-v3"}
+    fork = dict(previous_mode=prior["mode"], training_mode="random-speed-entry-v5",
+                parent_update=318, parent_sequence=318, parent_sha256="c" * 64)
+    manifest = {"command_successor": fork}
+    session = dict(status="resuming", ppo_updates=318, checkpoint_sequence=318)
+    activation = dict(schema=1, previous=prior, mode=fork["training_mode"], parent_update=318, parent_sha256="c" * 64)
+    save(tmp_path / "training-command-curriculum.json", activation)
+    assert active_diagnostic_phase(tmp_path, manifest, session, prior) == activation
+    assert active_diagnostic_phase(tmp_path, manifest, dict(session, status="collecting"), prior) == prior
+    with pytest.raises(ValueError, match="Inconsistent"):
+        active_diagnostic_phase(tmp_path, manifest, dict(session, checkpoint_sequence=319), prior)

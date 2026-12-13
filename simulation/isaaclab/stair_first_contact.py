@@ -37,7 +37,80 @@ def terminal_contact_witness(guard, names, links, ticks, sensors, surfaces, poin
     return here
 
 
-def classify_first_contact(lane, names, links, ticks, sensors, surfaces, points):
+def _response_first_collision(lane, names, links, ticks, sensors, surfaces, points):
+    """Check a sampled v2 lane's raw contacts independently of the delayed terminal."""
+    from simulation.isaaclab.stair_contact_curriculum import ContactResponse
+
+    support = lane["support"]
+    end = lane["accepted_ticks"]
+    first = support["strict_first_contact_violation"]
+    start = support["response_start_tick"]
+    outcome = lane["outcome"]
+    causes = ("foot_side_collision", "body_collision")
+    if start is not None and (not first or start != first["tick"] or not start <= end <= start + ContactResponse.window_ticks):
+        raise ValueError("Invalid sampled contact-response interval")
+    if first and outcome == "complete":
+        raise ValueError("A strict violation cannot produce a safe completion")
+    if first and first["cause"] == "loaded_foot_slip":
+        slip = support.get("slip_violation")
+        if not slip or slip["accepted_tick"] != first["tick"]:
+            raise ValueError("Sampled first slip does not match the loaded-foot witness")
+
+    body = sensors >= len(FOOT_NAMES)
+    forbidden = (points[:, 0] > 0.) & (body | (points[:, 6] < MIN_TOP_NORMAL_Z))
+    guard = support.get("forbidden_contact")
+    if bool(guard) != bool(forbidden.any()):
+        raise ValueError("Sampled contact witness disagrees with the raw physical contacts")
+    if not forbidden.any():
+        if outcome in causes or first and first["cause"] in causes:
+            raise ValueError("Missing raw evidence for a sampled collision")
+        return forbidden
+
+    earliest = int(ticks[forbidden].min())
+    latest = int(ticks[forbidden].max())
+    if not first or not 1 <= first["tick"] <= earliest or guard["accepted_tick"] != latest:
+        raise ValueError("Sampled first violation or last forbidden-contact tick disagrees with raw contacts")
+    saved = terminal_contact_witness(guard, names, links, ticks, sensors, surfaces, points)
+    if (not np.all(forbidden[saved])
+            or guard["cause"] != ("body_collision" if np.all(body[saved]) else "foot_side_collision")):
+        raise ValueError("Saved forbidden contact has the wrong raw type")
+
+    # The tracker saves the largest impact. A weaker simultaneous body impact is
+    # stored alongside it and has immediate terminal precedence in this curriculum.
+    if (forbidden & body & (ticks != end)).any():
+        raise ValueError("A hard body collision must terminate the same physics tick")
+    last_body = bool((forbidden & body & (ticks == latest)).any())
+    if guard["cause"] == "foot_side_collision" and last_body:
+        nested = guard.get("simultaneous_body_contact")
+        if not nested:
+            raise ValueError("Missing simultaneous hard body witness")
+        witness = terminal_contact_witness(dict(nested, accepted_tick=latest), names, links, ticks, sensors, surfaces, points)
+        if not np.all(body[witness] & forbidden[witness]):
+            raise ValueError("Invalid simultaneous body witness")
+    if last_body and (outcome != "body_collision" or end != latest):
+        raise ValueError("A hard body collision must terminate the same physics tick")
+    if outcome in causes:
+        expired = (start is not None and end == start + ContactResponse.window_ticks and outcome == first["cause"])
+        if not expired and (end != latest or outcome != ("body_collision" if last_body else guard["cause"])):
+            raise ValueError("Sampled collision has neither a current witness nor an expired response window")
+    elif start is None and end != latest:
+        raise ValueError("A continuing forbidden contact needs a recorded sampled response")
+
+    initial = forbidden & (ticks == earliest)
+    raw_cause = "body_collision" if body[initial].any() else "foot_side_collision"
+    if first["tick"] == earliest:
+        if first["cause"] != raw_cause:
+            raise ValueError("Sampled first violation cause disagrees with raw contacts")
+    elif first["cause"] != "loaded_foot_slip":
+        raise ValueError("Sampled first collision has no matching raw contact at its recorded tick")
+    # Reconstruct the first strict strike even if later brushes replaced the
+    # saved point. Body contact has priority; within type the tracker uses peak force.
+    kind = initial & (body if raw_cause == "body_collision" else ~body)
+    peak = np.flatnonzero(kind)[np.argmax(points[kind, 0])]
+    return np.arange(len(ticks)) == peak
+
+
+def classify_first_contact(lane, names, links, ticks, sensors, surfaces, points, *, policy_mode=None):
     """Group every simultaneous positive contact before deciding where the first encounter occurred."""
     at_first = first_stair_contact_mask(lane, names, ticks, sensors, surfaces, points)
     first_tick = int(ticks[at_first][0]) if at_first.any() else None
@@ -46,14 +119,20 @@ def classify_first_contact(lane, names, links, ticks, sensors, surfaces, points)
     end = lane["accepted_ticks"]
     guard = lane["support"].get("forbidden_contact")
     collision = lane["outcome"] in ("foot_side_collision", "body_collision")
-    if bool(guard) != collision:
-        raise ValueError("Inconsistent terminal collision evidence")
-    first_collision = False
-    if collision:
-        if guard["cause"] != lane["outcome"] or guard["accepted_tick"] != end:
-            raise ValueError("Terminal contact tick or cause mismatch")
-        here = terminal_contact_witness(guard, names, links, ticks, sensors, surfaces, points)
+    if lane["support"].get("training_contact_profile") == "bounded-contact-v2":
+        if policy_mode not in (None, "ppo_sample"):
+            raise ValueError("A fixed-policy evaluation may not contain sampled contact-response evidence")
+        here = _response_first_collision(lane, names, links, ticks, sensors, surfaces, points)
         first_collision = bool((here & at_first).any())
+    else:
+        if bool(guard) != collision:
+            raise ValueError("Inconsistent terminal collision evidence")
+        first_collision = False
+        if collision:
+            if guard["cause"] != lane["outcome"] or guard["accepted_tick"] != end:
+                raise ValueError("Terminal contact tick or cause mismatch")
+            here = terminal_contact_witness(guard, names, links, ticks, sensors, surfaces, points)
+            first_collision = bool((here & at_first).any())
     return dict(slot=lane["slot"], first_stair_contact_tick=first_tick, first_stair_surfaces=first_surfaces,
                 first_stair_contact_observed=int(first_tick is not None),
                 collision_on_first_stair_contact=int(first_collision),
@@ -97,7 +176,8 @@ def analyze(receipt):
         ts = ticks[selected]
         if lane["slot"] != slot or np.any((ts < 1) | (ts > lane["accepted_ticks"])):
             raise ValueError("Contact outside the assigned lane or accepted physical ticks")
-        rows.append(classify_first_contact(lane, names, links, ts, sensors[selected], surfaces[selected], points[selected]))
+        rows.append(classify_first_contact(lane, names, links, ts, sensors[selected], surfaces[selected], points[selected],
+                                           policy_mode=manifest.get("policy_mode", "unrecorded")))
     return rows
 
 

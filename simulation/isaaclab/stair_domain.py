@@ -1,5 +1,5 @@
 # Author: Codex (IIC)
-"""One-factor, per-rollout physics trials for the parallel Stair trainer."""
+"""Reproducible per-lane physics factors for the parallel Stair trainer."""
 import math
 import os
 
@@ -21,7 +21,8 @@ def domain_profile():
 
 def sample(profile, seed, rollout, count, links):
     """Separate RNG by physical lane and factor, including with a larger cohort."""
-    factors = canonical_profile(profile, "off", PROFILES[1:]).split(",")
+    profile = canonical_profile(profile, "off", PROFILES[1:])
+    factors = profile.split(",")
     if len(factors) > 1:
         combined = [{} for _ in range(count)]
         for factor in factors:
