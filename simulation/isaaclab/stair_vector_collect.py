@@ -29,8 +29,8 @@ def critic_input(body, env, courses, critic=None):
         for course, tick, flags in zip(courses, env.accepted_ticks, static)
     ])
     features = torch.cat((body, task, (pose - origin) / scale), dim=1)
-    from simulation.isaaclab.stair_critic_context import StairCritic, EXTENDED_WIDTH
-    if not isinstance(critic, StairCritic) or critic[0].in_features != EXTENDED_WIDTH:
+    from simulation.isaaclab.stair_critic_context import StairCritic, LEGACY_WIDTH
+    if not isinstance(critic, StairCritic) or critic[0].in_features == LEGACY_WIDTH:
         return features
     from simulation.isaaclab.stair_critic_context import append_context
     return append_context(features, critic, env.state["torso_pose"], env.state["torso_vel"],
@@ -163,9 +163,9 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
         _reset_inputs(policy, "train", {"seed": seed, "rollout": rollout}, trace)
     else:
         _reset_inputs(policy, "eval", command_experiment, trace)
-    heading = StairHeadingReward(env.state["torso_pose"].cpu().numpy(), env.lanes) if heading_penalty else None
+    heading = StairHeadingReward(env.state["torso_pose"].cpu().numpy(), env.lanes, heading_penalty) if heading_penalty else None
     if trace is not None:
-        trace.start(env, net, log_std, **({"heading_penalty": True} if heading_penalty else {}))
+        trace.start(env, net, log_std, **({"heading_penalty": heading_penalty} if heading_penalty else {}))
     first_riser_x = env.state["torso_pose"].new_tensor([course.truth["start_x_m"] for course in courses])
     rows = defaultdict(list)
     histories = [[] for _ in courses]
@@ -216,7 +216,7 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
         torso_poses.clear()
         if heading_penalty:
             source = getattr(env, "command_source", None)
-            requested = source.nominal if source is not None else signals["command"].cpu().numpy()
+            requested = source.nominal if source is not None and not heading.uncapped else signals["command"].cpu().numpy()
         step = _advance(env, raw, capture_heading if heading_penalty else capture, trace)
         if heading_penalty:
             penalties = heading.action_penalties(torch.stack(torso_poses).cpu().numpy(),
@@ -296,8 +296,8 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
         raise RuntimeError("Nonfinite bootstrap value in the collected trajectories")
     return {key: value[valid] for key, value in data.items()}, reports, dict(
         training_contact_profile=contact_mode, ppo_gamma=ppo_discount(), critic_feature_width=features.shape[1], reward_profile=getattr(env.trackers[0], "reward_profile", "legacy"),
-        actor_sensors=getattr(getattr(policy, "sensor_trial", None), "spec", {"profile":"clean"}), **_episode_metadata(env), engine_ticks=env.tick, cameras_at_start=measured_depth, gait_rule_id=common_gait_rule(courses), reset_deltas=reset_deltas,
-        **({"heading_penalty_enabled": True, "heading_reward": HEADING_REWARD_SPEC} if heading_penalty else {}),
+        actor_sensors=getattr(getattr(policy, "sensor_trial", None), "spec", {"profile":"clean"}), **_episode_metadata(env), engine_ticks=env.tick, cameras_at_start=measured_depth, gait_rule_id=common_gait_rule(courses), reset_deltas=(env.reset_metadata["reset_deltas"] if command_experiment and "straight_exposure" in command_experiment else reset_deltas),
+        **({"heading_penalty_enabled": True, "heading_reward": heading.spec} if heading_penalty else {}),
         partial_traces=[] if trace is None else trace.finish(reports),
         episode_archive=None if trace is None else trace.archive,
     )
@@ -312,6 +312,8 @@ def evaluate_vector_rollout(env, courses, net, policy, *, viewer=None, reset_pro
     rows can include rejected or terminal actions, as described by the reports.
     """
     count = len(courses)
+    if command_experiment and "straight_exposure" in command_experiment:
+        raise ValueError("The sampled straight-exposure mix cannot replace a fixed evaluation protocol")
     if not count or tuple(courses) != tuple(env.courses):
         raise ValueError("Evaluation courses must match the nonempty parallel scene lanes")
     device = torch.device(env.device)

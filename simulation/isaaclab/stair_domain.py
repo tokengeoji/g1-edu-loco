@@ -106,11 +106,17 @@ class StairDomain:
         if identity is None and not self.active:
             return deltas, None
         sampled = [] if identity is None else sample(self.profile, *identity, self.env.count, self.mass.shape[1])
+        from simulation.isaaclab.stair_straight_exposure import MODE, balance_entry_pose, exposure_profile
+        balanced = bool(sampled) and "entry-pose-v1" in self.factors and exposure_profile() == MODE
+        if balanced:
+            balance_entry_pose(sampled, *identity)
         self.active = bool(sampled)
         self.pushes = {}
         receipt = dict(profile=self.profile if sampled else "nominal", identity=identity, samples=sampled,
                        body_order=list(self.env.robot.body_names), joint_order=list(self.env.joints.names),
                        readback={}, applied_push_ticks=[0]*self.env.count)
+        if balanced:
+            receipt["entry_pose_sign_profile"] = MODE
         if "terrain-friction-v1" in self.factors:
             expected = self.nominal_mu.clone()
             if sampled:

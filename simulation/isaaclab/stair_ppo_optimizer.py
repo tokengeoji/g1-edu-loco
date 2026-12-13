@@ -6,7 +6,8 @@ import torch
 PREVIOUS_MODE = "official-split-adaptive-v1"
 PREVIOUS_SPLIT_MODE = "official-split-adaptive-v2"
 MODE = "official-split-adaptive-v3"
-ADAPTIVE_MODES = (PREVIOUS_MODE, PREVIOUS_SPLIT_MODE, MODE)
+SYMMETRY_MODE = "official-split-adaptive-v4"
+ADAPTIVE_MODES = (PREVIOUS_MODE, PREVIOUS_SPLIT_MODE, MODE, SYMMETRY_MODE)
 POLICY_LR = 1e-5
 POLICY_LR_MAX = 3e-5
 POLICY_LR_MIN = 1e-8
@@ -14,6 +15,8 @@ CRITIC_LR = 3e-4
 CRITIC_LR_MAX = 1e-2
 PREVIOUS_SCALE_LR = 1e-3
 SCALE_LR = 3e-4
+SYMMETRY_SCALE_LR = 2.5e-4
+SYMMETRY_LOG_STD_CHANGE = .005
 SCALE_LR_MIN = 1e-8
 MAX_LOG_STD_CHANGE = .006
 STD_MIN, STD_MAX = .03, .25
@@ -27,16 +30,23 @@ def max_halvings(rate, floor):
     return max(0, math.ceil(math.log2(rate / floor)))
 
 
-def adaptive_settings():
+def limits_for(mode):
+    if mode not in (MODE, SYMMETRY_MODE):
+        raise ValueError(f"Unknown joint adaptive schedule {mode!r}")
+    return (SYMMETRY_SCALE_LR, SYMMETRY_LOG_STD_CHANGE) if mode == SYMMETRY_MODE else (SCALE_LR, MAX_LOG_STD_CHANGE)
+
+
+def adaptive_settings(mode=MODE):
+    scale_lr, max_log_std = limits_for(mode)
     return dict(learning_rate=POLICY_LR, initial_critic_learning_rate=CRITIC_LR,
-                critic_learning_rate_max=CRITIC_LR_MAX, log_std_learning_rate=SCALE_LR,
-                log_std_rate_min=SCALE_LR_MIN, log_std_rate_max=SCALE_LR,
-                max_rollout_log_std_change=MAX_LOG_STD_CHANGE,
+                critic_learning_rate_max=CRITIC_LR_MAX, log_std_learning_rate=scale_lr,
+                log_std_rate_min=SCALE_LR_MIN, log_std_rate_max=scale_lr,
+                max_rollout_log_std_change=max_log_std,
                 policy_rate_min=POLICY_LR_MIN, policy_rate_max=POLICY_LR_MAX,
                 standard_deviation_limits=[STD_MIN, STD_MAX], minibatch_kl_factor=MINIBATCH_KL_FACTOR,
                 fresh_critic_only_rollouts=WARMUP_ROLLOUTS, migration_critic_only_rollouts=MIGRATION_WARMUP,
                 ppo_backtrack_factor=BACKTRACK,
-                max_ppo_attempts=1 + max_halvings(POLICY_LR_MAX, POLICY_LR_MIN) + max_halvings(SCALE_LR, SCALE_LR_MIN))
+                max_ppo_attempts=1 + max_halvings(POLICY_LR_MAX, POLICY_LR_MIN) + max_halvings(scale_lr, SCALE_LR_MIN))
 
 
 def is_adaptive(optimizer):
@@ -44,15 +54,15 @@ def is_adaptive(optimizer):
 
 
 def current_layout(optimizer):
-    return optimizer.param_groups[0].get("schedule") == MODE
+    return optimizer.param_groups[0].get("schedule") in (MODE, SYMMETRY_MODE)
 
 
 @torch.no_grad()
-def bound_log_std(log_std, rollout_start=None):
+def bound_log_std(log_std, rollout_start=None, max_change=MAX_LOG_STD_CHANGE):
     if not torch.isfinite(log_std).all().item():
         raise ValueError("Nonfinite PPO exploration log_std")
     if rollout_start is not None:
-        log_std.clamp_(rollout_start - MAX_LOG_STD_CHANGE, rollout_start + MAX_LOG_STD_CHANGE)
+        log_std.clamp_(rollout_start - max_change, rollout_start + max_change)
     log_std.clamp_(math.log(STD_MIN), math.log(STD_MAX))
 
 
@@ -99,30 +109,42 @@ def parameter_layout(groups, net, critic, log_std):
     mode = policy.get("schedule")
     if mode == PREVIOUS_MODE and roles == ["actor_encoder_scale", "critic"]:
         return [[*actor, log_std], value]
-    if (mode in (PREVIOUS_SPLIT_MODE, MODE) and roles == ["actor_encoder", "critic", "log_std"]
+    if (mode in (PREVIOUS_SPLIT_MODE, MODE, SYMMETRY_MODE) and roles == ["actor_encoder", "critic", "log_std"]
             and policy.get("warmup_total") in (MIGRATION_WARMUP, WARMUP_ROLLOUTS)
             and remaining <= policy["warmup_total"]):
         rate = groups[2]["lr"]
         valid_rate = (0 < rate <= PREVIOUS_SCALE_LR if mode == PREVIOUS_SPLIT_MODE
-                      else SCALE_LR_MIN <= rate <= SCALE_LR)
+                      else SCALE_LR_MIN <= rate <= limits_for(mode)[0])
+        if mode == SYMMETRY_MODE and policy.get("symmetry_profile") not in ("off", "mirror-v1"):
+            raise ValueError("Missing or invalid durable symmetry profile")
         if valid_rate:
             return [actor, value, [log_std]]
     raise ValueError("Unrecognized adaptive PPO checkpoint layout")
 
 
-def split_official_optimizer(optimizer, net, critic, log_std, *, fresh):
+def split_official_optimizer(optimizer, net, critic, log_std, *, fresh, mode=MODE, symmetry_profile="off"):
     """Activate the current schedule once, retaining all existing Adam tensors."""
+    scale_cap, _ = limits_for(mode)
+    if symmetry_profile not in ("off", "mirror-v1") or symmetry_profile != "off" and mode != SYMMETRY_MODE:
+        raise ValueError("Invalid run symmetry profile for the optimizer")
     groups = optimizer.param_groups
     expected = parameter_layout(groups, net, critic, log_std)
     if any(list(map(id, g["params"])) != list(map(id, seq)) for g, seq in zip(groups, expected, strict=True)):
         raise ValueError("Unexpected live PPO parameter order")
     bound_log_std(log_std)
-    if current_layout(optimizer):
+    stored = groups[0].get("schedule")
+    if stored == mode:
+        if groups[0].get("symmetry_profile", "off") != symmetry_profile:
+            raise ValueError("Cannot change a checkpoint's symmetry profile in place")
         return
-    if groups[0].get("schedule") == PREVIOUS_SPLIT_MODE:
+    if stored == SYMMETRY_MODE:
+        raise ValueError("Refusing to downgrade v4 optimizer")
+    if stored in (PREVIOUS_SPLIT_MODE, MODE):
         # A v2 checkpoint has already completed some or all of its warm-up.
-        groups[0]["schedule"] = MODE
-        groups[2]["lr"] = min(SCALE_LR, max(SCALE_LR_MIN, groups[2]["lr"]))
+        groups[0]["schedule"] = mode
+        if mode == SYMMETRY_MODE:
+            groups[0]["symmetry_profile"] = symmetry_profile
+        groups[2]["lr"] = min(scale_cap, max(SCALE_LR_MIN, groups[2]["lr"]))
         return
     policy = groups[0]
     value = groups[-1]
@@ -130,9 +152,11 @@ def split_official_optimizer(optimizer, net, critic, log_std, *, fresh):
     value_lr = value["lr"] if len(groups) == 2 else CRITIC_LR
     options = {k:v for k,v in policy.items() if k not in {"params","lr","role","schedule","warmup_remaining","warmup_total"}}
     groups[:] = [dict(options, params=list(net.parameters()), lr=POLICY_LR, role="actor_encoder",
-                      schedule=MODE, warmup_total=warmup, warmup_remaining=warmup),
+                      schedule=mode, warmup_total=warmup, warmup_remaining=warmup),
                  dict(value, params=list(critic.parameters()), lr=value_lr, role="critic"),
-                 dict(options, params=[log_std], lr=SCALE_LR, role="log_std")]
+                 dict(options, params=[log_std], lr=scale_cap, role="log_std")]
+    if mode == SYMMETRY_MODE:
+        groups[0]["symmetry_profile"] = symmetry_profile
 
 
 def restore_ppo_optimizer(optimizer, state, net, critic, log_std):
@@ -158,7 +182,7 @@ def finish_adaptive_step(optimizer, proposed, exact_kl, target, rejected):
         return
     if current_layout(optimizer):
         for group, floor, cap in ((policy, POLICY_LR_MIN, POLICY_LR_MAX),
-                                  (optimizer.param_groups[2], SCALE_LR_MIN, SCALE_LR)):
+                                  (optimizer.param_groups[2], SCALE_LR_MIN, limits_for(policy["schedule"])[0])):
             accepted = group["lr"]
             if not math.isfinite(accepted) or not floor <= accepted <= cap:
                 raise ValueError("Invalid accepted adaptive step")

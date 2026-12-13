@@ -22,6 +22,8 @@ RECORD = "successor-attestation.json"
 def due_evaluations(update, cadence, *, curriculum, material, successor=None, force=False):
     phase = successor or material or curriculum
     boundary = phase is not None and update in (phase["parent_update"], phase["parent_update"] + 1)
+    if successor and update in successor.get("additional_evaluations", ()):
+        boundary = True
     diagnostic = bool(curriculum and (boundary or update % cadence == 0))
     nominal = bool(force or (successor and boundary) or (update > 0 and update % cadence == 0))
     return diagnostic, nominal
@@ -51,7 +53,7 @@ def fixed_phase_cadence(source):
         'first = manifest["material_phase"]["parent_update"]':
             'first = manifest["command_successor"]["parent_update"]',
         '(update != first and (update < first or update%step))':
-            '(update < first or (update not in (first, first + 1) and update % step != 0))',
+            '(update < first or (update not in (first, first + 1, *manifest["command_successor"].get("additional_evaluations", ())) and update % step != 0))',
     }
     for old, new in substitutions.items():
         if source.count(old) != 1:
@@ -60,7 +62,7 @@ def fixed_phase_cadence(source):
     return source
 
 
-def service_sources(parent, work):
+def service_sources(parent, work, *, namespace=NAMESPACE, bounded=False):
     """Retain the validated parent services with child-local names, paths and phase boundaries."""
     service = {name: (parent / name).read_text() for name in WATCHERS}
     for name, text in service.items():
@@ -73,17 +75,17 @@ def service_sources(parent, work):
             raise ValueError(f"Parent service template changed: {name}")
         service[name] = service[name].replace(prior, new)
 
-    replace("drive_backup.py", "g1-official-stair-material-v2-ppo-", NAMESPACE + "-ppo-")
+    replace("drive_backup.py", "g1-official-stair-material-v2-ppo-", namespace + "-ppo-")
     replace("drive_backup.py", 'shared=meta["shared"], drive_file_id=file_id',
             'shared=meta["shared"], parent_ids=meta["parent_ids"], permissions=meta["permissions"], drive_file_id=file_id')
-    replace("publish_checkpoint.py", "g1-official-stair-material-v2-ppo-latest.pt", NAMESPACE + "-ppo-latest.pt")
+    replace("publish_checkpoint.py", "g1-official-stair-material-v2-ppo-latest.pt", namespace + "-ppo-latest.pt")
     replace("publish_checkpoint.py", "state['ppo_updates'] == 286", "state['ppo_updates'] == fork_update + 1")
     replace("publish_checkpoint.py", "previous['ppo_updates'] == 285", "previous['ppo_updates'] == fork_update")
     replace("publish_checkpoint.py", "if previous and sequence <",
             "fork_update = json.loads((training / 'manifest.json').read_text())['command_successor']['parent_update']\n    if previous and sequence <")
     for suffix in ("history.csv", "latest-conditions.csv"):
         replace("fixed_evaluation_metrics.py", "g1-official-stair-material-v2-fixed-evaluation-" + suffix,
-                NAMESPACE + "-fixed-evaluation-" + suffix)
+                namespace + "-fixed-evaluation-" + suffix)
     service["fixed_evaluation_metrics.py"] = fixed_phase_cadence(service["fixed_evaluation_metrics.py"])
     # The score protocol remains identical to the original nominal benchmark.
     replace("curriculum_evidence_watch.py", 'if spec["mode"] == "random-speed-entry-v4":',
@@ -91,13 +93,28 @@ def service_sources(parent, work):
     replace("curriculum_evidence_watch.py", "if material_phase:\n",
             'successor = manifest.get("command_successor")\n        if successor:\n'
             '            _require(material_phase == session.get("material_phase"), "Mismatched checkpoint safety phase")\n'
-            '            _require(mode == successor["training_mode"] and phase["parent_update"] == successor["parent_update"]\n'
-            '                     and phase["parent_sha256"] == successor["parent_sha256"], "Mismatched successor phase")\n'
+            '            _require(mode == successor["training_mode"] and (phase == successor.get("inherited_curriculum")\n'
+            '                     or (phase["parent_update"] == successor["parent_update"] and phase["parent_sha256"] == successor["parent_sha256"])), "Mismatched successor phase")\n'
+            '            parent, digest = successor["parent_update"], _sha(successor["parent_sha256"])\n'
             '        elif material_phase:\n')
     replace("curriculum_evidence_watch.py", 'mode, parent, digest = phase["mode"]',
             'from simulation.isaaclab.stair_command_successor import active_diagnostic_phase\n'
             '        phase = active_diagnostic_phase(training, manifest, session, phase)\n'
             '        mode, parent, digest = phase["mode"]')
+    replace("curriculum_evidence_watch.py", 'expected = sorted({parent, parent+1,',
+            'extra = manifest.get("command_successor", {}).get("additional_evaluations", ())\n'
+            '        expected = sorted({parent, parent+1, *extra,')
+    replace("publish_checkpoint.py", "or (state['ppo_updates'] == fork_update + 1",
+            "or (state['ppo_updates'] in fork_extras and previous['ppo_updates'] < state['ppo_updates'])\n"
+            "                        or (state['ppo_updates'] == fork_update + 1")
+    replace("publish_checkpoint.py", "if previous and sequence <",
+            "fork_extras = json.loads((training / 'manifest.json').read_text())['command_successor'].get('additional_evaluations', [])\n"
+            "    if previous and sequence <")
+    if bounded:
+        replace("health_watch.py", "elif session.get('status') == 'completed':",
+                "elif session.get('status') == 'comparison_budget_reached':\n"
+                "        state['status'] = 'comparison_budget_reached'\n"
+                "    elif session.get('status') == 'completed':")
     for name, code in service.items():
         compile(code, name, "exec")
     return service
@@ -106,6 +123,10 @@ def service_sources(parent, work):
 def active_diagnostic_phase(training, manifest, session, recorded):
     """An exact fork may still expose the inherited curriculum while validating the first frozen panel."""
     successor = manifest.get("command_successor")
+    if successor and recorded == successor.get("inherited_curriculum"):
+        if read(training / "training-command-curriculum.json") != recorded:
+            raise ValueError("Inherited evaluation curriculum differs from the signed fork")
+        return recorded
     if (not successor or session["status"] != "resuming" or session["ppo_updates"] != successor["parent_update"]
             or recorded["mode"] != successor["previous_mode"]):
         return recorded
@@ -178,16 +199,23 @@ def prepare(parent, pin, drive, destination, model, port, *, preflight=False):
     from simulation.isaaclab.stair_resume_contract import compatible_resume_course
     from simulation.isaaclab.stair_random_command import ORDINAL_ENTRY, REACQUIRE_ENTRY, WAYPOINT_HORIZONS_S
     from simulation.isaaclab.stair_slip import LEGACY_SAFE_GAIT_RULE_ID, MATERIAL_GAIT_RULE_ID
+    from simulation.isaaclab.stair_round2_launch import ANKLE, PARENT_SHA256, ROUND2, training_environment, training_factors
 
     parent, pin, drive, destination, model = (p.resolve() for p in (parent, pin, drive, destination, model))
-    if (parent.name != SOURCE or destination.name != RUN or parent.parent != destination.parent
+    run_name = destination.name
+    round2 = run_name in (ROUND2, ANKLE)
+    source_name = RUN if round2 else SOURCE
+    env = training_environment(run_name)
+    if (parent.name != source_name or run_name not in (RUN, ROUND2, ANKLE) or parent.parent != destination.parent
             or destination.exists() or GAIT_RULE_ID != MATERIAL_GAIT_RULE_ID):
         raise ValueError("Expected separate, fresh official material successor")
     original = parent / "training"
     previous_manifest = read(original / "manifest.json")
     state = read(original / "session.json")
-    if state["status"] in ("interrupted", "completed") or (parent / "health.stop").exists():
+    if not round2 and (state["status"] in ("interrupted", "completed") or (parent / "health.stop").exists()):
         raise ValueError("Parent is intentionally inactive")
+    if round2:
+        verify(parent)
     if previous_manifest["official_initialization"] != stair_official.provenance(model, GAIT_RULE_ID):
         raise ValueError("Missing official Stair initialization")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
@@ -195,11 +223,25 @@ def prepare(parent, pin, drive, destination, model, port, *, preflight=False):
         subprocess.run(["git", "diff", "--quiet", "HEAD", "--", "simulation"], cwd=ROOT, check=True)
     raw = read(drive)
     expected = sha(pin)
-    if (drive.parent != parent / "drive-verified" or raw["experiment"] != SOURCE or raw["shared"] is not False
+    if (drive.parent != parent / "drive-verified" or raw["experiment"] != source_name or raw["shared"] is not False
             or not raw["drive_file_id"] or not raw["sha256_verified_utc"] or
             raw["sha256"] != expected or raw["remote_sha256"] != expected or
             raw["remote_bytes"] != raw["bytes"] or raw["bytes"] != pin.stat().st_size):
         raise ValueError("Verified parent Drive receipt disagrees with exact checkpoint")
+    if round2 and (expected != PARENT_SHA256 or raw["ppo_updates"] != 320
+                   or raw.get("parent_ids") != ["1hHCY_NFvawBSroW83tghn1i3vfk2iK7v"]
+                   or [(entry["type"],entry["role"]) for entry in raw.get("permissions", [])] != [("user","owner")]):
+        raise ValueError("Round 2 requires the private, verified, precisely specified PPO 320 checkpoint")
+    previous_optimizer = MODE if round2 else PREVIOUS_SPLIT_MODE
+    optimizer_mode = MODE
+    settings = adaptive_settings()
+    if round2:
+        from simulation.isaaclab.stair_ppo_optimizer import SYMMETRY_MODE
+        from simulation.isaaclab.stair_symmetry import mirror_settings
+        optimizer_mode = SYMMETRY_MODE
+        symmetry = env["G1_STAIR_SYMMETRY_PROFILE"]
+        settings = dict(adaptive_settings(optimizer_mode), symmetry_profile=symmetry,
+                        symmetry_loss=mirror_settings(symmetry))
     with tempfile.TemporaryDirectory(dir=destination.parent, prefix=".round1-prepare-") as scratch:
         temp = Path(scratch)
         root = temp / "successor"
@@ -219,16 +261,17 @@ def prepare(parent, pin, drive, destination, model, port, *, preflight=False):
                 or p["gait_rule_id"] != MATERIAL_GAIT_RULE_ID or p["material_phase"] != previous_manifest["material_phase"]
                 or p["initialization_mode"] != previous_manifest["official_initialization"]["mode"]
                 or p["physical_envs"] != 75 or p["nominal_eval_envs"] != 75
-                or p["optimizer_schedule"] != PREVIOUS_SPLIT_MODE
-                or payload["optimizer"]["param_groups"][0].get("schedule") != PREVIOUS_SPLIT_MODE
+                or p["optimizer_schedule"] != previous_optimizer
+                or payload["optimizer"]["param_groups"][0].get("schedule") != previous_optimizer
                 or [g.get("role") for g in payload["optimizer"]["param_groups"]] != ["actor_encoder", "critic", "log_std"]):
-            raise ValueError("Parent checkpoint is not the expected live v2 adaptive material state")
+            raise ValueError("Parent checkpoint is not the expected adaptive material state")
         os.link(immutable, rolling / f"checkpoint-{seq % 2}.pt")
         shutil.copyfile(drive, metadata / "parent-drive.json")
         prior = read(original / "training-command-curriculum.json")
-        if prior["mode"] != ORDINAL_ENTRY or p["training_command_curriculum"] != prior:
+        previous_mode = REACQUIRE_ENTRY if round2 else ORDINAL_ENTRY
+        if prior["mode"] != previous_mode or p["training_command_curriculum"] != prior:
             raise ValueError("Expected supported training curriculum on the verified checkpoint")
-        proposal = dict(schema=1, previous=prior, mode=REACQUIRE_ENTRY, parent_update=n, parent_sha256=expected)
+        proposal = prior if round2 else dict(schema=1, previous=prior, mode=REACQUIRE_ENTRY, parent_update=n, parent_sha256=expected)
         save(out / "training-command-curriculum.json", proposal)
         for name in ("training-approach.json", "training-heading-reward.json", "material-parent.pt",
                      "material-provenance.json", MATERIAL_GAIT_RULE_ID + ".json", "verification/plan.json"):
@@ -241,16 +284,31 @@ def prepare(parent, pin, drive, destination, model, port, *, preflight=False):
         for update in (0, 1):
             stair_official.verify_prior_boundary(out / "initialization-evidence", update, 75, expected_gait=LEGACY_SAFE_GAIT_RULE_ID)
         phase = dict(parent_sha256=expected, parent_update=n, parent_sequence=seq, training_mode=REACQUIRE_ENTRY,
-                     previous_mode=ORDINAL_ENTRY, training_and_diagnostic_horizons_s=WAYPOINT_HORIZONS_S,
+                     previous_mode=previous_mode, training_and_diagnostic_horizons_s=WAYPOINT_HORIZONS_S,
                      nominal_protocol="operator-clock-v1", nominal_horizons_s={"up": 12., "down": 12., "continuous": 24.},
-                     parent_optimizer=PREVIOUS_SPLIT_MODE, optimizer=MODE, historical_optimizer_parent=p["optimizer_parent_sha256"])
-        config = dict(schema=1, run=RUN, worktree=str(ROOT), commit=commit, model=str(model), live_port=port,
+                     parent_optimizer=previous_optimizer, optimizer=optimizer_mode, historical_optimizer_parent=p["optimizer_parent_sha256"])
+        if round2:
+            phase.update(training_environment=env, inherited_curriculum=prior, additional_evaluations=[n + 3],
+                         parent_attestation_sha256=sha(parent / RECORD))
+        config = dict(schema=1, run=run_name, worktree=str(ROOT), commit=commit, model=str(model), live_port=port,
                       parent_sequence=seq, parent_update=n, parent_sha256=expected, gait_rule_id=MATERIAL_GAIT_RULE_ID,
                       parent_drive_receipt=str(drive), successor_seal=RECORD)
+        if round2:
+            config["training_environment"] = env
+        if run_name == ANKLE:
+            config["comparison_stop_update"] = n + 3
         save(root / "adaptive-ppo-launch.json", config)
         argv = list(previous_manifest["argv"])
         argv[argv.index("--output") + 1] = str(destination / "training")
-        argv += ["--live-port", str(port), "--adaptive-official-ppo", "--optimizer-parent-sha256", expected]
+        for key, value in (("--live-port", str(port)), ("--optimizer-parent-sha256", expected)):
+            if key in argv:
+                argv[argv.index(key) + 1] = value
+            else:
+                argv.extend((key, value))
+        if "--adaptive-official-ppo" not in argv:
+            argv.append("--adaptive-official-ppo")
+        if run_name == ANKLE:
+            argv.extend(("--comparison-stop-update", str(n + 3)))
         stamp = datetime.now(timezone.utc).isoformat()
         coursesrc = "simulation/isaaclab/stair_course.py"
         if not compatible_resume_course(previous_manifest["source_sha256"][coursesrc], sha(ROOT / coursesrc), GAIT_RULE_ID):
@@ -259,19 +317,25 @@ def prepare(parent, pin, drive, destination, model, port, *, preflight=False):
         manifest = dict(previous_manifest, argv=argv, source_commit=commit, started_utc=stamp,
                         source_sha256={str(f.relative_to(ROOT)):sha(f) for f in sources},
                         live_url=f"http://127.0.0.1:{port}", command_successor=phase,
-                        hyperparameters=dict(previous_manifest["hyperparameters"],optimizer_schedule=MODE,**adaptive_settings()))
+                        hyperparameters=dict(previous_manifest["hyperparameters"],optimizer_schedule=optimizer_mode,**settings))
+        if round2:
+            factors = training_factors(env)
+            manifest.update(signal_factors=factors, continual=dict(previous_manifest["continual"], signal_factors=factors,
+                            domain_randomization=env["G1_STAIR_DOMAIN_PROFILE"]))
         save(out / "manifest.json", manifest)
         save(out / "session.json", dict(p, status="prepared", training_command_curriculum=proposal))
-        files = service_sources(parent, ROOT)
+        templates = parent.parent / SOURCE
+        files = service_sources(templates, ROOT, namespace=run_name.removeprefix("isaac-"), bounded=run_name == ANKLE)
         for name, content in files.items():
             (root / name).write_text(content)
         # The fork checkpoint is byte-identical, including actor, encoder, critic, Adam and RNG.
         static = [root / "adaptive-ppo-launch.json", root / "training/manifest.json", immutable,
                   metadata / "parent-drive.json", *(root / name for name in files),
                   *(out / name for name in ("training-command-curriculum.json", "training-heading-reward.json", "training-approach.json"))]
-        save(root / RECORD, dict(schema=1, run=RUN, parent_run=SOURCE, phase=phase, source_commit=commit,
+        save(root / RECORD, dict(schema=1, run=run_name, parent_run=source_name, phase=phase, source_commit=commit,
              signed_utc=stamp, original_manifest_sha256=sha(original / "manifest.json"), startup=argv,
-             parent_services_sha256={name:sha(parent / name) for name in files}, signer="per-deployment ephemeral Ed25519",
+             service_template_run=templates.name, parent_services_sha256={name:sha(templates / name) for name in files},
+             signer="per-deployment ephemeral Ed25519",
              sealed_files_sha256={str(f.relative_to(root)):sha(f) for f in static}))
         key = temp / "private.pem"
         subprocess.run(["openssl", "genpkey", "-algorithm", "ED25519", "-out", str(key)], check=True)
@@ -280,7 +344,7 @@ def prepare(parent, pin, drive, destination, model, port, *, preflight=False):
         attestation_sha = sha(root / RECORD)
         if not preflight:
             root.rename(destination)
-    return dict(run=RUN, update=n, sha256=expected, commit=commit, attestation_sha256=attestation_sha,
+    return dict(run=run_name, update=n, sha256=expected, commit=commit, attestation_sha256=attestation_sha,
                 preflight_only=preflight)
 
 

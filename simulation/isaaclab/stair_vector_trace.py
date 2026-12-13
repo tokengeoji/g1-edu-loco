@@ -16,7 +16,8 @@ import numpy as np
 from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL, OPERATOR_ONLY_EVAL, OBSERVED_SWING_EVAL, PLANTED_RESTART_EVAL
 from simulation.isaaclab.stair_course import PHYSICS_DT, POLICY_STEPS, SUPPORT_STEPS, WEIGHTS, common_gait_rule
 from simulation.isaaclab.stair_random_command import WAYPOINT_MODES
-from simulation.isaaclab.stair_heading_reward import HEADING_REWARD_SPEC, HEADING_TERMS
+from simulation.isaaclab.stair_heading_reward import HEADING_TERMS
+from simulation.isaaclab.stair_heading_phase import heading_spec
 from simulation.isaaclab.stair_disk_recovery import measured_archive_write, note_archive_failure
 from simulation.isaaclab.stair_episode_archive import require_archive_space, restore_depth_history, write_episode_archive
 from simulation.isaaclab.stair_policy import DEPTH_HZ, PHYSICS_HZ
@@ -227,7 +228,7 @@ class VectorStairTrace:
     def course_metadata(self, slot):
         meta = self.courses[slot].metadata()
         if self.heading_penalty:
-            meta["heading_reward"] = HEADING_REWARD_SPEC
+            meta["heading_reward"] = heading_spec(self.heading_penalty)
         source = getattr(self.env, "command_source", None)
         if source is not None:
             meta.update(command_protocol=source.spec["mode"], command_experiment=source.spec,

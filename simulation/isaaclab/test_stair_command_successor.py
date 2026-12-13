@@ -59,3 +59,19 @@ def test_supplemental_fixed_cadence_includes_only_actual_fork_and_first_child():
     exec(fixed_phase_cadence(original), functions)
     m = {"material_phase": {"parent_update": 285}, "command_successor": {"parent_update": 318}}
     assert [update for update in range(285, 326) if functions["accepts"](m, update, 5)] == [318, 319, 320, 325]
+
+
+def test_round2_equal_budget_nominal_and_v5_panels_with_an_inherited_gate(tmp_path):
+    from simulation.isaaclab.stair_round2_launch import ANKLE, ROUND2, training_environment, training_factors
+
+    normal = training_environment(ROUND2)
+    ankle = training_environment(ANKLE)
+    assert {k: v for k, v in ankle.items() if normal.get(k) != v} == {
+        "G1_STAIR_REWARD_PROFILE": "all-support-ankle-v1"}
+    assert training_factors(ankle) == dict(training_factors(normal), reward_profile="all-support-ankle-v1")
+    v5 = dict(schema=1, previous={"mode":"random-speed-entry-v3"}, mode="random-speed-entry-v5",
+              parent_update=318, parent_sha256="1" * 64)
+    fork = dict(parent_update=320, parent_sha256="2" * 64, additional_evaluations=[323], inherited_curriculum=v5)
+    save(tmp_path / "training-command-curriculum.json", v5)
+    assert active_diagnostic_phase(tmp_path, {"command_successor":fork}, {"status":"resuming"}, v5) == v5
+    assert [i for i in range(320, 326) if due_evaluations(i,5,curriculum=v5,material=None,successor=fork) == (True,True)] == [320,321,323,325]

@@ -2,6 +2,7 @@
 """Reproducible external speed requests and optional sensor-conditioned stair entry."""
 import numpy as np
 
+from simulation.isaaclab.stair_straight_exposure import MODE as STRAIGHT_EXPOSURE, StraightOperator
 from simulation.isaaclab.stair_command import FORWARD_INTERVALS, OPERATOR_ONLY_EVAL, OBSERVED_SWING_EVAL, PLANTED_RESTART_EVAL
 
 RANDOM = "random-speed-v1"
@@ -62,16 +63,25 @@ def milestone_command_spec(recorded, count):
         return None
     identity = {"mode", "seed", "rollout"}
     diagnostics = {"speed_range_m_s", "hold_ticks", "blend_ticks", "targets_m_s", "phase_decisions"}
+    if isinstance(recorded, dict) and "straight_exposure" in recorded:
+        if recorded.get("mode") != REACQUIRE_ENTRY or recorded["straight_exposure"] != STRAIGHT_EXPOSURE:
+            raise ValueError("Unknown recorded direct-command training mix")
+        identity.add("straight_exposure")
+        diagnostics.add("straight_operator")
     if (not isinstance(recorded, dict) or recorded.keys() not in (identity, identity | diagnostics)
             or recorded["mode"] not in MODES):
         raise ValueError("Unknown command schedule in the milestone receipt")
-    spec = {key: recorded[key] for key in ("mode", "seed", "rollout")}
+    spec = {key: recorded[key] for key in identity}
     if "targets_m_s" in recorded:
         schedule = RandomSpeedSchedule(count, spec["seed"], spec["rollout"], waypoints=spec["mode"] in WAYPOINT_MODES)
         if (recorded["speed_range_m_s"] != list(SPEED_RANGE)
                 or recorded["hold_ticks"] != HOLD_TICKS or recorded["blend_ticks"] != BLEND_TICKS
                 or not np.array_equal(recorded["targets_m_s"], schedule.targets)):
             raise ValueError("Recorded lane speeds differ from the milestone replay schedule")
+        if "straight_exposure" in spec:
+            operator = StraightOperator(schedule, spec["seed"], spec["rollout"])
+            if recorded["straight_operator"] != operator.receipt():
+                raise ValueError("Recorded straight-command assignments differ from the milestone replay")
     return spec
 
 
@@ -90,10 +100,15 @@ def relative_ankle_poses(state):
 
 class EpisodeCommands:
     def __init__(self, count, camera_config, spec):
-        if set(spec) != {"mode", "seed", "rollout"} or spec["mode"] not in MODES:
+        keys = {"mode", "seed", "rollout"}
+        mixed = "straight_exposure" in spec
+        if mixed and (spec["straight_exposure"] != STRAIGHT_EXPOSURE or spec["mode"] != REACQUIRE_ENTRY):
+            raise ValueError("The straight exposure mix requires the v5 recovery curriculum")
+        if set(spec) != (keys | {"straight_exposure"} if mixed else keys) or spec["mode"] not in MODES:
             raise ValueError(f"Unknown command experiment {spec!r}")
         self.spec = dict(spec)
         self.schedule = RandomSpeedSchedule(count, spec["seed"], spec["rollout"], waypoints=spec["mode"] in WAYPOINT_MODES)
+        self.operator_mix = StraightOperator(self.schedule, spec["seed"], spec["rollout"]) if mixed else None
         self.gate = None
         if spec["mode"] == ENTRY:
             from simulation.isaaclab.stair_entry_readiness import StairEntryReadiness
@@ -112,9 +127,12 @@ class EpisodeCommands:
         self.nominal = None
         self.counts = [{} for _ in range(count)]
 
+    def gated_indices(self, active):
+        return np.flatnonzero(active if self.operator_mix is None else active & ~self.operator_mix.direct)
+
     def capture(self, tick, axial, state, active):
         if self.gate is not None:
-            self.gate.active_indices = np.flatnonzero(active)
+            self.gate.active_indices = self.gated_indices(active)
             inputs = (tick, axial.detach().cpu().numpy(), state["torso_pose"][:, 3:].detach().cpu().numpy())
             if self.spec["mode"] in (ORDINAL_ENTRY, OPERATOR_ONLY_EVAL, *WAYPOINT_MODES, PLANTED_RESTART_EVAL, OBSERVED_SWING_EVAL):
                 self.gate.capture(*inputs, relative_ankle_poses(state))
@@ -127,11 +145,19 @@ class EpisodeCommands:
         if self.tick == env.tick:
             return self.value
         self.nominal = self.schedule.requested(env.tick)
+        if self.operator_mix is not None:
+            self.nominal[self.operator_mix.direct & self.operator_mix.hold(env.tick)] = 0.
         desired = self.nominal.copy()
         if self.gate is not None:
-            self.gate.active_indices = np.flatnonzero(env.active)
+            self.gate.active_indices = self.gated_indices(env.active)
             desired = self.gate.command(env.tick, desired, gravity.cpu().numpy(), angular.cpu().numpy(),
                                         relative_ankle_poses(env.state))
+            if self.operator_mix is not None:
+                direct = self.operator_mix.direct & env.active
+                desired[direct] = self.nominal[direct]
+                for index in np.flatnonzero(direct):
+                    self.gate.last[index] = dict(phase="straight_operator", stable_support_proxy=False,
+                                                 reason="forward" if desired[index, 0] > 0. else "stand")
             if desired.shape != self.nominal.shape or not np.isfinite(desired[env.active]).all():
                 raise ValueError("Invalid readiness command")
             for index in np.flatnonzero(env.active):
@@ -145,7 +171,8 @@ class EpisodeCommands:
 
     def metadata(self):
         return dict(**self.spec, speed_range_m_s=list(SPEED_RANGE), hold_ticks=HOLD_TICKS, blend_ticks=BLEND_TICKS,
-                    targets_m_s=self.schedule.targets.tolist(), phase_decisions=self.counts)
+                    targets_m_s=self.schedule.targets.tolist(), phase_decisions=self.counts,
+                    **({"straight_operator": self.operator_mix.receipt()} if self.operator_mix is not None else {}))
 
 
 def load_curriculum(output, progress, checkpoint, file_digest):

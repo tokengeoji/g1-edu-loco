@@ -10,6 +10,9 @@ from simulation.isaaclab.stair_slip import MAX_BURST_M, MAX_WINDOW_EXCESS_M
 
 LEGACY_WIDTH = 776
 MODE = "contact-terrain-v1"
+HEADING = "heading-v1"
+HEADING_FIELDS = ("sin_torso_yaw", "cos_torso_yaw_minus_one")
+HEADING_WIDTH = LEGACY_WIDTH + len(HEADING_FIELDS)
 FIELDS = ("body_vx", "body_vy", "body_vz", "going_m", "left_edge_dx", "left_edge_dz",
           "right_edge_dx", "right_edge_dz", "left_load_bw", "right_load_bw",
           "left_slip_m_s", "right_slip_m_s", "left_burst_ratio", "right_burst_ratio",
@@ -19,30 +22,32 @@ EXTENDED_WIDTH = LEGACY_WIDTH + len(FIELDS)
 
 class StairCritic(nn.Sequential):
     """Keep first-layer Parameter identity across compatible checkpoint restoration."""
-    def with_context(self):
+    def with_context(self, width=EXTENDED_WIDTH):
         layer = self[0]
-        if layer.in_features == LEGACY_WIDTH:
+        if width not in (HEADING_WIDTH, EXTENDED_WIDTH) or layer.in_features not in (LEGACY_WIDTH, width):
+            raise ValueError("Incompatible privileged critic feature schema")
+        if layer.in_features != width:
             with torch.no_grad():
-                layer.weight.data = torch.nn.functional.pad(layer.weight.data, (0, len(FIELDS)))
-            layer.in_features = EXTENDED_WIDTH
+                layer.weight.data = torch.nn.functional.pad(layer.weight.data, (0, width - LEGACY_WIDTH))
+            layer.in_features = width
 
     def load_state_dict(self, state_dict, strict=True, assign=False):
         width = state_dict["0.weight"].shape[1]
-        if width == EXTENDED_WIDTH:
-            self.with_context()
-        elif width == LEGACY_WIDTH and self[0].in_features == EXTENDED_WIDTH:
+        if width in (HEADING_WIDTH, EXTENDED_WIDTH):
+            self.with_context(width)
+        elif width == LEGACY_WIDTH and self[0].in_features != LEGACY_WIDTH:
             state_dict = dict(state_dict)
-            state_dict["0.weight"] = torch.nn.functional.pad(state_dict["0.weight"], (0, len(FIELDS)))
+            state_dict["0.weight"] = torch.nn.functional.pad(state_dict["0.weight"], (0, self[0].in_features - width))
         return super().load_state_dict(state_dict, strict=strict, assign=assign)
 
 
 def make_stair_critic(device):
     mode = os.environ.get("G1_STAIR_CRITIC_CONTEXT", "legacy")
-    if mode not in ("legacy", MODE):
+    if mode not in ("legacy", MODE, HEADING):
         raise ValueError(f"Unknown critic context {mode!r}")
     critic = StairCritic(nn.Linear(LEGACY_WIDTH, 256), nn.ELU(), nn.Linear(256, 128), nn.ELU(), nn.Linear(128, 1)).to(device)
-    if mode == MODE:
-        critic.with_context()
+    if mode != "legacy":
+        critic.with_context(HEADING_WIDTH if mode == HEADING else EXTENDED_WIDTH)
     return critic
 
 
@@ -52,14 +57,18 @@ def align_critic_adam(optimizer, critic):
         state = optimizer.state.get(weight, {})
         moment = state.get(name)
         if moment is not None and moment.shape != weight.shape:
-            if moment.shape != (256, LEGACY_WIDTH) or weight.shape != (256, EXTENDED_WIDTH):
+            if moment.shape != (256, LEGACY_WIDTH) or weight.shape not in ((256, EXTENDED_WIDTH), (256, HEADING_WIDTH)):
                 raise ValueError("Incompatible critic Adam moment")
-            state[name] = torch.nn.functional.pad(moment, (0, len(FIELDS)))
+            state[name] = torch.nn.functional.pad(moment, (0, weight.shape[1] - LEGACY_WIDTH))
 
 
 def append_context(base, critic, torso, velocity, feet, courses, trackers):
     if critic[0].in_features == LEGACY_WIDTH:
         return base
+    if critic[0].in_features == HEADING_WIDTH:
+        w, x, y, z = torso[:, 3:7].unbind(dim=1)
+        yaw = torch.atan2(2 * (w*z + x*y), w*w + x*x - y*y - z*z)
+        return torch.cat((base, yaw.sin()[:, None], (yaw.cos() - 1.)[:, None]), dim=1)
     # Rotate world-frame linear velocity into the torso frame (wxyz orientation).
     q = torso[:, 3:7]
     cross = 2 * torch.linalg.cross(q[:, 1:], velocity[:, :3])

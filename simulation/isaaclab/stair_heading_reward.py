@@ -3,7 +3,7 @@
 import numpy as np
 
 from simulation.isaaclab.stair_course import PHYSICS_DT
-from simulation.isaaclab.stair_heading_phase import HEADING_REWARD_SPEC
+from simulation.isaaclab.stair_heading_phase import HEADING_REWARD_SPEC, HEADING_V2, heading_spec
 
 
 HEADING_TERMS = ("torso_heading", "lateral_drift", "lateral_sway")
@@ -19,8 +19,9 @@ def _circular(angle):
 
 
 class StairHeadingReward:
-    def __init__(self, reset_poses, lane_centers):
-        spec = HEADING_REWARD_SPEC
+    def __init__(self, reset_poses, lane_centers, profile=True):
+        self.spec = spec = heading_spec(profile)
+        self.uncapped = spec['mode'] == HEADING_V2
         poses = np.asarray(reset_poses)
         self.centers = np.asarray(lane_centers, dtype=np.float64)
         if poses.shape != (len(self.centers), 7) or not np.isfinite(poses).all() or not np.isfinite(self.centers).all():
@@ -31,8 +32,10 @@ class StairHeadingReward:
         self.alpha = -np.expm1(-PHYSICS_DT / spec["filter_time_constant_s"])
         self.peak_decay = np.exp(-PHYSICS_DT / spec["peak_decay_time_s"])
         self.deadbands = np.array([np.deg2rad(spec["yaw_deadband_deg"]), spec["drift_deadband_m"], spec["sway_deadband_m"]])
-        self.spans = np.array([np.deg2rad(spec["yaw_saturation_deg"]), spec["drift_saturation_m"], spec["sway_saturation_m"]]) - self.deadbands
-        self.cost_per_tick = -PHYSICS_DT * np.array([spec["yaw_max_cost_per_s"], spec["drift_max_cost_per_s"], spec["sway_max_cost_per_s"]])
+        ref = "reference" if self.uncapped else "saturation"
+        rate = "reference" if self.uncapped else "max"
+        self.spans = np.array([np.deg2rad(spec[f"yaw_{ref}_deg"]), spec[f"drift_{ref}_m"], spec[f"sway_{ref}_m"]]) - self.deadbands
+        self.cost_per_tick = -PHYSICS_DT * np.array([spec[f"{term}_{rate}_cost_per_s"] for term in ("yaw", "drift", "sway")])
 
     def action_penalties(self, torso_poses, accepted_ticks, requested_command):
         """Integrate three signed costs through the last admitted substep of each lane."""
@@ -43,7 +46,8 @@ class StairHeadingReward:
                 or ticks.shape != self.centers.shape or ticks.dtype.kind not in "iu"
                 or (ticks < 0).any() or (ticks > len(poses)).any()):
             raise ValueError("Heading inputs differ from the admitted per-lane physics clocks")
-        straight = (commands[:, 0] > 0) & (commands[:, 1:] == 0).all(axis=1)
+        forward = commands[:, 0] >= 0 if self.uncapped else commands[:, 0] > 0
+        straight = forward & (commands[:, 1:] == 0).all(axis=1)
         costs = np.zeros((len(ticks), len(HEADING_TERMS)))
         for substep, row in enumerate(poses):
             lanes = ticks > substep
@@ -61,6 +65,8 @@ class StairHeadingReward:
             peaks = np.maximum(self.peak_decay * self.peaks[lanes], np.column_stack((residual, -residual)))
             self.peaks[lanes] = peaks
             errors = np.column_stack((np.abs(yaw), np.abs(self.filtered_y[lanes]), np.min(peaks, axis=1)))
-            excess = np.clip((errors - self.deadbands) / self.spans, 0., 1.)
+            excess = np.maximum((errors - self.deadbands) / self.spans, 0.)
+            if not self.uncapped:
+                np.minimum(excess, 1., out=excess)
             costs[lanes] += self.cost_per_tick * excess * straight[lanes, None]
         return costs

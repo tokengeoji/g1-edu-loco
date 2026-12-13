@@ -31,7 +31,7 @@ def isolated_rollout(output, model, label, seed, mode, count, checkpoint, digest
     if heading_penalty:
         if mode != "ppo_sample":
             raise ValueError("The heading training reward applies only to sampled rollouts")
-        request["heading_penalty_enabled"] = True
+        request["heading_penalty_enabled"] = heading_penalty
     if first_burst_speed is not None:
         if mode != "student_mean":
             raise ValueError("First-burst comparison requires frozen mean actions")

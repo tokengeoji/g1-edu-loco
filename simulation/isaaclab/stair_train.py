@@ -34,10 +34,11 @@ from simulation.isaaclab.stair_course import (
 )
 from simulation.isaaclab.stair_ppo_optimizer import (
     ADAPTIVE_MODES, BACKTRACK as ADAPTIVE_BACKTRACK, MINIBATCH_KL_FACTOR, MODE as OFFICIAL_OPTIMIZER,
-    POLICY_LR_MIN, PREVIOUS_SCALE_LR, PREVIOUS_SPLIT_MODE, SCALE_LR_MIN, adaptive_settings, bound_log_std, current_layout,
+    POLICY_LR_MIN, PREVIOUS_SCALE_LR, PREVIOUS_SPLIT_MODE, SCALE_LR_MIN, SYMMETRY_MODE, limits_for, adaptive_settings, bound_log_std, current_layout,
     finish_adaptive_step, gaussian_shift, is_adaptive, max_halvings, rejected_groups, restore_ppo_optimizer,
     split_official_optimizer,
 )
+from simulation.isaaclab.stair_symmetry import COEFFICIENT as MIRROR_COEFFICIENT, MIRROR, configured_symmetry, mirror_settings, stair_mirror
 from simulation.isaaclab.stair_dynamics import configured_reset_profile, configured_dynamics, training_armature_profile
 from simulation.isaaclab.stair_domain import domain_profile
 from simulation.isaaclab.stair_signal_config import ppo_discount
@@ -136,6 +137,11 @@ def fit_ppo(net, critic, log_std, optimizer, batch, indices, advantages, teacher
     previous_split = optimizer.param_groups[0].get("schedule") == PREVIOUS_SPLIT_MODE
     if split and "rollout_log_std" not in batch:
         batch = rollout_reference(net, log_std, batch)
+    group = optimizer.param_groups[0]
+    profile = group.get("symmetry_profile", "off")
+    mirror = stair_mirror(log_std.device, log_std.dtype) if profile == MIRROR and not warmup else None
+    mirror_metrics = []
+    max_log_std_change = limits_for(group["schedule"])[1] if split else None
     metrics = []
     target_kl_reached = False
     for _ in range(EPOCHS):
@@ -160,6 +166,11 @@ def fit_ppo(net, critic, log_std, optimizer, batch, indices, advantages, teacher
             policy_loss = -torch.minimum(ratio * adv, ratio.clamp(1. - CLIP, 1. + CLIP) * adv).mean()
             entropy = policy.entropy().mean()
             loss = policy_loss + value_loss - ENTROPY_COEFFICIENT * entropy
+            if mirror is not None:
+                normalized_mse, raw_mse = mirror.mean_loss(net, batch["body_history"][part], batch["depth_history"][part],
+                                                           policy.mean, batch["rollout_log_std"])
+                loss = loss + MIRROR_COEFFICIENT * normalized_mse
+                mirror_metrics.append((len(part), normalized_mse.detach().item(), raw_mse.item()))
             if teacher_mean is not None:
                 # Use the original actor's prediction on these student observations.
                 # A Huber loss in units of the sealed Gaussian's standard deviation
@@ -185,7 +196,10 @@ def fit_ppo(net, critic, log_std, optimizer, batch, indices, advantages, teacher
                 norm = nn.utils.clip_grad_norm_(parameters, 1., error_if_nonfinite=True)
             optimizer.step()
             if split or previous_split:
-                bound_log_std(log_std, batch["rollout_log_std"] if split else None)
+                if split:
+                    bound_log_std(log_std, batch["rollout_log_std"], max_log_std_change)
+                else:
+                    bound_log_std(log_std)
             if not all(p.isfinite().all().item() for p in parameters):
                 raise RuntimeError("Nonfinite PPO parameters")
             metrics.append([policy_loss.item(), value_loss.item(), entropy.item(), kl.item(),
@@ -195,6 +209,12 @@ def fit_ppo(net, critic, log_std, optimizer, batch, indices, advantages, teacher
 
     labels = ("policy_loss", "value_loss", "entropy", "approx_kl", "ratio_clip_fraction", "grad_norm")
     stats = dict(zip(labels, np.mean(metrics, axis=0).tolist()))
+    if group.get("schedule") == SYMMETRY_MODE:
+        samples = sum(n for n, _, _ in mirror_metrics)
+        stats.update(symmetry_profile=profile, symmetry_evaluated_rows=samples,
+                     symmetry_coefficient=MIRROR_COEFFICIENT if profile == MIRROR else 0.,
+                     symmetry_normalized_mse=sum(n*m for n, m, _ in mirror_metrics)/samples if samples else None,
+                     symmetry_raw_mse=sum(n*m for n, _, m in mirror_metrics)/samples if samples else None)
     stats.update(optimizer_steps=len(metrics), target_kl_reached=target_kl_reached)
     return stats
 
@@ -1232,7 +1252,12 @@ def main():
     if args.adaptive_official_ppo and not official:
         parser.error("Adaptive official PPO requires the verified official actor and encoder")
     recorded_schedule = (recorded_manifest or {}).get("hyperparameters", {}).get("optimizer_schedule")
+    symmetry_profile = configured_symmetry(recorded_manifest)
+    desired_schedule = SYMMETRY_MODE if symmetry_profile == MIRROR or recorded_schedule == SYMMETRY_MODE else OFFICIAL_OPTIMIZER
     adaptive_requested = args.adaptive_official_ppo or recorded_schedule in ADAPTIVE_MODES
+    if symmetry_profile == MIRROR and (not official or not adaptive_requested
+                                       or args.resume and recorded_schedule != SYMMETRY_MODE):
+        parser.error("Mirror training requires a v4 official adaptive PPO manifest")
     origin = None
     if official:
         from simulation.isaaclab import stair_official
@@ -1267,17 +1292,23 @@ def main():
             parser.error("Dense training signals require the parallel Isaac collector")
         continual_spec["dense_training_profile"] = dense
     from simulation.isaaclab.stair_contact_curriculum import training_contact_mode
-    from simulation.isaaclab.stair_critic_context import MODE as extended_critic_mode
+    from simulation.isaaclab.stair_critic_context import MODE as extended_critic_mode, HEADING as heading_critic_mode
+    from simulation.isaaclab.stair_heading_phase import HEADING_REWARD_SPEC, heading_profile
+    from simulation.isaaclab.stair_straight_exposure import exposure_profile
     from simulation.isaaclab.stair_lane_layout import lane_layout
     from simulation.isaaclab.stair_sensor_trial import stereo_profile
     from simulation.isaaclab.stair_signal_config import reward_profile
     noise = os.environ.get("G1_STAIR_OBS_NOISE", "clean")
     context = os.environ.get("G1_STAIR_CRITIC_CONTEXT", "legacy")
-    if context not in ("legacy", extended_critic_mode):
+    if context not in ("legacy", extended_critic_mode, heading_critic_mode):
         parser.error("Unknown privileged critic context")
     if args.num_envs == 1 and (noise != "clean" or stereo_profile() != "legacy"):
         parser.error("Versioned stereo filters and actor sensor trials use the parallel camera pipeline")
-    factors = dict(critic_context=(context, "legacy"), actor_sensors=(noise, "clean"),
+    heading_mode, exposure = heading_profile(), exposure_profile()
+    if exposure != "off" and (args.num_envs < 2 or "entry-pose-v1" not in domain_profile().split(",")):
+        parser.error("Mixed straight training requires parallel lanes and entry-pose-v1")
+    factors = dict(heading_profile=(heading_mode, HEADING_REWARD_SPEC["mode"]), straight_exposure=(exposure, "off"),
+                   critic_context=(context, "legacy"), actor_sensors=(noise, "clean"),
                    stereo_filter=(stereo_profile(), "legacy"), lane_layout=(lane_layout(), "legacy"),
                    training_contact=(training_contact_mode(), "strict"), reward_profile=(reward_profile(), "legacy"),
                    discount=(ppo_discount(), 1.))
@@ -1518,7 +1549,9 @@ def main():
             optimizer_settings = dict(learning_rate=optimizer.param_groups[0]["lr"], max_ppo_attempts=PPO_MAX_ATTEMPTS,
                                       ppo_backtrack_factor=PPO_BACKTRACK_FACTOR)
             if adaptive_requested:
-                optimizer_settings = adaptive_settings()
+                optimizer_settings = adaptive_settings(desired_schedule)
+                if desired_schedule == SYMMETRY_MODE:
+                    optimizer_settings.update(symmetry_profile=symmetry_profile, symmetry_loss=mirror_settings(symmetry_profile))
             write_json(output / "manifest.json", dict(
                 argv=sys.argv, started_utc=datetime.now(timezone.utc).isoformat(), gpu=gpu,
                 source_commit=subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip(),
@@ -1537,7 +1570,7 @@ def main():
                 initial_checkpoint=parent, benchmark=args.benchmark, live_url=viewer.url if viewer else None,
                 slot_policy_steps=args.policy_steps_per_slot, courses=[course.metadata() for course in courses],
                 live_joint_axes=axes, joints=env.joints.contract(), env_yaml_sha256=continual_spec["env_yaml_sha256"],
-                hyperparameters=dict(optimizer_schedule=OFFICIAL_OPTIMIZER if adaptive_requested else "legacy",
+                hyperparameters=dict(optimizer_schedule=desired_schedule if adaptive_requested else "legacy",
                                      gamma=ppo_discount(), gae_lambda=.95, clip=CLIP,
                                      epochs=EPOCHS, minibatches=MINIBATCHES, target_kl=TARGET_KL,
                                      **optimizer_settings,
@@ -1583,6 +1616,10 @@ def main():
             progress["training_command_curriculum"] = curriculum
         from simulation.isaaclab.stair_heading_phase import load_heading_phase
         heading_phase = load_heading_phase(output, progress, checkpoint_path, file_digest)
+        if heading_mode != HEADING_REWARD_SPEC["mode"] and not heading_phase:
+            raise ValueError("The heading profile requires an activated heading reward phase")
+        if exposure != "off" and (not curriculum or curriculum["mode"] != "random-speed-entry-v5"):
+            raise ValueError("Straight exposure requires the v5 recovery curriculum")
         if heading_phase is not None:
             from simulation.isaaclab.stair_random_command import heading_curriculum_supported
             if not curriculum or not heading_curriculum_supported(curriculum["mode"]):
@@ -1641,7 +1678,7 @@ def main():
                     viewer.update_status(state="confirming_sampled_progress", ppo_updates=progress["ppo_updates"])
                 repeat_seed = int(sha256(label.encode()).hexdigest()[:15], 16)
                 reset_deltas = record["metadata"].get("reset_deltas")
-                repeat_heading = record["metadata"].get("heading_penalty_enabled", False)
+                repeat_heading = record["metadata"].get("heading_profile", record["metadata"].get("heading_penalty_enabled", False))
                 if width != args.num_envs:
                     from simulation.isaaclab.stair_width_evaluation import isolated_rollout
 
@@ -1863,26 +1900,34 @@ def main():
 
         if official:
             official_boundary(checkpoint_path)
-        if adaptive_requested and not current_layout(optimizer):
+        if adaptive_requested and optimizer.param_groups[0].get("schedule") != desired_schedule:
             parent_sha = file_digest(checkpoint_path)
             if args.optimizer_parent_sha256 and parent_sha != args.optimizer_parent_sha256:
                 raise ValueError("Durable checkpoint advanced before requested optimizer migration")
             prior_schedule = optimizer.param_groups[0].get("schedule", "legacy")
-            split_official_optimizer(optimizer, net, critic, log_std, fresh=progress["ppo_updates"] == 0)
-            if prior_schedule == PREVIOUS_SPLIT_MODE:
-                progress["optimizer_prior_migration"] = {key: progress.get(key) for key in (
+            split_official_optimizer(optimizer, net, critic, log_std, fresh=progress["ppo_updates"] == 0,
+                                     mode=desired_schedule, symmetry_profile=symmetry_profile)
+            if prior_schedule in (PREVIOUS_SPLIT_MODE, OFFICIAL_OPTIMIZER):
+                ancestry = {key: progress.get(key) for key in (
                     "optimizer_schedule", "optimizer_previous_schedule", "optimizer_parent_sha256",
                     "optimizer_parent_update", "optimizer_warmup_total")}
+                if "optimizer_prior_migration" in progress:
+                    ancestry["optimizer_prior_migration"] = progress["optimizer_prior_migration"]
+                progress["optimizer_prior_migration"] = ancestry
             progress.update(optimizer_previous_schedule=prior_schedule, optimizer_warmup_total=optimizer.param_groups[0]["warmup_total"],
                             optimizer_parent_sha256=parent_sha, optimizer_parent_update=progress["ppo_updates"],
-                            optimizer_schedule=OFFICIAL_OPTIMIZER)
-            emit(dict(event="official_optimizer_activated", schedule=OFFICIAL_OPTIMIZER, settings=adaptive_settings(),
+                            optimizer_schedule=desired_schedule)
+            if desired_schedule == SYMMETRY_MODE:
+                progress["symmetry_profile"] = symmetry_profile
+            emit(dict(event="official_optimizer_activated", schedule=desired_schedule, settings=adaptive_settings(desired_schedule),
                       parent_ppo_updates=progress["ppo_updates"], parent_sha256=parent_sha,
                       previous_schedule=prior_schedule, policy_lr=optimizer.param_groups[0]["lr"],
                       critic_lr=optimizer.param_groups[1]["lr"], log_std_lr=optimizer.param_groups[2]["lr"],
                       warmup_rollouts_remaining=optimizer.param_groups[0]["warmup_remaining"]))
         elif args.optimizer_parent_sha256 and progress.get("optimizer_parent_sha256") != args.optimizer_parent_sha256:
             raise ValueError("Adaptive checkpoint descends from a different optimizer migration")
+        if desired_schedule == SYMMETRY_MODE and optimizer.param_groups[0].get("symmetry_profile") != symmetry_profile:
+            raise ValueError("Checkpoint symmetry profile differs from manifest")
         if args.resume:
             if (recovery_decision is not None
                     and recovery_decision["evaluation"].get("gait_rule_id") == GAIT_RULE_ID):
@@ -1943,6 +1988,8 @@ def main():
                                      physical_envs=args.num_envs, state="collecting")
             metadata = {}
             train_command = dict(mode=curriculum["mode"], seed=args.seed, rollout=index) if curriculum else None
+            if exposure != "off":
+                train_command["straight_exposure"] = exposure
             if args.num_envs == 1:
                 batch, slots = collect_rollout(env, courses, args.policy_steps_per_slot, critic, log_std,
                                                on_slot=record_slot)
@@ -1952,7 +1999,7 @@ def main():
                 batch, slots, metadata = collect_vector_rollout(
                     env, courses, args.policy_steps_per_slot, critic, log_std, net, vector_policy,
                     viewer=viewer, on_slot=record_slot, command_experiment=train_command,
-                    heading_penalty=heading_phase is not None, training_identity=(args.seed, index),
+                    heading_penalty=heading_mode if heading_phase else False, training_identity=(args.seed, index),
                     domain_identity=(args.seed, index) if dr != "off" else None,
                     reset_deltas=sample_approach_offsets(args.seed, index, len(courses)) if varying_approach else None,
                     trace=trace_for(label, args.seed, "ppo_sample", checkpoint_path, behavior_digest) if args.until_complete else None,
@@ -1977,6 +2024,7 @@ def main():
                                   **({"training_domain": {"profile": dr, "seed": args.seed, "rollout": index},
                                       "domain_evaluation": "nominal"} if dr != "off" else {}),
                                   heading_penalty_enabled=heading_phase is not None,
+                                  **({"heading_profile": heading_mode} if heading_phase else {}),
                                   run_id=f"{output.parent.name}/{label}",
                                   partial_trace_index=str(output / "partial-traces/best.json"),
                                   partial_traces=metadata.get("partial_traces", [])), digest=behavior_digest,
@@ -2029,6 +2077,10 @@ def main():
                     "min_action_std", "max_action_std", "mean_shift_kl", "mean_only_kl", "scale_only_kl",
                     "mean_std_before", "mean_std_after", "max_log_std_change", "proposed_log_std_lr",
                     "post_update_exact_kl", "rejected_ppo_candidates")}
+                if desired_schedule == SYMMETRY_MODE:
+                    progress["optimizer_last_update"].update({k: stats[k] for k in (
+                        "symmetry_profile", "symmetry_evaluated_rows", "symmetry_coefficient",
+                        "symmetry_normalized_mse", "symmetry_raw_mse")})
             result = dict(progress, **stats, **speed, event="ppo_update", elapsed_wall_s=perf_counter() - start,
                           optimizer_steps_this_update=steps_this_update,
                           episode_outcomes=Counter(slot["terminal_cause"] or "collector_cut" for slot in slots),

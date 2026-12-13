@@ -46,6 +46,14 @@ def launch(root):
     env = dict(inherited, G1_STAIR_SAFE_FINISH="1", G1_STAIR_COMMAND_PROTOCOL="operator-clock-v1",
                G1_STAIR_LANE_LAYOUT="legacy", G1_STAIR_MATERIAL_PHASE=str(int(material)),
                G1_STAIR_SLIP_ESTIMATOR="material-displacement-v2" if material else "prior-twist-v1")
+    settings = config.get("training_environment", {})
+    if settings != manifest.get("command_successor", {}).get("training_environment", {}):
+        raise ValueError("Signed training environment and launch configuration disagree")
+    protected = set(env) - set(inherited)
+    if any(key in protected or not key.startswith("G1_STAIR_") or not isinstance(value, str)
+           for key, value in settings.items()):
+        raise ValueError("Unsupported successor environment override")
+    env.update(settings)
     args = ["/isaac-sim/python.sh", "-u", "simulation/isaaclab/stair_train.py", "--headless",
             "--enable_cameras", "--device", "cuda:0", "--until-complete", "--eval-every",
             str(manifest["continual"]["eval_every"]), "--vary-training-approach", "--interleave-partial-checks",
@@ -54,6 +62,11 @@ def launch(root):
             "--resume", "--adaptive-official-ppo", "--optimizer-parent-sha256", digest]
     if width_file.is_file():
         args.append("--resize-on-resume")
+    if "comparison_stop_update" in config:
+        budget = config["comparison_stop_update"]
+        if type(budget) is not int or budget <= config["parent_update"]:
+            raise ValueError("Invalid fixed comparison budget")
+        args.extend(("--comparison-stop-update", str(budget)))
     return work, args, env
 
 
@@ -65,7 +78,7 @@ def supervise(root, handoff):
         delay, last_sequence = 20, None
         while True:
             session = read(output / "session.json")
-            if (root / "health.stop").exists() or session["status"] == "completed":
+            if (root / "health.stop").exists() or session["status"] in ("completed", "comparison_budget_reached"):
                 return
             if session["status"] == "interrupted":
                 # A deliberate migration may consume one recorded interruption.
@@ -93,7 +106,7 @@ def supervise(root, handoff):
                                 os.dup2(fresh.fileno(), stream.fileno())
                 rc = child.wait()
             session = read(output / "session.json")
-            if session["status"] in {"completed", "interrupted"} or (root / "health.stop").exists():
+            if session["status"] in {"completed", "interrupted", "comparison_budget_reached"} or (root / "health.stop").exists():
                 return
             sequence = session["checkpoint_sequence"]
             if sequence != last_sequence:

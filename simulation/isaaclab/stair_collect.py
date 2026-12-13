@@ -25,8 +25,8 @@ def _critic_observation(observation, course, state, lane, tick, critic=None, tra
         (time_left, *(float(course.kind == kind) for kind in COURSE_ORDER), course.rise_m / 0.15)
     )
     features = torch.cat((observation["body_history"][0], course_features, scaled_xyz))
-    from simulation.isaaclab.stair_critic_context import StairCritic, EXTENDED_WIDTH
-    if not isinstance(critic, StairCritic) or critic[0].in_features != EXTENDED_WIDTH:
+    from simulation.isaaclab.stair_critic_context import StairCritic, LEGACY_WIDTH
+    if not isinstance(critic, StairCritic) or critic[0].in_features == LEGACY_WIDTH:
         return features
     from simulation.isaaclab.stair_critic_context import append_context
     return append_context(features[None], critic, state["torso_pose"][None], state["torso_vel"][None],
