@@ -41,10 +41,25 @@ def measure(scope, name, before, after, groups):
     g["maximum_abs_delta"] = max(g["maximum_abs_delta"], float(delta.abs().max()))
 
 
-def transition(root, update):
+def pin_sample(path, sha256, folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    destination = folder / (sha256 + ".pt")
+    try:
+        destination.hardlink_to(path)
+    except FileExistsError:
+        pass
+    if digest(destination) != sha256:
+        raise ValueError("Published sample changed during capture")
+    return destination
+
+
+def transition(root, update, pin_dir=None):
     torch.set_num_threads(1)
     before_path, before_hash, before = locate(root, update - 1)
     after_path, after_hash, after = locate(root, update)
+    if pin_dir is not None:
+        before_path = pin_sample(before_path, before_hash, pin_dir / root.name)
+        after_path = pin_sample(after_path, after_hash, pin_dir / root.name)
     if before["progress"]["ppo_updates"] + 1 != after["progress"]["ppo_updates"]:
         raise ValueError("Update pair is not consecutive")
     log = root / "training" / "progress.jsonl"
@@ -96,8 +111,9 @@ if __name__ == "__main__":
     ap.add_argument("run", type=Path)
     ap.add_argument("update", type=int)
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--pin-dir", type=Path, help="Keep hardlinked, content-addressed copies outside the trainer")
     args = ap.parse_args()
-    output = json.dumps(transition(args.run.resolve(), args.update), indent=2) + "\n"
+    output = json.dumps(transition(args.run.resolve(), args.update, args.pin_dir), indent=2) + "\n"
     if args.out:
         args.out.write_text(output)
     else:

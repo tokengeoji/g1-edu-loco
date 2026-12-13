@@ -244,6 +244,24 @@ def weight_for(root,index):
             checkpoint=root/"training/trace-checkpoints"/(rec["sha256"]+".pt")
         if checkpoint.is_file() and digest(checkpoint)==rec["sha256"]==rec["remote_sha256"]:
             return checkpoint,rec["sha256"]
+    # An intermediate checkpoint can rotate out before its twin finishes.
+    # Its subsequent rollout receipt pins its exact bytes as the behavior parent.
+    progress=root/"training/progress.jsonl"
+    if progress.is_file():
+        for line in progress.read_text().splitlines():
+            if not line.endswith("}"):
+                continue
+            row=json.loads(line)
+            if row.get("event")!="ppo_update" or row.get("ppo_updates")!=index+1:
+                continue
+            archive=row["episode_archive"]
+            receipt=root/"training/partial-traces"/archive["receipt_path"]
+            assert digest(receipt)==archive["receipt_sha256"]
+            checksum=read(receipt)["checkpoint_sha256"]
+            assert checksum==archive["checkpoint_sha256"]
+            checkpoint=root/"training/trace-checkpoints"/(checksum+".pt")
+            if checkpoint.is_file() and digest(checkpoint)==checksum:
+                return checkpoint,checksum
     for f in (root/"training/rolling").glob("checkpoint-?.pt"):
         payload=torch.load(f,map_location="cpu",weights_only=True)
         if (payload["progress"]["ppo_updates"],payload["progress"]["checkpoint_sequence"])==(index,index):
