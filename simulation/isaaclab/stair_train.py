@@ -1114,6 +1114,8 @@ def main():
     parser.add_argument("--policy-steps-per-slot", type=int, help="Optional diagnostic cut shorter than a full task")
     parser.add_argument("--num-envs", type=int, default=1, help="Parallel robot count. One uses the original serial collector.")
     parser.add_argument("--benchmark", action="store_true", help="Collect rollouts and measure throughput without Adam updates")
+    parser.add_argument("--comparison-stop-update", type=int,
+                        help="End a bounded continual comparison after committing and evaluating this absolute update")
     parser.add_argument("--adaptive-official-ppo", action="store_true",
                         help="Use separate actor/encoder, critic and log-std Adam groups with KL rollback and critic warm-up")
     parser.add_argument("--optimizer-parent-sha256",
@@ -1154,6 +1156,8 @@ def main():
         parser.error("--resize-on-resume requires --resume")
     if args.resume and (not args.until_complete or args.initial_checkpoint is not None):
         parser.error("Resume an existing continual run without an external initial checkpoint")
+    if args.comparison_stop_update is not None and (not args.resume or args.comparison_stop_update < 1):
+        parser.error("--comparison-stop-update requires a positive target in a resumed continual comparison")
     output = args.output.resolve()
     recorded_manifest = json.loads((output / "manifest.json").read_text()) if args.resume else None
     from simulation.isaaclab.stair_slip import LEGACY_SAFE_GAIT_RULE_ID, MATERIAL_GAIT_RULE_ID
@@ -1831,6 +1835,9 @@ def main():
         indices = (count(progress["rollouts_attempted"] + 1) if args.until_complete
                    else range(1, (args.updates or 20) + 1))
         for index in indices:
+            if args.comparison_stop_update is not None and progress["ppo_updates"] >= args.comparison_stop_update:
+                progress["status"] = "comparison_budget_reached"
+                return
             start = perf_counter()
             if finish_verified():
                 break
