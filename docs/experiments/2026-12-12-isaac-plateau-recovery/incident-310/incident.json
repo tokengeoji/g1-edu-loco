@@ -1,0 +1,137 @@
+{
+  "utc": "2026-12-12T23:28:12Z",
+  "pid": 613085,
+  "trainer": {
+    "pid": 641869,
+    "start_ticks": "459969361",
+    "state": "R",
+    "cpu_ticks": 6458203,
+    "wait": "0"
+  },
+  "restart_count": 0,
+  "fixed_evaluation": {
+    "update": 305,
+    "sha256": "68c49749230fc6f6aaae73f23f7950a0e96ae48555bffd3f59ad9b3879bb967a",
+    "score_kind": "safe-ordered-first-contact-progress-v2",
+    "score": [
+      0,
+      20,
+      38
+    ],
+    "primary": {
+      "ppo_update": 305,
+      "checkpoint_sha256": "68c49749230fc6f6aaae73f23f7950a0e96ae48555bffd3f59ad9b3879bb967a",
+      "actor_sha256": "cac22636c19853de742a80c97aca3a981d4b11a2393bcacf313d7a154ab469c0",
+      "receipt_sha256": "5082fc30d01a1679c9e1d75f588a4e00f52a8959b6a855607e5434c408ce99ac",
+      "dataset_sha256": "e3270d58c2c367c022a6d78df6d1eefecc6f2895ad1da34373288c5ab6cf1016",
+      "trials": 75,
+      "safe_complete": 0,
+      "first_surface_or_lip_collision": 45,
+      "first_tread_collision": 25,
+      "descent_approach_lip_collision": 20,
+      "foot_side_collision": 62,
+      "body_collision": 0,
+      "loaded_foot_slip": 11,
+      "course_exit": 2,
+      "fall": 0,
+      "loss_of_balance": 0,
+      "hardware_limit_exceeded": 0,
+      "other_terminal": 0,
+      "first_stair_contact_observed": 75,
+      "collision_on_first_stair_contact": 40,
+      "first_stair_contact_later_treads_only": 1,
+      "collision_on_first_stair_contact_later_treads_only": 1,
+      "ordered_first_support_clear": 20,
+      "ordered_levels": 38,
+      "safe_complete_rate": 0.0,
+      "first_surface_or_lip_collision_rate": 0.6
+    },
+    "best": [
+      0,
+      25,
+      44
+    ],
+    "last_improved_update": 130,
+    "last_review_update": 305
+  },
+  "evaluation": {
+    "scope": {
+      "mode": "random-speed-entry-v3",
+      "parent_update": 232,
+      "parent_sha256": "e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294",
+      "seed": 31001,
+      "gait_rule_id": "impact-free-balanced-route-slip-v3"
+    },
+    "score_kind": "safe-finishes-clear-contacts-first-support-v1",
+    "update": 310,
+    "sha256": "c91a49f12794b3df4305e25a29b53dc2f9428faefd825f53c85ba6a5cacaecdb",
+    "primary": {
+      "ppo_update": 310,
+      "checkpoint_sha256": "c91a49f12794b3df4305e25a29b53dc2f9428faefd825f53c85ba6a5cacaecdb",
+      "receipt_sha256": "8438d498856232f82d040b7e82d894d253dbe4388d85f420f2ea1d73a785a9f2",
+      "dataset_sha256": "a7173c286f4bea915eda20617bd298c5c60e4aa778b92b676e516cd73e3304ca",
+      "score_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/curriculum-evaluations/random-speed-entry-v3/00000310-c91a49f12794b3df4305e25a29b53dc2f9428faefd825f53c85ba6a5cacaecdb.json",
+      "trials": 75,
+      "safe_complete": 3,
+      "safe_complete_rate": 0.04,
+      "first_stair_contact_observed": 51,
+      "collision_on_first_stair_contact": 22,
+      "first_contact_collision_rate": 0.43137254901960786,
+      "collision_free_first_contacts": 29,
+      "first_stable": 21,
+      "terminal_causes": {
+        "loaded_foot_slip": 23,
+        "deadline": 10,
+        "foot_side_collision": 37,
+        "hardware_limit_exceeded": 2,
+        "complete": 3
+      }
+    },
+    "score": [
+      3,
+      29,
+      21
+    ],
+    "best": [
+      4,
+      28,
+      24
+    ],
+    "last_improved_update": 232,
+    "status": "verified",
+    "last_review_update": 310
+  },
+  "kind": "evaluation_plateau",
+  "incident": "378968e429da7069a3ed",
+  "run": "isaac-g1-official-stair-ft-v1",
+  "source": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/378968e429da7069a3ed/attempt-1.json",
+  "attempt_sha256": "42489c414c06c61072c7832da1a42d12abc2313d659ae23193f5ac05dc649aea",
+  "session": {
+    "ppo_updates": 310,
+    "transitions": 3617236,
+    "optimizer_steps": 6178,
+    "status": "training",
+    "gait_rule_id": "impact-free-balanced-route-slip-v3",
+    "initialization_mode": "author-stair-onnx-finetune-v1"
+  },
+  "source_comparator_role": {
+    "incident": "0fcc64f148bc88206a9f",
+    "original_training": "/workspace/runs/isaac-g1-official-stair-ft-v1/training",
+    "corrected_training": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training",
+    "corrected_live_status": "http://127.0.0.1:8766/status.json",
+    "original_role": "legacy 75-lane comparison",
+    "corrected_role": "material-point guard continuation",
+    "activation_event": "285 safety phase initialized",
+    "parent": {
+      "schema": 1,
+      "parent_update": 285,
+      "parent_sha256": "11805faf272f73d949e6c8c18b44f4b96b3e78069f21555a0a5c87b5edbc611d",
+      "prior_gait": "impact-free-balanced-route-slip-v3",
+      "gait_rule_id": "impact-free-balanced-route-slip-material-v4",
+      "slip_rule_id": "per-foot-loaded-slip-500hz-material-displacement-v2"
+    },
+    "material_bootstrap_sha256": "2bc813365c80c228294d1d16eae10284886c39da77021e4d19f83118fe71f6f8",
+    "lineage_path": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/material-provenance.json",
+    "lineage_sha256": "460e2f8e6f89468f92de19dc82ed1163c18c226c7329ce094a0f5690777a79be"
+  }
+}

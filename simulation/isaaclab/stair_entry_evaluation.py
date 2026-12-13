@@ -5,10 +5,10 @@ import json
 import os
 from pathlib import Path
 
-from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL, OPERATOR_CLOCK_PROTOCOL, PLANTED_RESTART_EVAL
+from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL, OPERATOR_CLOCK_PROTOCOL, OBSERVED_SWING_EVAL, PLANTED_RESTART_EVAL
 
 ENTRY_ARMS = ("random-speed-entry-v1", "random-speed-entry-v2", "random-speed-entry-v3")
-SCORED_ENTRY_ARMS = (*ENTRY_ARMS, ASCENT_SWEEP_EVAL, PLANTED_RESTART_EVAL)
+SCORED_ENTRY_ARMS = (*ENTRY_ARMS, ASCENT_SWEEP_EVAL, PLANTED_RESTART_EVAL, OBSERVED_SWING_EVAL)
 ARMS = ("fixed", "random-speed-v1", ENTRY_ARMS[0])
 
 

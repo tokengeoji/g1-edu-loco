@@ -3,6 +3,7 @@
 import os
 
 
+OBSERVED_SWING_EVAL = "observed-swing-foot-eval"
 PLANTED_RESTART_EVAL = "planted-toe-restart-eval"
 ASCENT_SWEEP_EVAL = "ascent-foot-sweep-eval"
 OPERATOR_CLOCK_PROTOCOL = "operator-clock-v1"

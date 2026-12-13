@@ -1,0 +1,344 @@
+{
+  "seed": 31001,
+  "checkpoint_sha256": "c91a49f12794b3df4305e25a29b53dc2f9428faefd825f53c85ba6a5cacaecdb",
+  "physical_arms": {
+    "control": {
+      "mode": "random-speed-entry-v3",
+      "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/378968e429da7069a3ed/investigation/entry/control/partial-traces/all-rollouts/05be7e42f7748e21d8291e34325f38267370e827e53dc459a57359cc41002441/receipt.json",
+      "receipt_sha256": "05be7e42f7748e21d8291e34325f38267370e827e53dc459a57359cc41002441",
+      "dataset_sha256": "dae6da21169f2beb37c22a82d591a0d180cbe4d163210b46c0ef1166d746ed97",
+      "mean_return": -3.2629910065942282,
+      "overall": {
+        "trials": 75,
+        "reached": 50,
+        "first_collision": 18,
+        "first_stable": 20,
+        "safe": 2,
+        "reasons": {
+          "loaded_foot_slip": 29,
+          "deadline": 8,
+          "foot_side_collision": 33,
+          "hardware_limit_exceeded": 2,
+          "course_exit": 1,
+          "complete": 2
+        },
+        "lanes_braked": 0,
+        "lanes_waypoint_hold": 0,
+        "lanes_retreated": 0,
+        "gates_transferred": 11,
+        "gates_transferred_verified": 10,
+        "material_qualified_safe": 1
+      },
+      "by_course": {
+        "up": {
+          "trials": 25,
+          "reached": 17,
+          "first_collision": 4,
+          "first_stable": 9,
+          "safe": 0,
+          "reasons": {
+            "loaded_foot_slip": 8,
+            "deadline": 5,
+            "foot_side_collision": 12
+          },
+          "lanes_braked": 0,
+          "lanes_waypoint_hold": 0,
+          "lanes_retreated": 0,
+          "gates_transferred": 4,
+          "gates_transferred_verified": 4,
+          "material_qualified_safe": 0
+        },
+        "down": {
+          "trials": 25,
+          "reached": 14,
+          "first_collision": 8,
+          "first_stable": 6,
+          "safe": 2,
+          "reasons": {
+            "loaded_foot_slip": 10,
+            "foot_side_collision": 10,
+            "hardware_limit_exceeded": 2,
+            "course_exit": 1,
+            "complete": 2
+          },
+          "lanes_braked": 0,
+          "lanes_waypoint_hold": 0,
+          "lanes_retreated": 0,
+          "gates_transferred": 5,
+          "gates_transferred_verified": 4,
+          "material_qualified_safe": 1
+        },
+        "continuous": {
+          "trials": 25,
+          "reached": 19,
+          "first_collision": 6,
+          "first_stable": 5,
+          "safe": 0,
+          "reasons": {
+            "loaded_foot_slip": 11,
+            "foot_side_collision": 11,
+            "deadline": 3
+          },
+          "lanes_braked": 0,
+          "lanes_waypoint_hold": 0,
+          "lanes_retreated": 0,
+          "gates_transferred": 2,
+          "gates_transferred_verified": 2,
+          "material_qualified_safe": 0
+        }
+      },
+      "slip_prefix_classes": {
+        "both": 13,
+        "neither": 42,
+        "legacy_only": 16,
+        "material_only": 4
+      },
+      "focus_5cm_26cm_up": {
+        "slot": 15,
+        "outcome": "foot_side_collision",
+        "first_stable": 0,
+        "ascent_levels": 0,
+        "safe": 0,
+        "terminal_raw_contact": {
+          "accepted_tick": 1358,
+          "cause": "foot_side_collision",
+          "link": "left_ankle_roll_link",
+          "normal_n": 445.0140075683594,
+          "normal_w": [
+            -0.9999999403953552,
+            0.0,
+            0.0
+          ],
+          "point_w": [
+            0.8500000238418579,
+            120.18950653076172,
+            0.028561150655150414
+          ],
+          "separation_m": 0.00033998070284724236,
+          "surface": "iic_tread_1",
+          "time_s": 2.716
+        }
+      }
+    },
+    "observed-swing": {
+      "mode": "observed-swing-foot-eval",
+      "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/378968e429da7069a3ed/investigation/entry/observed-swing/partial-traces/all-rollouts/655c0f40d750aec66dc3f00b51b698d518fe60525c250f18092a2902f3325cfa/receipt.json",
+      "receipt_sha256": "655c0f40d750aec66dc3f00b51b698d518fe60525c250f18092a2902f3325cfa",
+      "dataset_sha256": "94bff2adedad64b2f2a37589751130d94bf44c6ab8469f5a144fbb00717883a6",
+      "mean_return": -3.3686743798064978,
+      "overall": {
+        "trials": 75,
+        "reached": 54,
+        "first_collision": 21,
+        "first_stable": 26,
+        "safe": 1,
+        "reasons": {
+          "loaded_foot_slip": 23,
+          "foot_side_collision": 39,
+          "deadline": 8,
+          "hardware_limit_exceeded": 3,
+          "course_exit": 1,
+          "complete": 1
+        },
+        "lanes_braked": 0,
+        "lanes_waypoint_hold": 0,
+        "lanes_retreated": 0,
+        "gates_transferred": 12,
+        "gates_transferred_verified": 11,
+        "material_qualified_safe": 1
+      },
+      "by_course": {
+        "up": {
+          "trials": 25,
+          "reached": 19,
+          "first_collision": 7,
+          "first_stable": 10,
+          "safe": 0,
+          "reasons": {
+            "loaded_foot_slip": 5,
+            "deadline": 5,
+            "foot_side_collision": 15
+          },
+          "lanes_braked": 0,
+          "lanes_waypoint_hold": 0,
+          "lanes_retreated": 0,
+          "gates_transferred": 4,
+          "gates_transferred_verified": 4,
+          "material_qualified_safe": 0
+        },
+        "down": {
+          "trials": 25,
+          "reached": 14,
+          "first_collision": 8,
+          "first_stable": 6,
+          "safe": 1,
+          "reasons": {
+            "loaded_foot_slip": 10,
+            "foot_side_collision": 10,
+            "hardware_limit_exceeded": 3,
+            "course_exit": 1,
+            "complete": 1
+          },
+          "lanes_braked": 0,
+          "lanes_waypoint_hold": 0,
+          "lanes_retreated": 0,
+          "gates_transferred": 5,
+          "gates_transferred_verified": 4,
+          "material_qualified_safe": 1
+        },
+        "continuous": {
+          "trials": 25,
+          "reached": 21,
+          "first_collision": 6,
+          "first_stable": 10,
+          "safe": 0,
+          "reasons": {
+            "foot_side_collision": 14,
+            "loaded_foot_slip": 8,
+            "deadline": 3
+          },
+          "lanes_braked": 0,
+          "lanes_waypoint_hold": 0,
+          "lanes_retreated": 0,
+          "gates_transferred": 3,
+          "gates_transferred_verified": 3,
+          "material_qualified_safe": 0
+        }
+      },
+      "slip_prefix_classes": {
+        "both": 13,
+        "neither": 48,
+        "legacy_only": 10,
+        "material_only": 4
+      },
+      "focus_5cm_26cm_up": {
+        "slot": 15,
+        "outcome": "foot_side_collision",
+        "first_stable": 0,
+        "ascent_levels": 0,
+        "safe": 0,
+        "terminal_raw_contact": {
+          "accepted_tick": 1355,
+          "cause": "foot_side_collision",
+          "link": "left_ankle_roll_link",
+          "normal_n": 543.454833984375,
+          "normal_w": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "point_w": [
+            0.8500000238418579,
+            120.18701934814453,
+            0.019628452137112617
+          ],
+          "separation_m": 0.00044792424887418747,
+          "surface": "iic_tread_1",
+          "time_s": 2.71
+        }
+      }
+    }
+  },
+  "initial_match": {
+    "identical_initial_states": 75,
+    "identical_geometries": 75,
+    "identical_initial_body_depth_action_request": {
+      "body": 75,
+      "depth": 75,
+      "action": 75,
+      "request": 75
+    }
+  },
+  "paired_counts": {
+    "lanes_with_identical_initial_state": 75,
+    "lanes_with_exact_physical_and_input_prefix_at_first_different_command": 24,
+    "lanes_with_positive_observation": 45,
+    "lanes_with_initial_assignment": 28,
+    "lanes_with_actual_reassignment": 40,
+    "lanes_with_identical_prefix_at_reassignment": 27,
+    "lanes_with_any_selection_difference": 42,
+    "lanes_with_any_command_difference": 43,
+    "lanes_with_any_policy_action_difference": 48,
+    "lanes_with_different_terminal_cause": 17,
+    "lanes_with_different_terminal_tick": 39,
+    "lanes_with_any_common_prefix_physics_difference": 48,
+    "common_prefix_command_difference_decisions": 2484,
+    "common_prefix_swing_selection_difference_decisions": 3139
+  },
+  "observed_selector_events": {
+    "reassign": 41,
+    "reassign_fully_matched_prefix": 27,
+    "reassign_chosen_unloaded_opposite_loaded": 41,
+    "confirm": 330,
+    "confirm_fully_matched_prefix": 176,
+    "confirm_chosen_unloaded_opposite_loaded": 330,
+    "initial": 28,
+    "initial_fully_matched_prefix": 27,
+    "initial_chosen_unloaded_opposite_loaded": 28
+  },
+  "paired_outcomes": {
+    "reached": {
+      "0 -> 0": 21,
+      "1 -> 1": 50,
+      "0 -> 1": 4
+    },
+    "first_collision": {
+      "0 -> 0": 52,
+      "0 -> 1": 5,
+      "1 -> 1": 16,
+      "1 -> 0": 2
+    },
+    "first_stable": {
+      "0 -> 0": 48,
+      "1 -> 1": 19,
+      "0 -> 1": 7,
+      "1 -> 0": 1
+    },
+    "safe": {
+      "0 -> 0": 73,
+      "1 -> 1": 1,
+      "1 -> 0": 1
+    },
+    "material_qualified_safe": {
+      "False -> False": 74,
+      "True -> True": 1
+    },
+    "outcome": {
+      "loaded_foot_slip -> loaded_foot_slip": 21,
+      "loaded_foot_slip -> foot_side_collision": 6,
+      "deadline -> deadline": 4,
+      "foot_side_collision -> foot_side_collision": 29,
+      "deadline -> foot_side_collision": 4,
+      "hardware_limit_exceeded -> hardware_limit_exceeded": 2,
+      "course_exit -> course_exit": 1,
+      "complete -> complete": 1,
+      "foot_side_collision -> deadline": 2,
+      "foot_side_collision -> loaded_foot_slip": 2,
+      "loaded_foot_slip -> deadline": 2,
+      "complete -> hardware_limit_exceeded": 1
+    }
+  },
+  "same_state_gate_replay": {
+    "candidate_lanes": 44,
+    "candidate_match_tolerance": 2e-06,
+    "counts": {
+      "decisions": 12929,
+      "same_recorded_state_command_changes": 854,
+      "validated_same_state_command_changes": 854
+    },
+    "lanes_with_validated_command_change": 37,
+    "reassignment_immediately_changed_single_decision_command": 15,
+    "initial_assignment_immediately_changed_single_decision_command": 0
+  },
+  "interpretation": "Among 75 frozen trials, six more stable first supports accompanied three more first-contact collisions. Both arms yielded one material-qualified safe finish. Hold candidate out of main training.",
+  "audit_files_sha256": {
+    "compare_arms.py": "6700745e7b0bd2a068b227177545eff9dc8dd5155d06f3790bdf8f381dfc8e85",
+    "control-score.json": "4e88c22058262fc036a63d141948ce889f644c745e22a4ef6d005da5dc0753d1",
+    "observed-swing-score.json": "75c5d690f7f78e2ec36f4eb6bcde26283efb4b83242c7cbf2822a16ffe47813d",
+    "paired-traces.json": "6be12e2170e4e05ec9383b9cd072d95866a290d1e11b67a04a38ef952657acb1",
+    "selector_replay.py": "16f9de82acb31901b12c6d7f9ba1a4bd0bc0c893c2989a8756fce02915421418",
+    "selector-replay.json": "a54396622baff3569ffb4a09697345dfbff2b698cec184980733341d4c4efdb4",
+    "original_hits_replay.py": "2ae9e80f7ba3a0f44ae66365f9ebb2d45e2e668084a57fdd5307cd3e48ad0a84",
+    "original-hits-replay.json": "cf2d8e68d9efe11a29a2e9d64c0a1416dd75615666cfcae62e08427a7c63c5e2"
+  }
+}

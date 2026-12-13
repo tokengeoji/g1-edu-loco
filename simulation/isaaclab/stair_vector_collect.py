@@ -7,7 +7,7 @@ import math
 import numpy as np
 import torch
 
-from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL, PLANTED_RESTART_EVAL
+from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL, OBSERVED_SWING_EVAL, PLANTED_RESTART_EVAL
 from simulation.isaaclab.stair_collect import COURSE_ORDER
 from simulation.isaaclab.stair_course import common_gait_rule
 from simulation.isaaclab.stair_dynamics import configured_reset_profile
@@ -335,13 +335,17 @@ def _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_actio
     if command_experiment is not None and command_experiment.get("mode") == ASCENT_SWEEP_EVAL:
         from simulation.isaaclab.stair_entry_sweep_evaluation import FrozenSweepCommands
         env.command_source = FrozenSweepCommands(count, env.cfg["scene"]["camera"], command_experiment)
-    elif command_experiment is not None and command_experiment.get("mode") == PLANTED_RESTART_EVAL:
+    elif command_experiment is not None and command_experiment.get("mode") in (PLANTED_RESTART_EVAL, OBSERVED_SWING_EVAL):
         from simulation.isaaclab.stair_entry_planted_restart import PlantedRestartReadiness
         from simulation.isaaclab.stair_random_command import EpisodeCommands, RANDOM
         camera = env.cfg["scene"]["camera"]
         env.command_source = EpisodeCommands(count, camera, {**command_experiment, "mode": RANDOM})
         env.command_source.spec = dict(command_experiment)
-        env.command_source.gate = PlantedRestartReadiness(count, camera)
+        if command_experiment["mode"] == PLANTED_RESTART_EVAL:
+            env.command_source.gate = PlantedRestartReadiness(count, camera)
+        else:
+            from simulation.isaaclab.stair_entry_swing_foot import ObservedSwingFootReadiness
+            env.command_source.gate = ObservedSwingFootReadiness(count, camera)
     else:
         _configure_commands(env, command_experiment)
     _reset_inputs(policy, "eval", command_experiment, trace)
