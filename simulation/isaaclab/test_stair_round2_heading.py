@@ -28,7 +28,7 @@ def test_heading_does_not_saturate_in_stand_or_straight_but_excludes_steering():
         np.testing.assert_array_equal(costs[:2], 0.)
         np.testing.assert_allclose(costs[2::2], costs[3::2])
         assert np.all(np.diff(costs[2::2, :2], axis=0) < 0.)
-        np.testing.assert_allclose(costs[2, :2], -PHYSICS_DT * 10 * np.array([.10, .08]))
+        np.testing.assert_allclose(costs[2, :2], -PHYSICS_DT * 10 * np.array([.40, .35]))
     for cmd in ([.35,.02,0.], [.35,0.,-.05], [-.1,0.,0.]):
         shaped = StairHeadingReward(q, np.zeros(len(q)), HEADING_V2)
         np.testing.assert_array_equal(shaped.action_penalties(q[None], np.ones(len(q), int), [cmd] * len(q)), 0.)

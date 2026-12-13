@@ -18,7 +18,7 @@ HEADING_V2 = "straight-stair-heading-v2"
 HEADING_V2_SPEC = {
     **{k: v for k, v in HEADING_REWARD_SPEC.items() if "_saturation_" not in k and "_max_cost_" not in k},
     "mode": HEADING_V2, "yaw_reference_deg": 12., "drift_reference_m": .12, "sway_reference_m": .08,
-    "yaw_reference_cost_per_s": .10, "drift_reference_cost_per_s": .08, "sway_reference_cost_per_s": .04,
+    "yaw_reference_cost_per_s": .40, "drift_reference_cost_per_s": .35, "sway_reference_cost_per_s": .04,
     "command_gate": "delivered stand or straight forward; exclude steering, lateral, reverse",
     "shape": "linear above deadbands without saturation",
 }
