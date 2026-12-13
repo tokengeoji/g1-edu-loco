@@ -48,6 +48,10 @@ class RandomSpeedSchedule:
         return command
 
 
+def heading_curriculum_supported(mode):
+    return mode in (ORDINAL_ENTRY, WAYPOINT_ENTRY)
+
+
 def milestone_command_spec(recorded, count):
     """Recover the input schedule from either a primary or a repeat receipt."""
     if recorded is None:

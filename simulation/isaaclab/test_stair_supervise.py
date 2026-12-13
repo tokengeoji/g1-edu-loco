@@ -61,3 +61,11 @@ def test_reviewed_legacy_source_pair_only(monkeypatch):
     assert not compatible_resume_course(PRE_INTEGRATION, "unknown", MATERIAL_GAIT_RULE_ID)
     monkeypatch.setenv("G1_STAIR_TRAIN_CONTACT", "bounded-contact-v1")
     assert not compatible_resume_course(PRE_INTEGRATION, INTEGRATED, MATERIAL_GAIT_RULE_ID)
+
+
+def test_optimizer_only_deployment_accepts_existing_heading_curriculum():
+    from simulation.isaaclab.stair_random_command import heading_curriculum_supported
+
+    assert heading_curriculum_supported("random-speed-entry-v3")
+    assert heading_curriculum_supported("random-speed-entry-v4")
+    assert not heading_curriculum_supported("unknown")

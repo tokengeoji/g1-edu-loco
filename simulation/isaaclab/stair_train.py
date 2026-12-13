@@ -1515,8 +1515,8 @@ def main():
         from simulation.isaaclab.stair_heading_phase import load_heading_phase
         heading_phase = load_heading_phase(output, progress, checkpoint_path, file_digest)
         if heading_phase is not None:
-            from simulation.isaaclab.stair_random_command import ORDINAL_ENTRY, WAYPOINT_MODES
-            if not curriculum or curriculum["mode"] not in (ORDINAL_ENTRY, *WAYPOINT_MODES):
+            from simulation.isaaclab.stair_random_command import heading_curriculum_supported
+            if not curriculum or not heading_curriculum_supported(curriculum["mode"]):
                 raise ValueError("Heading reward requires the straight random-speed entry course")
             progress["training_heading_reward"] = heading_phase
 
