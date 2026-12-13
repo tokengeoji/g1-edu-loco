@@ -1,0 +1,143 @@
+{
+  "profile": "release-v1",
+  "frozen_benchmark_armature": "asset",
+  "parent": "/workspace/runs/stair-material310-ankle-dynamics-20261213/parent-310.pt",
+  "parent_sha256": "8c6d39fc34a79d82177e107b4403c229407e210fd299ddc9387648397b20865a",
+  "armature_training_branch": "/workspace/runs/stair-material310-ankle-dynamics-20261213/armature-continuation/training",
+  "prepared": {
+    "phase": {
+      "profile": "release-v1",
+      "parent_sha256": "8c6d39fc34a79d82177e107b4403c229407e210fd299ddc9387648397b20865a",
+      "parent_update": 310,
+      "parent_sequence": 310,
+      "source": "/workspace/runs/stair-material310-ankle-dynamics-20261213/parent-310.pt",
+      "nominal_armature": "asset",
+      "source_manifest_sha256": "a915c3d61fb2649b2ac271b31fc50f3b405a2c7a9a9e68373cbe8fae3f86e1c5"
+    },
+    "startup_command": [
+      "simulation/isaaclab/stair_train.py",
+      "--headless",
+      "--enable_cameras",
+      "--device",
+      "cuda:0",
+      "--until-complete",
+      "--eval-every",
+      "5",
+      "--vary-training-approach",
+      "--interleave-partial-checks",
+      "--model",
+      "/workspace/stair-model",
+      "--seed",
+      "31001",
+      "--output",
+      "/workspace/runs/stair-material310-ankle-dynamics-20261213/armature-continuation/training",
+      "--num-envs",
+      "75",
+      "--resume"
+    ]
+  },
+  "probes": {
+    "shared": {
+      "raw": "/workspace/runs/stair-material310-ankle-dynamics-20261213/switch-shared/switch.json",
+      "sha256": "4da4d64405865d53ba0f83039132bb08ddebace0a7d4b477ab7fe3b45fc93f39",
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ],
+      "per_reset": [
+        {
+          "stage": "fresh",
+          "mode": "asset",
+          "count": 3,
+          "matches_per_lane": [
+            29,
+            29,
+            29
+          ]
+        },
+        {
+          "stage": "training",
+          "mode": "release",
+          "count": 3,
+          "matches_per_lane": [
+            29,
+            29,
+            29
+          ]
+        },
+        {
+          "stage": "repeated_training_reset",
+          "mode": "release",
+          "count": 3,
+          "matches_per_lane": [
+            29,
+            29,
+            29
+          ]
+        },
+        {
+          "stage": "frozen_curriculum_evaluation",
+          "mode": "asset",
+          "count": 3,
+          "matches_per_lane": [
+            29,
+            29,
+            29
+          ]
+        },
+        {
+          "stage": "subsequent_training",
+          "mode": "release",
+          "count": 3,
+          "matches_per_lane": [
+            29,
+            29,
+            29
+          ]
+        },
+        {
+          "stage": "nominal_reset",
+          "mode": "asset",
+          "count": 3,
+          "matches_per_lane": [
+            29,
+            29,
+            29
+          ]
+        }
+      ]
+    },
+    "independent": {
+      "raw": "/workspace/runs/stair-material310-ankle-dynamics-20261213/switch-independent/switch.json",
+      "sha256": "85ee831efa13d54b1f0b0b1cccbdf7db757a7490d5fdf274de14e990e59d3b4e",
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ],
+      "per_reset": [
+        {
+          "stage": "fresh",
+          "mode": "asset",
+          "count": 3,
+          "matches_per_lane": [
+            29,
+            29,
+            29
+          ]
+        },
+        {
+          "stage": "frozen_curriculum_evaluation",
+          "mode": "asset",
+          "count": 3,
+          "matches_per_lane": [
+            29,
+            29,
+            29
+          ]
+        }
+      ]
+    }
+  }
+}

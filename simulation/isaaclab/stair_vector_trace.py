@@ -13,7 +13,7 @@ from tempfile import mkdtemp
 
 import numpy as np
 
-from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL, OBSERVED_SWING_EVAL, PLANTED_RESTART_EVAL
+from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL, OPERATOR_ONLY_EVAL, OBSERVED_SWING_EVAL, PLANTED_RESTART_EVAL
 from simulation.isaaclab.stair_course import PHYSICS_DT, POLICY_STEPS, SUPPORT_STEPS, WEIGHTS, common_gait_rule
 from simulation.isaaclab.stair_random_command import WAYPOINT_MODES
 from simulation.isaaclab.stair_heading_reward import HEADING_REWARD_SPEC, HEADING_TERMS
@@ -261,8 +261,15 @@ class VectorStairTrace:
                         sides = [source.gate.last[i][key] for i in slots]
                         columns["entry_" + key] = np.asarray([-1 if side is None else side for side in sides], dtype=np.int8)
                 numeric_fields = ("edge_m", "center_offset_m", "yaw_error_rad", "rise_m", "toe_clearance_m", "heel_clearance_m")
-                if source.spec["mode"] in ("random-speed-entry-v2", "random-speed-entry-v3", *WAYPOINT_MODES, ASCENT_SWEEP_EVAL, PLANTED_RESTART_EVAL, OBSERVED_SWING_EVAL):
+                if source.spec["mode"] in ("random-speed-entry-v2", "random-speed-entry-v3", *WAYPOINT_MODES, OPERATOR_ONLY_EVAL, ASCENT_SWEEP_EVAL, PLANTED_RESTART_EVAL, OBSERVED_SWING_EVAL):
                     numeric_fields += ("first_tread_front_m", "first_tread_back_m", "first_tread_target_z_m", "target_last_optical_tick")
+                if source.spec["mode"] == OPERATOR_ONLY_EVAL:
+                    op = source.operator
+                    columns["entry_gate_command"] = source.pre_operator[slots].copy()
+                    columns["operator_reason"] = np.asarray([op.reason[i] for i in slots], dtype="S64")
+                    columns["entry_foot_odometry_m"] = np.asarray([op.odometry[i].distance for i in slots])
+                    columns["entry_waypoint_origin_m"] = op.origin[slots].copy()
+                    columns["entry_waypoint_index"] = op.waypoint[slots].copy()
                 if source.spec["mode"] in WAYPOINT_MODES:
                     columns["entry_foot_odometry_m"] = np.asarray([source.gate.odometry[i].distance for i in slots])
                     columns["entry_waypoint_origin_m"] = source.gate.origin[slots].copy()

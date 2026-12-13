@@ -1,0 +1,321 @@
+{
+  "utc": "2026-12-13T02:35:51.338953+00:00",
+  "runs": [
+    {
+      "run": "isaac-g1-official-stair-ft-v1",
+      "source": "de4d014e502048f32251be392e0a823913a1fde6",
+      "supervisor_pid": 836896,
+      "trainer_pid": 836907,
+      "checkpoint_parent": {
+        "schema": 1,
+        "run": "isaac-g1-official-stair-ft-v1",
+        "worktree": "/workspace/g1-adaptive-ppo-v2",
+        "commit": "de4d014e502048f32251be392e0a823913a1fde6",
+        "model": "/workspace/stair-model",
+        "live_port": 8765,
+        "parent_sequence": 320,
+        "parent_update": 320,
+        "parent_sha256": "9cb54c5100752b13ded7016c1791622d564997f87720494e008003e8455eb17c",
+        "gait_rule_id": "impact-free-balanced-route-slip-v3",
+        "parent_drive_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/drive-verified/320-9cb54c5100752b13ded7016c1791622d564997f87720494e008003e8455eb17c.json",
+        "utc": "2026-12-13T02:17:53.597206+00:00"
+      },
+      "supervisor_config_sha256": "81e8b776eaa31864ff63fcd3d801eef8a4ba6f0e3ab4b9aea6a955e0fc3743bd",
+      "run_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training",
+      "status": {
+        "ppo_updates": 321,
+        "rollouts_attempted": 321,
+        "checkpoint_sequence": 321,
+        "optimizer_steps": 6398,
+        "optimizer_parent_sha256": "9cb54c5100752b13ded7016c1791622d564997f87720494e008003e8455eb17c",
+        "optimizer_schedule": "official-split-adaptive-v2",
+        "status": "training"
+      },
+      "uninterrupted_trainer_after_handoff": true,
+      "gait": "impact-free-balanced-route-slip-v3",
+      "fixed": {
+        "seed": 31001,
+        "protocol": "official-stair-operator-clock-release-mean-75-v1",
+        "outcomes": {
+          "ppo_update": 320,
+          "trials": 75,
+          "collision_on_first_stair_contact": 35,
+          "ordered_first_support_clear": 27,
+          "safe_complete": 0,
+          "receipt_sha256": "b624eb2c7518ac55e782d78d7628527c6c64a1772b84d1b66dacdb2593d1c7cd"
+        }
+      },
+      "curriculum": {
+        "update": 320,
+        "command": {
+          "mode": "random-speed-entry-v3",
+          "seed": 31001,
+          "rollout": 0
+        },
+        "trials": 75,
+        "first_collisions": 25,
+        "safe_complete": 3,
+        "causes": {
+          "loaded_foot_slip": 16,
+          "deadline": 9,
+          "foot_side_collision": 43,
+          "hardware_limit_exceeded": 4,
+          "complete": 3
+        },
+        "raw": {
+          "receipt_path": "all-rollouts/4e5c2cb9ec742d5997a52e67b081278025ab063b360b818c2cb260c8db451dae/receipt.json",
+          "receipt_sha256": "4e5c2cb9ec742d5997a52e67b081278025ab063b360b818c2cb260c8db451dae",
+          "dataset_sha256": "4b5eccc5f824a95ab392d491f5abbb63a3fb881c19fcd0326159cf75ca766892",
+          "run_id": "isaac-g1-official-stair-ft-v1/random-speed-entry-v3-00000320-9cb54c510075",
+          "policy_mode": "student_mean",
+          "checkpoint_sha256": "9cb54c5100752b13ded7016c1791622d564997f87720494e008003e8455eb17c",
+          "behavior_policy_sha256": "706b090202f343a61f1726e98ff9d97877c4f7163e1db93121990b9660de94a0",
+          "started_slots": 75,
+          "outcomes": {
+            "loaded_foot_slip": 16,
+            "deadline": 9,
+            "foot_side_collision": 43,
+            "hardware_limit_exceeded": 4,
+            "complete": 3
+          },
+          "status": "recorded"
+        }
+      },
+      "observer": {
+        "run": "isaac-g1-official-stair-ft-v1",
+        "worktree": "/workspace/g1-adaptive-ppo-v2",
+        "revision": "de4d014e502048f32251be392e0a823913a1fde6",
+        "parent_sequence": 320,
+        "parent_update": 320,
+        "parent_sha256": "9cb54c5100752b13ded7016c1791622d564997f87720494e008003e8455eb17c",
+        "parent_drive_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/drive-verified/320-9cb54c5100752b13ded7016c1791622d564997f87720494e008003e8455eb17c.json",
+        "children": [
+          {
+            "utc": "2026-12-13T02:33:09.993461+00:00",
+            "checkpoint": "/workspace/runs/isaac-g1-official-stair-ft-v1/optimizer-migration-v2/child-sequence-321.pt",
+            "checkpoint_sequence": 321,
+            "ppo_updates": 321,
+            "checkpoint_sha256": "5b24652275f37199672f905eb91a640c23a98cda9301746bd823aaa1b9297728",
+            "bytes": 18614665,
+            "accepted_ppo_update": true,
+            "component_max_abs_delta": {
+              "actor": 0.0,
+              "encoder": 0.0,
+              "critic": 0.027975892648100853,
+              "log_std": 0.0
+            },
+            "warmup_remaining": 2,
+            "roles": [
+              "actor_encoder",
+              "critic",
+              "log_std"
+            ],
+            "next_lrs": [
+              1e-05,
+              0.0003,
+              0.001
+            ],
+            "adam_steps": {
+              "actor_encoder": [
+                6378
+              ],
+              "critic": [
+                6398
+              ],
+              "log_std": [
+                6378
+              ]
+            },
+            "observed_std": [
+              0.05004085600376129,
+              0.050067611038684845
+            ],
+            "ppo": {
+              "optimizer_schedule": "official-split-adaptive-v2",
+              "critic_only": true,
+              "warmup_rollouts_remaining": 2,
+              "critic_lr": 0.0003,
+              "learning_rate": 1e-05,
+              "next_learning_rate": 1e-05,
+              "accepted_log_std_lr": 0.001,
+              "next_log_std_lr": 0.001,
+              "min_action_std": 0.05004085600376129,
+              "max_action_std": 0.050067611038684845,
+              "post_update_exact_kl": 0.0,
+              "rejected_ppo_candidates": []
+            }
+          }
+        ],
+        "backups": {
+          "first_critic_only": {
+            "sequence": 321,
+            "sha256": "5b24652275f37199672f905eb91a640c23a98cda9301746bd823aaa1b9297728",
+            "bytes": 18614665,
+            "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/drive-verified/321-5b24652275f37199672f905eb91a640c23a98cda9301746bd823aaa1b9297728.json",
+            "verified": true,
+            "drive_file_id": "15501N9Pc0fJcyyzMJCQjrG4UxbR-RiVe",
+            "utc": "2026-12-13T02:34:30.466905+00:00"
+          }
+        }
+      }
+    },
+    {
+      "run": "isaac-g1-official-stair-ft-v1-material-v2",
+      "source": "de4d014e502048f32251be392e0a823913a1fde6",
+      "supervisor_pid": 832381,
+      "trainer_pid": 832408,
+      "checkpoint_parent": {
+        "schema": 1,
+        "run": "isaac-g1-official-stair-ft-v1-material-v2",
+        "worktree": "/workspace/g1-adaptive-ppo-v2",
+        "commit": "de4d014e502048f32251be392e0a823913a1fde6",
+        "model": "/workspace/stair-model",
+        "live_port": 8766,
+        "parent_sequence": 311,
+        "parent_update": 311,
+        "parent_sha256": "4be5dd4497146400c4e69d8a6cd3299f115b48344fe0825f089d2db045c4fc8f",
+        "gait_rule_id": "impact-free-balanced-route-slip-material-v4",
+        "parent_drive_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/drive-verified/311-4be5dd4497146400c4e69d8a6cd3299f115b48344fe0825f089d2db045c4fc8f.json",
+        "utc": "2026-12-13T02:08:39.212823+00:00"
+      },
+      "supervisor_config_sha256": "3afbb6d27b0a5e247915eebc8419ebebecaee7270d83dcda117be6162124df3f",
+      "run_path": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training",
+      "status": {
+        "ppo_updates": 312,
+        "rollouts_attempted": 313,
+        "checkpoint_sequence": 312,
+        "optimizer_steps": 6218,
+        "optimizer_parent_sha256": "4be5dd4497146400c4e69d8a6cd3299f115b48344fe0825f089d2db045c4fc8f",
+        "optimizer_schedule": "official-split-adaptive-v2",
+        "status": "collecting"
+      },
+      "uninterrupted_trainer_after_handoff": true,
+      "gait": "impact-free-balanced-route-slip-material-v4",
+      "fixed": {
+        "seed": 31001,
+        "protocol": "official-stair-material-v2-operator-clock-release-mean-75-v1",
+        "outcomes": {
+          "ppo_update": 310,
+          "trials": 75,
+          "collision_on_first_stair_contact": 39,
+          "ordered_first_support_clear": 20,
+          "safe_complete": 0,
+          "receipt_sha256": "304ccbb67be9cb67844b9618939e4b6fc01440181f638ae3dad7f0f2046c6c3d"
+        }
+      },
+      "curriculum": {
+        "update": 310,
+        "command": {
+          "mode": "random-speed-entry-v3",
+          "seed": 31001,
+          "rollout": 0
+        },
+        "trials": 75,
+        "first_collisions": 26,
+        "safe_complete": 1,
+        "causes": {
+          "loaded_foot_slip": 18,
+          "deadline": 7,
+          "foot_side_collision": 44,
+          "hardware_limit_exceeded": 5,
+          "complete": 1
+        },
+        "raw": {
+          "receipt_path": "all-rollouts/02cf633d626775208831586553e687919d313b5c59327cf04a7caeb236d6bfd8/receipt.json",
+          "receipt_sha256": "02cf633d626775208831586553e687919d313b5c59327cf04a7caeb236d6bfd8",
+          "dataset_sha256": "55868fa54c2fd19ef3a0c299fe4fceb724eff225517526d1d87302674947bd26",
+          "run_id": "isaac-g1-official-stair-ft-v1-material-v2/random-speed-entry-v3-00000310-8c6d39fc34a7",
+          "policy_mode": "student_mean",
+          "checkpoint_sha256": "8c6d39fc34a79d82177e107b4403c229407e210fd299ddc9387648397b20865a",
+          "behavior_policy_sha256": "88fe40cae1d6a6c87df30dc32d4b08569806305e79a3cafe132b2544c80ed2b7",
+          "started_slots": 75,
+          "outcomes": {
+            "loaded_foot_slip": 18,
+            "deadline": 7,
+            "foot_side_collision": 44,
+            "hardware_limit_exceeded": 5,
+            "complete": 1
+          },
+          "status": "recorded"
+        }
+      },
+      "observer": {
+        "run": "isaac-g1-official-stair-ft-v1-material-v2",
+        "worktree": "/workspace/g1-adaptive-ppo-v2",
+        "revision": "de4d014e502048f32251be392e0a823913a1fde6",
+        "parent_sequence": 311,
+        "parent_update": 311,
+        "parent_sha256": "4be5dd4497146400c4e69d8a6cd3299f115b48344fe0825f089d2db045c4fc8f",
+        "parent_drive_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/drive-verified/311-4be5dd4497146400c4e69d8a6cd3299f115b48344fe0825f089d2db045c4fc8f.json",
+        "children": [
+          {
+            "utc": "2026-12-13T02:16:33.276377+00:00",
+            "checkpoint": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/optimizer-migration-v2/child-sequence-312.pt",
+            "checkpoint_sequence": 312,
+            "ppo_updates": 312,
+            "checkpoint_sha256": "3902f85109c7cabebfd75de1b8121636ccb6c311c5807aa77ac8a7eccb967900",
+            "bytes": 18614985,
+            "accepted_ppo_update": true,
+            "component_max_abs_delta": {
+              "actor": 0.0,
+              "encoder": 0.0,
+              "critic": 0.025435149669647217,
+              "log_std": 0.0
+            },
+            "warmup_remaining": 2,
+            "roles": [
+              "actor_encoder",
+              "critic",
+              "log_std"
+            ],
+            "next_lrs": [
+              1e-05,
+              0.0003,
+              0.001
+            ],
+            "adam_steps": {
+              "actor_encoder": [
+                6198
+              ],
+              "critic": [
+                6218
+              ],
+              "log_std": [
+                6198
+              ]
+            },
+            "observed_std": [
+              0.05003758892416954,
+              0.0500662736594677
+            ],
+            "ppo": {
+              "optimizer_schedule": "official-split-adaptive-v2",
+              "critic_only": true,
+              "warmup_rollouts_remaining": 2,
+              "critic_lr": 0.0003,
+              "learning_rate": 1e-05,
+              "next_learning_rate": 1e-05,
+              "accepted_log_std_lr": 0.001,
+              "next_log_std_lr": 0.001,
+              "min_action_std": 0.05003758519887924,
+              "max_action_std": 0.050066277384757996,
+              "post_update_exact_kl": 0.0,
+              "rejected_ppo_candidates": []
+            }
+          }
+        ],
+        "backups": {
+          "first_critic_only": {
+            "sequence": 312,
+            "sha256": "3902f85109c7cabebfd75de1b8121636ccb6c311c5807aa77ac8a7eccb967900",
+            "bytes": 18614985,
+            "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/drive-verified/312-3902f85109c7cabebfd75de1b8121636ccb6c311c5807aa77ac8a7eccb967900.json",
+            "verified": true,
+            "drive_file_id": "1eR5y8L5P9tnQc759d-FGRk8vhtkYHmj4",
+            "utc": "2026-12-13T02:17:29.663956+00:00"
+          }
+        }
+      }
+    }
+  ]
+}

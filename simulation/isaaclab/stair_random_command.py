@@ -2,7 +2,7 @@
 """Reproducible external speed requests and optional sensor-conditioned stair entry."""
 import numpy as np
 
-from simulation.isaaclab.stair_command import FORWARD_INTERVALS, OBSERVED_SWING_EVAL, PLANTED_RESTART_EVAL
+from simulation.isaaclab.stair_command import FORWARD_INTERVALS, OPERATOR_ONLY_EVAL, OBSERVED_SWING_EVAL, PLANTED_RESTART_EVAL
 
 RANDOM = "random-speed-v1"
 ENTRY = "random-speed-entry-v1"
@@ -116,7 +116,7 @@ class EpisodeCommands:
         if self.gate is not None:
             self.gate.active_indices = np.flatnonzero(active)
             inputs = (tick, axial.detach().cpu().numpy(), state["torso_pose"][:, 3:].detach().cpu().numpy())
-            if self.spec["mode"] in (ORDINAL_ENTRY, *WAYPOINT_MODES, PLANTED_RESTART_EVAL, OBSERVED_SWING_EVAL):
+            if self.spec["mode"] in (ORDINAL_ENTRY, OPERATOR_ONLY_EVAL, *WAYPOINT_MODES, PLANTED_RESTART_EVAL, OBSERVED_SWING_EVAL):
                 self.gate.capture(*inputs, relative_ankle_poses(state))
             else:
                 self.gate.capture(*inputs)

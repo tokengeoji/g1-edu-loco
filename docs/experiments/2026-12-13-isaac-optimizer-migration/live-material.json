@@ -1,0 +1,77 @@
+{
+  "run": "isaac-g1-official-stair-ft-v1-material-v2",
+  "worktree": "/workspace/g1-adaptive-ppo-v2",
+  "revision": "de4d014e502048f32251be392e0a823913a1fde6",
+  "parent_sequence": 311,
+  "parent_update": 311,
+  "parent_sha256": "4be5dd4497146400c4e69d8a6cd3299f115b48344fe0825f089d2db045c4fc8f",
+  "parent_drive_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/drive-verified/311-4be5dd4497146400c4e69d8a6cd3299f115b48344fe0825f089d2db045c4fc8f.json",
+  "children": [
+    {
+      "utc": "2026-12-13T02:16:33.276377+00:00",
+      "checkpoint": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/optimizer-migration-v2/child-sequence-312.pt",
+      "checkpoint_sequence": 312,
+      "ppo_updates": 312,
+      "checkpoint_sha256": "3902f85109c7cabebfd75de1b8121636ccb6c311c5807aa77ac8a7eccb967900",
+      "bytes": 18614985,
+      "accepted_ppo_update": true,
+      "component_max_abs_delta": {
+        "actor": 0.0,
+        "encoder": 0.0,
+        "critic": 0.025435149669647217,
+        "log_std": 0.0
+      },
+      "warmup_remaining": 2,
+      "roles": [
+        "actor_encoder",
+        "critic",
+        "log_std"
+      ],
+      "next_lrs": [
+        1e-05,
+        0.0003,
+        0.001
+      ],
+      "adam_steps": {
+        "actor_encoder": [
+          6198
+        ],
+        "critic": [
+          6218
+        ],
+        "log_std": [
+          6198
+        ]
+      },
+      "observed_std": [
+        0.05003758892416954,
+        0.0500662736594677
+      ],
+      "ppo": {
+        "optimizer_schedule": "official-split-adaptive-v2",
+        "critic_only": true,
+        "warmup_rollouts_remaining": 2,
+        "critic_lr": 0.0003,
+        "learning_rate": 1e-05,
+        "next_learning_rate": 1e-05,
+        "accepted_log_std_lr": 0.001,
+        "next_log_std_lr": 0.001,
+        "min_action_std": 0.05003758519887924,
+        "max_action_std": 0.050066277384757996,
+        "post_update_exact_kl": 0.0,
+        "rejected_ppo_candidates": []
+      }
+    }
+  ],
+  "backups": {
+    "first_critic_only": {
+      "sequence": 312,
+      "sha256": "3902f85109c7cabebfd75de1b8121636ccb6c311c5807aa77ac8a7eccb967900",
+      "bytes": 18614985,
+      "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/drive-verified/312-3902f85109c7cabebfd75de1b8121636ccb6c311c5807aa77ac8a7eccb967900.json",
+      "verified": true,
+      "drive_file_id": "1eR5y8L5P9tnQc759d-FGRk8vhtkYHmj4",
+      "utc": "2026-12-13T02:17:29.663956+00:00"
+    }
+  }
+}

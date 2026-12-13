@@ -43,6 +43,36 @@ class FootOdometry:
         return True
 
 
+def apply_waypoint(state, gate, i, tick, fresh, command):
+    """Brake or hold a shared operator waypoint after a completed visual transfer."""
+    odom = state.odometry[i]
+    reason = None
+    index = state.waypoint[i]
+    remaining = state.origin[i] + WAYPOINTS[index] - odom.distance
+    if remaining <= 0. or state.dwell_start[i] is not None:
+        if state.dwell_start[i] is None:
+            state.dwell_start[i] = tick
+        command[:] = 0.
+        reason = "operator_waypoint_hold"
+        # A common inspection stop becomes a final hold on a landing.
+        # Only a measured descending tread with two bounded lips can
+        # reopen travel from the first stop, never a single platform drop.
+        if state.continuation_frame_tick[i] != gate.frame_tick:
+            state.continuation_frame_tick[i] = gate.frame_tick
+            edge = gate.edge[i] if fresh else None
+            bounded = (edge is not None and edge.rise < -.032 and .25 <= edge.x <= 1.4
+                       and gate.tread_depth[i] is not None)
+            state.continuation_frames[i] = state.continuation_frames[i]+1 if bounded else 0
+        if (index == 0 and tick-state.dwell_start[i] >= DWELL_TICKS and fresh
+                and state.continuation_frames[i] >= 3):
+            state.waypoint[i] += 1
+            state.dwell_start[i] = None
+    elif fresh and command[0] > 0 and remaining < .25:
+        command[0] = min(command[0], max(.15, remaining * 1.5))
+        reason = "operator_waypoint_braking"
+    return reason
+
+
 class WaypointEntryReadiness(OrdinalStairEntryReadiness):
     max_target_age_ticks = 300
 
@@ -148,29 +178,9 @@ class WaypointEntryReadiness(OrdinalStairEntryReadiness):
         else:
             self.block_start[i] = None
         if self.phase[i] == "traverse" and np.isfinite(self.origin[i]):
-            index = self.waypoint[i]
-            remaining = self.origin[i] + WAYPOINTS[index] - odom.distance
-            if remaining <= 0. or self.dwell_start[i] is not None:
-                if self.dwell_start[i] is None:
-                    self.dwell_start[i] = tick
-                command[:] = 0.
-                detail["reason"] = "operator_waypoint_hold"
-                # A common inspection stop becomes a final hold on a landing.
-                # Only a measured descending tread with two bounded lips can
-                # reopen travel from the first stop, never a single platform drop.
-                if self.continuation_frame_tick[i] != self.frame_tick:
-                    self.continuation_frame_tick[i] = self.frame_tick
-                    edge = self.edge[i] if fresh else None
-                    bounded = (edge is not None and edge.rise < -.032 and .25 <= edge.x <= 1.4
-                               and self.tread_depth[i] is not None)
-                    self.continuation_frames[i] = self.continuation_frames[i]+1 if bounded else 0
-                if (index == 0 and tick-self.dwell_start[i] >= DWELL_TICKS and fresh
-                        and self.continuation_frames[i] >= 3):
-                    self.waypoint[i] += 1
-                    self.dwell_start[i] = None
-            elif fresh and command[0] > 0 and remaining < .25:
-                command[0] = min(command[0], max(.15, remaining * 1.5))
-                detail["reason"] = "operator_waypoint_braking"
+            reason = apply_waypoint(self, self, i, tick, fresh, command)
+            if reason is not None:
+                detail["reason"] = reason
         detail["forward_vx_m_s"] = float(command[0])
         return command
 

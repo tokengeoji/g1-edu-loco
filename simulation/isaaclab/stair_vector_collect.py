@@ -7,7 +7,7 @@ import math
 import numpy as np
 import torch
 
-from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL, OBSERVED_SWING_EVAL, PLANTED_RESTART_EVAL
+from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL, OPERATOR_ONLY_EVAL, OBSERVED_SWING_EVAL, PLANTED_RESTART_EVAL
 from simulation.isaaclab.stair_collect import COURSE_ORDER
 from simulation.isaaclab.stair_course import common_gait_rule
 from simulation.isaaclab.stair_dynamics import configured_reset_profile, training_armature_profile
@@ -69,7 +69,7 @@ def _command_horizon(courses, spec):
     from simulation.isaaclab.stair_random_command import WAYPOINT_MODES, WAYPOINT_HORIZONS_S
 
     for course in courses:
-        if spec is not None and spec.get("mode") in WAYPOINT_MODES:
+        if spec is not None and spec.get("mode") in (*WAYPOINT_MODES, OPERATOR_ONLY_EVAL):
             if course.pre_waypoint_horizon_s is None:
                 course.pre_waypoint_horizon_s = course.horizon_s
             course.horizon_s = WAYPOINT_HORIZONS_S[course.kind]
@@ -335,6 +335,9 @@ def _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_actio
     if command_experiment is not None and command_experiment.get("mode") == ASCENT_SWEEP_EVAL:
         from simulation.isaaclab.stair_entry_sweep_evaluation import FrozenSweepCommands
         env.command_source = FrozenSweepCommands(count, env.cfg["scene"]["camera"], command_experiment)
+    elif command_experiment is not None and command_experiment.get("mode") == OPERATOR_ONLY_EVAL:
+        from simulation.isaaclab.stair_entry_operator_only import OrdinalWaypointCommands
+        env.command_source = OrdinalWaypointCommands(count, env.cfg["scene"]["camera"], command_experiment)
     elif command_experiment is not None and command_experiment.get("mode") in (PLANTED_RESTART_EVAL, OBSERVED_SWING_EVAL):
         from simulation.isaaclab.stair_entry_planted_restart import PlantedRestartReadiness
         from simulation.isaaclab.stair_random_command import EpisodeCommands, RANDOM
