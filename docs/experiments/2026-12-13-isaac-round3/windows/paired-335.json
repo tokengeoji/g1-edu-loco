@@ -1,0 +1,563 @@
+{
+  "start_update": 325,
+  "end_update": 335,
+  "accepted_updates": 10,
+  "sampled_episodes": 750,
+  "arms": [
+    "isaac-g1-official-stair-material-round2-v5",
+    "isaac-g1-official-stair-material-round3-ascent-v2"
+  ],
+  "training": {
+    "control": {
+      "optimizer_steps": 200,
+      "collected_transitions": 114260,
+      "rejected_ppo_candidates": 0,
+      "sampled_episodes": 750,
+      "sampled_terminal_reasons": {
+        "foot_side_collision": 395,
+        "loaded_foot_slip": 232,
+        "complete": 10,
+        "course_exit": 21,
+        "hardware_limit_exceeded": 38,
+        "entry_reacquisition_failed": 50,
+        "body_collision": 4
+      },
+      "collection_wall_s_median": 212.25475223734975,
+      "sampled_mean_return": -4.178367757161459
+    },
+    "intervention": {
+      "optimizer_steps": 200,
+      "collected_transitions": 114123,
+      "rejected_ppo_candidates": 1,
+      "sampled_episodes": 750,
+      "sampled_terminal_reasons": {
+        "foot_side_collision": 393,
+        "loaded_foot_slip": 236,
+        "complete": 12,
+        "course_exit": 14,
+        "hardware_limit_exceeded": 41,
+        "entry_reacquisition_failed": 52,
+        "incomplete_descent": 2
+      },
+      "collection_wall_s_median": 225.19229672057554,
+      "sampled_mean_return": -4.191656168619792
+    }
+  },
+  "fixed": {
+    "nominal": {
+      "checkpoint_sha256": [
+        "6c17e6536861dc371629d77e3a8bec5f4227fb069daf1ad744fb727ab18a0a8f",
+        "77a377a30283033f6e79d67347cf54c33b98ff2637c8164193f84d41fa73c506"
+      ],
+      "raw_receipts": [
+        "19f97db74e7003216f967bce62670cd4936c5dc456890e36b01972acc4fb77bc",
+        "4dc6e8a5af193f23b46892dec2c4707a77f31e9ca22acd48c9e55a46e56cc205"
+      ],
+      "seed": 31001,
+      "groups": {
+        "all": {
+          "control": {
+            "reached": 74,
+            "first_collision": 55,
+            "first_stable": 18,
+            "four_ascent": 0,
+            "four_down": 6,
+            "safe": 0,
+            "ascent_first_tread_side_terminal": 29,
+            "trials": 75,
+            "first_collision_per_trial": 0.7333333333333333,
+            "first_collision_given_reached": 0.7432432432432432,
+            "failures_and_successes": {
+              "foot_side_collision": 65,
+              "course_exit": 7,
+              "loaded_foot_slip": 3
+            }
+          },
+          "intervention": {
+            "reached": 74,
+            "first_collision": 58,
+            "first_stable": 11,
+            "four_ascent": 0,
+            "four_down": 1,
+            "safe": 0,
+            "ascent_first_tread_side_terminal": 24,
+            "trials": 75,
+            "first_collision_per_trial": 0.7733333333333333,
+            "first_collision_given_reached": 0.7837837837837838,
+            "failures_and_successes": {
+              "foot_side_collision": 66,
+              "loaded_foot_slip": 7,
+              "course_exit": 2
+            }
+          },
+          "discordant_pairs": {
+            "first_collision": {
+              "control_only": 8,
+              "intervention_only": 11
+            },
+            "first_stable": {
+              "control_only": 13,
+              "intervention_only": 6
+            },
+            "safe": {
+              "control_only": 0,
+              "intervention_only": 0
+            }
+          }
+        },
+        "up_5cm_26cm": {
+          "control": {
+            "reached": 1,
+            "first_collision": 1,
+            "first_stable": 0,
+            "four_ascent": 0,
+            "four_down": 0,
+            "safe": 0,
+            "ascent_first_tread_side_terminal": 1,
+            "trials": 1,
+            "first_collision_per_trial": 1.0,
+            "first_collision_given_reached": 1.0,
+            "failures_and_successes": {
+              "foot_side_collision": 1
+            }
+          },
+          "intervention": {
+            "reached": 1,
+            "first_collision": 1,
+            "first_stable": 0,
+            "four_ascent": 0,
+            "four_down": 0,
+            "safe": 0,
+            "ascent_first_tread_side_terminal": 1,
+            "trials": 1,
+            "first_collision_per_trial": 1.0,
+            "first_collision_given_reached": 1.0,
+            "failures_and_successes": {
+              "foot_side_collision": 1
+            }
+          },
+          "discordant_pairs": {
+            "first_collision": {
+              "control_only": 0,
+              "intervention_only": 0
+            },
+            "first_stable": {
+              "control_only": 0,
+              "intervention_only": 0
+            },
+            "safe": {
+              "control_only": 0,
+              "intervention_only": 0
+            }
+          }
+        },
+        "up": {
+          "control": {
+            "reached": 25,
+            "first_collision": 20,
+            "first_stable": 4,
+            "four_ascent": 0,
+            "four_down": 0,
+            "safe": 0,
+            "ascent_first_tread_side_terminal": 14,
+            "trials": 25,
+            "first_collision_per_trial": 0.8,
+            "first_collision_given_reached": 0.8,
+            "failures_and_successes": {
+              "foot_side_collision": 23,
+              "loaded_foot_slip": 2
+            }
+          },
+          "intervention": {
+            "reached": 25,
+            "first_collision": 19,
+            "first_stable": 5,
+            "four_ascent": 0,
+            "four_down": 0,
+            "safe": 0,
+            "ascent_first_tread_side_terminal": 13,
+            "trials": 25,
+            "first_collision_per_trial": 0.76,
+            "first_collision_given_reached": 0.76,
+            "failures_and_successes": {
+              "foot_side_collision": 22,
+              "loaded_foot_slip": 3
+            }
+          },
+          "discordant_pairs": {
+            "first_collision": {
+              "control_only": 3,
+              "intervention_only": 2
+            },
+            "first_stable": {
+              "control_only": 2,
+              "intervention_only": 3
+            },
+            "safe": {
+              "control_only": 0,
+              "intervention_only": 0
+            }
+          }
+        },
+        "down": {
+          "control": {
+            "reached": 24,
+            "first_collision": 14,
+            "first_stable": 10,
+            "four_ascent": 0,
+            "four_down": 6,
+            "safe": 0,
+            "ascent_first_tread_side_terminal": 0,
+            "trials": 25,
+            "first_collision_per_trial": 0.56,
+            "first_collision_given_reached": 0.5833333333333334,
+            "failures_and_successes": {
+              "course_exit": 7,
+              "foot_side_collision": 17,
+              "loaded_foot_slip": 1
+            }
+          },
+          "intervention": {
+            "reached": 25,
+            "first_collision": 22,
+            "first_stable": 2,
+            "four_ascent": 0,
+            "four_down": 1,
+            "safe": 0,
+            "ascent_first_tread_side_terminal": 0,
+            "trials": 25,
+            "first_collision_per_trial": 0.88,
+            "first_collision_given_reached": 0.88,
+            "failures_and_successes": {
+              "foot_side_collision": 23,
+              "course_exit": 2
+            }
+          },
+          "discordant_pairs": {
+            "first_collision": {
+              "control_only": 0,
+              "intervention_only": 8
+            },
+            "first_stable": {
+              "control_only": 8,
+              "intervention_only": 0
+            },
+            "safe": {
+              "control_only": 0,
+              "intervention_only": 0
+            }
+          }
+        },
+        "continuous": {
+          "control": {
+            "reached": 25,
+            "first_collision": 21,
+            "first_stable": 4,
+            "four_ascent": 0,
+            "four_down": 0,
+            "safe": 0,
+            "ascent_first_tread_side_terminal": 15,
+            "trials": 25,
+            "first_collision_per_trial": 0.84,
+            "first_collision_given_reached": 0.84,
+            "failures_and_successes": {
+              "foot_side_collision": 25
+            }
+          },
+          "intervention": {
+            "reached": 24,
+            "first_collision": 17,
+            "first_stable": 4,
+            "four_ascent": 0,
+            "four_down": 0,
+            "safe": 0,
+            "ascent_first_tread_side_terminal": 11,
+            "trials": 25,
+            "first_collision_per_trial": 0.68,
+            "first_collision_given_reached": 0.7083333333333334,
+            "failures_and_successes": {
+              "foot_side_collision": 21,
+              "loaded_foot_slip": 4
+            }
+          },
+          "discordant_pairs": {
+            "first_collision": {
+              "control_only": 5,
+              "intervention_only": 1
+            },
+            "first_stable": {
+              "control_only": 3,
+              "intervention_only": 3
+            },
+            "safe": {
+              "control_only": 0,
+              "intervention_only": 0
+            }
+          }
+        }
+      }
+    },
+    "v5": {
+      "checkpoint_sha256": [
+        "6c17e6536861dc371629d77e3a8bec5f4227fb069daf1ad744fb727ab18a0a8f",
+        "77a377a30283033f6e79d67347cf54c33b98ff2637c8164193f84d41fa73c506"
+      ],
+      "raw_receipts": [
+        "b045c29189317c3b9275006fb3522e02e9fe1fe696eb7401cc31dda4b5ac8b0b",
+        "fe363ea1df7829549324c74910f123f1dc167e5c10705e256fa02fc09394d55a"
+      ],
+      "seed": 31001,
+      "groups": {
+        "all": {
+          "control": {
+            "reached": 45,
+            "first_collision": 16,
+            "first_stable": 26,
+            "four_ascent": 0,
+            "four_down": 0,
+            "safe": 0,
+            "ascent_first_tread_side_terminal": 14,
+            "trials": 75,
+            "first_collision_per_trial": 0.21333333333333335,
+            "first_collision_given_reached": 0.35555555555555557,
+            "failures_and_successes": {
+              "loaded_foot_slip": 28,
+              "entry_reacquisition_failed": 7,
+              "foot_side_collision": 36,
+              "hardware_limit_exceeded": 4
+            }
+          },
+          "intervention": {
+            "reached": 48,
+            "first_collision": 22,
+            "first_stable": 19,
+            "four_ascent": 0,
+            "four_down": 0,
+            "safe": 0,
+            "ascent_first_tread_side_terminal": 18,
+            "trials": 75,
+            "first_collision_per_trial": 0.29333333333333333,
+            "first_collision_given_reached": 0.4583333333333333,
+            "failures_and_successes": {
+              "loaded_foot_slip": 26,
+              "foot_side_collision": 40,
+              "entry_reacquisition_failed": 5,
+              "hardware_limit_exceeded": 4
+            }
+          },
+          "discordant_pairs": {
+            "first_collision": {
+              "control_only": 8,
+              "intervention_only": 14
+            },
+            "first_stable": {
+              "control_only": 11,
+              "intervention_only": 4
+            },
+            "safe": {
+              "control_only": 0,
+              "intervention_only": 0
+            }
+          }
+        },
+        "up_5cm_26cm": {
+          "control": {
+            "reached": 1,
+            "first_collision": 1,
+            "first_stable": 0,
+            "four_ascent": 0,
+            "four_down": 0,
+            "safe": 0,
+            "ascent_first_tread_side_terminal": 1,
+            "trials": 1,
+            "first_collision_per_trial": 1.0,
+            "first_collision_given_reached": 1.0,
+            "failures_and_successes": {
+              "foot_side_collision": 1
+            }
+          },
+          "intervention": {
+            "reached": 1,
+            "first_collision": 0,
+            "first_stable": 1,
+            "four_ascent": 0,
+            "four_down": 0,
+            "safe": 0,
+            "ascent_first_tread_side_terminal": 0,
+            "trials": 1,
+            "first_collision_per_trial": 0.0,
+            "first_collision_given_reached": 0.0,
+            "failures_and_successes": {
+              "entry_reacquisition_failed": 1
+            }
+          },
+          "discordant_pairs": {
+            "first_collision": {
+              "control_only": 1,
+              "intervention_only": 0
+            },
+            "first_stable": {
+              "control_only": 0,
+              "intervention_only": 1
+            },
+            "safe": {
+              "control_only": 0,
+              "intervention_only": 0
+            }
+          }
+        },
+        "up": {
+          "control": {
+            "reached": 16,
+            "first_collision": 4,
+            "first_stable": 10,
+            "four_ascent": 0,
+            "four_down": 0,
+            "safe": 0,
+            "ascent_first_tread_side_terminal": 6,
+            "trials": 25,
+            "first_collision_per_trial": 0.16,
+            "first_collision_given_reached": 0.25,
+            "failures_and_successes": {
+              "loaded_foot_slip": 10,
+              "entry_reacquisition_failed": 2,
+              "foot_side_collision": 13
+            }
+          },
+          "intervention": {
+            "reached": 19,
+            "first_collision": 8,
+            "first_stable": 8,
+            "four_ascent": 0,
+            "four_down": 0,
+            "safe": 0,
+            "ascent_first_tread_side_terminal": 11,
+            "trials": 25,
+            "first_collision_per_trial": 0.32,
+            "first_collision_given_reached": 0.42105263157894735,
+            "failures_and_successes": {
+              "loaded_foot_slip": 7,
+              "foot_side_collision": 15,
+              "entry_reacquisition_failed": 3
+            }
+          },
+          "discordant_pairs": {
+            "first_collision": {
+              "control_only": 3,
+              "intervention_only": 7
+            },
+            "first_stable": {
+              "control_only": 4,
+              "intervention_only": 2
+            },
+            "safe": {
+              "control_only": 0,
+              "intervention_only": 0
+            }
+          }
+        },
+        "down": {
+          "control": {
+            "reached": 14,
+            "first_collision": 5,
+            "first_stable": 8,
+            "four_ascent": 0,
+            "four_down": 0,
+            "safe": 0,
+            "ascent_first_tread_side_terminal": 0,
+            "trials": 25,
+            "first_collision_per_trial": 0.2,
+            "first_collision_given_reached": 0.35714285714285715,
+            "failures_and_successes": {
+              "loaded_foot_slip": 8,
+              "foot_side_collision": 10,
+              "entry_reacquisition_failed": 3,
+              "hardware_limit_exceeded": 4
+            }
+          },
+          "intervention": {
+            "reached": 14,
+            "first_collision": 9,
+            "first_stable": 3,
+            "four_ascent": 0,
+            "four_down": 0,
+            "safe": 0,
+            "ascent_first_tread_side_terminal": 0,
+            "trials": 25,
+            "first_collision_per_trial": 0.36,
+            "first_collision_given_reached": 0.6428571428571429,
+            "failures_and_successes": {
+              "loaded_foot_slip": 8,
+              "foot_side_collision": 13,
+              "hardware_limit_exceeded": 4
+            }
+          },
+          "discordant_pairs": {
+            "first_collision": {
+              "control_only": 0,
+              "intervention_only": 4
+            },
+            "first_stable": {
+              "control_only": 5,
+              "intervention_only": 0
+            },
+            "safe": {
+              "control_only": 0,
+              "intervention_only": 0
+            }
+          }
+        },
+        "continuous": {
+          "control": {
+            "reached": 15,
+            "first_collision": 7,
+            "first_stable": 8,
+            "four_ascent": 0,
+            "four_down": 0,
+            "safe": 0,
+            "ascent_first_tread_side_terminal": 8,
+            "trials": 25,
+            "first_collision_per_trial": 0.28,
+            "first_collision_given_reached": 0.4666666666666667,
+            "failures_and_successes": {
+              "loaded_foot_slip": 10,
+              "foot_side_collision": 13,
+              "entry_reacquisition_failed": 2
+            }
+          },
+          "intervention": {
+            "reached": 15,
+            "first_collision": 5,
+            "first_stable": 8,
+            "four_ascent": 0,
+            "four_down": 0,
+            "safe": 0,
+            "ascent_first_tread_side_terminal": 7,
+            "trials": 25,
+            "first_collision_per_trial": 0.2,
+            "first_collision_given_reached": 0.3333333333333333,
+            "failures_and_successes": {
+              "loaded_foot_slip": 11,
+              "foot_side_collision": 12,
+              "entry_reacquisition_failed": 2
+            }
+          },
+          "discordant_pairs": {
+            "first_collision": {
+              "control_only": 5,
+              "intervention_only": 3
+            },
+            "first_stable": {
+              "control_only": 2,
+              "intervention_only": 2
+            },
+            "safe": {
+              "control_only": 0,
+              "intervention_only": 0
+            }
+          }
+        }
+      }
+    }
+  }
+}
