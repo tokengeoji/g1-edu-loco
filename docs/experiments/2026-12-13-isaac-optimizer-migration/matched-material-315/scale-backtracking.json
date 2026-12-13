@@ -1,0 +1,798 @@
+{
+  "schema": 1,
+  "training_changes": 0,
+  "cpu_threads": 2,
+  "per_update": {
+    "315": {
+      "source_files": {
+        "parent": {
+          "path": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/optimizer-migration-v2/child-sequence-314.pt",
+          "sha256": "47525e64db27f99a213ceea5f26f201dc9c9b3c492bc13e3df9dedd6fe7af8bf"
+        },
+        "child": {
+          "path": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/optimizer-migration-v2/child-sequence-315.pt",
+          "sha256": "5c5b0a832d488e45ffcb8a572df7501cb88c97d3dd15d301f69cbf1a76c037c6"
+        },
+        "samples": {
+          "path": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/optimizer-migration-v2/first-joint-sequence-315-samples.npz",
+          "sha256": "2c90ca7829088f27fe0cf257a82aa08d4f32c9c172ee007b17debe65075596a1"
+        },
+        "receipt": {
+          "path": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/partial-traces/all-rollouts/533f83dcccfbe430e89e5a0d80af78baf094768524c4c6898ab2133844d6cdfa/receipt.json",
+          "sha256": "533f83dcccfbe430e89e5a0d80af78baf094768524c4c6898ab2133844d6cdfa"
+        }
+      },
+      "raw_sha256": "474985974d8ad045fd87010f60eb18075309ee94872a1f50abd044b25c45f423",
+      "rows": 16599,
+      "lanes": 75,
+      "seed": 31001,
+      "epoch_transition_id_sha256": [
+        "af97dd3b9267b2e3f4c5992816ded8917dd075896915e9732d3d01a6218e2b17",
+        "6624d6024aa175e4100aeadaca6e60b19d8d5ac03edf213d825a02222dc91a86",
+        "91eacf6746d1cbbdef19b0059b4d83cf2619d06c91d49f3939e6940b8f77acf2",
+        "52968d182e6644bbde5483e4316d3e9adb8cc05b1dec2ebd01e5f24378dada3e",
+        "bd3794fb3985a656d8856723d3dae3e165369bea34725d2c2fcec1b763f3091c"
+      ],
+      "normalized_advantage_sha256": "b71ac374e814de577328ff9b335d3403b6e223060ae6ee2251b820ab6a872217",
+      "existing_rates": [
+        1e-05,
+        0.0003,
+        0.001
+      ],
+      "native_outcome": {
+        "optimizer_schedule": "official-split-adaptive-v2",
+        "critic_only": false,
+        "warmup_rollouts_remaining": 0,
+        "critic_lr": 0.0003,
+        "learning_rate": 2.5e-06,
+        "next_learning_rate": 6.6666666666666675e-06,
+        "accepted_log_std_lr": 0.00025,
+        "next_log_std_lr": 0.001,
+        "min_action_std": 0.049653273075819016,
+        "max_action_std": 0.050838254392147064,
+        "post_update_exact_kl": 0.009713379666209221,
+        "rejected_ppo_candidates": [
+          {
+            "learning_rate": 1e-05,
+            "reason": "minibatch_kl",
+            "exact_kl": null,
+            "minibatch_kl": 0.032902199774980545,
+            "discarded_minibatches": 2,
+            "log_std_lr": 0.001
+          },
+          {
+            "learning_rate": 5e-06,
+            "reason": "full_rollout_kl",
+            "exact_kl": 0.013605699874460697,
+            "discarded_minibatches": 20,
+            "log_std_lr": 0.0005
+          }
+        ]
+      },
+      "native_accepted_exact_decomposition": {
+        "rows": 16599,
+        "exact_full": 0.00971336243075359,
+        "exact_mean_addend": 0.007790846020377838,
+        "exact_scale_addend": 0.0019225164103757522,
+        "exact_projected_mean_only": 0.007879821349254287,
+        "exact_projected_scale_only": 0.0019225164103757522,
+        "empirical_full": 0.009856753051280975,
+        "empirical_projected_mean_only": 0.008097996935248375,
+        "empirical_projected_scale_only": 0.0019291196949779987
+      },
+      "collection_rng": {
+        "actions": 481371,
+        "policy_decisions": 1200,
+        "first_collection_offset": 19053396,
+        "verified_minibatch_start_offset": 19058196,
+        "native_action_replay_max_abs": 4.76837158203125e-07,
+        "native_action_replay_rms": 1.594739811638226e-08
+      },
+      "child_philox_offset": 19141216,
+      "verified_child_offset": true,
+      "candidates": [
+        {
+          "policy_lr": 1e-05,
+          "scale_lr": 0.001,
+          "policy_lr_factor": 1.0,
+          "scale_lr_factor": 1.0,
+          "gate": "minibatch_kl",
+          "tentative_adam_steps": 2,
+          "exact_full_batch": {
+            "total": 0.03518305568765567,
+            "mean_addend": 0.03485017367852275,
+            "scale_addend": 0.00033288200913292055,
+            "projected_mean_only": 0.034892696561940814
+          },
+          "rejected_minibatch": {
+            "rows": 4150,
+            "exact_full": 0.03523476826547435,
+            "exact_mean_addend": 0.03490188625634143,
+            "exact_scale_addend": 0.00033288200913292055,
+            "exact_projected_mean_only": 0.03494437161500933,
+            "exact_projected_scale_only": 0.00033288200913292055,
+            "empirical_full": 0.032902203500270844,
+            "empirical_projected_mean_only": 0.03255986049771309,
+            "empirical_projected_scale_only": 0.0003469881194178015,
+            "native_batch_shape_empirical_kl": 0.032902203500270844
+          }
+        },
+        {
+          "policy_lr": 5e-06,
+          "scale_lr": 0.0005,
+          "policy_lr_factor": 0.5,
+          "scale_lr_factor": 0.5,
+          "gate": "full_rollout_kl",
+          "tentative_adam_steps": 20,
+          "exact_full_batch": {
+            "total": 0.01385254846785416,
+            "mean_addend": 0.011141999497880422,
+            "scale_addend": 0.0027105489699737373,
+            "projected_mean_only": 0.011279954629925737
+          }
+        },
+        {
+          "policy_lr": 2.5e-06,
+          "scale_lr": 0.00025,
+          "policy_lr_factor": 0.25,
+          "scale_lr_factor": 0.25,
+          "gate": "accepted",
+          "tentative_adam_steps": 20,
+          "exact_full_batch": {
+            "total": 0.009721525671302538,
+            "mean_addend": 0.007798508592702268,
+            "scale_addend": 0.0019230170786002693,
+            "projected_mean_only": 0.007888238810720196
+          }
+        },
+        {
+          "policy_lr": 1e-05,
+          "scale_lr": 0.0005,
+          "policy_lr_factor": 1.0,
+          "scale_lr_factor": 0.5,
+          "gate": "minibatch_kl",
+          "tentative_adam_steps": 2,
+          "exact_full_batch": {
+            "total": 0.03495745683120039,
+            "mean_addend": 0.03487156642526796,
+            "scale_addend": 8.589040593243497e-05,
+            "projected_mean_only": 0.03489728129532953
+          },
+          "rejected_minibatch": {
+            "rows": 4150,
+            "exact_full": 0.03500918657390534,
+            "exact_mean_addend": 0.034923296167972906,
+            "exact_scale_addend": 8.589040593243497e-05,
+            "exact_projected_mean_only": 0.03494898823158371,
+            "exact_projected_scale_only": 8.589040593243497e-05,
+            "empirical_full": 0.03264729678630829,
+            "empirical_projected_mean_only": 0.0325642004609108,
+            "empirical_projected_scale_only": 8.955159864854068e-05,
+            "native_batch_shape_empirical_kl": 0.03264729678630829
+          }
+        },
+        {
+          "policy_lr": 1e-05,
+          "scale_lr": 0.00025,
+          "policy_lr_factor": 1.0,
+          "scale_lr_factor": 0.25,
+          "gate": "minibatch_kl",
+          "tentative_adam_steps": 2,
+          "exact_full_batch": {
+            "total": 0.03488823975123441,
+            "mean_addend": 0.03486657174614527,
+            "scale_addend": 2.1668005089142927e-05,
+            "projected_mean_only": 0.03487935672506073
+          },
+          "rejected_minibatch": {
+            "rows": 4150,
+            "exact_full": 0.03493997264721827,
+            "exact_mean_addend": 0.03491830464212913,
+            "exact_scale_addend": 2.1668005089142927e-05,
+            "exact_projected_mean_only": 0.03493107777408979,
+            "exact_projected_scale_only": 2.1668005089142927e-05,
+            "empirical_full": 0.03256799653172493,
+            "empirical_projected_mean_only": 0.032548341900110245,
+            "empirical_projected_scale_only": 2.257984488096554e-05,
+            "native_batch_shape_empirical_kl": 0.03256799280643463
+          }
+        },
+        {
+          "policy_lr": 5e-06,
+          "scale_lr": 0.001,
+          "policy_lr_factor": 0.5,
+          "scale_lr_factor": 1.0,
+          "gate": "full_rollout_kl",
+          "tentative_adam_steps": 20,
+          "exact_full_batch": {
+            "total": 0.014053967372776494,
+            "mean_addend": 0.012089556318723119,
+            "scale_addend": 0.001964411054053376,
+            "projected_mean_only": 0.012216068174020517
+          }
+        },
+        {
+          "policy_lr": 2.5e-06,
+          "scale_lr": 0.001,
+          "policy_lr_factor": 0.25,
+          "scale_lr_factor": 1.0,
+          "gate": "accepted",
+          "tentative_adam_steps": 20,
+          "exact_full_batch": {
+            "total": 0.009746710976434998,
+            "mean_addend": 0.0075348677053328475,
+            "scale_addend": 0.002211843271102149,
+            "projected_mean_only": 0.007618248568512861
+          }
+        },
+        {
+          "policy_lr": 5e-06,
+          "scale_lr": 0.00025,
+          "policy_lr_factor": 0.5,
+          "scale_lr_factor": 0.25,
+          "gate": "full_rollout_kl",
+          "tentative_adam_steps": 20,
+          "exact_full_batch": {
+            "total": 0.01303718603465363,
+            "mean_addend": 0.01128728315590104,
+            "scale_addend": 0.0017499028787525896,
+            "projected_mean_only": 0.01140576579308081
+          }
+        },
+        {
+          "policy_lr": 2.5e-06,
+          "scale_lr": 0.0005,
+          "policy_lr_factor": 0.25,
+          "scale_lr_factor": 0.5,
+          "gate": "full_rollout_kl",
+          "tentative_adam_steps": 20,
+          "exact_full_batch": {
+            "total": 0.010451553632012469,
+            "mean_addend": 0.007241650816012165,
+            "scale_addend": 0.003209902816000304,
+            "projected_mean_only": 0.0073421662515080685
+          }
+        },
+        {
+          "policy_lr": 1e-05,
+          "scale_lr": 0.000125,
+          "policy_lr_factor": 1.0,
+          "scale_lr_factor": 0.125,
+          "gate": "minibatch_kl",
+          "tentative_adam_steps": 2,
+          "exact_full_batch": {
+            "total": 0.03483960482317825,
+            "mean_addend": 0.034834183380658204,
+            "scale_addend": 5.4214425200482245e-06,
+            "projected_mean_only": 0.034840862230551384
+          },
+          "rejected_minibatch": {
+            "rows": 4150,
+            "exact_full": 0.03489152868691566,
+            "exact_mean_addend": 0.034886107244395614,
+            "exact_scale_addend": 5.4214425200482245e-06,
+            "exact_projected_mean_only": 0.03489278054417977,
+            "exact_projected_scale_only": 5.4214425200482245e-06,
+            "empirical_full": 0.03251766785979271,
+            "empirical_projected_mean_only": 0.032514240592718124,
+            "empirical_projected_scale_only": 5.6485505410819314e-06,
+            "native_batch_shape_empirical_kl": 0.032517675310373306
+          }
+        },
+        {
+          "policy_lr": 1e-05,
+          "scale_lr": 6.25e-05,
+          "policy_lr_factor": 1.0,
+          "scale_lr_factor": 0.0625,
+          "gate": "minibatch_kl",
+          "tentative_adam_steps": 2,
+          "exact_full_batch": {
+            "total": 0.034788758213582335,
+            "mean_addend": 0.034787390327789644,
+            "scale_addend": 1.3678857926941056e-06,
+            "projected_mean_only": 0.03479083097208941
+          },
+          "rejected_minibatch": {
+            "rows": 4150,
+            "exact_full": 0.03484084049420875,
+            "exact_mean_addend": 0.03483947260841606,
+            "exact_scale_addend": 1.3678857926941056e-06,
+            "exact_projected_mean_only": 0.03484291052063726,
+            "exact_projected_scale_only": 1.3678857926941056e-06,
+            "empirical_full": 0.03246951848268509,
+            "empirical_projected_mean_only": 0.032469492405653,
+            "empirical_projected_scale_only": 1.4254972029448254e-06,
+            "native_batch_shape_empirical_kl": 0.03246952220797539
+          }
+        },
+        {
+          "policy_lr": 1e-05,
+          "scale_lr": 0.0,
+          "policy_lr_factor": 1.0,
+          "scale_lr_factor": 0.0,
+          "gate": "minibatch_kl",
+          "tentative_adam_steps": 2,
+          "exact_full_batch": {
+            "total": 0.03473114155184133,
+            "mean_addend": 0.03473114155184133,
+            "scale_addend": 0.0,
+            "projected_mean_only": 0.03473114155184133
+          },
+          "rejected_minibatch": {
+            "rows": 4150,
+            "exact_full": 0.034783343885388875,
+            "exact_mean_addend": 0.034783343885388875,
+            "exact_scale_addend": 0.0,
+            "exact_projected_mean_only": 0.034783343885388875,
+            "exact_projected_scale_only": 0.0,
+            "empirical_full": 0.03241472691297531,
+            "empirical_projected_mean_only": 0.03241472691297531,
+            "empirical_projected_scale_only": 1.5784532014784247e-10,
+            "native_batch_shape_empirical_kl": 0.03241472691297531
+          }
+        },
+        {
+          "policy_lr": 0.0,
+          "scale_lr": 0.001,
+          "policy_lr_factor": 0.0,
+          "scale_lr_factor": 1.0,
+          "gate": "accepted",
+          "tentative_adam_steps": 20,
+          "exact_full_batch": {
+            "total": 0.0052269813940538975,
+            "mean_addend": 0.0,
+            "scale_addend": 0.0052269813940538975,
+            "projected_mean_only": 0.0
+          }
+        }
+      ]
+    },
+    "317": {
+      "source_files": {
+        "parent": {
+          "path": "/workspace/runs/g1-material-backtrack-causes/native317/checkpoint-0.pt",
+          "sha256": "f184c4000be5a0425f712c0b033e9bac34a2a0bdfa69b8989b25b05cf2da1820"
+        },
+        "child": {
+          "path": "/workspace/runs/g1-material-backtrack-causes/native317/checkpoint-1.pt",
+          "sha256": "3d8137ed622c282763f9aca61e341a0e2c51a620fb218bd36f4f58069c329c60"
+        },
+        "samples": {
+          "path": "/workspace/runs/g1-material-backtrack-causes/native317/samples.npz",
+          "sha256": "1af5eed48e6930d52676e14c51b4cf778bc9fb6ea18a3c25cfd812b94f1a929f"
+        },
+        "receipt": {
+          "path": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/partial-traces/all-rollouts/bf0d0acedff4fdb95c6519ae4d70caed0ac11d144273e69405238300a27ec7e4/receipt.json",
+          "sha256": "bf0d0acedff4fdb95c6519ae4d70caed0ac11d144273e69405238300a27ec7e4"
+        }
+      },
+      "raw_sha256": "bd608c1020dcbc32d2ad405617b10aa29b3d8092b758f88b1adeb66796e58167",
+      "rows": 13966,
+      "lanes": 75,
+      "seed": 31001,
+      "epoch_transition_id_sha256": [
+        "9d228a29cb5e23fcb9857457a9f059496e9b864b529e97735bd5f36d4c6f028a",
+        "f1479f3fa702596f40f7ba53c76678824f4bc62d503b25d71b7aee69ba74a3fb",
+        "ca8c0ac21236010f3059f96c0564345ed1cbe2c4870852d9914ae98b764b34c4",
+        "49e47f484e4501671a8ad0f0daaf23bb983bafdc3eb123adf43c96883a0cd8b3",
+        "c24a576d0d19e4e4c28d73dfc997de3896518aaae743b8ca3751b973387d2526"
+      ],
+      "normalized_advantage_sha256": "4af1d11c3f80a483703b9d6497880976e40651eae5e151fd6906e2d120335502",
+      "existing_rates": [
+        4.444444444444445e-06,
+        0.0003,
+        0.001
+      ],
+      "native_outcome": {
+        "optimizer_schedule": "official-split-adaptive-v2",
+        "critic_only": false,
+        "warmup_rollouts_remaining": 0,
+        "critic_lr": 0.0003,
+        "learning_rate": 2.2222222222222225e-06,
+        "next_learning_rate": 3.703703703703704e-06,
+        "accepted_log_std_lr": 0.0005,
+        "next_log_std_lr": 0.001,
+        "min_action_std": 0.04990725591778755,
+        "max_action_std": 0.05216654762625694,
+        "post_update_exact_kl": 0.009935013018548489,
+        "rejected_ppo_candidates": [
+          {
+            "learning_rate": 4.444444444444445e-06,
+            "reason": "full_rollout_kl",
+            "exact_kl": 0.012014423497021198,
+            "discarded_minibatches": 20,
+            "log_std_lr": 0.001
+          }
+        ]
+      },
+      "native_accepted_exact_decomposition": {
+        "rows": 13966,
+        "exact_full": 0.009935019882319266,
+        "exact_mean_addend": 0.006908508470783293,
+        "exact_scale_addend": 0.0030265114115359724,
+        "exact_projected_mean_only": 0.006983104043101178,
+        "exact_projected_scale_only": 0.0030265114115359724,
+        "empirical_full": 0.009933188557624817,
+        "empirical_projected_mean_only": 0.007068953476846218,
+        "empirical_projected_scale_only": 0.0030252677388489246
+      },
+      "collection_rng": {
+        "actions": 405014,
+        "policy_decisions": 1200,
+        "first_collection_offset": 19206988,
+        "verified_minibatch_start_offset": 19211788,
+        "native_action_replay_max_abs": 4.76837158203125e-07,
+        "native_action_replay_rms": 1.6326781670045374e-08
+      },
+      "child_philox_offset": 19281648,
+      "verified_child_offset": true,
+      "candidates": [
+        {
+          "policy_lr": 4.444444444444445e-06,
+          "scale_lr": 0.001,
+          "policy_lr_factor": 1.0,
+          "scale_lr_factor": 1.0,
+          "gate": "full_rollout_kl",
+          "tentative_adam_steps": 20,
+          "exact_full_batch": {
+            "total": 0.012088841333678019,
+            "mean_addend": 0.009223226336726825,
+            "scale_addend": 0.0028656149969511933,
+            "projected_mean_only": 0.009326189835529802
+          }
+        },
+        {
+          "policy_lr": 2.2222222222222225e-06,
+          "scale_lr": 0.0005,
+          "policy_lr_factor": 0.5,
+          "scale_lr_factor": 0.5,
+          "gate": "accepted",
+          "tentative_adam_steps": 20,
+          "exact_full_batch": {
+            "total": 0.009934947191966859,
+            "mean_addend": 0.006908431441319659,
+            "scale_addend": 0.0030265157506471994,
+            "projected_mean_only": 0.006983025905143174
+          }
+        },
+        {
+          "policy_lr": 1.1111111111111112e-06,
+          "scale_lr": 0.00025,
+          "policy_lr_factor": 0.25,
+          "scale_lr_factor": 0.25,
+          "gate": "accepted",
+          "tentative_adam_steps": 20,
+          "exact_full_batch": {
+            "total": 0.007319483101311634,
+            "mean_addend": 0.0058503056456476596,
+            "scale_addend": 0.0014691774556639748,
+            "projected_mean_only": 0.005897458769202709
+          }
+        },
+        {
+          "policy_lr": 4.444444444444445e-06,
+          "scale_lr": 0.0005,
+          "policy_lr_factor": 1.0,
+          "scale_lr_factor": 0.5,
+          "gate": "full_rollout_kl",
+          "tentative_adam_steps": 20,
+          "exact_full_batch": {
+            "total": 0.012326986077026418,
+            "mean_addend": 0.009754982223906628,
+            "scale_addend": 0.0025720038531197894,
+            "projected_mean_only": 0.009862856004603567
+          }
+        },
+        {
+          "policy_lr": 4.444444444444445e-06,
+          "scale_lr": 0.00025,
+          "policy_lr_factor": 1.0,
+          "scale_lr_factor": 0.25,
+          "gate": "full_rollout_kl",
+          "tentative_adam_steps": 20,
+          "exact_full_batch": {
+            "total": 0.01089335965393442,
+            "mean_addend": 0.00975591783035139,
+            "scale_addend": 0.0011374418235830315,
+            "projected_mean_only": 0.009827302359285259
+          }
+        },
+        {
+          "policy_lr": 2.2222222222222225e-06,
+          "scale_lr": 0.001,
+          "policy_lr_factor": 0.5,
+          "scale_lr_factor": 1.0,
+          "gate": "accepted",
+          "tentative_adam_steps": 20,
+          "exact_full_batch": {
+            "total": 0.009948443963242203,
+            "mean_addend": 0.006549194392502304,
+            "scale_addend": 0.0033992495707398994,
+            "projected_mean_only": 0.006625701388793606
+          }
+        },
+        {
+          "policy_lr": 1.1111111111111112e-06,
+          "scale_lr": 0.001,
+          "policy_lr_factor": 0.25,
+          "scale_lr_factor": 1.0,
+          "gate": "accepted",
+          "tentative_adam_steps": 20,
+          "exact_full_batch": {
+            "total": 0.00884160564242709,
+            "mean_addend": 0.004060589590541881,
+            "scale_addend": 0.00478101605188521,
+            "projected_mean_only": 0.004120410882796852
+          }
+        },
+        {
+          "policy_lr": 2.2222222222222225e-06,
+          "scale_lr": 0.00025,
+          "policy_lr_factor": 0.5,
+          "scale_lr_factor": 0.25,
+          "gate": "accepted",
+          "tentative_adam_steps": 20,
+          "exact_full_batch": {
+            "total": 0.008753242858215573,
+            "mean_addend": 0.007490087993485074,
+            "scale_addend": 0.0012631548647304997,
+            "projected_mean_only": 0.0075381566692686195
+          }
+        },
+        {
+          "policy_lr": 1.1111111111111112e-06,
+          "scale_lr": 0.0005,
+          "policy_lr_factor": 0.25,
+          "scale_lr_factor": 0.5,
+          "gate": "accepted",
+          "tentative_adam_steps": 20,
+          "exact_full_batch": {
+            "total": 0.008833854227066947,
+            "mean_addend": 0.005072733739761648,
+            "scale_addend": 0.0037611204873052987,
+            "projected_mean_only": 0.005139681227740888
+          }
+        },
+        {
+          "policy_lr": 4.444444444444445e-06,
+          "scale_lr": 0.000125,
+          "policy_lr_factor": 1.0,
+          "scale_lr_factor": 0.125,
+          "gate": "full_rollout_kl",
+          "tentative_adam_steps": 20,
+          "exact_full_batch": {
+            "total": 0.01054114171107635,
+            "mean_addend": 0.010181539817249004,
+            "scale_addend": 0.0003596018938273443,
+            "projected_mean_only": 0.010224819378758068
+          }
+        },
+        {
+          "policy_lr": 4.444444444444445e-06,
+          "scale_lr": 6.25e-05,
+          "policy_lr_factor": 1.0,
+          "scale_lr_factor": 0.0625,
+          "gate": "full_rollout_kl",
+          "tentative_adam_steps": 20,
+          "exact_full_batch": {
+            "total": 0.010634286002869439,
+            "mean_addend": 0.010532553456654546,
+            "scale_addend": 0.00010173254621489308,
+            "projected_mean_only": 0.010556032929401793
+          }
+        },
+        {
+          "policy_lr": 4.444444444444445e-06,
+          "scale_lr": 0.0,
+          "policy_lr_factor": 1.0,
+          "scale_lr_factor": 0.0,
+          "gate": "full_rollout_kl",
+          "tentative_adam_steps": 20,
+          "exact_full_batch": {
+            "total": 0.010457517893804582,
+            "mean_addend": 0.010457517893804582,
+            "scale_addend": 0.0,
+            "projected_mean_only": 0.010457517893804582
+          }
+        },
+        {
+          "policy_lr": 0.0,
+          "scale_lr": 0.001,
+          "policy_lr_factor": 0.0,
+          "scale_lr_factor": 1.0,
+          "gate": "accepted",
+          "tentative_adam_steps": 20,
+          "exact_full_batch": {
+            "total": 0.008986485440468761,
+            "mean_addend": 0.0,
+            "scale_addend": 0.008986485440468761,
+            "projected_mean_only": 0.0
+          }
+        }
+      ]
+    }
+  },
+  "native_history": {
+    "isaac-g1-official-stair-ft-v1": {
+      "324": {
+        "proposed_policy_lr": 1e-05,
+        "learning_rate": 2.5e-06,
+        "accepted_log_std_lr": 0.00025,
+        "next_learning_rate": 6.6666666666666675e-06,
+        "next_log_std_lr": 0.001,
+        "post_update_exact_kl": 0.009083072654902935,
+        "rejected_ppo_candidates": [
+          {
+            "learning_rate": 1e-05,
+            "reason": "minibatch_kl",
+            "exact_kl": null,
+            "minibatch_kl": 0.02740834839642048,
+            "discarded_minibatches": 6,
+            "log_std_lr": 0.001
+          },
+          {
+            "learning_rate": 5e-06,
+            "reason": "full_rollout_kl",
+            "exact_kl": 0.013963095843791962,
+            "discarded_minibatches": 20,
+            "log_std_lr": 0.0005
+          }
+        ],
+        "optimizer_steps_this_update": 20
+      },
+      "325": {
+        "proposed_policy_lr": 6.6666666666666675e-06,
+        "learning_rate": 3.3333333333333337e-06,
+        "accepted_log_std_lr": 0.0005,
+        "next_learning_rate": 5.555555555555557e-06,
+        "next_log_std_lr": 0.001,
+        "post_update_exact_kl": 0.009942877106368542,
+        "rejected_ppo_candidates": [
+          {
+            "learning_rate": 6.6666666666666675e-06,
+            "reason": "full_rollout_kl",
+            "exact_kl": 0.013228732161223888,
+            "discarded_minibatches": 20,
+            "log_std_lr": 0.001
+          }
+        ],
+        "optimizer_steps_this_update": 20
+      },
+      "326": {
+        "proposed_policy_lr": 5.555555555555557e-06,
+        "learning_rate": 1.3888888888888892e-06,
+        "accepted_log_std_lr": 0.00025,
+        "next_learning_rate": 3.7037037037037046e-06,
+        "next_log_std_lr": 0.001,
+        "post_update_exact_kl": 0.006697739474475384,
+        "rejected_ppo_candidates": [
+          {
+            "learning_rate": 5.555555555555557e-06,
+            "reason": "full_rollout_kl",
+            "exact_kl": 0.016965646296739578,
+            "discarded_minibatches": 20,
+            "log_std_lr": 0.001
+          },
+          {
+            "learning_rate": 2.7777777777777783e-06,
+            "reason": "full_rollout_kl",
+            "exact_kl": 0.010607527568936348,
+            "discarded_minibatches": 20,
+            "log_std_lr": 0.0005
+          }
+        ],
+        "optimizer_steps_this_update": 20
+      },
+      "327": {
+        "proposed_policy_lr": 3.7037037037037046e-06,
+        "learning_rate": 9.259259259259261e-07,
+        "accepted_log_std_lr": 0.00025,
+        "next_learning_rate": 3.0864197530864204e-06,
+        "next_log_std_lr": 0.001,
+        "post_update_exact_kl": 0.005038893315941095,
+        "rejected_ppo_candidates": [
+          {
+            "learning_rate": 3.7037037037037046e-06,
+            "reason": "full_rollout_kl",
+            "exact_kl": 0.011675977148115635,
+            "discarded_minibatches": 20,
+            "log_std_lr": 0.001
+          },
+          {
+            "learning_rate": 1.8518518518518523e-06,
+            "reason": "full_rollout_kl",
+            "exact_kl": 0.010446690022945404,
+            "discarded_minibatches": 20,
+            "log_std_lr": 0.0005
+          }
+        ],
+        "optimizer_steps_this_update": 20
+      }
+    },
+    "isaac-g1-official-stair-ft-v1-material-v2": {
+      "315": {
+        "proposed_policy_lr": 1e-05,
+        "learning_rate": 2.5e-06,
+        "accepted_log_std_lr": 0.00025,
+        "next_learning_rate": 6.6666666666666675e-06,
+        "next_log_std_lr": 0.001,
+        "post_update_exact_kl": 0.009713379666209221,
+        "rejected_ppo_candidates": [
+          {
+            "learning_rate": 1e-05,
+            "reason": "minibatch_kl",
+            "exact_kl": null,
+            "minibatch_kl": 0.032902199774980545,
+            "discarded_minibatches": 2,
+            "log_std_lr": 0.001
+          },
+          {
+            "learning_rate": 5e-06,
+            "reason": "full_rollout_kl",
+            "exact_kl": 0.013605699874460697,
+            "discarded_minibatches": 20,
+            "log_std_lr": 0.0005
+          }
+        ],
+        "optimizer_steps_this_update": 20
+      },
+      "316": {
+        "proposed_policy_lr": 6.6666666666666675e-06,
+        "learning_rate": 1.6666666666666669e-06,
+        "accepted_log_std_lr": 0.00025,
+        "next_learning_rate": 4.444444444444445e-06,
+        "next_log_std_lr": 0.001,
+        "post_update_exact_kl": 0.009061512537300587,
+        "rejected_ppo_candidates": [
+          {
+            "learning_rate": 6.6666666666666675e-06,
+            "reason": "minibatch_kl",
+            "exact_kl": null,
+            "minibatch_kl": 0.026808729395270348,
+            "discarded_minibatches": 17,
+            "log_std_lr": 0.001
+          },
+          {
+            "learning_rate": 3.3333333333333337e-06,
+            "reason": "full_rollout_kl",
+            "exact_kl": 0.013789246790111065,
+            "discarded_minibatches": 20,
+            "log_std_lr": 0.0005
+          }
+        ],
+        "optimizer_steps_this_update": 20
+      },
+      "317": {
+        "proposed_policy_lr": 4.444444444444445e-06,
+        "learning_rate": 2.2222222222222225e-06,
+        "accepted_log_std_lr": 0.0005,
+        "next_learning_rate": 3.703703703703704e-06,
+        "next_log_std_lr": 0.001,
+        "post_update_exact_kl": 0.009935013018548489,
+        "rejected_ppo_candidates": [
+          {
+            "learning_rate": 4.444444444444445e-06,
+            "reason": "full_rollout_kl",
+            "exact_kl": 0.012014423497021198,
+            "discarded_minibatches": 20,
+            "log_std_lr": 0.001
+          }
+        ],
+        "optimizer_steps_this_update": 20
+      }
+    }
+  },
+  "gate_definitions": {
+    "full_batch_exact_limit": 0.01,
+    "pre_minibatch_empirical_limit": 0.025,
+    "analytic": "Exact old-to-new joint Normal KL summed across 29 joints and averaged over rows. Mean addend uses candidate scale; scale addend holds mean fixed.",
+    "projection": "A projected Normal changes only the indicated output, holding the other at its old value on the same tentative state. Distinct optimizer fits in the LR grid actually change one or both learning rates."
+  },
+  "raw_directory": "/workspace/runs/g1-material-backtrack-causes",
+  "findings": [
+    "On material 315, nominal policy and nominal scale failed the empirical minibatch gate after two tentative Adam steps. Keeping the nominal policy and freezing scale still failed there. Keeping the nominal scale and quartering only policy passed at 20 steps.",
+    "On material 317, full-rate means projected with old scales passed the analytic full-batch limit, but actually freezing scale changed the fitted means and full-batch KL exceeded .01. Keeping the nominal scale and halving only policy passed.",
+    "Across both batches no tested scale-only reduction (.5, .25, .125, .0625 or 0 times nominal) rescued the full policy rate. On both, the tested policy-only reduction passed. The grid cannot rule out an untested rate or different future batch.",
+    "Both current training histories show declines in the nominal policy LR whenever a candidate was rejected, while the scale proposal returned to .001. Whether later decays occur or harm closed-loop performance requires additional batches and fixed-policy trials."
+  ]
+}

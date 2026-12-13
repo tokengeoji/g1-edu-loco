@@ -1,5 +1,5 @@
 {
-  "utc": "2026-12-13T03:17:32.872688+00:00",
+  "utc": "2026-12-13T04:33:45.061101+00:00",
   "runs": [
     {
       "run": "isaac-g1-official-stair-ft-v1",
@@ -23,13 +23,13 @@
       "supervisor_config_sha256": "81e8b776eaa31864ff63fcd3d801eef8a4ba6f0e3ab4b9aea6a955e0fc3743bd",
       "run_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training",
       "status": {
-        "ppo_updates": 324,
-        "rollouts_attempted": 325,
-        "checkpoint_sequence": 324,
-        "optimizer_steps": 6458,
+        "ppo_updates": 328,
+        "rollouts_attempted": 328,
+        "checkpoint_sequence": 328,
+        "optimizer_steps": 6538,
         "optimizer_parent_sha256": "9cb54c5100752b13ded7016c1791622d564997f87720494e008003e8455eb17c",
         "optimizer_schedule": "official-split-adaptive-v2",
-        "status": "collecting"
+        "status": "training"
       },
       "uninterrupted_trainer_after_handoff": true,
       "gait": "impact-free-balanced-route-slip-v3",
@@ -37,46 +37,46 @@
         "seed": 31001,
         "protocol": "official-stair-operator-clock-release-mean-75-v1",
         "outcomes": {
-          "ppo_update": 320,
+          "ppo_update": 325,
           "trials": 75,
-          "collision_on_first_stair_contact": 35,
-          "ordered_first_support_clear": 27,
+          "collision_on_first_stair_contact": 37,
+          "ordered_first_support_clear": 28,
           "safe_complete": 0,
-          "receipt_sha256": "b624eb2c7518ac55e782d78d7628527c6c64a1772b84d1b66dacdb2593d1c7cd"
+          "receipt_sha256": "ec9fc34fa80798bad792c98c5973498d9cceae7185fbfbb2801a1b77aa116309"
         }
       },
       "curriculum": {
-        "update": 320,
+        "update": 325,
         "command": {
           "mode": "random-speed-entry-v3",
           "seed": 31001,
           "rollout": 0
         },
         "trials": 75,
-        "first_collisions": 25,
-        "safe_complete": 3,
+        "first_collisions": 23,
+        "safe_complete": 2,
         "causes": {
-          "loaded_foot_slip": 16,
+          "loaded_foot_slip": 24,
+          "foot_side_collision": 38,
           "deadline": 9,
-          "foot_side_collision": 43,
-          "hardware_limit_exceeded": 4,
-          "complete": 3
+          "hardware_limit_exceeded": 2,
+          "complete": 2
         },
         "raw": {
-          "receipt_path": "all-rollouts/4e5c2cb9ec742d5997a52e67b081278025ab063b360b818c2cb260c8db451dae/receipt.json",
-          "receipt_sha256": "4e5c2cb9ec742d5997a52e67b081278025ab063b360b818c2cb260c8db451dae",
-          "dataset_sha256": "4b5eccc5f824a95ab392d491f5abbb63a3fb881c19fcd0326159cf75ca766892",
-          "run_id": "isaac-g1-official-stair-ft-v1/random-speed-entry-v3-00000320-9cb54c510075",
+          "receipt_path": "all-rollouts/272643a2274c66f041dc9e558c2cd8237e468e80bf1ff297acc539fdc93b62df/receipt.json",
+          "receipt_sha256": "272643a2274c66f041dc9e558c2cd8237e468e80bf1ff297acc539fdc93b62df",
+          "dataset_sha256": "e2eb5fcb3e89588818416508409f413b777c8efc49e41695567842e7eb82d28b",
+          "run_id": "isaac-g1-official-stair-ft-v1/random-speed-entry-v3-00000325-df9b24e00f47",
           "policy_mode": "student_mean",
-          "checkpoint_sha256": "9cb54c5100752b13ded7016c1791622d564997f87720494e008003e8455eb17c",
-          "behavior_policy_sha256": "706b090202f343a61f1726e98ff9d97877c4f7163e1db93121990b9660de94a0",
+          "checkpoint_sha256": "df9b24e00f479645272d6f55075dae506739213ad2b9197a8a1a296706f31b63",
+          "behavior_policy_sha256": "44a1bd0e4c79ec545d86da241db3422f03e12576c326ac3f7ceabce69ac92604",
           "started_slots": 75,
           "outcomes": {
-            "loaded_foot_slip": 16,
+            "loaded_foot_slip": 24,
+            "foot_side_collision": 38,
             "deadline": 9,
-            "foot_side_collision": 43,
-            "hardware_limit_exceeded": 4,
-            "complete": 3
+            "hardware_limit_exceeded": 2,
+            "complete": 2
           },
           "status": "recorded"
         }
@@ -342,7 +342,9 @@
             "sha256": "b60ce8b25e7e1c42249135599e523f6aba7fa9f7fb39ec6a0d110c0443e53dac",
             "bytes": 18614921,
             "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/drive-verified/324-b60ce8b25e7e1c42249135599e523f6aba7fa9f7fb39ec6a0d110c0443e53dac.json",
-            "verified": false
+            "verified": true,
+            "drive_file_id": "1TjW4JSQs4mg-VJovu90vGFtWI6pC3SxL",
+            "utc": "2026-12-13T03:18:51.619896+00:00"
           }
         }
       }
@@ -369,10 +371,10 @@
       "supervisor_config_sha256": "3afbb6d27b0a5e247915eebc8419ebebecaee7270d83dcda117be6162124df3f",
       "run_path": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training",
       "status": {
-        "ppo_updates": 315,
-        "rollouts_attempted": 315,
-        "checkpoint_sequence": 315,
-        "optimizer_steps": 6278,
+        "ppo_updates": 318,
+        "rollouts_attempted": 318,
+        "checkpoint_sequence": 318,
+        "optimizer_steps": 6338,
         "optimizer_parent_sha256": "4be5dd4497146400c4e69d8a6cd3299f115b48344fe0825f089d2db045c4fc8f",
         "optimizer_schedule": "official-split-adaptive-v2",
         "status": "training"
@@ -383,45 +385,47 @@
         "seed": 31001,
         "protocol": "official-stair-material-v2-operator-clock-release-mean-75-v1",
         "outcomes": {
-          "ppo_update": 310,
+          "ppo_update": 315,
           "trials": 75,
-          "collision_on_first_stair_contact": 39,
-          "ordered_first_support_clear": 20,
+          "collision_on_first_stair_contact": 43,
+          "ordered_first_support_clear": 17,
           "safe_complete": 0,
-          "receipt_sha256": "304ccbb67be9cb67844b9618939e4b6fc01440181f638ae3dad7f0f2046c6c3d"
+          "receipt_sha256": "09003b0916ae93353a78171f56486ccd3e8f0d6647fa3462cb2d9da38b4ba2ed"
         }
       },
       "curriculum": {
-        "update": 310,
+        "update": 315,
         "command": {
           "mode": "random-speed-entry-v3",
           "seed": 31001,
           "rollout": 0
         },
         "trials": 75,
-        "first_collisions": 26,
+        "first_collisions": 22,
         "safe_complete": 1,
         "causes": {
-          "loaded_foot_slip": 18,
-          "deadline": 7,
-          "foot_side_collision": 44,
+          "loaded_foot_slip": 23,
+          "deadline": 4,
+          "foot_side_collision": 41,
           "hardware_limit_exceeded": 5,
+          "incomplete_descent": 1,
           "complete": 1
         },
         "raw": {
-          "receipt_path": "all-rollouts/02cf633d626775208831586553e687919d313b5c59327cf04a7caeb236d6bfd8/receipt.json",
-          "receipt_sha256": "02cf633d626775208831586553e687919d313b5c59327cf04a7caeb236d6bfd8",
-          "dataset_sha256": "55868fa54c2fd19ef3a0c299fe4fceb724eff225517526d1d87302674947bd26",
-          "run_id": "isaac-g1-official-stair-ft-v1-material-v2/random-speed-entry-v3-00000310-8c6d39fc34a7",
+          "receipt_path": "all-rollouts/6ad0be7e053f70bfc3c4d36c01526fa6613c960bdaee0a78d56ba36c98943fc7/receipt.json",
+          "receipt_sha256": "6ad0be7e053f70bfc3c4d36c01526fa6613c960bdaee0a78d56ba36c98943fc7",
+          "dataset_sha256": "914134d05927764223c2a7af4f7a0d5e9ee2b9b2edc471197f0bc6a5e1c8d42a",
+          "run_id": "isaac-g1-official-stair-ft-v1-material-v2/random-speed-entry-v3-00000315-5c5b0a832d48",
           "policy_mode": "student_mean",
-          "checkpoint_sha256": "8c6d39fc34a79d82177e107b4403c229407e210fd299ddc9387648397b20865a",
-          "behavior_policy_sha256": "88fe40cae1d6a6c87df30dc32d4b08569806305e79a3cafe132b2544c80ed2b7",
+          "checkpoint_sha256": "5c5b0a832d488e45ffcb8a572df7501cb88c97d3dd15d301f69cbf1a76c037c6",
+          "behavior_policy_sha256": "ffa83757669934c96aaab01d7519aa860b2c9b7b6e1706bab9348d24794073fe",
           "started_slots": 75,
           "outcomes": {
-            "loaded_foot_slip": 18,
-            "deadline": 7,
-            "foot_side_collision": 44,
+            "loaded_foot_slip": 23,
+            "deadline": 4,
+            "foot_side_collision": 41,
             "hardware_limit_exceeded": 5,
+            "incomplete_descent": 1,
             "complete": 1
           },
           "status": "recorded"
@@ -688,7 +692,9 @@
             "sha256": "5c5b0a832d488e45ffcb8a572df7501cb88c97d3dd15d301f69cbf1a76c037c6",
             "bytes": 18615241,
             "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/drive-verified/315-5c5b0a832d488e45ffcb8a572df7501cb88c97d3dd15d301f69cbf1a76c037c6.json",
-            "verified": false
+            "verified": true,
+            "drive_file_id": "12qRwG9Tb5AfqAd_H7rT3sXk2bz7lvAG-",
+            "utc": "2026-12-13T03:18:56.222492+00:00"
           }
         }
       }

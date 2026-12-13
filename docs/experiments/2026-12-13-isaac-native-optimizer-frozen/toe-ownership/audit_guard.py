@@ -48,7 +48,7 @@ def wait_slot():
             except (FileNotFoundError,PermissionError,ProcessLookupError):continue
             if b"simulation.isaaclab.stair_width_evaluation" in argv:workers.append(p)
         free=int(subprocess.check_output(["nvidia-smi","--query-gpu=memory.free","--format=csv,noheader,nounits"],text=True).strip())
-        quiet_since=(quiet_since or time.monotonic()) if not workers and free>=12800 else None
+        quiet_since=(quiet_since or time.monotonic()) if not workers and free>=12288 else None
         time.sleep(5)
 
 if __name__=="__main__":

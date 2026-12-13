@@ -33,11 +33,15 @@ def capacity():
         except (FileNotFoundError,PermissionError,ProcessLookupError):continue
         if b"simulation.isaaclab.stair_width_evaluation" in argv:return False
     free=int(subprocess.check_output(["nvidia-smi","--query-gpu=memory.free","--format=csv,noheader,nounits"],text=True).strip())
-    return free>=12800
+    return free>=12288
 if __name__=="__main__":
     p=root/"prefix-311-31001.json"
     if not p.exists():
-        control=(base/"31001/parent311/receipt-path.txt").read_text().strip()
+        control_path=base/"31001/parent311/receipt-path.txt"
+        while not control_path.exists():
+            state("waiting_for_first_parent",seed=31001)
+            time.sleep(25)
+        control=control_path.read_text().strip()
         run("prefix-311-31001",str(root/"replay.py"),control,str(p))
     holdout=root/"prefix-heldout-311-71173.json"
     while not holdout.exists():

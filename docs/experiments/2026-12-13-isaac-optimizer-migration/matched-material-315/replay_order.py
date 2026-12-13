@@ -1,7 +1,7 @@
-"""Replay the CUDA 2.7.0 randperm path on CPU for this 16,599-decision batch.
+"""Replay the CUDA 2.7.0 randperm path on CPU for the sealed 315 and 317 material batches.
 
 See aten/src/ATen/native/cuda/Randperm.cu at PyTorch 1341794745 and the corresponding
-DistributionTemplates.h / Randperm.cuh. The pinned case uses 31 bits, two uint32
+DistributionTemplates.h / Randperm.cuh. The measured cases use 30 or 31 bits, two uint32
 draws per key, a single CUDA grid with at least one independent thread per row,
 and one four-word generator reservation plus a rounded n-word tie reservation.
 """
@@ -27,7 +27,7 @@ def philox(seed, offset, subsequences):
 
 def epoch_orders(seed, offset, count, epochs):
     bits = math.ceil(math.log2(count - (6*count*count+1)/(12*math.log(.9))))
-    assert bits == 31
+    assert bits in (30, 31)
     # Random123 published zero counter / zero key Philox4x32-10 vector.
     assert [int(v[0]) for v in philox(0, 0, [0])] == [0x6627E8D5, 0xE169C58D, 0xBC57AC4C, 0x9B00DBD8]
     orders, ties = [], []
@@ -35,7 +35,7 @@ def epoch_orders(seed, offset, count, epochs):
         high, low, _, _ = philox(seed, offset, np.arange(count))
         wide = (high << 32) | low
         # random_(int32 min, int32 max exclusive) uses 64-bit modulo.
-        # Sorting the low 31 bits removes the signed int32 bias.
+        # Sorting the low key bits removes the signed int32 bias.
         keys = (wide % 0xFFFFFFFF) & ((1 << bits) - 1)
         idx = np.argsort(keys, kind="stable")
         adjacent = np.flatnonzero(np.diff(keys[idx]) == 0)

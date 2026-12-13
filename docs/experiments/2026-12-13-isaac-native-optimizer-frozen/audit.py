@@ -101,7 +101,8 @@ def load_arm(path, expected_mode="random-speed-entry-v3"):
         watcher=add_ordered_support(lane,{"first_surface_or_lip_collision":int(first_surface)},hit)
         rows.append(dict(slot=slot,course=lane["course"],rise_m=lane["rise_m"],going_m=lane["going_m"],outcome=outcome,
             reached=hit["first_stair_contact_observed"],first_collision=hit["collision_on_first_stair_contact"],
-            first_stable=int(levels>=1 and not hit["first_stair_contact_later_treads_only"]),
+            first_stable=int(levels>=1),
+            first_contact_later_treads_only=hit["first_stair_contact_later_treads_only"],
             ordered_first_support_clear=watcher["ordered_first_support_clear"],
             terminal_first_tread_or_departure_lip=first_surface,second_stable=int(levels>=2),four_levels=int(levels>=4),safe=int(lane["success"]),
             ascent_levels=support["ascent_levels"],descent_levels=support["descent_levels"],
@@ -177,7 +178,7 @@ def report(root):
                    for a,rows in aggregate.items()}
     changes=[weight_changes(root,a,b) for a,b in itertools.combinations(ARMS,2) if all((root/"pins"/(n+".json")).is_file() for n in (a,b))]
     return dict(metric_definitions={
-        "first_stable":"ordered first-tread support achieved before terminal, first encounter not solely on later treads; allows subsequent first-tread/departure-lip collision",
+        "first_stable":"ordered first-tread support achieved before terminal; allows subsequent first-tread/departure-lip collision",
         "ordered_first_support_clear":"canonical add_ordered_support: reached and ordered support, no terminal first-tread or descent departure-lip collision, no first-encounter collision or later-only first encounter",
     },protocol=protocol,status="complete" if len(panels)==6 else "partial",panels=panels,paired_preconditions=comparison,
                 weights=changes,aggregate=count_summary)
