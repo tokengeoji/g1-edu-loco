@@ -255,6 +255,46 @@ def exploration_pair(left,right):
                 first_active_lane_set_difference_physics_tick=first_active_set_change)
 
 
+def compare_learner_batches(index,cache):
+    """Compare pinned optimizer rows at identical physical lane and episode tick."""
+    paths=[cache/("sealed-"+arm)/f"samples-{index}.npz" for arm in ("main","twin")]
+    if not all(p.is_file() for p in paths):
+        return None
+    hashes=[digest(p) for p in paths]
+    key=cache/("samples-pair-"+"-".join(hashes)+".json")
+    if key.exists():
+        return read(key)
+    with np.load(paths[0],allow_pickle=False) as a,np.load(paths[1],allow_pickle=False) as b:
+        if set(a.files)!=set(b.files) or not int(a["rollout_index"])==int(b["rollout_index"])==index:
+            raise ValueError("Sample inventory or parent sequence disagrees")
+        keys=[z["episode_tick"]*75+z["slot"] for z in (a,b)]
+        if any(np.unique(idx).size!=idx.size for idx in keys):
+            raise ValueError("Repeated physical lane/tick in optimizer batch")
+        _,ii,jj=np.intersect1d(*keys,assume_unique=True,return_indices=True)
+        changed_rows={}
+        maximum={}
+        for name in sorted(set(a.files)-{"rollout_index"}):
+            x,y=a[name],b[name]
+            changed_rows[name]=0
+            max_abs=0.
+            # Restrict temporary storage for depth histories (8 x 18 x 32).
+            for start in range(0,len(ii),128):
+                left=x[ii[start:start+128]]
+                right=y[jj[start:start+128]]
+                different=(left!=right).reshape(len(left),-1).any(axis=1)
+                changed_rows[name]+=int(np.count_nonzero(different))
+                if name in ("reward","advantage","returns") and different.any():
+                    max_abs=max(max_abs,float(np.max(np.abs(left.astype(float)-right))))
+            if name in ("reward","advantage","returns"):
+                maximum[name]=max_abs
+        result=dict(paths=list(map(str,paths)),sha256=hashes,rollout_index=index,
+                    main_rows=len(keys[0]),twin_rows=len(keys[1]),common_lane_ticks=len(ii),
+                    same_lane_tick_order=bool(np.array_equal(*keys)),
+                    changed_rows_on_common_lane_ticks=changed_rows,max_abs_scalar_differences=maximum)
+    key.write_text(json.dumps(result,allow_nan=False))
+    return result
+
+
 def weight_delta(a,b):
     left=torch.load(a,map_location="cpu",weights_only=True);right=torch.load(b,map_location="cpu",weights_only=True)
     result={}
@@ -327,13 +367,25 @@ def update_proof(root,index,event):
         ds=[int(right["state"][j]["step"])-int(left["state"][i]["step"]) for i,j in zip(previous["params"],new["params"],strict=True)]
         assert ds and set(ds)=={step}
         adam_steps[new["role"]]=dict(tensors=len(ds),increment=step)
-    return dict(parent_sha256=digest(parent),checkpoint_sha256=checksum,optimizer_steps=step,adam_steps=adam_steps,
+    result=dict(parent_sha256=digest(parent),checkpoint_sha256=checksum,optimizer_steps=step,adam_steps=adam_steps,
                 transitions=saved["transitions"]-original["transitions"],actor_lr=event["learning_rate"],
                 scale_lr=event["accepted_log_std_lr"],next_actor_lr=event["next_learning_rate"],next_scale_lr=event["next_log_std_lr"],
                 exact_kl=event["post_update_exact_kl"],rejected_candidates=len(event["rejected_ppo_candidates"]),
                 accepted_losses={k:event[k] for k in ("policy_loss","value_loss","entropy","symmetry_raw_mse",
                                   "symmetry_normalized_mse","symmetry_coefficient","grad_norm","ratio_clip_fraction")},
                 seed=read(root/"training/manifest.json")["seed"],weight_delta=weight_delta(parent,path))
+    remote_path=root/"drive-verified"/f"{index}-{checksum}.json"
+    if remote_path.is_file():
+        rec=read(remote_path)
+        acl=[(p.get("type"),p.get("role")) for p in rec["permissions"]]
+        if (rec["remote_bytes"]!=rec["bytes"] or rec["bytes"]!=path.stat().st_size or
+            rec["remote_sha256"]!=checksum or rec["sha256"]!=checksum or rec["shared"] is not False or
+            rec["parent_ids"]!=["1hHCY_NFvawBSroW83tghn1i3vfk2iK7v"] or acl!=[("user","owner")]):
+            raise ValueError("Drive receipt differs from pinned child or expected private folder")
+        result["drive"]=dict(receipt=str(remote_path),receipt_sha256=digest(remote_path),
+            bytes=rec["remote_bytes"],sha256=rec["remote_sha256"],verified_utc=rec["sha256_verified_utc"],
+            parent_ids=rec["parent_ids"],shared=rec["shared"],permissions=acl)
+    return result
 
 
 def trainer_pids(root):
@@ -347,6 +399,28 @@ def trainer_pids(root):
             if argv[argv.index("--output")+1] == str(root/"training"):
                 active.append(int(f.parent.name))
     return sorted(active)
+
+
+def training_totals(training):
+    """Pool raw event counts across sampled rollouts only, keeping frozen panels separate."""
+    totals={}
+    fields=("attempts","accepted_ticks","total_actions","reach","first_collision","first_stable",
+            "second_stable","safe","ankle_limit_episodes","charged_ticks","additional_ticks",
+            "extra_cost_actions","changed_cost_episodes","paid_cost","additional_cost")
+    for arm in ("main","twin"):
+        updates=[int(k) for k,v in training.items() if arm in v]
+        if not updates:
+            continue
+        rows=[training[str(i)][arm] for i in sorted(updates)]
+        summary={"updates":sorted(updates),"by_kind":{}}
+        for kind in ("all","up","down","continuous"):
+            data=[r["by_kind"][kind] for r in rows]
+            group={k:sum(x[k] for x in data) for k in fields}
+            group["outcomes"]=dict(sum((Counter(x["outcomes"]) for x in data),Counter()))
+            group["mean_return"]=sum(x["mean_return"]*x["attempts"] for x in data)/group["attempts"]
+            summary["by_kind"][kind]=group
+        totals[arm]=summary
+    return totals
 
 
 def report(main,twin,cache):
@@ -406,6 +480,13 @@ def report(main,twin,cache):
             assert data["receipt_sha256"]==ar["receipt_sha256"] and data["raw_sha256"]==ar["dataset_sha256"]
             summary={k:v for k,v in data.items() if k!="lanes"}
             summary["reset_roundoff_correction"]=read(receipt).get("reset_metadata",{}).get("reset_roundoff_correction")
+            before_update=events[:events.index(row)]
+            preceding_update=max((j for j,e in enumerate(before_update) if e.get("event")=="ppo_update"),default=-1)
+            resumes=[e for e in before_update[preceding_update+1:] if e.get("event")=="resume"]
+            if any(e["ppo_updates"]!=index-1 or e["checkpoint_sha256"]!=ar["checkpoint_sha256"] for e in resumes):
+                raise ValueError("Collector resumed from a different behavior checkpoint")
+            summary["process_resume_at_behavior_parent"]=dict(count=len(resumes),
+                checkpoint_sha256=[e["checkpoint_sha256"] for e in resumes])
             summary["changed_lanes"]=[{k:l[k] for k in ("slot","kind","rise","going","additional_cost","additional_ticks","first_extra_tick") if k in l} for l in data["lanes"] if l["additional_ticks"]]
             summary["max_action_cost_reconstruction_error"]=max(l["max_action_cost_reconstruction_error"] for l in data["lanes"])
             summary["optimizer"]=update_proof(r,index,row)
@@ -435,6 +516,9 @@ def report(main,twin,cache):
         key=cache/("pair-v3-"+arms["main"]["receipt_sha256"]+"-"+arms["twin"]["receipt_sha256"]+".json")
         if not key.exists():key.write_text(json.dumps(snapshots(*(read(cache/(arms[l]["receipt_sha256"]+".json")) for l in ("main","twin"))),allow_nan=False))
         arms["comparison"]=read(key)
+        batch_pair=compare_learner_batches(int(idx),cache)
+        if batch_pair is not None:
+            arms["comparison"]["optimizer_sample_batch"]=batch_pair
         x,y=weight_for(main,int(idx)),weight_for(twin,int(idx))
         if x is not None and y is not None:arms["comparison"]["weight_delta_between_children"]=weight_delta(x[0],y[0])
     for key,arms in result["frozen"].items():
@@ -472,6 +556,7 @@ def report(main,twin,cache):
             if not key.exists():key.write_text(json.dumps(snapshots(x,y),allow_nan=False))
             same_weight[mode]["pairs"][left+"_to_"+right]=read(key)
     result["same_weight_320_repeats"]=same_weight
+    result["sampled_rollout_totals"]=training_totals(result["training"])
     if set(result["end_state"])=={"main","twin"}:
         configs=[read(r/"training/manifest.json") for r in (main,twin)]
         assert configs[0]["hyperparameters"]==configs[1]["hyperparameters"]
