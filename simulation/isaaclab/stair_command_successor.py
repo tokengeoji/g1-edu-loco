@@ -277,6 +277,13 @@ def prepare(parent, pin, drive, destination, model, port, *, preflight=False):
                      "material-provenance.json", MATERIAL_GAIT_RULE_ID + ".json", "verification/plan.json"):
             (out / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(original / name, out / name)
+        if run_name == ANKLE:
+            from simulation.isaaclab.stair_ankle_fork_record import COURSE, child_gait_record
+            gait_file = out / (MATERIAL_GAIT_RULE_ID + ".json")
+            child_record = child_gait_record(read(gait_file), run=run_name, environment=env,
+                                            parent_sha=expected, course_source_sha=sha(ROOT / COURSE))
+            gait_file.unlink()  # A staged copy inside the fresh fork.
+            save(gait_file, child_record)
         if (read(out / "training-heading-reward.json") != p["training_heading_reward"]
                 or sha(out / "material-parent.pt") != previous_manifest["material_bootstrap_sha256"]):
             raise ValueError("Original material or heading lineage differs")
@@ -332,6 +339,8 @@ def prepare(parent, pin, drive, destination, model, port, *, preflight=False):
         static = [root / "adaptive-ppo-launch.json", root / "training/manifest.json", immutable,
                   metadata / "parent-drive.json", *(root / name for name in files),
                   *(out / name for name in ("training-command-curriculum.json", "training-heading-reward.json", "training-approach.json"))]
+        if run_name == ANKLE:
+            static.append(out / (MATERIAL_GAIT_RULE_ID + ".json"))
         save(root / RECORD, dict(schema=1, run=run_name, parent_run=source_name, phase=phase, source_commit=commit,
              signed_utc=stamp, original_manifest_sha256=sha(original / "manifest.json"), startup=argv,
              service_template_run=templates.name, parent_services_sha256={name:sha(templates / name) for name in files},

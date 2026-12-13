@@ -212,9 +212,47 @@ def snapshots(a,b):
                     unit={"physics_torso_pose":"m for xyz only","physics_q":"rad","action_behavior_mean":"raw action"}[field],
                     descriptive_threshold=threshold,lanes_above_threshold=len(first_observable),
                     first_physics_tick_above_threshold=min(first_observable,default=None))
-    return dict(initial_matches=counts,attempts=75,trajectories=comps,
+    result=dict(initial_matches=counts,attempts=75,trajectories=comps,
                 condition_pairs=paired_counts(a["lanes"],b["lanes"]),
                 changed_outcomes=sum(x["outcome"]!=y["outcome"] for x,y in zip(a["lanes"],b["lanes"],strict=True)))
+    if a["mode"]==b["mode"]=="ppo_sample":
+        result["sampled_noise"]=exploration_pair(a,b)
+    return result
+
+
+def exploration_pair(left,right):
+    """Decompose differences in sampled actions into policy means and exploration draws."""
+    def read_noise(info):
+        rec=read(Path(info["receipt"]))
+        sigma=np.exp(np.asarray(rec["behavior_log_std"],dtype=np.float64))
+        assert sigma.shape==(29,) and np.all(sigma>0) and np.isfinite(sigma).all()
+        with np.load(info["raw"],allow_pickle=False) as z:
+            x=z["action_raw_action"].astype(np.float64)
+            mu=z["action_behavior_mean"].astype(np.float64)
+            return z["action_episode_tick"],z["action_slot"],(x-mu)/sigma
+    tick_a,slot_a,na=read_noise(left)
+    tick_b,slot_b,nb=read_noise(right)
+    common_rows=near=0
+    first_changed=first_active_set_change=None
+    comparison_tolerance=1e-5  # reconstructing epsilon from rounded float32 actions/means
+    for tick in np.union1d(tick_a,tick_b):
+        xa,xb=tick_a==tick,tick_b==tick
+        ia,ib=slot_a[xa],slot_b[xb]
+        if first_active_set_change is None and not np.array_equal(ia,ib):
+            first_active_set_change=int(tick)
+        _,ma,mb=np.intersect1d(ia,ib,assume_unique=True,return_indices=True)
+        if not len(ma):
+            continue
+        err=np.max(np.abs(na[xa][ma]-nb[xb][mb]),axis=1)
+        matched=err<=comparison_tolerance
+        common_rows+=len(ma)
+        near+=int(matched.sum())
+        if first_changed is None and not np.all(matched):
+            first_changed=int(tick)
+    return dict(common_actions=common_rows,noise_vectors_matching=near,
+                max_axis_difference_tolerance_in_std=comparison_tolerance,
+                first_noise_divergence_physics_tick=first_changed,
+                first_active_lane_set_difference_physics_tick=first_active_set_change)
 
 
 def weight_delta(a,b):
@@ -337,6 +375,8 @@ def report(main,twin,cache):
               source_commit=seal["source_commit"],phase=seal["phase"],active_trainers=trainer_pids(r),
               session={k:v for k,v in read(r/"training/session.json").items() if k in ("status","ppo_updates","checkpoint_sequence","optimizer_steps","transitions")}
               if (r/"training/session.json").exists() else None)
+        if seal.get("runtime_repair"):
+            result["end_state"][label]["signed_runtime_repair"]=seal["runtime_repair"]
         for pid in result["end_state"][label]["active_trainers"]:
             try:
                 items=Path(f"/proc/{pid}/environ").read_bytes().split(b"\0")
@@ -365,6 +405,7 @@ def report(main,twin,cache):
             data=read(proof)
             assert data["receipt_sha256"]==ar["receipt_sha256"] and data["raw_sha256"]==ar["dataset_sha256"]
             summary={k:v for k,v in data.items() if k!="lanes"}
+            summary["reset_roundoff_correction"]=read(receipt).get("reset_metadata",{}).get("reset_roundoff_correction")
             summary["changed_lanes"]=[{k:l[k] for k in ("slot","kind","rise","going","additional_cost","additional_ticks","first_extra_tick") if k in l} for l in data["lanes"] if l["additional_ticks"]]
             summary["max_action_cost_reconstruction_error"]=max(l["max_action_cost_reconstruction_error"] for l in data["lanes"])
             summary["optimizer"]=update_proof(r,index,row)
@@ -391,7 +432,7 @@ def report(main,twin,cache):
                     ankle_violations=metrics["ankle_violations"],profiles=metrics["profiles"])
     for idx,arms in result["training"].items():
         if set(arms)!={"main","twin"}: continue
-        key=cache/("pair-v2-"+arms["main"]["receipt_sha256"]+"-"+arms["twin"]["receipt_sha256"]+".json")
+        key=cache/("pair-v3-"+arms["main"]["receipt_sha256"]+"-"+arms["twin"]["receipt_sha256"]+".json")
         if not key.exists():key.write_text(json.dumps(snapshots(*(read(cache/(arms[l]["receipt_sha256"]+".json")) for l in ("main","twin"))),allow_nan=False))
         arms["comparison"]=read(key)
         x,y=weight_for(main,int(idx)),weight_for(twin,int(idx))
