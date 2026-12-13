@@ -1,0 +1,76 @@
+--- a/simulation/isaaclab/stair_command.py
++++ b/simulation/isaaclab/stair_command.py
+@@ -3,6 +3,7 @@
+ import os
+ 
+ 
++BILATERAL_OWNER_EVAL = "v3-bilateral-toe-owner-eval"
+ OBSERVED_SWING_EVAL = "observed-swing-foot-eval"
+ PLANTED_RESTART_EVAL = "planted-toe-restart-eval"
+ ASCENT_SWEEP_EVAL = "ascent-foot-sweep-eval"
+--- a/simulation/isaaclab/stair_vector_collect.py
++++ b/simulation/isaaclab/stair_vector_collect.py
+@@ -7,7 +7,7 @@
+ import numpy as np
+ import torch
+ 
+-from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL, OBSERVED_SWING_EVAL, PLANTED_RESTART_EVAL
++from simulation.isaaclab.stair_command import BILATERAL_OWNER_EVAL, ASCENT_SWEEP_EVAL, OBSERVED_SWING_EVAL, PLANTED_RESTART_EVAL
+ from simulation.isaaclab.stair_collect import COURSE_ORDER
+ from simulation.isaaclab.stair_course import common_gait_rule
+ from simulation.isaaclab.stair_dynamics import configured_reset_profile
+@@ -335,6 +335,13 @@
+     if command_experiment is not None and command_experiment.get("mode") == ASCENT_SWEEP_EVAL:
+         from simulation.isaaclab.stair_entry_sweep_evaluation import FrozenSweepCommands
+         env.command_source = FrozenSweepCommands(count, env.cfg["scene"]["camera"], command_experiment)
++    elif command_experiment is not None and command_experiment.get("mode") == BILATERAL_OWNER_EVAL:
++        from simulation.isaaclab.stair_entry_bilateral_guard import BilateralToeGuard
++        from simulation.isaaclab.stair_random_command import EpisodeCommands, ORDINAL_ENTRY
++        camera = env.cfg["scene"]["camera"]
++        env.command_source = EpisodeCommands(count, camera, {**command_experiment, "mode": ORDINAL_ENTRY})
++        env.command_source.gate = BilateralToeGuard(count, camera)
++        env.command_source.spec = dict(command_experiment)
+     elif command_experiment is not None and command_experiment.get("mode") in (PLANTED_RESTART_EVAL, OBSERVED_SWING_EVAL):
+         from simulation.isaaclab.stair_entry_planted_restart import PlantedRestartReadiness
+         from simulation.isaaclab.stair_random_command import EpisodeCommands, RANDOM
+--- a/simulation/isaaclab/stair_random_command.py
++++ b/simulation/isaaclab/stair_random_command.py
+@@ -2,7 +2,7 @@
+ """Reproducible external speed requests and optional sensor-conditioned stair entry."""
+ import numpy as np
+ 
+-from simulation.isaaclab.stair_command import FORWARD_INTERVALS, OBSERVED_SWING_EVAL, PLANTED_RESTART_EVAL
++from simulation.isaaclab.stair_command import BILATERAL_OWNER_EVAL, FORWARD_INTERVALS, OBSERVED_SWING_EVAL, PLANTED_RESTART_EVAL
+ 
+ RANDOM = "random-speed-v1"
+ ENTRY = "random-speed-entry-v1"
+@@ -112,7 +112,7 @@
+         if self.gate is not None:
+             self.gate.active_indices = np.flatnonzero(active)
+             inputs = (tick, axial.detach().cpu().numpy(), state["torso_pose"][:, 3:].detach().cpu().numpy())
+-            if self.spec["mode"] in (ORDINAL_ENTRY, WAYPOINT_ENTRY, PLANTED_RESTART_EVAL, OBSERVED_SWING_EVAL):
++            if self.spec["mode"] in (ORDINAL_ENTRY, WAYPOINT_ENTRY, PLANTED_RESTART_EVAL, OBSERVED_SWING_EVAL, BILATERAL_OWNER_EVAL):
+                 self.gate.capture(*inputs, relative_ankle_poses(state))
+             else:
+                 self.gate.capture(*inputs)
+--- a/simulation/isaaclab/stair_vector_trace.py
++++ b/simulation/isaaclab/stair_vector_trace.py
+@@ -13,7 +13,7 @@
+ 
+ import numpy as np
+ 
+-from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL, OBSERVED_SWING_EVAL, PLANTED_RESTART_EVAL
++from simulation.isaaclab.stair_command import BILATERAL_OWNER_EVAL, ASCENT_SWEEP_EVAL, OBSERVED_SWING_EVAL, PLANTED_RESTART_EVAL
+ from simulation.isaaclab.stair_course import PHYSICS_DT, POLICY_STEPS, SUPPORT_STEPS, WEIGHTS, common_gait_rule
+ from simulation.isaaclab.stair_heading_reward import HEADING_REWARD_SPEC, HEADING_TERMS
+ from simulation.isaaclab.stair_disk_recovery import measured_archive_write, note_archive_failure
+@@ -252,6 +252,9 @@
+             if source.gate is not None:
+                 feet = [source.gate.last[i].get("swing_foot") for i in slots]
+                 columns["entry_swing_foot"] = np.asarray([-1 if foot is None else foot for foot in feet], dtype=np.int8)
++                if source.spec["mode"] == BILATERAL_OWNER_EVAL:
++                    for name in ("source_toe_guard", "bilateral_guard_owner"):
++                        columns[name] = np.asarray([source.gate.last[i][name] for i in slots], dtype=np.int8)
+                 columns["entry_stable_support_proxy"] = np.asarray([source.gate.last[i]["stable_support_proxy"] for i in slots], dtype=bool)
+                 for key in ("phase", "reason"):
+                     columns["entry_" + key] = np.asarray([source.gate.last[i][key] for i in slots], dtype="S64")

@@ -1,0 +1,285 @@
+{
+  "metrics": {
+    "stable_first": "First tread reached 40 ms ordered load/slip support before the terminal; initial contact must not skip ahead.",
+    "stable_second": "Second tread reached 40 ms ordered opposite-foot support after first support; excludes initially skipped first tread.",
+    "ordered_first_support_clear": "Native fixed-grid flag. In addition to first support it requires first stair contact and rejects first-contact collision or terminal first-tread/descending entry-lip collision, including later collisions after valid support.",
+    "scope": "For v3, first_stable is the published native curriculum metric; ordered_first_support_clear is a cross-grade using the native nominal formula."
+  },
+  "phases": {
+    "nominal": {
+      "before": {
+        "receipt_sha256": "b624eb2c7518ac55e782d78d7628527c6c64a1772b84d1b66dacdb2593d1c7cd",
+        "by_course": {
+          "all": {
+            "attempts": 75,
+            "stable_first": 27,
+            "stable_second": 21,
+            "ordered_first_support_clear": 27
+          },
+          "up": {
+            "attempts": 25,
+            "stable_first": 9,
+            "stable_second": 7,
+            "ordered_first_support_clear": 9
+          },
+          "down": {
+            "attempts": 25,
+            "stable_first": 9,
+            "stable_second": 9,
+            "ordered_first_support_clear": 9
+          },
+          "continuous": {
+            "attempts": 25,
+            "stable_first": 9,
+            "stable_second": 5,
+            "ordered_first_support_clear": 9
+          }
+        },
+        "metric_disagreements": []
+      }
+    },
+    "v3": {
+      "before": {
+        "receipt_sha256": "4e5c2cb9ec742d5997a52e67b081278025ab063b360b818c2cb260c8db451dae",
+        "by_course": {
+          "all": {
+            "attempts": 75,
+            "stable_first": 18,
+            "stable_second": 5,
+            "ordered_first_support_clear": 11
+          },
+          "up": {
+            "attempts": 25,
+            "stable_first": 6,
+            "stable_second": 0,
+            "ordered_first_support_clear": 2
+          },
+          "down": {
+            "attempts": 25,
+            "stable_first": 6,
+            "stable_second": 4,
+            "ordered_first_support_clear": 4
+          },
+          "continuous": {
+            "attempts": 25,
+            "stable_first": 6,
+            "stable_second": 1,
+            "ordered_first_support_clear": 5
+          }
+        },
+        "metric_disagreements": [
+          {
+            "slot": 6,
+            "course": "up",
+            "rise_m": 0.1,
+            "going_m": 0.25,
+            "first_contact_tick": 1419,
+            "first_contact_surfaces": [
+              "iic_tread_1"
+            ],
+            "hit_at_first_contact": 0,
+            "first_support_s_left_right": [
+              2.878,
+              null
+            ],
+            "second_support_s_left_right": [
+              null,
+              null
+            ],
+            "terminal": "foot_side_collision",
+            "terminal_tick": 1567,
+            "terminal_surface": "iic_tread_1",
+            "terminal_link": "left_ankle_roll_link",
+            "guard_point_w": [
+              0.8500000238418579,
+              48.179656982421875,
+              0.10000000894069672
+            ],
+            "ordered_first_support_clear": 0,
+            "stable_first": 1
+          },
+          {
+            "slot": 9,
+            "course": "up",
+            "rise_m": 0.15,
+            "going_m": 0.25,
+            "first_contact_tick": 1459,
+            "first_contact_surfaces": [
+              "iic_tread_1"
+            ],
+            "hit_at_first_contact": 0,
+            "first_support_s_left_right": [
+              2.958,
+              null
+            ],
+            "second_support_s_left_right": [
+              null,
+              null
+            ],
+            "terminal": "foot_side_collision",
+            "terminal_tick": 1592,
+            "terminal_surface": "iic_tread_1",
+            "terminal_link": "left_ankle_roll_link",
+            "guard_point_w": [
+              0.8500000238418579,
+              72.20612335205078,
+              0.15000000596046448
+            ],
+            "ordered_first_support_clear": 0,
+            "stable_first": 1
+          },
+          {
+            "slot": 36,
+            "course": "up",
+            "rise_m": 0.1,
+            "going_m": 0.275,
+            "first_contact_tick": 1365,
+            "first_contact_surfaces": [
+              "iic_tread_1"
+            ],
+            "hit_at_first_contact": 0,
+            "first_support_s_left_right": [
+              2.7760000000000002,
+              null
+            ],
+            "second_support_s_left_right": [
+              null,
+              null
+            ],
+            "terminal": "foot_side_collision",
+            "terminal_tick": 1411,
+            "terminal_surface": "iic_tread_1",
+            "terminal_link": "left_ankle_roll_link",
+            "guard_point_w": [
+              0.8500000238418579,
+              288.26873779296875,
+              0.10000000894069672
+            ],
+            "ordered_first_support_clear": 0,
+            "stable_first": 1
+          },
+          {
+            "slot": 42,
+            "course": "up",
+            "rise_m": 0.2,
+            "going_m": 0.275,
+            "first_contact_tick": 1391,
+            "first_contact_surfaces": [
+              "iic_tread_1"
+            ],
+            "hit_at_first_contact": 0,
+            "first_support_s_left_right": [
+              2.822,
+              null
+            ],
+            "second_support_s_left_right": [
+              null,
+              null
+            ],
+            "terminal": "foot_side_collision",
+            "terminal_tick": 1767,
+            "terminal_surface": "iic_tread_1",
+            "terminal_link": "right_ankle_roll_link",
+            "guard_point_w": [
+              0.8500000238418579,
+              336.1395263671875,
+              0.19999998807907104
+            ],
+            "ordered_first_support_clear": 0,
+            "stable_first": 1
+          },
+          {
+            "slot": 49,
+            "course": "down",
+            "rise_m": 0.065,
+            "going_m": 0.29,
+            "first_contact_tick": 1464,
+            "first_contact_surfaces": [
+              "iic_tread_1"
+            ],
+            "hit_at_first_contact": 0,
+            "first_support_s_left_right": [
+              2.968,
+              null
+            ],
+            "second_support_s_left_right": [
+              null,
+              null
+            ],
+            "terminal": "foot_side_collision",
+            "terminal_tick": 1650,
+            "terminal_surface": "iic_upper_approach",
+            "terminal_link": "right_ankle_roll_link",
+            "guard_point_w": [
+              0.8500000238418579,
+              392.0693664550781,
+              0.25999999046325684
+            ],
+            "ordered_first_support_clear": 0,
+            "stable_first": 1
+          },
+          {
+            "slot": 50,
+            "course": "continuous",
+            "rise_m": 0.065,
+            "going_m": 0.29,
+            "first_contact_tick": 1410,
+            "first_contact_surfaces": [
+              "iic_tread_1"
+            ],
+            "hit_at_first_contact": 0,
+            "first_support_s_left_right": [
+              2.862,
+              null
+            ],
+            "second_support_s_left_right": [
+              null,
+              null
+            ],
+            "terminal": "foot_side_collision",
+            "terminal_tick": 1529,
+            "terminal_surface": "iic_tread_1",
+            "terminal_link": "left_ankle_roll_link",
+            "guard_point_w": [
+              0.8500000238418579,
+              400.2044677734375,
+              0.06499999761581421
+            ],
+            "ordered_first_support_clear": 0,
+            "stable_first": 1
+          },
+          {
+            "slot": 55,
+            "course": "down",
+            "rise_m": 0.15,
+            "going_m": 0.29,
+            "first_contact_tick": 1546,
+            "first_contact_surfaces": [
+              "iic_tread_1"
+            ],
+            "hit_at_first_contact": 0,
+            "first_support_s_left_right": [
+              3.132,
+              null
+            ],
+            "second_support_s_left_right": [
+              null,
+              null
+            ],
+            "terminal": "foot_side_collision",
+            "terminal_tick": 1837,
+            "terminal_surface": "iic_tread_1",
+            "terminal_link": "right_ankle_roll_link",
+            "guard_point_w": [
+              1.1399999856948853,
+              440.04901123046875,
+              0.37257522344589233
+            ],
+            "ordered_first_support_clear": 0,
+            "stable_first": 1
+          }
+        ]
+      }
+    }
+  }
+}

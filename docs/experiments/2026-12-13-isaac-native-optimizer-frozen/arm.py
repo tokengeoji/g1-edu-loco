@@ -29,7 +29,7 @@ def wait_for_gpu_slot():
                 break
         free = int(subprocess.check_output(
             ["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"], text=True).strip())
-        if occupied or free < 12800:
+        if occupied or free < 12288:
             quiet_since = None
         elif quiet_since is None:
             quiet_since = time.monotonic()
