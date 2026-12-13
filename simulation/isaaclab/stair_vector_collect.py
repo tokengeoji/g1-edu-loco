@@ -100,6 +100,8 @@ def _episode_metadata(env):
         result["dense_training_profile"] = reset["dense_training_profile"]
     if "domain_randomization" in reset:
         result["domain_randomization"] = reset["domain_randomization"]
+    if "reset_roundoff_correction" in reset:
+        result["reset_roundoff_correction"] = reset["reset_roundoff_correction"]
     if getattr(env, "command_source", None) is not None:
         result["command_experiment"] = env.command_source.metadata()
     return result

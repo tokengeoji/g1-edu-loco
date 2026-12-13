@@ -267,6 +267,7 @@ class StairVectorEnv:
         self._write_state(root, q, zeros, zeros)
         self.state = self._read_state()
         baseline = None
+        self.reset_roundoff_correction = None
         if reset_deltas is not None:
             baseline = self._reset_pose_delta(root, q, zeros, reset_deltas)
         measured = self.state["torso_pose"][:, 2]
@@ -287,6 +288,8 @@ class StairVectorEnv:
                 course.truth["start_x_m"] - x for course, x in zip(self.courses, self.state["torso_pose"][:, 0].tolist())
             ],
         )
+        if self.reset_roundoff_correction is not None:
+            self.reset_metadata["reset_roundoff_correction"] = self.reset_roundoff_correction
         if domain_receipt is not None:
             self.reset_metadata["domain_randomization"] = domain_receipt
         self.previous_target = self.state["q"].clone()
@@ -311,17 +314,8 @@ class StairVectorEnv:
         root[:, :2] += baseline[:, :2] + deltas[:, :2] - turned[:, :2]
         self._write_state(root, q, zeros, zeros)
         self.state = self._read_state()
-        actual = self.state["torso_pose"]
-        w, x, y, z = actual[:, 3:].unbind(dim=1)
-        actual_yaw = torch.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
-        delta_yaw = (actual_yaw - yaw + torch.pi).remainder(2 * torch.pi) - torch.pi
-        measured = torch.column_stack((actual[:, :2] - baseline[:, :2], delta_yaw))
-        residual = (measured - deltas).abs()
-        failed = (~torch.isfinite(residual) | (residual > 5e-5)).any(dim=1)
-        if failed.any():
-            ids = torch.nonzero(failed, as_tuple=True)[0]
-            raise RuntimeError(f"Measured torso pose did not reach the verification reset delta in lanes "
-                               f"{ids.tolist()}: absolute x/y/yaw errors {residual[ids].tolist()}")
+        from simulation.isaaclab.stair_reset_readback import check_reset
+        self.reset_roundoff_correction = check_reset(self, root, q, zeros, baseline, deltas)
         return baseline.cpu().tolist()
 
     def observe(self):
