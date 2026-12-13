@@ -95,7 +95,10 @@ def audit(receipt):
                               if np.any(top[:,s] > 0.)}
                     row['first_predicate'] = dict(tick=t,**f,
                         world_toe_x_minus_true_first_lip_m=(world_toe[:,0]-geom['start_x_m']).tolist(),
-                        top_load_n_left_right=loaded, support_threshold_n=sup['support_threshold_n'])
+                        top_load_n_left_right=loaded, support_threshold_n=sup['support_threshold_n'],
+                        descent_levels=int(data['physics_descent_levels'][phys][t-1]))
+                    row['reasons_from_first_retreat_check'] = dict(Counter(
+                        data['action_entry_reason'][k].decode() for k in act if k >= j))
             row['retreat_commands']+=int(reason=='retreat_on_departure')
             if reason in ('operator_waypoint_braking','operator_waypoint_hold') and reason not in row:
                 row[reason]=dict(tick=t,x_m=float(torso[t,0]),distance_from_finish_m=float(torso[t,0]-geom['finish_x_m']),
