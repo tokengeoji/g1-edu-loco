@@ -1,0 +1,266 @@
+{
+  "schema": "isaac-material-stair-ankle-dynamics-v1",
+  "parent": {
+    "ppo": 310,
+    "sha256": "8c6d39fc34a79d82177e107b4403c229407e210fd299ddc9387648397b20865a",
+    "path": "/workspace/runs/stair-material310-ankle-dynamics-20261213/parent-310.pt"
+  },
+  "release": {
+    "yaml": "/workspace/stair-model/params/env.yaml",
+    "sha256": "a024428440bbb4d5324e18fb0b24fbcca743e08210f960657d8f82055103c69e",
+    "soft_joint_pos_limit_factor": 0.9,
+    "actuator_classes": {
+      "legs": "isaaclab.actuators.actuator_pd:ImplicitActuator",
+      "feet": "isaaclab.actuators.actuator_pd:ImplicitActuator",
+      "waist": "isaaclab.actuators.actuator_pd:ImplicitActuator",
+      "waist_yaw": "isaaclab.actuators.actuator_pd:ImplicitActuator",
+      "arms": "isaaclab.actuators.actuator_pd:ImplicitActuator"
+    },
+    "armature_by_physx_joint_kg_m2": {
+      "left_hip_pitch_joint": 0.010177520103752613,
+      "right_hip_pitch_joint": 0.010177520103752613,
+      "waist_yaw_joint": 0.010177520103752613,
+      "left_hip_roll_joint": 0.025101924315094948,
+      "right_hip_roll_joint": 0.025101924315094948,
+      "waist_roll_joint": 0.007219450082629919,
+      "left_hip_yaw_joint": 0.010177520103752613,
+      "right_hip_yaw_joint": 0.010177520103752613,
+      "waist_pitch_joint": 0.007219450082629919,
+      "left_knee_joint": 0.025101924315094948,
+      "right_knee_joint": 0.025101924315094948,
+      "left_shoulder_pitch_joint": 0.0036097250413149595,
+      "right_shoulder_pitch_joint": 0.0036097250413149595,
+      "left_ankle_pitch_joint": 0.007219450082629919,
+      "right_ankle_pitch_joint": 0.007219450082629919,
+      "left_shoulder_roll_joint": 0.0036097250413149595,
+      "right_shoulder_roll_joint": 0.0036097250413149595,
+      "left_ankle_roll_joint": 0.007219450082629919,
+      "right_ankle_roll_joint": 0.007219450082629919,
+      "left_shoulder_yaw_joint": 0.0036097250413149595,
+      "right_shoulder_yaw_joint": 0.0036097250413149595,
+      "left_elbow_joint": 0.0036097250413149595,
+      "right_elbow_joint": 0.0036097250413149595,
+      "left_wrist_roll_joint": 0.0036097250413149595,
+      "right_wrist_roll_joint": 0.0036097250413149595,
+      "left_wrist_pitch_joint": 0.0042500002309679985,
+      "right_wrist_pitch_joint": 0.0042500002309679985,
+      "left_wrist_yaw_joint": 0.0042500002309679985,
+      "right_wrist_yaw_joint": 0.0042500002309679985
+    }
+  },
+  "training_process_changed": false,
+  "seed": 31001,
+  "common": {
+    "G1_STAIR_SAFE_FINISH": "1",
+    "G1_STAIR_MATERIAL_PHASE": "1",
+    "G1_STAIR_SLIP_ESTIMATOR": "material-displacement-v2",
+    "G1_STAIR_COMMAND_PROTOCOL": "operator-clock-v1",
+    "G1_STAIR_LANE_LAYOUT": "legacy",
+    "pd_hz": 500
+  },
+  "fixed_three_course_comparison": {
+    "kinds": [
+      "up",
+      "down",
+      "continuous"
+    ],
+    "rise_m": 0.05,
+    "going_m": 0.26,
+    "spec": {
+      "mode": "random-speed-entry-v3",
+      "seed": 31001,
+      "rollout": 0
+    },
+    "control": {
+      "armature": "asset",
+      "reset": "release",
+      "target_limit": "position-and-slew"
+    },
+    "one_change_per_arm": true
+  },
+  "trials": {
+    "baseline": {
+      "results": "/workspace/runs/stair-material310-ankle-dynamics-20261213/baseline/result.json",
+      "sha256": "f4fdb3575759d8493b7e29cd4d5162e9ba714b2f6e2d5e295a8d20801ca6f3a7",
+      "raw_load_sha256": "143f4a80eda9fe5b84d2c127950445547a7ddb279714af67aa2f2abf9f554f65",
+      "receipt": "/workspace/runs/stair-material310-ankle-dynamics-20261213/baseline/traces/all-rollouts/86156913e365726a965dc809564b67e71609d3dc9554e4b9168bfeb1eef93a30/receipt.json",
+      "receipt_sha256": "86156913e365726a965dc809564b67e71609d3dc9554e4b9168bfeb1eef93a30",
+      "dataset_sha256": "1e2d1f6970d003057eb56648682fc26e2c5b83b1152569e8e53f940bc915a41e",
+      "max_initial_sole_clearance_m": 0.09900249540805817,
+      "armature_yaml_physx_matches_per_lane": 0,
+      "lanes_checked_by_jointcontrol": 3,
+      "implicit_stiffness_and_damping_max": [
+        0.0,
+        0.0
+      ],
+      "courses": [
+        {
+          "course": "up",
+          "onset_tick": 64,
+          "peak_n": 3230.7520446777344,
+          "peak_bw": 9.877662101953833,
+          "accepted_ticks": 816,
+          "outcome": "loaded_foot_slip"
+        },
+        {
+          "course": "down",
+          "onset_tick": 63,
+          "peak_n": 4798.753082275391,
+          "peak_bw": 14.671649449394355,
+          "accepted_ticks": 840,
+          "outcome": "loaded_foot_slip"
+        },
+        {
+          "course": "continuous",
+          "onset_tick": 64,
+          "peak_n": 3293.2804260253906,
+          "peak_bw": 10.06883561641519,
+          "accepted_ticks": 1513,
+          "outcome": "loaded_foot_slip"
+        }
+      ],
+      "safe_completions": 0
+    },
+    "armature": {
+      "results": "/workspace/runs/stair-material310-ankle-dynamics-20261213/armature/result.json",
+      "sha256": "31cf9dc2c6b6657a034442e9cdc62b869dd4a8ac13b82f4fad7dfd045531c77e",
+      "raw_load_sha256": "7ff753a140a5515d08de02187ff4875a4fdb22fc9e7f6b9e16a5a4d80e71e116",
+      "receipt": "/workspace/runs/stair-material310-ankle-dynamics-20261213/armature/traces/all-rollouts/363df57fde1e2d6485c27124c760c58a5076f765067a0bed91b82122eb2c5f99/receipt.json",
+      "receipt_sha256": "363df57fde1e2d6485c27124c760c58a5076f765067a0bed91b82122eb2c5f99",
+      "dataset_sha256": "a7fac4a177531938b277c22eac4299b5cfc04d0b9dc8931237a170684e095421",
+      "max_initial_sole_clearance_m": 0.09900249540805817,
+      "armature_yaml_physx_matches_per_lane": 29,
+      "lanes_checked_by_jointcontrol": 3,
+      "implicit_stiffness_and_damping_max": [
+        0.0,
+        0.0
+      ],
+      "courses": [
+        {
+          "course": "up",
+          "onset_tick": 64,
+          "peak_n": 5522.5869140625,
+          "peak_bw": 16.884690224260982,
+          "accepted_ticks": 818,
+          "outcome": "loaded_foot_slip"
+        },
+        {
+          "course": "down",
+          "onset_tick": 63,
+          "peak_n": 3783.1957397460938,
+          "peak_bw": 11.566696752331772,
+          "accepted_ticks": 859,
+          "outcome": "loaded_foot_slip"
+        },
+        {
+          "course": "continuous",
+          "onset_tick": 64,
+          "peak_n": 5522.159912109375,
+          "peak_bw": 16.88338471367041,
+          "accepted_ticks": 12000,
+          "outcome": "deadline"
+        }
+      ],
+      "safe_completions": 0
+    },
+    "grounded": {
+      "results": "/workspace/runs/stair-material310-ankle-dynamics-20261213/grounded/result.json",
+      "sha256": "7d7ac2053edf490e74caae6ea5e7106be93d182aafe174ca5f1830b0e3549e5b",
+      "raw_load_sha256": "992cc4dfec8ca8b3fc4ae45496a957b511bce9b9c5bced9d88ac12e86511e721",
+      "receipt": "/workspace/runs/stair-material310-ankle-dynamics-20261213/grounded/traces/all-rollouts/05697e188a0a8fae798780672a521232aa99ed5e4aa1a95cfdb32fcf9f34f58c/receipt.json",
+      "receipt_sha256": "05697e188a0a8fae798780672a521232aa99ed5e4aa1a95cfdb32fcf9f34f58c",
+      "dataset_sha256": "20167a06ecab0292f91509fe271202e31ae00551400e72ccd789951a9e841fd1",
+      "max_initial_sole_clearance_m": 6.332993507385254e-08,
+      "armature_yaml_physx_matches_per_lane": 0,
+      "lanes_checked_by_jointcontrol": 3,
+      "implicit_stiffness_and_damping_max": [
+        0.0,
+        0.0
+      ],
+      "courses": [
+        {
+          "course": "up",
+          "onset_tick": 1,
+          "peak_n": 535.3157806396484,
+          "peak_bw": 1.6366679726204516,
+          "accepted_ticks": 846,
+          "outcome": "loaded_foot_slip"
+        },
+        {
+          "course": "down",
+          "onset_tick": 1,
+          "peak_n": 532.8577270507812,
+          "peak_bw": 1.6291527494019682,
+          "accepted_ticks": 1755,
+          "outcome": "foot_side_collision"
+        },
+        {
+          "course": "continuous",
+          "onset_tick": 1,
+          "peak_n": 552.6699829101562,
+          "peak_bw": 1.6897265000798485,
+          "accepted_ticks": 793,
+          "outcome": "loaded_foot_slip"
+        }
+      ],
+      "safe_completions": 0
+    }
+  },
+  "reward_replay": {
+    "profile": "all-support-ankle-v1",
+    "soft_angle_margin_each_edge_full_range": 0.05,
+    "soft_speed_margin": 0.2,
+    "raw_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/partial-traces/all-rollouts/02cf633d626775208831586553e687919d313b5c59327cf04a7caeb236d6bfd8/receipt.json",
+    "raw_receipt_sha256": "02cf633d626775208831586553e687919d313b5c59327cf04a7caeb236d6bfd8",
+    "dataset_sha256": "55868fa54c2fd19ef3a0c299fe4fceb724eff225517526d1d87302674947bd26",
+    "source_checkpoint": "8c6d39fc34a79d82177e107b4403c229407e210fd299ddc9387648397b20865a",
+    "gait_rule": "impact-free-balanced-route-slip-material-v4",
+    "lane_table": "/workspace/runs/stair-material310-ankle-dynamics-20261213/material310-ankle-replay.json",
+    "lane_table_sha256": "d433be58134d9c443826e39bd0133584f117a7f392175fb4f9d136596ecd2725",
+    "by_course": {
+      "up": {
+        "lanes": 25,
+        "different": 0,
+        "nonzero_old": 0,
+        "nonzero_all": 0,
+        "old": 0.0,
+        "all": 0.0
+      },
+      "down": {
+        "lanes": 25,
+        "different": 1,
+        "nonzero_old": 6,
+        "nonzero_all": 7,
+        "old": -0.007597218942642213,
+        "all": -0.007620122156514683
+      },
+      "continuous": {
+        "lanes": 25,
+        "different": 0,
+        "nonzero_old": 0,
+        "nonzero_all": 0,
+        "old": 0.0,
+        "all": 0.0
+      }
+    },
+    "changed_lane": {
+      "slot": 37,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "outcome": "complete",
+      "threshold_n": 32.70765907287598,
+      "rows": [
+        {
+          "tick": 2240,
+          "foot": "left",
+          "risk": 0.057257253744751324,
+          "loaded_surfaces": {
+            "iic_tread_3": 2219.2158203125
+          },
+          "total_top_n": 2219.2158203125
+        }
+      ]
+    }
+  }
+}

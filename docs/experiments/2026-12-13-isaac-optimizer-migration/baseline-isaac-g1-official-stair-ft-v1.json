@@ -1,0 +1,122 @@
+{
+  "run": "isaac-g1-official-stair-ft-v1",
+  "ppo": 315,
+  "checkpoint_sha256": "fc20a2b9c358cf91482ca7036fee3a56172dc3a00cd0ed2dcd5904db3acdc8f2",
+  "seed": 31001,
+  "nominal": {
+    "raw": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/7af2d9cb0d8592ded86ff002143ab54b98d9397380f2448b15356d2354aac3d9/receipt.json",
+    "sha256": "7af2d9cb0d8592ded86ff002143ab54b98d9397380f2448b15356d2354aac3d9",
+    "protocol": "official-stair-operator-clock-release-mean-75-v1",
+    "counts": {
+      "all": {
+        "trials": 75,
+        "first_stair_contact_observed": 75,
+        "first_contact_collision": 44,
+        "first_stable_support": 21,
+        "safe_complete": 0,
+        "terminal": {
+          "foot_side_collision": 67,
+          "loaded_foot_slip": 6,
+          "course_exit": 2
+        }
+      },
+      "up": {
+        "trials": 25,
+        "first_stair_contact_observed": 25,
+        "first_contact_collision": 13,
+        "first_stable_support": 8,
+        "safe_complete": 0,
+        "terminal": {
+          "foot_side_collision": 21,
+          "loaded_foot_slip": 4
+        }
+      },
+      "down": {
+        "trials": 25,
+        "first_stair_contact_observed": 25,
+        "first_contact_collision": 16,
+        "first_stable_support": 5,
+        "safe_complete": 0,
+        "terminal": {
+          "foot_side_collision": 23,
+          "course_exit": 2
+        }
+      },
+      "continuous": {
+        "trials": 25,
+        "first_stair_contact_observed": 25,
+        "first_contact_collision": 15,
+        "first_stable_support": 8,
+        "safe_complete": 0,
+        "terminal": {
+          "foot_side_collision": 23,
+          "loaded_foot_slip": 2
+        }
+      }
+    }
+  },
+  "curriculum": {
+    "raw": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/8dd8bfad48a8f229128cf27af84af515a0696112be932bca5b13657a520db31c/receipt.json",
+    "sha256": "8dd8bfad48a8f229128cf27af84af515a0696112be932bca5b13657a520db31c",
+    "command": {
+      "mode": "random-speed-entry-v3",
+      "seed": 31001,
+      "rollout": 0
+    },
+    "counts": {
+      "all": {
+        "trials": 75,
+        "first_stair_contact_observed": 48,
+        "first_contact_collision": 21,
+        "first_stable_support": 21,
+        "safe_complete": 1,
+        "terminal": {
+          "loaded_foot_slip": 24,
+          "deadline": 8,
+          "foot_side_collision": 39,
+          "hardware_limit_exceeded": 2,
+          "course_exit": 1,
+          "complete": 1
+        }
+      },
+      "up": {
+        "trials": 25,
+        "first_stair_contact_observed": 17,
+        "first_contact_collision": 7,
+        "first_stable_support": 9,
+        "safe_complete": 0,
+        "terminal": {
+          "loaded_foot_slip": 6,
+          "deadline": 4,
+          "foot_side_collision": 15
+        }
+      },
+      "down": {
+        "trials": 25,
+        "first_stair_contact_observed": 14,
+        "first_contact_collision": 5,
+        "first_stable_support": 6,
+        "safe_complete": 1,
+        "terminal": {
+          "loaded_foot_slip": 10,
+          "foot_side_collision": 11,
+          "hardware_limit_exceeded": 2,
+          "course_exit": 1,
+          "complete": 1
+        }
+      },
+      "continuous": {
+        "trials": 25,
+        "first_stair_contact_observed": 17,
+        "first_contact_collision": 9,
+        "first_stable_support": 6,
+        "safe_complete": 0,
+        "terminal": {
+          "loaded_foot_slip": 8,
+          "foot_side_collision": 13,
+          "deadline": 4
+        }
+      }
+    }
+  }
+}

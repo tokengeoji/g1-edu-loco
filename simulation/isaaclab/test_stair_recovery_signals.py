@@ -7,12 +7,69 @@ import numpy as np
 import torch
 
 from simulation.isaaclab.stair_contact_curriculum import BoundedContact
-from simulation.isaaclab.stair_course import Contact, Course, CourseTracker
+from simulation.isaaclab.stair_course import Contact, Course, CourseTracker, LANDING, PHYSICS_DT, UPPER
 from simulation.isaaclab.stair_critic_context import align_critic_adam, make_stair_critic
+from simulation.isaaclab.stair_recovery_signals import reward_replay
 from simulation.isaaclab.stair_sensor_trial import ActorSensorTrial, masked_blur, matching_right_depth
 
 
 class RecoverySignalsTests(unittest.TestCase):
+    def test_ankle_replay_reads_recorded_actions_for_each_lane(self):
+        # Sealed evaluation receipts omit per-lane reward term sums.
+        lanes = [dict(slot=i, course="down", support={"support_threshold_n": 10.},
+                      outcome="deadline", reward=-3.) for i in range(2)]
+        receipt = dict(lanes=lanes, reward_names=["support_ankle_risk_s"])
+        names = [f"{side}_ankle_{axis}_joint" for side in ("left", "right") for axis in ("pitch", "roll")]
+        joints = dict(order_physx=names, position_lower_rad=[-1.] * 4,
+                      position_upper_rad=[1.] * 4, max_speed_rad_s=[10.] * 4)
+        loads = np.zeros((3, 2, 1, 3))
+        loads[:, 0, 0, 1] = 11.
+        arrays = dict(physics_slot=np.array([1, 0, 1]), action_slot=np.array([1, 0, 1]),
+                      physics_q=np.tile([1., 0., 0., 0.], (3, 1)), physics_dq=np.zeros((3, 4)),
+                      physics_foot_surface_load=loads, action_reward_terms=np.array([[0.], [-.0004], [0.]]))
+        report = reward_replay(arrays, receipt, joints)
+        self.assertEqual(report["changed"], 1)
+        np.testing.assert_allclose([r["old"] for r in report["rows"]], [-.0004, 0.])
+        np.testing.assert_allclose([r["all_loaded"] for r in report["rows"]], [-.0004, -.0008])
+
+    def test_support_ankle_profile_counts_only_top_load_on_the_same_foot(self):
+        def penalty(course, profile, contacts, risk):
+            with patch.dict(os.environ, G1_STAIR_REWARD_PROFILE=profile):
+                tracker = CourseTracker(course, 300. / 9.81, ((0, 1), (2, 3)))
+            terms, _ = tracker.step(
+                (0., 0., course.spawn_floor_z + .8), np.zeros(3), 1., contacts, risk, 0., (0., 0., 0.),
+                foot_xyz=np.zeros((2, 3)), heading_forward_x=1., nonfoot_upward_load_n=0., nonfoot_impact=None,
+            )
+            return terms["support_ankle_risk_s"]
+
+        for kind in ("up", "down", "continuous"):
+            course = Course(kind, .05, going_m=.26, safe_finish=True)
+            surfaces = (course.approach_name, *course.up_treads, *course.down_treads, LANDING)
+            if kind == "continuous":
+                surfaces += (UPPER,)
+            for surface in surfaces:
+                for foot in (0, 1):
+                    with self.subTest(kind=kind, surface=surface, foot=foot):
+                        risk = np.zeros(4)
+                        risk[2 * foot + 1] = .6
+                        term = course.reward_weights["support_ankle_risk_s"] * .6 * PHYSICS_DT
+                        contacts = [Contact(surface, foot, 20., 0., True)] * 2
+                        self.assertAlmostEqual(penalty(course, "all-support-ankle-v1", contacts, risk), term)
+                        old_monitored = (kind == "continuous" or (kind == "down" and surface == course.approach_name)
+                                         or (kind == "up" and surface == course.up_treads[0]))
+                        self.assertAlmostEqual(penalty(course, "legacy", contacts, risk), term if old_monitored else 0.)
+                        self.assertEqual(penalty(course, "all-support-ankle-v1", contacts[:1], risk), 0.)
+                        opposite = [Contact(surface, 1 - foot, 40., 0., True)]
+                        self.assertEqual(penalty(course, "all-support-ankle-v1", opposite, risk), 0.)
+                        side = [Contact(surface, foot, 40., 0., False)]
+                        self.assertEqual(penalty(course, "all-support-ankle-v1", side, risk), 0.)
+            progression = course.up_treads or course.down_treads
+            contacts = [Contact(surface, 0, 18., 0., True) for surface in progression[:2]]
+            self.assertAlmostEqual(penalty(course, "all-support-ankle-v1", contacts, [1., 0., 0., 0.]),
+                                   course.reward_weights["support_ankle_risk_s"] * PHYSICS_DT)
+            contacts[1] = Contact(progression[1], 1, 18., 0., True)
+            self.assertEqual(penalty(course, "all-support-ankle-v1", contacts, [1., 1., 1., 1.]), 0.)
+
     def test_branch_migration_preserves_adam_steps_and_old_columns(self):
         old = make_stair_critic("cpu")
         opt = torch.optim.Adam(old.parameters())

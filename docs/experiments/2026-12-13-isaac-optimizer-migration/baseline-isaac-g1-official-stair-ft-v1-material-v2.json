@@ -1,0 +1,121 @@
+{
+  "run": "isaac-g1-official-stair-ft-v1-material-v2",
+  "ppo": 310,
+  "checkpoint_sha256": "8c6d39fc34a79d82177e107b4403c229407e210fd299ddc9387648397b20865a",
+  "seed": 31001,
+  "nominal": {
+    "raw": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/partial-traces/all-rollouts/304ccbb67be9cb67844b9618939e4b6fc01440181f638ae3dad7f0f2046c6c3d/receipt.json",
+    "sha256": "304ccbb67be9cb67844b9618939e4b6fc01440181f638ae3dad7f0f2046c6c3d",
+    "protocol": "official-stair-material-v2-operator-clock-release-mean-75-v1",
+    "counts": {
+      "all": {
+        "trials": 75,
+        "first_stair_contact_observed": 75,
+        "first_contact_collision": 39,
+        "first_stable_support": 20,
+        "safe_complete": 0,
+        "terminal": {
+          "foot_side_collision": 62,
+          "loaded_foot_slip": 10,
+          "body_collision": 3
+        }
+      },
+      "up": {
+        "trials": 25,
+        "first_stair_contact_observed": 25,
+        "first_contact_collision": 10,
+        "first_stable_support": 11,
+        "safe_complete": 0,
+        "terminal": {
+          "foot_side_collision": 18,
+          "loaded_foot_slip": 5,
+          "body_collision": 2
+        }
+      },
+      "down": {
+        "trials": 25,
+        "first_stair_contact_observed": 25,
+        "first_contact_collision": 19,
+        "first_stable_support": 0,
+        "safe_complete": 0,
+        "terminal": {
+          "foot_side_collision": 25
+        }
+      },
+      "continuous": {
+        "trials": 25,
+        "first_stair_contact_observed": 25,
+        "first_contact_collision": 10,
+        "first_stable_support": 9,
+        "safe_complete": 0,
+        "terminal": {
+          "foot_side_collision": 19,
+          "loaded_foot_slip": 5,
+          "body_collision": 1
+        }
+      }
+    }
+  },
+  "curriculum": {
+    "raw": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/partial-traces/all-rollouts/02cf633d626775208831586553e687919d313b5c59327cf04a7caeb236d6bfd8/receipt.json",
+    "sha256": "02cf633d626775208831586553e687919d313b5c59327cf04a7caeb236d6bfd8",
+    "command": {
+      "mode": "random-speed-entry-v3",
+      "seed": 31001,
+      "rollout": 0
+    },
+    "counts": {
+      "all": {
+        "trials": 75,
+        "first_stair_contact_observed": 50,
+        "first_contact_collision": 26,
+        "first_stable_support": 18,
+        "safe_complete": 1,
+        "terminal": {
+          "loaded_foot_slip": 18,
+          "deadline": 7,
+          "foot_side_collision": 44,
+          "hardware_limit_exceeded": 5,
+          "complete": 1
+        }
+      },
+      "up": {
+        "trials": 25,
+        "first_stair_contact_observed": 16,
+        "first_contact_collision": 11,
+        "first_stable_support": 5,
+        "safe_complete": 0,
+        "terminal": {
+          "loaded_foot_slip": 6,
+          "deadline": 4,
+          "foot_side_collision": 15
+        }
+      },
+      "down": {
+        "trials": 25,
+        "first_stair_contact_observed": 14,
+        "first_contact_collision": 7,
+        "first_stable_support": 5,
+        "safe_complete": 1,
+        "terminal": {
+          "loaded_foot_slip": 6,
+          "foot_side_collision": 13,
+          "hardware_limit_exceeded": 5,
+          "complete": 1
+        }
+      },
+      "continuous": {
+        "trials": 25,
+        "first_stair_contact_observed": 20,
+        "first_contact_collision": 8,
+        "first_stable_support": 8,
+        "safe_complete": 0,
+        "terminal": {
+          "loaded_foot_slip": 6,
+          "foot_side_collision": 16,
+          "deadline": 3
+        }
+      }
+    }
+  }
+}

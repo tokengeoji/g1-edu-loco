@@ -109,12 +109,18 @@ def reward_replay(arrays, receipt, joints):
     risk=np.clip(np.maximum(1-np.minimum(q-lower,upper-q)/(.05*(upper-lower)),1-(speed-np.abs(dq))/(.20*speed)),0,1)
     ankle=np.stack([np.max(risk[:,[joints["order_physx"].index(f"{side}_ankle_{axis}_joint") for axis in ("pitch","roll")]],axis=1) for side in ("left","right")],axis=1)
     loads=arrays["physics_foot_surface_load"][:,:,:,1].sum(axis=2)
+    term = "support_ankle_risk_s"
+    recorded = "action_reward_terms" in arrays
+    if recorded:
+        action_slots = arrays["action_slot"]
+        observed = arrays["action_reward_terms"][:, receipt["reward_names"].index(term)]
     totals=[]
     for lane in receipt["lanes"]:
         mask=slots==lane["slot"]
         all_support=-.2*.002*np.where(loads[mask]>=lane["support"]["support_threshold_n"],ankle[mask],0).max(axis=1).sum()
-        old=lane["reward_terms"].get("support_ankle_risk_s",0.)
-        totals.append(dict(slot=lane["slot"],old=old,all_loaded=float(all_support),outcome=lane["outcome"],
+        old = (float(observed[action_slots == lane["slot"]].sum(dtype=np.float64))
+               if recorded else lane["reward_terms"].get(term, 0.))
+        totals.append(dict(slot=lane["slot"],course=lane["course"],old=old,all_loaded=float(all_support),outcome=lane["outcome"],
                            return_old=lane["reward"],return_equal_deadline=lane["reward"]-.5*(lane["outcome"]=="deadline")))
     return dict(rows=totals,old_sum=sum(x["old"] for x in totals),all_loaded_sum=sum(x["all_loaded"] for x in totals),
                 changed=sum(abs(x["old"]-x["all_loaded"])>1e-7 for x in totals),
