@@ -235,13 +235,7 @@ class JointControl:
         self.release_armature = gains("armature")
         self.dynamics = configured_dynamics()
         self.asset_armature = physx.joint_armature[0].clone()
-        if self.dynamics["armature"] == "release":
-            robot.write_joint_armature_to_sim(self.release_armature)
-        readback = robot.root_physx_view.get_dof_armatures().to(self.device)
-        expected = self.release_armature if self.dynamics["armature"] == "release" else self.asset_armature
-        if not torch.equal(readback, expected.expand_as(readback)):
-            raise RuntimeError("Active PhysX joint armatures differ from the configured 29-axis values")
-        self.engine_armature = readback[0].clone()
+        self.set_armature(robot, self.dynamics["armature"], write=self.dynamics["armature"] == "release")
         self.usd_pos = physx.joint_pos_limits[0].clone()
         self.usd_speed = physx.joint_vel_limits[0].clone()
         self.usd_torque = physx.joint_effort_limits[0].clone()
@@ -272,6 +266,16 @@ class JointControl:
 
     def _tensor(self, value):
         return torch.as_tensor(value, dtype=torch.float32, device=self.device)
+
+    def set_armature(self, robot, mode, *, write):
+        values = {"asset": self.asset_armature, "release": self.release_armature}[mode]
+        if write:
+            robot.write_joint_armature_to_sim(values)
+        readback = robot.root_physx_view.get_dof_armatures().to(self.device)
+        if not torch.equal(readback, values.expand_as(readback)):
+            raise RuntimeError("Active PhysX joint armatures differ from the configured 29-axis values")
+        self.engine_armature = readback[0].clone()
+        self.dynamics["armature"] = mode
 
     def _column(self, rows, key):
         return self._tensor([float(row[key]) for row in rows])

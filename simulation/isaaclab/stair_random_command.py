@@ -9,7 +9,11 @@ ENTRY = "random-speed-entry-v1"
 BOUNDED_ENTRY = "random-speed-entry-v2"
 ORDINAL_ENTRY = "random-speed-entry-v3"
 WAYPOINT_ENTRY = "random-speed-entry-v4"
-MODES = (RANDOM, ENTRY, BOUNDED_ENTRY, ORDINAL_ENTRY, WAYPOINT_ENTRY)
+REACQUIRE_ENTRY = "random-speed-entry-v5"
+WAYPOINT_MODES = (WAYPOINT_ENTRY, REACQUIRE_ENTRY)
+MODES = (RANDOM, ENTRY, BOUNDED_ENTRY, ORDINAL_ENTRY, *WAYPOINT_MODES)
+TRANSITIONS = {(ENTRY, BOUNDED_ENTRY), (BOUNDED_ENTRY, ORDINAL_ENTRY), (ORDINAL_ENTRY, WAYPOINT_ENTRY),
+               (ORDINAL_ENTRY, REACQUIRE_ENTRY), (WAYPOINT_ENTRY, REACQUIRE_ENTRY)}
 WAYPOINT_HORIZONS_S = {"up": 18., "down": 18., "continuous": 30.}
 # Speeds are drawn independently of terrain, including for the second forward interval.
 SPEED_RANGE = (.25, .50)
@@ -49,7 +53,7 @@ class RandomSpeedSchedule:
 
 
 def heading_curriculum_supported(mode):
-    return mode in (ORDINAL_ENTRY, WAYPOINT_ENTRY)
+    return mode in (ORDINAL_ENTRY, *WAYPOINT_MODES)
 
 
 def milestone_command_spec(recorded, count):
@@ -63,7 +67,7 @@ def milestone_command_spec(recorded, count):
         raise ValueError("Unknown command schedule in the milestone receipt")
     spec = {key: recorded[key] for key in ("mode", "seed", "rollout")}
     if "targets_m_s" in recorded:
-        schedule = RandomSpeedSchedule(count, spec["seed"], spec["rollout"], waypoints=spec["mode"] == WAYPOINT_ENTRY)
+        schedule = RandomSpeedSchedule(count, spec["seed"], spec["rollout"], waypoints=spec["mode"] in WAYPOINT_MODES)
         if (recorded["speed_range_m_s"] != list(SPEED_RANGE)
                 or recorded["hold_ticks"] != HOLD_TICKS or recorded["blend_ticks"] != BLEND_TICKS
                 or not np.array_equal(recorded["targets_m_s"], schedule.targets)):
@@ -89,7 +93,7 @@ class EpisodeCommands:
         if set(spec) != {"mode", "seed", "rollout"} or spec["mode"] not in MODES:
             raise ValueError(f"Unknown command experiment {spec!r}")
         self.spec = dict(spec)
-        self.schedule = RandomSpeedSchedule(count, spec["seed"], spec["rollout"], waypoints=spec["mode"] == WAYPOINT_ENTRY)
+        self.schedule = RandomSpeedSchedule(count, spec["seed"], spec["rollout"], waypoints=spec["mode"] in WAYPOINT_MODES)
         self.gate = None
         if spec["mode"] == ENTRY:
             from simulation.isaaclab.stair_entry_readiness import StairEntryReadiness
@@ -100,9 +104,9 @@ class EpisodeCommands:
         elif spec["mode"] == ORDINAL_ENTRY:
             from simulation.isaaclab.stair_entry_readiness_v3 import OrdinalStairEntryReadiness
             self.gate = OrdinalStairEntryReadiness(count, camera_config)
-        elif spec["mode"] == WAYPOINT_ENTRY:
+        elif spec["mode"] in WAYPOINT_MODES:
             from simulation.isaaclab.stair_entry_readiness_v4 import WaypointEntryReadiness
-            self.gate = WaypointEntryReadiness(count, camera_config)
+            self.gate = WaypointEntryReadiness(count, camera_config, recover_to_view=spec["mode"] == REACQUIRE_ENTRY)
         self.tick = None
         self.value = None
         self.nominal = None
@@ -112,7 +116,7 @@ class EpisodeCommands:
         if self.gate is not None:
             self.gate.active_indices = np.flatnonzero(active)
             inputs = (tick, axial.detach().cpu().numpy(), state["torso_pose"][:, 3:].detach().cpu().numpy())
-            if self.spec["mode"] in (ORDINAL_ENTRY, WAYPOINT_ENTRY, PLANTED_RESTART_EVAL, OBSERVED_SWING_EVAL):
+            if self.spec["mode"] in (ORDINAL_ENTRY, *WAYPOINT_MODES, PLANTED_RESTART_EVAL, OBSERVED_SWING_EVAL):
                 self.gate.capture(*inputs, relative_ankle_poses(state))
             else:
                 self.gate.capture(*inputs)
@@ -162,9 +166,7 @@ def load_curriculum(output, progress, checkpoint, file_digest):
         return curriculum
     if previous != curriculum.get("previous"):
         raise ValueError("Curriculum differs from the resumed policy")
-    if previous is not None and (previous["mode"], curriculum["mode"]) not in ((ENTRY, BOUNDED_ENTRY),
-                                                                                (BOUNDED_ENTRY, ORDINAL_ENTRY),
-                                                                                (ORDINAL_ENTRY, WAYPOINT_ENTRY)):
+    if previous is not None and (previous["mode"], curriculum["mode"]) not in TRANSITIONS:
         raise ValueError("Unsupported curriculum transition")
     if progress["ppo_updates"] != curriculum["parent_update"] or file_digest(checkpoint) != curriculum["parent_sha256"]:
         raise ValueError("Command curriculum does not match the source checkpoint")
@@ -177,8 +179,7 @@ def apply_pending_curriculum(output, progress, checkpoint, current, file_digest,
     if not pending.exists():
         return current
     proposal = json.loads(pending.read_text())
-    transitions = {BOUNDED_ENTRY: ORDINAL_ENTRY, ORDINAL_ENTRY: WAYPOINT_ENTRY}
-    if (not current or current["mode"] not in transitions or proposal.get("mode") != transitions[current["mode"]]
+    if (not current or current["mode"] == ENTRY or (current["mode"], proposal.get("mode")) not in TRANSITIONS
             or proposal.get("previous") != current or proposal.get("parent_update") != progress["ppo_updates"]):
         return current
     expected = dict(schema=1, previous=current, mode=proposal["mode"], parent_update=progress["ppo_updates"],

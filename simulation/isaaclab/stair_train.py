@@ -37,7 +37,7 @@ from simulation.isaaclab.stair_ppo_optimizer import (
     PREVIOUS_MODE, SCALE_LR, adaptive_settings, bound_log_std, current_layout, finish_adaptive_step,
     is_adaptive, restore_ppo_optimizer, split_official_optimizer,
 )
-from simulation.isaaclab.stair_dynamics import configured_reset_profile, configured_dynamics
+from simulation.isaaclab.stair_dynamics import configured_reset_profile, configured_dynamics, training_armature_profile
 from simulation.isaaclab.stair_domain import domain_profile
 from simulation.isaaclab.stair_signal_config import ppo_discount
 from simulation.isaaclab.stair_resume_contract import compatible_resume_course
@@ -1231,6 +1231,11 @@ def main():
             parser.error("Stair physics randomization requires parallel Isaac environments")
         continual_spec["domain_randomization"] = dr
     dynamics = configured_dynamics()
+    armature_trial = training_armature_profile()
+    if armature_trial != "off":
+        if args.num_envs < 2 or dynamics["armature"] != "asset":
+            parser.error("The training-only armature trial requires parallel collection and the asset nominal armature")
+        continual_spec["training_armature_profile"] = armature_trial
     if dynamics["armature"] != "asset" or dynamics["target_limit"] != "position-and-slew":
         continual_spec["dynamics"] = dynamics
     if official:

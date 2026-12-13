@@ -10,7 +10,7 @@ import torch
 from simulation.isaaclab.stair_command import ASCENT_SWEEP_EVAL, OBSERVED_SWING_EVAL, PLANTED_RESTART_EVAL
 from simulation.isaaclab.stair_collect import COURSE_ORDER
 from simulation.isaaclab.stair_course import common_gait_rule
-from simulation.isaaclab.stair_dynamics import configured_reset_profile
+from simulation.isaaclab.stair_dynamics import configured_reset_profile, training_armature_profile
 from simulation.isaaclab.stair_heading_reward import HEADING_REWARD_SPEC, HEADING_TERMS, StairHeadingReward
 from simulation.isaaclab.stair_policy import PHYSICS_HZ, POLICY_HZ
 from simulation.isaaclab.stair_smoke import json_value
@@ -66,10 +66,10 @@ def _capture_policy_depth(world, policy, viewer, measured_depth, trace=None):
 
 
 def _command_horizon(courses, spec):
-    from simulation.isaaclab.stair_random_command import WAYPOINT_ENTRY, WAYPOINT_HORIZONS_S
+    from simulation.isaaclab.stair_random_command import WAYPOINT_MODES, WAYPOINT_HORIZONS_S
 
     for course in courses:
-        if spec is not None and spec.get("mode") == WAYPOINT_ENTRY:
+        if spec is not None and spec.get("mode") in WAYPOINT_MODES:
             if course.pre_waypoint_horizon_s is None:
                 course.pre_waypoint_horizon_s = course.horizon_s
             course.horizon_s = WAYPOINT_HORIZONS_S[course.kind]
@@ -135,10 +135,10 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
     limit = horizon if policy_steps is None else min(horizon, policy_steps)
     count = len(courses)
     log_std = log_std.detach().clone()
-    if domain_identity is None:
-        env.reset(reset_deltas=reset_deltas)
-    else:
-        env.reset(reset_deltas=reset_deltas, training_domain=domain_identity)
+    reset_options = {"training_domain": domain_identity} if domain_identity is not None else {}
+    if training_identity is not None and training_armature_profile() != "off":
+        reset_options["training_armature"] = True
+    env.reset(reset_deltas=reset_deltas, **reset_options)
     _configure_commands(env, command_experiment)
     env.camera.reset()
     from simulation.isaaclab.stair_contact_curriculum import BoundedContact, MODE, training_contact_mode

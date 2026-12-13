@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from simulation.isaaclab.stair_first_contact import analyze
-from simulation.isaaclab.stair_random_command import ORDINAL_ENTRY, WAYPOINT_ENTRY, RandomSpeedSchedule
+from simulation.isaaclab.stair_random_command import ORDINAL_ENTRY, WAYPOINT_MODES, RandomSpeedSchedule
 
 
 def digest(path):
@@ -35,12 +35,12 @@ def score(receipt):
     mode = spec["mode"]
     dataset = receipt.parent / manifest["dataset"]["path"]
     contact = analyze(receipt)  # Checks raw data digest, accepted clock and contact witnesses.
-    schedule = RandomSpeedSchedule(75, spec["seed"], spec["rollout"], waypoints=mode == WAYPOINT_ENTRY)
+    schedule = RandomSpeedSchedule(75, spec["seed"], spec["rollout"], waypoints=mode in WAYPOINT_MODES)
     with np.load(dataset, allow_pickle=False) as archive:
         names = ["action_slot", "action_episode_tick", "action_accepted_tick", "action_entry_reason",
                  "action_command", "action_requested_command", "action_terminal_cause", "physics_slot", "physics_torso_pose",
                  "action_entry_phase", "action_entry_swing_foot", "physics_foot_surface_load"]
-        if mode == WAYPOINT_ENTRY:
+        if mode in WAYPOINT_MODES:
             names += ["action_entry_foot_odometry_m", "action_entry_waypoint_origin_m",
                       "action_entry_waypoint_index", "action_entry_retreats"]
         data = {k: archive[k] for k in names}
@@ -87,7 +87,7 @@ def score(receipt):
             loads = data["physics_foot_surface_load"][data["physics_slot"] == slot]
             report["transfer"] = force_witness(int(clock[j]), foot, loads[:,:,manifest["surface_names"].index("iic_tread_1")],
                                                support["support_threshold_n"])
-        if mode == WAYPOINT_ENTRY:
+        if mode in WAYPOINT_MODES:
             braking = reasons == "operator_waypoint_braking"
             stopped = reasons == "operator_waypoint_hold"
             np.testing.assert_array_equal(cmd[stopped], np.zeros((int(stopped.sum()),3), dtype=cmd.dtype))
@@ -157,7 +157,7 @@ if __name__ == "__main__":
     parser.add_argument("--compare", nargs=2, type=Path)
     parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--sha256")
-    parser.add_argument("--mode", choices=(ORDINAL_ENTRY,WAYPOINT_ENTRY))
+    parser.add_argument("--mode", choices=(ORDINAL_ENTRY,*WAYPOINT_MODES))
     parser.add_argument("--seed", type=int, default=31001)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()

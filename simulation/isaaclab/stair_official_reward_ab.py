@@ -66,9 +66,15 @@ def capture(training, dest, *, parent=None, rollout=1):
         raise ValueError("Need one sealed official rollout from the exact parent checkpoint")
     receipt, raw = matches[0]
     physics = receipt.with_name(raw["dataset"]["path"])
+    p = torch.load(ck, map_location="cpu", weights_only=True)
+    source = p["progress"]
+    curriculum = source.get("training_command_curriculum")
+    mode = curriculum["mode"] if curriculum else OPERATOR_CLOCK_PROTOCOL
+    command = dict(mode=mode, seed=seed, rollout=rollout) if curriculum else None
     if (raw["policy_mode"] != "ppo_sample" or raw["status"] != "recorded" or len(raw["lanes"]) != 75
             or raw["seed"] != seed or raw["gait_rule_id"] != SAFE_GAIT_RULE_ID or not all(
-                lane["course_geometry"]["command_protocol"] == OPERATOR_CLOCK_PROTOCOL for lane in raw["lanes"])
+                lane["course_geometry"]["command_protocol"] == mode
+                and lane["course_geometry"].get("command_experiment") == command for lane in raw["lanes"])
             or file_sha256(receipt) != receipt.parent.name or file_sha256(physics) != raw["dataset"]["sha256"]):
         raise ValueError("Invalid official rollout evidence")
     with np.load(physics, allow_pickle=False) as archive:
@@ -80,17 +86,16 @@ def capture(training, dest, *, parent=None, rollout=1):
         hashes = archive["action_depth_history_sha256"][indices]
         if any(sha256(img.tobytes()).digest() != digest.tobytes() for img, digest in zip(batch["depth_history"], hashes)):
             raise ValueError("PPO depth does not match actual inference")
-    p = torch.load(ck, map_location="cpu", weights_only=True)
-    source = p["progress"]
     moments = {int(s["step"]) for s in p["optimizer"]["state"].values()}
     if (source.get("initialization_mode") != MODE or source["rollouts_attempted"] + 1 != rollout
             or moments != ({source["optimizer_steps"]} if source["optimizer_steps"] else set())
             or (rollout == 1 and source["optimizer_steps"])
             or actor_digest(dict(p["mean_policy"], raw_action_log_std=p["log_std"])) != raw["behavior_policy_sha256"]):
         raise ValueError("Parent weights, Adam moments or rollout counter disagree with the recorded policy")
-    provenance = training / "checkpoint-0000.provenance.json"
+    origin_dir = training / "initialization-evidence" if manifest.get("material_phase") else training
+    provenance = origin_dir / "checkpoint-0000.provenance.json"
     source_zero = json.loads(provenance.read_text())
-    lineage_sha = file_sha256(training / "checkpoint-0000.pt")
+    lineage_sha = file_sha256(origin_dir / "checkpoint-0000.pt")
     if (source_zero["checkpoint_sha256"] != lineage_sha
             or source_zero["official_initialization"] != manifest["official_initialization"]):
         raise ValueError("Bootstrap provenance disagrees with the run manifest or checkpoint")
@@ -99,6 +104,7 @@ def capture(training, dest, *, parent=None, rollout=1):
                   receipt_path=str(receipt), receipt_sha256=file_sha256(receipt), dataset_sha256=file_sha256(physics),
                   rollout=rollout, parent_ppo_updates=source["ppo_updates"], parent_optimizer_steps=source["optimizer_steps"],
                   landmark_checkpoint_sha256=lineage_sha, transitions=len(indices), lanes=len(raw["lanes"]), physics_seed=seed,
+                  manifest_path=str(training / "manifest.json"), manifest_sha256=file_sha256(training / "manifest.json"),
                   behavior_policy_sha256=raw["behavior_policy_sha256"], reset_deltas=raw["reset_metadata"]["reset_deltas"],
                   verified_columns=["slot", "episode_tick", "accepted_tick", "raw_action", "body_history", "depth_history"],
                   outcomes=dict(Counter(l["outcome"] for l in raw["lanes"])))
@@ -195,7 +201,7 @@ def ordered_landing_events(receipt):
 
 def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_deficit_only=False,
         departure_lip_impulse=False, treatment_lr_scale=None, actor_gae_lambda=None, remove_approach=False,
-        first_ordered_landing=False, rear_departure_cost=False):
+        first_ordered_landing=False, rear_departure_cost=False, all_support_ankle=False):
     """Start both arms from the saved policy and Adam state at every learning rate trial."""
     if GAIT_RULE_ID != SAFE_GAIT_RULE_ID or command_protocol() != OPERATOR_CLOCK_PROTOCOL:
         raise ValueError("The experiment requires the official command and safe-finish contract")
@@ -216,9 +222,12 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_def
     if provenance["checkpoint_sha256"] != zero_sha:
         raise ValueError("The bootstrap provenance no longer matches the run")
     if sum((first_riser_deficit_only, departure_lip_impulse, treatment_lr_scale is not None,
-            actor_gae_lambda is not None, remove_approach, first_ordered_landing, rear_departure_cost)) > 1:
+            actor_gae_lambda is not None, remove_approach, first_ordered_landing, rear_departure_cost, all_support_ankle)) > 1:
         raise ValueError("Select one isolated intervention")
-    if rear_departure_cost:
+    if all_support_ankle:
+        events = None
+        feature_inputs = {}
+    elif rear_departure_cost:
         events = analyze_rear_departure_cost(archive)
         feature_inputs = {}
     elif first_ordered_landing:
@@ -259,7 +268,18 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_def
     with np.load(sample, allow_pickle=False) as npz:
         common = {k: torch.from_numpy(npz[k]).to(device) for k in npz.files if k != "rollout_index"}
     arms = ("control", "treatment")
-    if remove_approach:
+    if all_support_ankle:
+        from simulation.isaaclab.stair_ankle_reward_trial import all_support_batch
+        manifest_path = Path(capture["manifest_path"])
+        if file_sha256(manifest_path) != capture["manifest_sha256"]:
+            raise ValueError("Changed joint specification in reward trial")
+        manifest = json.loads(manifest_path.read_text())
+        treatment, feature_inputs = all_support_batch(common, archive, manifest["joints"])
+        if not feature_inputs["changed_reward_rows"]:
+            replace_json(dest / "ankle-reward-no-change.json", feature_inputs)
+            raise ValueError("The captured batch has zero changed ankle reward rows")
+        batches = {"control": common, "treatment": treatment}
+    elif remove_approach:
         treatment, credits = without_approach_credit(common, archive)
         feature_inputs["approach_credit_by_lane"] = credits
         batches = {"control": common, "treatment": treatment}
@@ -277,6 +297,9 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_def
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
     torch.set_num_threads(3 if device.type == "cpu" else 1)
+    if all_support_ankle:
+        from simulation.isaaclab.stair_ankle_reward_trial import first_policy_gradient
+        feature_inputs["first_actor_gradient"] = first_policy_gradient(saved, common, treatment, minibatch_seed)
     rate = saved["optimizer"]["param_groups"][0]["lr"]
     attempts = []
     for trial in range(7):
@@ -340,6 +363,10 @@ def fit(dest, landmark_receipt, device, minibatch_seed=73001, *, first_riser_def
     feature = "actor_gae_lambda" if actor_gae_lambda is not None else "learning_rate"
     total_delta = events["total_reward_delta"] if events is not None else 0.
     event_count = events["nonzero_episodes"] if events is not None else 0
+    if all_support_ankle:
+        feature = "all-support-ankle-v1"
+        total_delta = feature_inputs["total_ankle_delta"]
+        event_count = len(feature_inputs["affected_slots"])
     if remove_approach:
         feature = "remove_approach_credit"
         total_delta = -sum(lane["approach_credit"] for lane in credits)
@@ -363,6 +390,8 @@ def main():
     parser.add_argument("--parent", type=Path)
     parser.add_argument("--rollout", type=int, default=1)
     features = parser.add_mutually_exclusive_group()
+    features.add_argument("--all-support-ankle", action="store_true",
+                          help="Apply the unchanged ankle-risk cost to each loaded support foot on all tops")
     features.add_argument("--first-riser-deficit-only", action="store_true")
     features.add_argument("--departure-lip-impulse", action="store_true",
                           help="Apply the calibrated side impulse coefficient to descent departure lip contacts")
@@ -384,13 +413,13 @@ def main():
     if args.fit:
         if (not args.departure_lip_impulse and args.treatment_lr_scale is None and args.actor_gae_lambda is None
                 and not args.remove_approach and not args.first_ordered_landing and not args.rear_departure_cost
-                and not args.landmark_receipt):
+                and not args.all_support_ankle and not args.landmark_receipt):
             parser.error("--fit requires the native --landmark-receipt")
         result = fit(args.output.resolve(), args.landmark_receipt, torch.device(args.device),
                      first_riser_deficit_only=args.first_riser_deficit_only, departure_lip_impulse=args.departure_lip_impulse,
                      treatment_lr_scale=args.treatment_lr_scale, actor_gae_lambda=args.actor_gae_lambda,
                      remove_approach=args.remove_approach, first_ordered_landing=args.first_ordered_landing,
-                     rear_departure_cost=args.rear_departure_cost)
+                     rear_departure_cost=args.rear_departure_cost, all_support_ankle=args.all_support_ankle)
         print(json.dumps({k: v for k, v in result.items() if k != "children"}), flush=True)
         return
     if args.wait_for_sample:

@@ -118,17 +118,79 @@ def check_serial(args):
     print("SERIAL_DYNAMICS_COMPLETE", env.tick, flush=True)
 
 
+def check_training_switch(args):
+    import torch
+    from simulation.isaaclab.stair_course import Course
+    from simulation.isaaclab.stair_dynamics import training_armature_profile
+    from simulation.isaaclab.stair_policy import load_config
+    from simulation.isaaclab.stair_smoke import USD, load_checkpoint_policy
+    from simulation.isaaclab.stair_train import make_critic
+    from simulation.isaaclab.stair_vector_collect import collect_vector_rollout, evaluate_vector_rollout
+    from simulation.isaaclab.stair_vector_depth import VectorStairDepth, VectorStairInputs
+    from simulation.isaaclab.stair_vector_env import StairVectorEnv
+
+    if training_armature_profile() != "release-v1":
+        raise ValueError("Expected the training-only release-v1 armature profile")
+    model = Path("/workspace/stair-model")
+    actor, parent = load_checkpoint_policy(args.checkpoint)
+    actor = actor.cuda()
+    courses = [Course(kind, .05, going_m=.26) for kind in ("up", "down", "continuous")]
+    env = StairVectorEnv(courses, load_config(model), USD, "cuda:0",
+                         camera_factory=lambda cfg, count, dev: VectorStairDepth(count, cfg, dev))
+    inputs = VectorStairInputs(model, len(courses), "cuda:0")
+    records = []
+
+    def readback(stage, mode):
+        target = env.joints.release_armature if mode == "release" else env.joints.asset_armature
+        live = env.view.get_dof_armatures().cpu()
+        assert live.shape == (len(courses), 29) and torch.equal(live, target.cpu().expand_as(live))
+        records.append(dict(stage=stage, mode=mode, lanes=live.tolist()))
+
+    readback("fresh", "asset")
+    argspec = dict(mode="random-speed-entry-v3", seed=31001, rollout=0)
+    if args.armature_switch == "shared":
+        phase = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
+        critic = make_critic("cuda:0")
+        critic.load_state_dict(phase["critic"])
+        def train():
+            collect_vector_rollout(env, courses, 1, critic, phase["log_std"].cuda(), actor, inputs,
+                                   training_identity=(31001, parent["ppo_updates"]+1))
+        train()
+        readback("training", "release")
+        train()
+        readback("repeated_training_reset", "release")
+    reports, _ = evaluate_vector_rollout(env, courses, actor, inputs, command_experiment=argspec)
+    readback("frozen_curriculum_evaluation", "asset")
+    if args.armature_switch == "shared":
+        train()
+        readback("subsequent_training", "release")
+        env.reset()
+        readback("nominal_reset", "asset")
+    result = dict(parent=parent, profile=training_armature_profile(), process=args.armature_switch,
+                  joints=env.robot.joint_names, nominal=env.joints.asset_armature.tolist(),
+                  release=env.joints.release_armature.tolist(), readbacks=records,
+                  outcomes=[r["outcome"] for r in reports])
+    with (args.output / "switch.json").open("x") as stream:
+        json.dump(result, stream, indent=2)
+        stream.write("\n")
+
+
 def main():
     from isaaclab.app import AppLauncher
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--serial", action="store_true")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--serial", action="store_true")
+    modes.add_argument("--armature-switch", choices=("shared", "independent"))
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     app = AppLauncher(headless=True, enable_cameras=True, device="cuda:0").app
     try:
-        (check_serial if args.serial else run)(args)
+        if args.armature_switch:
+            check_training_switch(args)
+        else:
+            (check_serial if args.serial else run)(args)
     except BaseException:
         traceback.print_exc()
         raise

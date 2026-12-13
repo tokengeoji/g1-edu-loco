@@ -106,7 +106,7 @@ def _panel(training, path, manifest, manifest_snapshot, scope, update):
         geometry = lane["course_geometry"]
         expected = (course["kind"], course["geometry"]["riser_height_m"], course["geometry"]["going_m"])
         keys = ("course", "rise_m", "going_m")
-        if spec["mode"] == "random-speed-entry-v4":
+        if spec["mode"] in ("random-speed-entry-v4", "random-speed-entry-v5"):
             from simulation.isaaclab.stair_random_command import WAYPOINT_HORIZONS_S
             course = dict(course, horizon_s=WAYPOINT_HORIZONS_S[course["kind"]])
         _require(tuple(cell[k] for k in keys) == tuple(lane[k] for k in keys) == expected

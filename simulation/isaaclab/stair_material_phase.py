@@ -15,6 +15,7 @@ import torch
 from simulation.isaaclab import stair_official
 from simulation.isaaclab.stair_contact_motion import MATERIAL, RULE_IDS, configured_estimator
 from simulation.isaaclab.stair_course import GAIT_RULE_ID, geometry_batch
+from simulation.isaaclab.stair_dynamics import configured_dynamics, training_armature_profile
 from simulation.isaaclab.stair_slip import LEGACY_SAFE_GAIT_RULE_ID, MATERIAL_GAIT_RULE_ID
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -149,6 +150,67 @@ def prepare(source_run, checkpoint, expected_sha, destination, model):
             shutil.rmtree(staging)
 
 
+def prepare_armature(source, checkpoint, expected_sha, destination, model):
+    """Fork a material checkpoint byte-for-byte, with release armature restricted to training resets."""
+    source, checkpoint, destination = (p.resolve() for p in (source, checkpoint, destination))
+    profile = training_armature_profile()
+    if (profile != "release-v1" or configured_dynamics()["armature"] != "asset"
+            or GAIT_RULE_ID != MATERIAL_GAIT_RULE_ID or configured_estimator() != MATERIAL):
+        raise ValueError("Use the strict material profile, nominal asset armature and training-only release-v1")
+    if destination.exists() or destination.is_relative_to(source.parent):
+        raise ValueError("Prepare a new output outside the source run")
+    manifest = read(source / "manifest.json")
+    if (manifest.get("gait_rule_id") != MATERIAL_GAIT_RULE_ID or not manifest.get("material_phase")
+            or manifest["official_initialization"] != stair_official.provenance(model, GAIT_RULE_ID)
+            or "training_armature_profile" in manifest["continual"]):
+        raise ValueError("Expected a material parent under nominal armature")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
+        stage = Path(tmp) / "training"
+        rolling = stage / "rolling"
+        rolling.mkdir(parents=True)
+        pin = stage / "armature-parent.pt"
+        shutil.copyfile(checkpoint, pin)
+        if digest(pin) != expected_sha:
+            raise ValueError("Material training-armature parent checksum mismatch")
+        weights = torch.load(pin, map_location="cpu", weights_only=True)
+        p = weights["progress"]
+        if (p["gait_rule_id"] != MATERIAL_GAIT_RULE_ID or p.get("material_phase") != manifest["material_phase"]
+                or p.get("initialization_mode") != manifest["official_initialization"]["mode"]
+                or p["status"] in ("interrupted", "completed") or p["ppo_updates"] < 1):
+            raise ValueError("Checkpoint and material source disagree or session is inactive")
+        for name, key in (("training-command-curriculum.json", "training_command_curriculum"),
+                          ("training-heading-reward.json", "training_heading_reward")):
+            if read(source / name) != p.get(key):
+                raise ValueError(f"Checkpoint schedule mismatch for {name}")
+        (stage / "verification").mkdir()
+        for name in ("training-command-curriculum.json", "training-heading-reward.json", "training-approach.json",
+                     "material-provenance.json", "material-parent.pt", MATERIAL_GAIT_RULE_ID + ".json",
+                     "verification/plan.json"):
+            shutil.copyfile(source / name, stage / name)
+        if digest(stage / "material-parent.pt") != manifest["material_bootstrap_sha256"]:
+            raise ValueError("Material bootstrap checkpoint digest mismatch")
+        shutil.copytree(source / "initialization-evidence", stage / "initialization-evidence")
+        for update in (0, 1):
+            stair_official.verify_prior_boundary(stage / "initialization-evidence", update, 75,
+                                                 expected_gait=LEGACY_SAFE_GAIT_RULE_ID)
+        os.link(pin, rolling / f"checkpoint-{p['checkpoint_sequence'] % 2}.pt")
+        phase = dict(profile=profile, parent_sha256=expected_sha, parent_update=p["ppo_updates"],
+                     parent_sequence=p["checkpoint_sequence"], source=str(checkpoint), nominal_armature="asset",
+                     source_manifest_sha256=digest(source / "manifest.json"))
+        argv = list(manifest["argv"])
+        argv[argv.index("--output") + 1] = str(destination)
+        if "--live-port" in argv:
+            index = argv.index("--live-port")
+            del argv[index:index+2]
+        child = dict(manifest, argv=argv, live_url=None, training_armature_phase=phase,
+                     continual=dict(manifest["continual"], training_armature_profile=profile))
+        write(stage / "manifest.json", child)
+        write(stage / "session.json", dict(p, status="prepared"))
+        stage.rename(destination)
+    return dict(phase=phase, startup_command=argv)
+
+
 if __name__ == '__main__':
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--source-training',type=Path,required=True)
@@ -156,5 +218,8 @@ if __name__ == '__main__':
     cli.add_argument('--sha256',required=True)
     cli.add_argument('--output',type=Path,required=True)
     cli.add_argument('--model',type=Path,required=True)
+    cli.add_argument('--training-armature-only',action='store_true',
+                     help='Prepare a training-only armature trial from an existing material checkpoint')
     args=cli.parse_args()
-    print(json.dumps(prepare(args.source_training,args.checkpoint,args.sha256,args.output,args.model),indent=2))
+    prepare_phase = prepare_armature if args.training_armature_only else prepare
+    print(json.dumps(prepare_phase(args.source_training,args.checkpoint,args.sha256,args.output,args.model),indent=2))

@@ -46,8 +46,10 @@ class FootOdometry:
 class WaypointEntryReadiness(OrdinalStairEntryReadiness):
     max_target_age_ticks = 300
 
-    def __init__(self, count, camera):
+    def __init__(self, count, camera, *, recover_to_view=False):
         super().__init__(count, camera)
+        self.recover_to_view = recover_to_view
+        self.retreat_odometry = np.zeros(count)
         self.odometry = [FootOdometry() for _ in range(count)]
         self.origin = np.full(count, np.nan)
         self.waypoint = np.zeros(count, int)
@@ -106,7 +108,7 @@ class WaypointEntryReadiness(OrdinalStairEntryReadiness):
             if reacquired:
                 self._clear_entry(i)
                 detail.update(phase="align", reason="reacquired_entry")
-            elif not fresh or tick-start_tick >= 350 or target is None or target.front-start_front >= MAX_RETREAT_M:
+            elif self._retreat_limit(i, tick, fresh, target):
                 self._clear_entry(i)
                 detail.update(phase="align", reason="retry_visual_alignment")
             elif self._on_departure(i, target, feet, gravity) and request[0] > 0:
@@ -136,6 +138,7 @@ class WaypointEntryReadiness(OrdinalStairEntryReadiness):
             wait = tick-self.block_start[i]
             if wait >= 125 and self.retry_count[i] < 2 and fresh and target is not None and self._on_departure(i, target, feet, gravity):
                 self.retreat_start[i] = (tick, target.front)
+                self.retreat_odometry[i] = odom.distance
                 self.retry_count[i] += 1
                 detail["reason"] = "prepare_departure_retreat"
             elif wait >= 750:
@@ -170,6 +173,20 @@ class WaypointEntryReadiness(OrdinalStairEntryReadiness):
                 detail["reason"] = "operator_waypoint_braking"
         detail["forward_vx_m_s"] = float(command[0])
         return command
+
+    def _retreat_limit(self, i, tick, fresh, target):
+        if not fresh or target is None:
+            return True
+        start_tick, start_front = self.retreat_start[i]
+        if not self.recover_to_view:
+            return tick-start_tick >= 350 or target.front-start_front >= MAX_RETREAT_M
+        # Three archived v4 lanes spent their entire 7 cm budget with the first
+        # lip still in the camera's near blind region. Back only far enough for
+        # the original near lip and its return to view, plus a discrete-step margin.
+        # Limit travel with both sole odometry and target motion, independent of terrain truth.
+        needed = np.clip(.34-start_front, MAX_RETREAT_M, .18)
+        retreat = self.retreat_odometry[i] - self.odometry[i].distance
+        return tick-start_tick >= 900 or max(retreat, target.front-start_front) >= needed
 
     def _on_departure(self, i, target, feet, gravity):
         if self.crossed[i].any():

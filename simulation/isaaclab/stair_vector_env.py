@@ -19,7 +19,7 @@ from simulation.isaaclab.stair_contacts import (
 )
 from simulation.isaaclab.stair_course import Contact, CourseTracker
 from simulation.isaaclab.stair_domain import StairDomain, domain_profile, prepare_friction
-from simulation.isaaclab.stair_dynamics import configured_reset_profile
+from simulation.isaaclab.stair_dynamics import configured_reset_profile, training_armature_profile
 from simulation.isaaclab.stair_sole_geometry import read_sole_shapes, sole_lower_z, sole_tensors
 from simulation.isaaclab.stair_env import DT, POLICY_TICKS, spawn_course
 from simulation.isaaclab.stair_policy import JointControl, POLICY_HZ
@@ -100,6 +100,8 @@ class StairVectorEnv:
             raise RuntimeError(f"Unexpected PhysX lane ordering: {actual!r}")
         self.indices = torch.arange(self.count, device=self.device, dtype=torch.long)
         self.joints = JointControl(cfg, self.robot, device)
+        self.nominal_armature = self.joints.dynamics["armature"]
+        self.training_armature = training_armature_profile()
         if any(torch.count_nonzero(getter()).item() for getter in
                (self.view.get_dof_stiffnesses, self.view.get_dof_dampings)):
             raise RuntimeError("Unexpected implicit joint drive in the shared scene")
@@ -218,7 +220,7 @@ class StairVectorEnv:
         all_state = torch.cat([v.reshape(self.count, -1) for v in candidate.values()], dim=1)
         return out_of_bounds | ~torch.isfinite(all_state).all(dim=1)
 
-    def reset(self, *, reset_profile=None, reset_deltas=None, training_domain=None):
+    def reset(self, *, reset_profile=None, reset_deltas=None, training_domain=None, training_armature=False):
         if training_domain is not None and self.domain is None:
             raise ValueError("A domain sampling identity was supplied to a nominal simulator")
         domain_receipt = None
@@ -238,6 +240,9 @@ class StairVectorEnv:
                          for course, mass in zip(self.courses, self.all_masses)]
         self.view.set_disable_gravities(self.gravity_flags, self.gravity_indices)
         self.robot.reset()
+        if self.training_armature != "off":
+            target = "release" if training_armature else self.nominal_armature
+            self.joints.set_armature(self.robot, target, write=target != self.joints.dynamics["armature"])
         if self.camera is not None:
             self.camera.reset()
         root = self.robot.data.default_root_state.clone()
