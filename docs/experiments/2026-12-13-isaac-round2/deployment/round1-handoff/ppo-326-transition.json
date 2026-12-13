@@ -1,0 +1,95 @@
+{
+  "run": "isaac-g1-official-stair-material-round1-v5",
+  "ppo_update": 326,
+  "before_path": "/workspace/runs/g1-round2-successor-preparation/saved-checkpoints/isaac-g1-official-stair-material-round1-v5/7dfb01cf184c83a211b9eafb582a7b6b3206c4f49f42fedff9f890babb06b327.pt",
+  "before_sha256": "7dfb01cf184c83a211b9eafb582a7b6b3206c4f49f42fedff9f890babb06b327",
+  "after_path": "/workspace/runs/g1-round2-successor-preparation/saved-checkpoints/isaac-g1-official-stair-material-round1-v5/b88f96cedc130e6cae73f2179a6c51c2fdf6655106f32ab3797b24e7fb48c483.pt",
+  "after_sha256": "b88f96cedc130e6cae73f2179a6c51c2fdf6655106f32ab3797b24e7fb48c483",
+  "after_bytes": 18615753,
+  "new_transitions": 11575,
+  "scale_shape": [
+    29
+  ],
+  "actual_tensors": {
+    "encoder": {
+      "tensors": 8,
+      "changed_tensors": 8,
+      "elements": 689060,
+      "changed_elements": 247338,
+      "maximum_abs_delta": 9.94466245174408e-05
+    },
+    "actor": {
+      "tensors": 8,
+      "changed_tensors": 8,
+      "elements": 627229,
+      "changed_elements": 597370,
+      "maximum_abs_delta": 9.262561798095703e-05
+    },
+    "critic": {
+      "tensors": 6,
+      "changed_tensors": 6,
+      "elements": 231937,
+      "changed_elements": 231425,
+      "maximum_abs_delta": 0.01027350127696991
+    },
+    "log_std": {
+      "tensors": 1,
+      "changed_tensors": 1,
+      "elements": 29,
+      "changed_elements": 29,
+      "maximum_abs_delta": 0.006000041961669922
+    }
+  },
+  "adam": [
+    {
+      "role": "actor_encoder",
+      "parameters": 16,
+      "step_increases": [
+        20
+      ],
+      "previous_lr": 1.5432098765432102e-06,
+      "saved_lr": 1.5432098765432102e-06
+    },
+    {
+      "role": "critic",
+      "parameters": 6,
+      "step_increases": [
+        20
+      ],
+      "previous_lr": 0.0003,
+      "saved_lr": 0.0003
+    },
+    {
+      "role": "log_std",
+      "parameters": 1,
+      "step_increases": [
+        20
+      ],
+      "previous_lr": 0.0003,
+      "saved_lr": 0.0003
+    }
+  ],
+  "native_ppo": {
+    "optimizer_steps_this_update": 20,
+    "optimizer_schedule": "official-split-adaptive-v3",
+    "post_update_exact_kl": 0.009170811623334885,
+    "critic_only": false,
+    "learning_rate": 1.5432098765432102e-06,
+    "next_learning_rate": 1.5432098765432102e-06,
+    "accepted_log_std_lr": 0.0003,
+    "next_log_std_lr": 0.0003,
+    "mean_std_before": 0.051739779249370836,
+    "mean_std_after": 0.05183683905042254,
+    "mean_slot_return": -3.5700732421875,
+    "episode_outcomes": {
+      "foot_side_collision": 46,
+      "entry_reacquisition_failed": 3,
+      "loaded_foot_slip": 23,
+      "hardware_limit_exceeded": 2,
+      "complete": 1
+    },
+    "transitions": 3841226
+  },
+  "native_progress": "/workspace/runs/isaac-g1-official-stair-material-round1-v5/training/progress.jsonl",
+  "optimizer_origin": "c3fabb84693f43c9dfef2ed8afba4e9f9b74f64569e4a2618583bbeefc3e3e32"
+}

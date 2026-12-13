@@ -1,0 +1,87 @@
+{
+  "source_checkout": "/workspace/g1-round2-stair",
+  "source_base_commit": "a3afa66d9c1924f208778106d2c1685a3ab0e317",
+  "effective_source_sha256": {
+    "stair_reset_readback.py": "fa4ba3dc60cfd79e8e3ef5af9861e8b1ffee3f37b1547b3b567443c931836503",
+    "stair_vector_env.py": "e0819abb64d2408bf1b05b2dc955cc37781252dd238c33e490d96e3f3ea4e62f",
+    "stair_domain.py": "fc44a3c4865004752d1731cd05639f594c8708e11f4afc8d5d89619ed2836722",
+    "stair_straight_exposure.py": "d1bde6f511301f139642a3a4529555bdbde6cff5ff82f4780b67e1c5cadb2562"
+  },
+  "native_isolated_camera_free": true,
+  "native_isaac_cuda": true,
+  "training_environment": {
+    "G1_STAIR_SLIP_ESTIMATOR": "material-displacement-v2",
+    "G1_STAIR_STRAIGHT_EXPOSURE": "balanced-half-v1",
+    "G1_STAIR_MATERIAL_PHASE": "1",
+    "G1_STAIR_SYMMETRY_PROFILE": "mirror-v1",
+    "G1_STAIR_HEADING_PROFILE": "straight-stair-heading-v2",
+    "G1_STAIR_SAFE_FINISH": "1",
+    "G1_STAIR_DOMAIN_PROFILE": "entry-pose-v1",
+    "G1_STAIR_CRITIC_CONTEXT": "heading-v1",
+    "G1_STAIR_COMMAND_PROTOCOL": "operator-clock-v1",
+    "G1_STAIR_LANE_LAYOUT": "legacy"
+  },
+  "fixed_tolerance_per_axis": 5e-05,
+  "draws": 140,
+  "physical_lanes": 75,
+  "lane_resets": 10500,
+  "passed_draws": 137,
+  "max_abs_xyz_yaw": [
+    4.253163934930804e-08,
+    0.0001329663551637994,
+    2.5264625813647967e-07
+  ],
+  "independent_outside_count": 3,
+  "lanes_csv_sha256": "5254317ec0cdbd19ebec63d4e33e1cbbcc18a091e67ebcc1fc1eb0de31f8888d",
+  "full_summary": "/workspace/runs/g1-round2-successor-preparation/reset-sweep-candidate/summary.json",
+  "full_summary_sha256": "39e6012d31f65de3dd044279cf8cf2aa2cf3988ecfdba0e85075b2812b0e61c5",
+  "raw_lanes": "/workspace/runs/g1-round2-successor-preparation/reset-sweep-candidate/lanes.csv",
+  "raw_lanes_bytes": 3071407,
+  "failed_draws": [
+    {
+      "seed": 31001,
+      "rollout": 328,
+      "native_guard_pass": false,
+      "native_error": "Measured torso pose did not reach the verification reset delta in lanes [32]: absolute x/y/yaw errors [[0.0, 6.959587335586548e-05, 3.725290298461914e-08]]",
+      "independently_outside_lanes": [
+        32
+      ],
+      "maximum_abs_errors": [
+        3.895536065945393e-08,
+        6.959560102282047e-05,
+        1.4091638611546387e-07
+      ],
+      "native_correction": null
+    },
+    {
+      "seed": 31001,
+      "rollout": 398,
+      "native_guard_pass": false,
+      "native_error": "Measured torso pose did not reach the verification reset delta in lanes [32]: absolute x/y/yaw errors [[0.0, 7.528066635131836e-05, 1.0244548320770264e-07]]",
+      "independently_outside_lanes": [
+        32
+      ],
+      "maximum_abs_errors": [
+        1.7616897829419997e-08,
+        7.527973784890452e-05,
+        1.6401664248988368e-07
+      ],
+      "native_correction": null
+    },
+    {
+      "seed": 31001,
+      "rollout": 449,
+      "native_guard_pass": false,
+      "native_error": "Measured torso pose did not reach the verification reset delta in lanes [64]: absolute x/y/yaw errors [[0.0, 0.00013296306133270264, 2.60770320892334e-08]]",
+      "independently_outside_lanes": [
+        64
+      ],
+      "maximum_abs_errors": [
+        2.774968743679551e-08,
+        0.0001329663551637994,
+        2.2559883650075108e-07
+      ],
+      "native_correction": null
+    }
+  ]
+}

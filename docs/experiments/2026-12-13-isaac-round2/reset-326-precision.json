@@ -1,0 +1,213 @@
+{
+  "run": "isaac-g1-official-stair-material-round2-v5",
+  "rollback_checkpoint_update": 325,
+  "rollout_attempted": 326,
+  "seed": 31001,
+  "lane": 64,
+  "initial_world_y_m": 512.0,
+  "baseline_receipt_sha256": "d9b03e9dfb4f4e0f5d6c41922748997f7f5c8f7c3aa6368617cb2883512cb4a2",
+  "signed_attestation_sha256": "29679c4fd00f08c8d4d1a36c5dab3afc9d3fbf1f570c7529332aacedb44fec61",
+  "report_log": "/workspace/runs/isaac-g1-official-stair-material-round2-v5/trainer.log",
+  "failure_record_sha256": "4d54a438ec1e6529be6f513ea288c85b56edcd8256c08437c42d2678d0514794",
+  "reported_error": "RuntimeError: Measured torso pose did not reach the verification reset delta in lanes [64]: absolute x/y/yaw errors [[1.4901161193847656e-08, 9.366869926452637e-05, 2.421438694000244e-08]]",
+  "requested_y_m": -0.09573575854301453,
+  "requested_yaw_rad": -0.02381517915348194,
+  "target_world_y_m": 511.904264241457,
+  "nearest_world_y_m": 511.9042663574219,
+  "inferred_world_y_m": 511.90435791015625,
+  "inferred_from": "Unique nearby float32 coordinate matching absolute residual; pre-fix failed pose was not sealed.",
+  "origin_ulp_m": 6.103515625e-05,
+  "target_ulp_m": 3.0517578125e-05,
+  "target_ulp_offset": 3,
+  "before_y_error_m": 9.366869926452637e-05,
+  "nearest_y_error_m": 2.115964889526367e-06,
+  "before_patch_native_failure_stage": "Original check (three target ULPs precluded the old one-neighbor corrective write)",
+  "actual_final_acceptance_tolerance_m": 5e-05,
+  "cpu_seeded_cases": 7200,
+  "native_probe_verified": {
+    "path": "/workspace/runs/g1-round2-successor-preparation/reset-sweep-body-links/transforms.json",
+    "sha256": "d6571cea7c5b2b08e1b9ad4d5dc00cea783b1497d954bf0594e841e20fa2bdf2",
+    "first_native": {
+      "root_y_m": 511.9042663574219,
+      "torso_y_m": 511.90435791015625
+    },
+    "readback_when_root_y_changed_by_minus_three_target_ulp": {
+      "root_ulp_offset": -3,
+      "issued_root_y": 511.9041748046875,
+      "root_y_m": 511.9041748046875,
+      "torso_y_m": 511.9042663574219
+    },
+    "native_release_chain": [
+      "pelvis",
+      "waist_yaw_link",
+      "waist_roll_link",
+      "torso_link"
+    ]
+  },
+  "native_sweep_history": {
+    "prior": {
+      "path": "/workspace/runs/g1-round2-successor-preparation/reset-sweep-prior/summary.json",
+      "sha256": "6f4cd42e91482fee6f0ecade0615b8092a3e5888ec3f82c488514d0eb7f29114",
+      "passed_draws": 56,
+      "draws": 62,
+      "outside_lanes": 6,
+      "lanes_csv_sha256": "6caaf3d66ce1eb1ebb31601f920212471c52d84113215bbd0efab86a58436e6c"
+    },
+    "candidate": {
+      "path": "/workspace/runs/g1-round2-successor-preparation/reset-sweep-candidate/summary.json",
+      "sha256": "39e6012d31f65de3dd044279cf8cf2aa2cf3988ecfdba0e85075b2812b0e61c5",
+      "passed_draws": 137,
+      "draws": 140,
+      "outside_lanes": 3,
+      "lanes_csv_sha256": "5254317ec0cdbd19ebec63d4e33e1cbbcc18a091e67ebcc1fc1eb0de31f8888d"
+    },
+    "origin_local_fk": {
+      "summary": "/workspace/runs/g1-round2-successor-preparation/reset-sweep-corrected-v2/summary.json",
+      "summary_sha256": "1b38b087a342e9f45432744999825e530c0592b235e688a57ccc54b8c3ac239f",
+      "lanes_csv_sha256": "49083cd9cbcde4209d2503a255181e8b6ce246dd11f4763576edeee49175a2a4",
+      "effective_source_sha256": {
+        "stair_reset_readback.py": "b84cc3a01523a01534cd3c40cced313bb1641b6647b4c06fb9d27190efb213d9",
+        "stair_vector_env.py": "4d9e10cd2e9f40a774b96e3e990845eef60336f6b33cdcae9277c38c084f207b",
+        "stair_domain.py": "fc44a3c4865004752d1731cd05639f594c8708e11f4afc8d5d89619ed2836722",
+        "stair_straight_exposure.py": "d1bde6f511301f139642a3a4529555bdbde6cff5ff82f4780b67e1c5cadb2562"
+      },
+      "retained": {
+        "draws": 140,
+        "lane_resets": 10500,
+        "corrected_rows": 25,
+        "outside": 0,
+        "maximum_independent_abs_x_y_yaw": [
+          4.253163934930804e-08,
+          4.9822402085536455e-05,
+          2.5264625813647967e-07
+        ]
+      },
+      "prospective": {
+        "draws": 128,
+        "lane_resets": 9600,
+        "corrected_rows": 31,
+        "outside": 0,
+        "maximum_independent_abs_x_y_yaw": [
+          4.32468950650744e-08,
+          4.855056870953223e-05,
+          2.3551029304513804e-07
+        ]
+      }
+    }
+  },
+  "general_correction": "For failed lanes, compare the three actual waist-link displacements to near-origin release kinematics rotated by the requested yaw, check the original root write and unchanged joints/attitude, invert the realized local translation in float64, and check all 75 actual body poses and all untouched state rows.",
+  "full_cpu_tests": 277,
+  "sweep_326": {
+    "slots": [
+      64
+    ],
+    "attempts": 1,
+    "target_world_y_m": [
+      511.904264241457
+    ],
+    "before_world_y_m": [
+      511.90435791015625
+    ],
+    "after_world_y_m": [
+      511.9042663574219
+    ],
+    "before_error_y_m": [
+      9.366869926452637e-05
+    ],
+    "after_error_y_m": [
+      2.115964889526367e-06
+    ],
+    "reference_lane": 0,
+    "waist_chain": [
+      "pelvis",
+      "waist_yaw_link",
+      "waist_roll_link",
+      "torso_link"
+    ],
+    "waist_edge_abs_error_m": [
+      [
+        5.229214235961277e-10,
+        2.8310087181265765e-06,
+        1.9469457996918225e-11
+      ]
+    ],
+    "waist_edge_roundoff_bound_m": [
+      [
+        9.298324584960938e-05,
+        9.298324584960938e-05,
+        9.298324584960938e-05
+      ]
+    ],
+    "unaffected_state_rows_bitwise": 74,
+    "strict_xy_yaw_tolerance": 5e-05
+  },
+  "live_ppo_326_after_repair": {
+    "rollout": "isaac-g1-official-stair-material-round2-v5/rollout-00000326-primary",
+    "parent_sha256": "b5027015fe7695da63834869e0ea3a1c38bdc0e716dd2b933e35e1ccde8705b1",
+    "receipt_path": "/workspace/runs/isaac-g1-official-stair-material-round2-v5/training/partial-traces/all-rollouts/0768361e13764e134d40dfd943f92e06592845cdeae88996eb35d35ab11d6b0a/receipt.json",
+    "receipt_sha256": "0768361e13764e134d40dfd943f92e06592845cdeae88996eb35d35ab11d6b0a",
+    "raw_path": "/workspace/runs/isaac-g1-official-stair-material-round2-v5/training/partial-traces/all-rollouts/0768361e13764e134d40dfd943f92e06592845cdeae88996eb35d35ab11d6b0a/episodes.npz",
+    "raw_sha256": "c5fc44554b5e866794137a9aa4c14a6df5ea639c170fc4500a65e1ee5cf01c77",
+    "native_slots": 75,
+    "reset": {
+      "after_error_y_m": [
+        2.115964889526367e-06
+      ],
+      "after_world_y_m": [
+        511.9042663574219
+      ],
+      "attempts": 1,
+      "before_error_y_m": [
+        9.366869926452637e-05
+      ],
+      "before_world_y_m": [
+        511.90435791015625
+      ],
+      "reference_lane": 0,
+      "slots": [
+        64
+      ],
+      "strict_xy_yaw_tolerance": 5e-05,
+      "target_world_y_m": [
+        511.904264241457
+      ],
+      "unaffected_state_rows_bitwise": 74,
+      "waist_chain": [
+        "pelvis",
+        "waist_yaw_link",
+        "waist_roll_link",
+        "torso_link"
+      ],
+      "waist_edge_abs_error_m": [
+        [
+          5.229214235961277e-10,
+          2.8310087181265765e-06,
+          1.9469457996918225e-11
+        ]
+      ],
+      "waist_edge_roundoff_bound_m": [
+        [
+          9.298324584960938e-05,
+          9.298324584960938e-05,
+          9.298324584960938e-05
+        ]
+      ]
+    },
+    "sampled_outcomes": {
+      "complete": 1,
+      "course_exit": 4,
+      "entry_reacquisition_failed": 4,
+      "foot_side_collision": 44,
+      "hardware_limit_exceeded": 2,
+      "loaded_foot_slip": 20
+    },
+    "accepted_ppo_update": 326,
+    "optimizer_steps": 6498,
+    "transitions": 3838456,
+    "new_training_transitions": 11193,
+    "new_adam_steps": 20,
+    "child_checkpoint_sha256": "ba8e37368c4ee60896c02fa81b5338ea24c05ce605761a9eab527ceceb67e9a2",
+    "pinned_checkpoint_path": "/workspace/runs/g1-round2-successor-preparation/saved-checkpoints/isaac-g1-official-stair-material-round2-v5/ba8e37368c4ee60896c02fa81b5338ea24c05ce605761a9eab527ceceb67e9a2.pt",
+    "bytes": 18622473
+  }
+}
