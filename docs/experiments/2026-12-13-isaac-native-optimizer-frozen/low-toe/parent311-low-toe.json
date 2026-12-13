@@ -1,0 +1,2044 @@
+{
+  "receipt": "/workspace/runs/g1-material-frozen-native-311-315/31001/parent311/partial-traces/all-rollouts/f5f30120c479629de4735b12f4cfcfaf5cdc87e0c014c36573dd0dbb9b9cc80d/receipt.json",
+  "receipt_sha256": "f5f30120c479629de4735b12f4cfcfaf5cdc87e0c014c36573dd0dbb9b9cc80d",
+  "dataset_sha256": "3c2fa21b7c517af182e55c072b1ff1812c77c3c357f979a8b38677be7eef04b2",
+  "seed": 31001,
+  "checkpoint_sha256": "4be5dd4497146400c4e69d8a6cd3299f115b48344fe0825f089d2db045c4fc8f",
+  "legs": [
+    "left",
+    "right"
+  ],
+  "all_started_lanes": 75,
+  "all_lanes_with_holds": {
+    "lanes": 22,
+    "decisions": 2803,
+    "selected_loaded": 2762,
+    "selected_lighter_contact": 0,
+    "selected_no_positive_contact": 41,
+    "selected_stable_top_prior_40ms": 2730,
+    "selected_contact_free_prior_40ms": 41,
+    "opposite_loaded": 2575,
+    "opposite_stable_top_prior_40ms": 2558,
+    "selected_loaded_opposite_unloaded": 228,
+    "bilateral_loaded": 2534,
+    "lanes_with_hold": 22
+  },
+  "deadline_lanes": {
+    "lanes": 5,
+    "decisions": 1705,
+    "selected_loaded": 1698,
+    "selected_lighter_contact": 0,
+    "selected_no_positive_contact": 7,
+    "selected_stable_top_prior_40ms": 1689,
+    "selected_contact_free_prior_40ms": 7,
+    "opposite_loaded": 1654,
+    "opposite_stable_top_prior_40ms": 1643,
+    "selected_loaded_opposite_unloaded": 51,
+    "bilateral_loaded": 1647,
+    "lanes_with_hold": 5
+  },
+  "deadline_or_had_hold": [
+    {
+      "slot": 3,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "outcome": "deadline",
+      "threshold_n": 32.70765907287598,
+      "counts": {
+        "lanes": 1,
+        "decisions": 336,
+        "selected_loaded": 333,
+        "selected_lighter_contact": 0,
+        "selected_no_positive_contact": 3,
+        "selected_stable_top_prior_40ms": 331,
+        "selected_contact_free_prior_40ms": 3,
+        "opposite_loaded": 326,
+        "opposite_stable_top_prior_40ms": 324,
+        "selected_loaded_opposite_unloaded": 10,
+        "bilateral_loaded": 323,
+        "lanes_with_hold": 1
+      },
+      "first_hold_tick": 1170,
+      "longest_hold": {
+        "first_tick": 4290,
+        "end_tick": 6000,
+        "decisions": 171,
+        "s": 3.42,
+        "selected": "right",
+        "state_counts": {
+          "selected_loaded": 171,
+          "selected_lighter_contact": 0,
+          "selected_no_positive_contact": 0,
+          "selected_stable_top_prior_40ms": 171,
+          "selected_contact_free_prior_40ms": 0,
+          "opposite_loaded": 171,
+          "opposite_stable_top_prior_40ms": 171,
+          "selected_loaded_opposite_unloaded": 0,
+          "bilateral_loaded": 171
+        },
+        "ankle_link_span_xyz_mm": [
+          [
+            0.003039836883544922,
+            0.026702880859375,
+            0.0025257468223571777
+          ],
+          [
+            0.003814697265625,
+            0.02288818359375,
+            0.0020079314708709717
+          ]
+        ],
+        "root_span_xyz_mm": [
+          7.513821125030518,
+          7.7838897705078125,
+          0.8449554443359375
+        ],
+        "selected_top_load_median_n": 180.27311038970947,
+        "stepping_cycles": []
+      },
+      "hold_segments": 8,
+      "selected_sides": {
+        "right": 336
+      },
+      "dominant_loaded_surface": {
+        "iic_approach": 333
+      },
+      "first_ordered_support": false,
+      "forward_steps_after_first_hold": [
+        {
+          "foot": "left",
+          "first_free_tick": 1221,
+          "recontact_tick": 1330,
+          "airborne_s": 0.218,
+          "ankle_x_change_mm": 188.96174430847168,
+          "horizontal_change_mm": 201.31972432136536,
+          "peak_ankle_lift_mm": 51.502879709005356,
+          "forward_step": true,
+          "decisions_during_airborne": 10,
+          "low_toe_decisions_during_airborne": 10,
+          "designated_other_foot_during_lows": 10
+        }
+      ],
+      "all_supported_contact_free_cycles": [
+        {
+          "foot": "left",
+          "first_free_tick": 531,
+          "recontact_tick": 581,
+          "airborne_s": 0.1,
+          "ankle_x_change_mm": -0.9145569056272507,
+          "horizontal_change_mm": 8.098906837403774,
+          "peak_ankle_lift_mm": 8.553683757781982,
+          "forward_step": false,
+          "decisions_during_airborne": 5,
+          "low_toe_decisions_during_airborne": 0,
+          "designated_other_foot_during_lows": 0
+        },
+        {
+          "foot": "right",
+          "first_free_tick": 601,
+          "recontact_tick": 764,
+          "airborne_s": 0.326,
+          "ankle_x_change_mm": 302.27482318878174,
+          "horizontal_change_mm": 304.73995208740234,
+          "peak_ankle_lift_mm": 41.00392758846283,
+          "forward_step": true,
+          "decisions_during_airborne": 16,
+          "low_toe_decisions_during_airborne": 0,
+          "designated_other_foot_during_lows": 0
+        },
+        {
+          "foot": "left",
+          "first_free_tick": 781,
+          "recontact_tick": 981,
+          "airborne_s": 0.4,
+          "ankle_x_change_mm": 470.09941935539246,
+          "horizontal_change_mm": 472.1032381057739,
+          "peak_ankle_lift_mm": 54.96867001056671,
+          "forward_step": true,
+          "decisions_during_airborne": 20,
+          "low_toe_decisions_during_airborne": 0,
+          "designated_other_foot_during_lows": 0
+        },
+        {
+          "foot": "right",
+          "first_free_tick": 1001,
+          "recontact_tick": 1198,
+          "airborne_s": 0.394,
+          "ankle_x_change_mm": 362.6426160335541,
+          "horizontal_change_mm": 366.2662208080292,
+          "peak_ankle_lift_mm": 83.18838477134705,
+          "forward_step": true,
+          "decisions_during_airborne": 19,
+          "low_toe_decisions_during_airborne": 3,
+          "designated_other_foot_during_lows": 0
+        },
+        {
+          "foot": "left",
+          "first_free_tick": 1221,
+          "recontact_tick": 1330,
+          "airborne_s": 0.218,
+          "ankle_x_change_mm": 188.96174430847168,
+          "horizontal_change_mm": 201.31972432136536,
+          "peak_ankle_lift_mm": 51.502879709005356,
+          "forward_step": true,
+          "decisions_during_airborne": 10,
+          "low_toe_decisions_during_airborne": 10,
+          "designated_other_foot_during_lows": 10
+        }
+      ],
+      "hold_duration_s_by_foot": {
+        "left": 0,
+        "right": 6.720000000000001
+      }
+    },
+    {
+      "slot": 15,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "outcome": "deadline",
+      "threshold_n": 32.70765907287598,
+      "counts": {
+        "lanes": 1,
+        "decisions": 380,
+        "selected_loaded": 379,
+        "selected_lighter_contact": 0,
+        "selected_no_positive_contact": 1,
+        "selected_stable_top_prior_40ms": 377,
+        "selected_contact_free_prior_40ms": 1,
+        "opposite_loaded": 370,
+        "opposite_stable_top_prior_40ms": 368,
+        "selected_loaded_opposite_unloaded": 10,
+        "bilateral_loaded": 369,
+        "lanes_with_hold": 1
+      },
+      "first_hold_tick": 1180,
+      "longest_hold": {
+        "first_tick": 3950,
+        "end_tick": 6000,
+        "decisions": 205,
+        "s": 4.1,
+        "selected": "right",
+        "state_counts": {
+          "selected_loaded": 205,
+          "selected_lighter_contact": 0,
+          "selected_no_positive_contact": 0,
+          "selected_stable_top_prior_40ms": 205,
+          "selected_contact_free_prior_40ms": 0,
+          "opposite_loaded": 205,
+          "opposite_stable_top_prior_40ms": 205,
+          "selected_loaded_opposite_unloaded": 0,
+          "bilateral_loaded": 205
+        },
+        "ankle_link_span_xyz_mm": [
+          [
+            0.011563301086425781,
+            0.06866455078125,
+            0.004090368747711182
+          ],
+          [
+            0.011622905731201172,
+            0.091552734375,
+            0.0047050416469573975
+          ]
+        ],
+        "root_span_xyz_mm": [
+          9.769260883331299,
+          11.83319091796875,
+          1.4365911483764648
+        ],
+        "selected_top_load_median_n": 180.2052943110466,
+        "stepping_cycles": []
+      },
+      "hold_segments": 3,
+      "selected_sides": {
+        "right": 380
+      },
+      "dominant_loaded_surface": {
+        "iic_approach": 379
+      },
+      "first_ordered_support": false,
+      "forward_steps_after_first_hold": [
+        {
+          "foot": "left",
+          "first_free_tick": 1201,
+          "recontact_tick": 1307,
+          "airborne_s": 0.212,
+          "ankle_x_change_mm": 209.67277884483337,
+          "horizontal_change_mm": 219.0176546573639,
+          "peak_ankle_lift_mm": 40.084853768348694,
+          "forward_step": true,
+          "decisions_during_airborne": 10,
+          "low_toe_decisions_during_airborne": 10,
+          "designated_other_foot_during_lows": 10
+        }
+      ],
+      "all_supported_contact_free_cycles": [
+        {
+          "foot": "right",
+          "first_free_tick": 611,
+          "recontact_tick": 754,
+          "airborne_s": 0.28600000000000003,
+          "ankle_x_change_mm": 267.88008213043213,
+          "horizontal_change_mm": 268.24286580085754,
+          "peak_ankle_lift_mm": 31.091075390577316,
+          "forward_step": true,
+          "decisions_during_airborne": 14,
+          "low_toe_decisions_during_airborne": 0,
+          "designated_other_foot_during_lows": 0
+        },
+        {
+          "foot": "left",
+          "first_free_tick": 771,
+          "recontact_tick": 967,
+          "airborne_s": 0.392,
+          "ankle_x_change_mm": 399.7477889060974,
+          "horizontal_change_mm": 401.0075628757477,
+          "peak_ankle_lift_mm": 56.94855377078056,
+          "forward_step": true,
+          "decisions_during_airborne": 19,
+          "low_toe_decisions_during_airborne": 0,
+          "designated_other_foot_during_lows": 0
+        },
+        {
+          "foot": "right",
+          "first_free_tick": 981,
+          "recontact_tick": 1186,
+          "airborne_s": 0.41000000000000003,
+          "ankle_x_change_mm": 352.9109060764313,
+          "horizontal_change_mm": 356.65959119796753,
+          "peak_ankle_lift_mm": 81.26576989889145,
+          "forward_step": true,
+          "decisions_during_airborne": 20,
+          "low_toe_decisions_during_airborne": 1,
+          "designated_other_foot_during_lows": 0
+        },
+        {
+          "foot": "left",
+          "first_free_tick": 1201,
+          "recontact_tick": 1307,
+          "airborne_s": 0.212,
+          "ankle_x_change_mm": 209.67277884483337,
+          "horizontal_change_mm": 219.0176546573639,
+          "peak_ankle_lift_mm": 40.084853768348694,
+          "forward_step": true,
+          "decisions_during_airborne": 10,
+          "low_toe_decisions_during_airborne": 10,
+          "designated_other_foot_during_lows": 10
+        }
+      ],
+      "hold_duration_s_by_foot": {
+        "left": 0,
+        "right": 7.6
+      }
+    },
+    {
+      "slot": 17,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "outcome": "deadline",
+      "threshold_n": 32.70765907287598,
+      "counts": {
+        "lanes": 1,
+        "decisions": 394,
+        "selected_loaded": 392,
+        "selected_lighter_contact": 0,
+        "selected_no_positive_contact": 2,
+        "selected_stable_top_prior_40ms": 390,
+        "selected_contact_free_prior_40ms": 2,
+        "opposite_loaded": 383,
+        "opposite_stable_top_prior_40ms": 381,
+        "selected_loaded_opposite_unloaded": 11,
+        "bilateral_loaded": 381,
+        "lanes_with_hold": 1
+      },
+      "first_hold_tick": 1170,
+      "longest_hold": {
+        "first_tick": 3950,
+        "end_tick": 6150,
+        "decisions": 220,
+        "s": 4.4,
+        "selected": "right",
+        "state_counts": {
+          "selected_loaded": 220,
+          "selected_lighter_contact": 0,
+          "selected_no_positive_contact": 0,
+          "selected_stable_top_prior_40ms": 220,
+          "selected_contact_free_prior_40ms": 0,
+          "opposite_loaded": 220,
+          "opposite_stable_top_prior_40ms": 220,
+          "selected_loaded_opposite_unloaded": 0,
+          "bilateral_loaded": 220
+        },
+        "ankle_link_span_xyz_mm": [
+          [
+            0.032961368560791016,
+            0.3662109375,
+            0.0036731362342834473
+          ],
+          [
+            0.06389617919921875,
+            0.152587890625,
+            0.005505979061126709
+          ]
+        ],
+        "root_span_xyz_mm": [
+          8.714079856872559,
+          21.6522216796875,
+          2.066969871520996
+        ],
+        "selected_top_load_median_n": 184.5179328918457,
+        "stepping_cycles": []
+      },
+      "hold_segments": 3,
+      "selected_sides": {
+        "right": 394
+      },
+      "dominant_loaded_surface": {
+        "iic_approach": 392
+      },
+      "first_ordered_support": false,
+      "forward_steps_after_first_hold": [
+        {
+          "foot": "left",
+          "first_free_tick": 1201,
+          "recontact_tick": 1314,
+          "airborne_s": 0.226,
+          "ankle_x_change_mm": 248.71167540550232,
+          "horizontal_change_mm": 254.91806864738464,
+          "peak_ankle_lift_mm": 43.98585110902786,
+          "forward_step": true,
+          "decisions_during_airborne": 11,
+          "low_toe_decisions_during_airborne": 11,
+          "designated_other_foot_during_lows": 11
+        }
+      ],
+      "all_supported_contact_free_cycles": [
+        {
+          "foot": "right",
+          "first_free_tick": 611,
+          "recontact_tick": 755,
+          "airborne_s": 0.28800000000000003,
+          "ankle_x_change_mm": 264.0407085418701,
+          "horizontal_change_mm": 264.28794860839844,
+          "peak_ankle_lift_mm": 29.318176209926605,
+          "forward_step": true,
+          "decisions_during_airborne": 14,
+          "low_toe_decisions_during_airborne": 0,
+          "designated_other_foot_during_lows": 0
+        },
+        {
+          "foot": "left",
+          "first_free_tick": 771,
+          "recontact_tick": 963,
+          "airborne_s": 0.384,
+          "ankle_x_change_mm": 384.7840428352356,
+          "horizontal_change_mm": 386.1982226371765,
+          "peak_ankle_lift_mm": 56.77502602338791,
+          "forward_step": true,
+          "decisions_during_airborne": 19,
+          "low_toe_decisions_during_airborne": 0,
+          "designated_other_foot_during_lows": 0
+        },
+        {
+          "foot": "right",
+          "first_free_tick": 981,
+          "recontact_tick": 1186,
+          "airborne_s": 0.41000000000000003,
+          "ankle_x_change_mm": 374.297559261322,
+          "horizontal_change_mm": 377.56043672561646,
+          "peak_ankle_lift_mm": 81.8353071808815,
+          "forward_step": true,
+          "decisions_during_airborne": 20,
+          "low_toe_decisions_during_airborne": 2,
+          "designated_other_foot_during_lows": 0
+        },
+        {
+          "foot": "left",
+          "first_free_tick": 1201,
+          "recontact_tick": 1314,
+          "airborne_s": 0.226,
+          "ankle_x_change_mm": 248.71167540550232,
+          "horizontal_change_mm": 254.91806864738464,
+          "peak_ankle_lift_mm": 43.98585110902786,
+          "forward_step": true,
+          "decisions_during_airborne": 11,
+          "low_toe_decisions_during_airborne": 11,
+          "designated_other_foot_during_lows": 11
+        }
+      ],
+      "hold_duration_s_by_foot": {
+        "left": 0,
+        "right": 7.880000000000001
+      }
+    },
+    {
+      "slot": 18,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "threshold_n": 32.70765907287598,
+      "counts": {
+        "lanes": 1,
+        "decisions": 15,
+        "selected_loaded": 14,
+        "selected_lighter_contact": 0,
+        "selected_no_positive_contact": 1,
+        "selected_stable_top_prior_40ms": 12,
+        "selected_contact_free_prior_40ms": 1,
+        "opposite_loaded": 3,
+        "opposite_stable_top_prior_40ms": 3,
+        "selected_loaded_opposite_unloaded": 12,
+        "bilateral_loaded": 2,
+        "lanes_with_hold": 1
+      },
+      "first_hold_tick": 1180,
+      "longest_hold": {
+        "first_tick": 1180,
+        "end_tick": 1324,
+        "decisions": 15,
+        "s": 0.28800000000000003,
+        "selected": "right",
+        "state_counts": {
+          "selected_loaded": 14,
+          "selected_lighter_contact": 0,
+          "selected_no_positive_contact": 1,
+          "selected_stable_top_prior_40ms": 12,
+          "selected_contact_free_prior_40ms": 1,
+          "opposite_loaded": 3,
+          "opposite_stable_top_prior_40ms": 3,
+          "selected_loaded_opposite_unloaded": 12,
+          "bilateral_loaded": 2
+        },
+        "ankle_link_span_xyz_mm": [
+          [
+            294.0996289253235,
+            55.2978515625,
+            72.63435423374176
+          ],
+          [
+            1.6502737998962402,
+            1.9073486328125,
+            7.157914340496063
+          ]
+        ],
+        "root_span_xyz_mm": [
+          86.90500259399414,
+          9.368896484375,
+          8.61215591430664
+        ],
+        "selected_top_load_median_n": 288.2964553833008,
+        "stepping_cycles": []
+      },
+      "hold_segments": 1,
+      "selected_sides": {
+        "right": 15
+      },
+      "dominant_loaded_surface": {
+        "iic_approach": 14
+      },
+      "first_ordered_support": false,
+      "forward_steps_after_first_hold": [],
+      "all_supported_contact_free_cycles": null,
+      "hold_duration_s_by_foot": {
+        "left": 0,
+        "right": 0.28800000000000003
+      }
+    },
+    {
+      "slot": 24,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "threshold_n": 32.70765907287598,
+      "counts": {
+        "lanes": 1,
+        "decisions": 18,
+        "selected_loaded": 16,
+        "selected_lighter_contact": 0,
+        "selected_no_positive_contact": 2,
+        "selected_stable_top_prior_40ms": 14,
+        "selected_contact_free_prior_40ms": 2,
+        "opposite_loaded": 4,
+        "opposite_stable_top_prior_40ms": 4,
+        "selected_loaded_opposite_unloaded": 14,
+        "bilateral_loaded": 2,
+        "lanes_with_hold": 1
+      },
+      "first_hold_tick": 1330,
+      "longest_hold": {
+        "first_tick": 1330,
+        "end_tick": 1508,
+        "decisions": 18,
+        "s": 0.356,
+        "selected": "left",
+        "state_counts": {
+          "selected_loaded": 16,
+          "selected_lighter_contact": 0,
+          "selected_no_positive_contact": 2,
+          "selected_stable_top_prior_40ms": 14,
+          "selected_contact_free_prior_40ms": 2,
+          "opposite_loaded": 4,
+          "opposite_stable_top_prior_40ms": 4,
+          "selected_loaded_opposite_unloaded": 14,
+          "bilateral_loaded": 2
+        },
+        "ankle_link_span_xyz_mm": [
+          [
+            14.9916410446167,
+            4.3487548828125,
+            13.747502118349075
+          ],
+          [
+            233.91515016555786,
+            38.482666015625,
+            232.56640881299973
+          ]
+        ],
+        "root_span_xyz_mm": [
+          96.08995914459229,
+          13.7176513671875,
+          4.906892776489258
+        ],
+        "selected_top_load_median_n": 318.62363624572754,
+        "stepping_cycles": []
+      },
+      "hold_segments": 1,
+      "selected_sides": {
+        "left": 18
+      },
+      "dominant_loaded_surface": {
+        "iic_approach": 16
+      },
+      "first_ordered_support": false,
+      "forward_steps_after_first_hold": [],
+      "all_supported_contact_free_cycles": null,
+      "hold_duration_s_by_foot": {
+        "left": 0.356,
+        "right": 0
+      }
+    },
+    {
+      "slot": 32,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "outcome": "loaded_foot_slip",
+      "threshold_n": 32.70765907287598,
+      "counts": {
+        "lanes": 1,
+        "decisions": 332,
+        "selected_loaded": 329,
+        "selected_lighter_contact": 0,
+        "selected_no_positive_contact": 3,
+        "selected_stable_top_prior_40ms": 327,
+        "selected_contact_free_prior_40ms": 3,
+        "opposite_loaded": 321,
+        "opposite_stable_top_prior_40ms": 319,
+        "selected_loaded_opposite_unloaded": 11,
+        "bilateral_loaded": 318,
+        "lanes_with_hold": 1
+      },
+      "first_hold_tick": 1150,
+      "longest_hold": {
+        "first_tick": 4150,
+        "end_tick": 6007,
+        "decisions": 186,
+        "s": 3.714,
+        "selected": "right",
+        "state_counts": {
+          "selected_loaded": 186,
+          "selected_lighter_contact": 0,
+          "selected_no_positive_contact": 0,
+          "selected_stable_top_prior_40ms": 186,
+          "selected_contact_free_prior_40ms": 0,
+          "opposite_loaded": 186,
+          "opposite_stable_top_prior_40ms": 186,
+          "selected_loaded_opposite_unloaded": 0,
+          "bilateral_loaded": 186
+        },
+        "ankle_link_span_xyz_mm": [
+          [
+            0.06729364395141602,
+            0.42724609375,
+            0.004481524229049683
+          ],
+          [
+            0.03975629806518555,
+            0.335693359375,
+            0.010345131158828735
+          ]
+        ],
+        "root_span_xyz_mm": [
+          6.553769111633301,
+          19.134521484375,
+          0.8043050765991211
+        ],
+        "selected_top_load_median_n": 189.06072998046875,
+        "stepping_cycles": []
+      },
+      "hold_segments": 6,
+      "selected_sides": {
+        "right": 332
+      },
+      "dominant_loaded_surface": {
+        "iic_approach": 329
+      },
+      "first_ordered_support": false,
+      "forward_steps_after_first_hold": [],
+      "all_supported_contact_free_cycles": null,
+      "hold_duration_s_by_foot": {
+        "left": 0,
+        "right": 6.634
+      }
+    },
+    {
+      "slot": 33,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "threshold_n": 32.70765907287598,
+      "counts": {
+        "lanes": 1,
+        "decisions": 15,
+        "selected_loaded": 14,
+        "selected_lighter_contact": 0,
+        "selected_no_positive_contact": 1,
+        "selected_stable_top_prior_40ms": 12,
+        "selected_contact_free_prior_40ms": 1,
+        "opposite_loaded": 3,
+        "opposite_stable_top_prior_40ms": 3,
+        "selected_loaded_opposite_unloaded": 12,
+        "bilateral_loaded": 2,
+        "lanes_with_hold": 1
+      },
+      "first_hold_tick": 1190,
+      "longest_hold": {
+        "first_tick": 1190,
+        "end_tick": 1336,
+        "decisions": 15,
+        "s": 0.292,
+        "selected": "right",
+        "state_counts": {
+          "selected_loaded": 14,
+          "selected_lighter_contact": 0,
+          "selected_no_positive_contact": 1,
+          "selected_stable_top_prior_40ms": 12,
+          "selected_contact_free_prior_40ms": 1,
+          "opposite_loaded": 3,
+          "opposite_stable_top_prior_40ms": 3,
+          "selected_loaded_opposite_unloaded": 12,
+          "bilateral_loaded": 2
+        },
+        "ankle_link_span_xyz_mm": [
+          [
+            295.9662675857544,
+            43.27392578125,
+            83.25176313519478
+          ],
+          [
+            4.062891006469727,
+            3.509521484375,
+            11.281505227088928
+          ]
+        ],
+        "root_span_xyz_mm": [
+          92.7807092666626,
+          7.720947265625,
+          8.339524269104004
+        ],
+        "selected_top_load_median_n": 297.46765518188477,
+        "stepping_cycles": []
+      },
+      "hold_segments": 1,
+      "selected_sides": {
+        "right": 15
+      },
+      "dominant_loaded_surface": {
+        "iic_approach": 14
+      },
+      "first_ordered_support": false,
+      "forward_steps_after_first_hold": [],
+      "all_supported_contact_free_cycles": null,
+      "hold_duration_s_by_foot": {
+        "left": 0,
+        "right": 0.292
+      }
+    },
+    {
+      "slot": 35,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "threshold_n": 32.70765907287598,
+      "counts": {
+        "lanes": 1,
+        "decisions": 16,
+        "selected_loaded": 12,
+        "selected_lighter_contact": 0,
+        "selected_no_positive_contact": 4,
+        "selected_stable_top_prior_40ms": 10,
+        "selected_contact_free_prior_40ms": 4,
+        "opposite_loaded": 6,
+        "opposite_stable_top_prior_40ms": 6,
+        "selected_loaded_opposite_unloaded": 10,
+        "bilateral_loaded": 2,
+        "lanes_with_hold": 1
+      },
+      "first_hold_tick": 1170,
+      "longest_hold": {
+        "first_tick": 1170,
+        "end_tick": 1321,
+        "decisions": 16,
+        "s": 0.302,
+        "selected": "right",
+        "state_counts": {
+          "selected_loaded": 12,
+          "selected_lighter_contact": 0,
+          "selected_no_positive_contact": 4,
+          "selected_stable_top_prior_40ms": 10,
+          "selected_contact_free_prior_40ms": 4,
+          "opposite_loaded": 6,
+          "opposite_stable_top_prior_40ms": 6,
+          "selected_loaded_opposite_unloaded": 10,
+          "bilateral_loaded": 2
+        },
+        "ankle_link_span_xyz_mm": [
+          [
+            193.59004497528076,
+            72.235107421875,
+            58.09931457042694
+          ],
+          [
+            55.69785833358765,
+            16.510009765625,
+            36.79196536540985
+          ]
+        ],
+        "root_span_xyz_mm": [
+          75.51485300064087,
+          7.781982421875,
+          20.157933235168457
+        ],
+        "selected_top_load_median_n": 270.82091999053955,
+        "stepping_cycles": []
+      },
+      "hold_segments": 1,
+      "selected_sides": {
+        "right": 16
+      },
+      "dominant_loaded_surface": {
+        "iic_approach": 12
+      },
+      "first_ordered_support": false,
+      "forward_steps_after_first_hold": [],
+      "all_supported_contact_free_cycles": null,
+      "hold_duration_s_by_foot": {
+        "left": 0,
+        "right": 0.302
+      }
+    },
+    {
+      "slot": 36,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "threshold_n": 32.70765907287598,
+      "counts": {
+        "lanes": 1,
+        "decisions": 16,
+        "selected_loaded": 15,
+        "selected_lighter_contact": 0,
+        "selected_no_positive_contact": 1,
+        "selected_stable_top_prior_40ms": 13,
+        "selected_contact_free_prior_40ms": 1,
+        "opposite_loaded": 4,
+        "opposite_stable_top_prior_40ms": 3,
+        "selected_loaded_opposite_unloaded": 12,
+        "bilateral_loaded": 3,
+        "lanes_with_hold": 1
+      },
+      "first_hold_tick": 1170,
+      "longest_hold": {
+        "first_tick": 1170,
+        "end_tick": 1321,
+        "decisions": 16,
+        "s": 0.302,
+        "selected": "right",
+        "state_counts": {
+          "selected_loaded": 15,
+          "selected_lighter_contact": 0,
+          "selected_no_positive_contact": 1,
+          "selected_stable_top_prior_40ms": 13,
+          "selected_contact_free_prior_40ms": 1,
+          "opposite_loaded": 4,
+          "opposite_stable_top_prior_40ms": 3,
+          "selected_loaded_opposite_unloaded": 12,
+          "bilateral_loaded": 3
+        },
+        "ankle_link_span_xyz_mm": [
+          [
+            265.7948434352875,
+            82.611083984375,
+            124.14766103029251
+          ],
+          [
+            2.6621222496032715,
+            4.94384765625,
+            9.61962342262268
+          ]
+        ],
+        "root_span_xyz_mm": [
+          84.69903469085693,
+          13.73291015625,
+          12.992680072784424
+        ],
+        "selected_top_load_median_n": 308.0407419204712,
+        "stepping_cycles": []
+      },
+      "hold_segments": 1,
+      "selected_sides": {
+        "right": 16
+      },
+      "dominant_loaded_surface": {
+        "iic_approach": 15
+      },
+      "first_ordered_support": false,
+      "forward_steps_after_first_hold": [],
+      "all_supported_contact_free_cycles": null,
+      "hold_duration_s_by_foot": {
+        "left": 0,
+        "right": 0.302
+      }
+    },
+    {
+      "slot": 42,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "threshold_n": 32.70765907287598,
+      "counts": {
+        "lanes": 1,
+        "decisions": 2,
+        "selected_loaded": 0,
+        "selected_lighter_contact": 0,
+        "selected_no_positive_contact": 2,
+        "selected_stable_top_prior_40ms": 0,
+        "selected_contact_free_prior_40ms": 2,
+        "opposite_loaded": 2,
+        "opposite_stable_top_prior_40ms": 2,
+        "selected_loaded_opposite_unloaded": 0,
+        "bilateral_loaded": 0,
+        "lanes_with_hold": 1
+      },
+      "first_hold_tick": 1300,
+      "longest_hold": {
+        "first_tick": 1300,
+        "end_tick": 1320,
+        "decisions": 2,
+        "s": 0.04,
+        "selected": "left",
+        "state_counts": {
+          "selected_loaded": 0,
+          "selected_lighter_contact": 0,
+          "selected_no_positive_contact": 2,
+          "selected_stable_top_prior_40ms": 0,
+          "selected_contact_free_prior_40ms": 2,
+          "opposite_loaded": 2,
+          "opposite_stable_top_prior_40ms": 2,
+          "selected_loaded_opposite_unloaded": 0,
+          "bilateral_loaded": 0
+        },
+        "ankle_link_span_xyz_mm": [
+          [
+            63.98880481719971,
+            16.41845703125,
+            39.974212646484375
+          ],
+          [
+            0.006139278411865234,
+            0.244140625,
+            0.0038370490074157715
+          ]
+        ],
+        "root_span_xyz_mm": [
+          13.204991817474365,
+          5.18798828125,
+          0.9583234786987305
+        ],
+        "selected_top_load_median_n": 0.0,
+        "stepping_cycles": []
+      },
+      "hold_segments": 1,
+      "selected_sides": {
+        "left": 2
+      },
+      "dominant_loaded_surface": {},
+      "first_ordered_support": true,
+      "forward_steps_after_first_hold": [],
+      "all_supported_contact_free_cycles": null,
+      "hold_duration_s_by_foot": {
+        "left": 0.04,
+        "right": 0
+      }
+    },
+    {
+      "slot": 44,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "threshold_n": 32.70765907287598,
+      "counts": {
+        "lanes": 1,
+        "decisions": 1,
+        "selected_loaded": 0,
+        "selected_lighter_contact": 0,
+        "selected_no_positive_contact": 1,
+        "selected_stable_top_prior_40ms": 0,
+        "selected_contact_free_prior_40ms": 1,
+        "opposite_loaded": 1,
+        "opposite_stable_top_prior_40ms": 1,
+        "selected_loaded_opposite_unloaded": 0,
+        "bilateral_loaded": 0,
+        "lanes_with_hold": 1
+      },
+      "first_hold_tick": 1290,
+      "longest_hold": {
+        "first_tick": 1290,
+        "end_tick": 1300,
+        "decisions": 1,
+        "s": 0.02,
+        "selected": "left",
+        "state_counts": {
+          "selected_loaded": 0,
+          "selected_lighter_contact": 0,
+          "selected_no_positive_contact": 1,
+          "selected_stable_top_prior_40ms": 0,
+          "selected_contact_free_prior_40ms": 1,
+          "opposite_loaded": 1,
+          "opposite_stable_top_prior_40ms": 1,
+          "selected_loaded_opposite_unloaded": 0,
+          "bilateral_loaded": 0
+        },
+        "ankle_link_span_xyz_mm": [
+          [
+            40.94046354293823,
+            3.631591796875,
+            19.843727350234985
+          ],
+          [
+            0.007152557373046875,
+            0.152587890625,
+            0.0050477683544158936
+          ]
+        ],
+        "root_span_xyz_mm": [
+          8.110105991363525,
+          0.946044921875,
+          0.44035911560058594
+        ],
+        "selected_top_load_median_n": 0.0,
+        "stepping_cycles": []
+      },
+      "hold_segments": 1,
+      "selected_sides": {
+        "left": 1
+      },
+      "dominant_loaded_surface": {},
+      "first_ordered_support": true,
+      "forward_steps_after_first_hold": [],
+      "all_supported_contact_free_cycles": null,
+      "hold_duration_s_by_foot": {
+        "left": 0.02,
+        "right": 0
+      }
+    },
+    {
+      "slot": 45,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "threshold_n": 32.70765907287598,
+      "counts": {
+        "lanes": 1,
+        "decisions": 3,
+        "selected_loaded": 0,
+        "selected_lighter_contact": 0,
+        "selected_no_positive_contact": 3,
+        "selected_stable_top_prior_40ms": 0,
+        "selected_contact_free_prior_40ms": 3,
+        "opposite_loaded": 3,
+        "opposite_stable_top_prior_40ms": 3,
+        "selected_loaded_opposite_unloaded": 0,
+        "bilateral_loaded": 0,
+        "lanes_with_hold": 1
+      },
+      "first_hold_tick": 1150,
+      "longest_hold": {
+        "first_tick": 1150,
+        "end_tick": 1177,
+        "decisions": 3,
+        "s": 0.054,
+        "selected": "right",
+        "state_counts": {
+          "selected_loaded": 0,
+          "selected_lighter_contact": 0,
+          "selected_no_positive_contact": 3,
+          "selected_stable_top_prior_40ms": 0,
+          "selected_contact_free_prior_40ms": 3,
+          "opposite_loaded": 3,
+          "opposite_stable_top_prior_40ms": 3,
+          "selected_loaded_opposite_unloaded": 0,
+          "bilateral_loaded": 0
+        },
+        "ankle_link_span_xyz_mm": [
+          [
+            0.05987286567687988,
+            0.274658203125,
+            0.010162591934204102
+          ],
+          [
+            59.39078330993652,
+            16.7236328125,
+            20.002320408821106
+          ]
+        ],
+        "root_span_xyz_mm": [
+          25.161445140838623,
+          0.48828125,
+          3.480672836303711
+        ],
+        "selected_top_load_median_n": 0.0,
+        "stepping_cycles": []
+      },
+      "hold_segments": 1,
+      "selected_sides": {
+        "right": 3
+      },
+      "dominant_loaded_surface": {},
+      "first_ordered_support": false,
+      "forward_steps_after_first_hold": [],
+      "all_supported_contact_free_cycles": null,
+      "hold_duration_s_by_foot": {
+        "left": 0,
+        "right": 0.054
+      }
+    },
+    {
+      "slot": 48,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "threshold_n": 32.70765907287598,
+      "counts": {
+        "lanes": 1,
+        "decisions": 16,
+        "selected_loaded": 12,
+        "selected_lighter_contact": 0,
+        "selected_no_positive_contact": 4,
+        "selected_stable_top_prior_40ms": 10,
+        "selected_contact_free_prior_40ms": 4,
+        "opposite_loaded": 6,
+        "opposite_stable_top_prior_40ms": 6,
+        "selected_loaded_opposite_unloaded": 10,
+        "bilateral_loaded": 2,
+        "lanes_with_hold": 1
+      },
+      "first_hold_tick": 1150,
+      "longest_hold": {
+        "first_tick": 1150,
+        "end_tick": 1308,
+        "decisions": 16,
+        "s": 0.316,
+        "selected": "right",
+        "state_counts": {
+          "selected_loaded": 12,
+          "selected_lighter_contact": 0,
+          "selected_no_positive_contact": 4,
+          "selected_stable_top_prior_40ms": 10,
+          "selected_contact_free_prior_40ms": 4,
+          "opposite_loaded": 6,
+          "opposite_stable_top_prior_40ms": 6,
+          "selected_loaded_opposite_unloaded": 10,
+          "bilateral_loaded": 2
+        },
+        "ankle_link_span_xyz_mm": [
+          [
+            212.8913700580597,
+            91.766357421875,
+            68.72972846031189
+          ],
+          [
+            76.34270191192627,
+            26.519775390625,
+            44.91335153579712
+          ]
+        ],
+        "root_span_xyz_mm": [
+          81.1154842376709,
+          11.962890625,
+          21.720707416534424
+        ],
+        "selected_top_load_median_n": 269.7732696533203,
+        "stepping_cycles": []
+      },
+      "hold_segments": 1,
+      "selected_sides": {
+        "right": 16
+      },
+      "dominant_loaded_surface": {
+        "iic_approach": 12
+      },
+      "first_ordered_support": false,
+      "forward_steps_after_first_hold": [],
+      "all_supported_contact_free_cycles": null,
+      "hold_duration_s_by_foot": {
+        "left": 0,
+        "right": 0.316
+      }
+    },
+    {
+      "slot": 51,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "threshold_n": 32.70765907287598,
+      "counts": {
+        "lanes": 1,
+        "decisions": 1,
+        "selected_loaded": 0,
+        "selected_lighter_contact": 0,
+        "selected_no_positive_contact": 1,
+        "selected_stable_top_prior_40ms": 0,
+        "selected_contact_free_prior_40ms": 1,
+        "opposite_loaded": 1,
+        "opposite_stable_top_prior_40ms": 1,
+        "selected_loaded_opposite_unloaded": 0,
+        "bilateral_loaded": 0,
+        "lanes_with_hold": 1
+      },
+      "first_hold_tick": 1520,
+      "longest_hold": {
+        "first_tick": 1520,
+        "end_tick": 1530,
+        "decisions": 1,
+        "s": 0.02,
+        "selected": "right",
+        "state_counts": {
+          "selected_loaded": 0,
+          "selected_lighter_contact": 0,
+          "selected_no_positive_contact": 1,
+          "selected_stable_top_prior_40ms": 0,
+          "selected_contact_free_prior_40ms": 1,
+          "opposite_loaded": 1,
+          "opposite_stable_top_prior_40ms": 1,
+          "selected_loaded_opposite_unloaded": 0,
+          "bilateral_loaded": 0
+        },
+        "ankle_link_span_xyz_mm": [
+          [
+            0.48428773880004883,
+            0.18310546875,
+            0.7064640522003174
+          ],
+          [
+            19.831717014312744,
+            4.94384765625,
+            19.49360966682434
+          ]
+        ],
+        "root_span_xyz_mm": [
+          10.047197341918945,
+          2.5634765625,
+          8.578002452850342
+        ],
+        "selected_top_load_median_n": 0.0,
+        "stepping_cycles": []
+      },
+      "hold_segments": 1,
+      "selected_sides": {
+        "right": 1
+      },
+      "dominant_loaded_surface": {},
+      "first_ordered_support": true,
+      "forward_steps_after_first_hold": [],
+      "all_supported_contact_free_cycles": null,
+      "hold_duration_s_by_foot": {
+        "left": 0,
+        "right": 0.02
+      }
+    },
+    {
+      "slot": 53,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "threshold_n": 32.70765907287598,
+      "counts": {
+        "lanes": 1,
+        "decisions": 15,
+        "selected_loaded": 14,
+        "selected_lighter_contact": 0,
+        "selected_no_positive_contact": 1,
+        "selected_stable_top_prior_40ms": 12,
+        "selected_contact_free_prior_40ms": 1,
+        "opposite_loaded": 4,
+        "opposite_stable_top_prior_40ms": 4,
+        "selected_loaded_opposite_unloaded": 11,
+        "bilateral_loaded": 3,
+        "lanes_with_hold": 1
+      },
+      "first_hold_tick": 1160,
+      "longest_hold": {
+        "first_tick": 1160,
+        "end_tick": 1304,
+        "decisions": 15,
+        "s": 0.28800000000000003,
+        "selected": "right",
+        "state_counts": {
+          "selected_loaded": 14,
+          "selected_lighter_contact": 0,
+          "selected_no_positive_contact": 1,
+          "selected_stable_top_prior_40ms": 12,
+          "selected_contact_free_prior_40ms": 1,
+          "opposite_loaded": 4,
+          "opposite_stable_top_prior_40ms": 4,
+          "selected_loaded_opposite_unloaded": 11,
+          "bilateral_loaded": 3
+        },
+        "ankle_link_span_xyz_mm": [
+          [
+            227.44125127792358,
+            92.83447265625,
+            90.05795791745186
+          ],
+          [
+            9.415984153747559,
+            9.033203125,
+            13.328265398740768
+          ]
+        ],
+        "root_span_xyz_mm": [
+          73.31013679504395,
+          13.214111328125,
+          17.083704471588135
+        ],
+        "selected_top_load_median_n": 294.4685173034668,
+        "stepping_cycles": []
+      },
+      "hold_segments": 1,
+      "selected_sides": {
+        "right": 15
+      },
+      "dominant_loaded_surface": {
+        "iic_approach": 14
+      },
+      "first_ordered_support": false,
+      "forward_steps_after_first_hold": [],
+      "all_supported_contact_free_cycles": null,
+      "hold_duration_s_by_foot": {
+        "left": 0,
+        "right": 0.28800000000000003
+      }
+    },
+    {
+      "slot": 54,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "outcome": "loaded_foot_slip",
+      "threshold_n": 32.70765907287598,
+      "counts": {
+        "lanes": 1,
+        "decisions": 15,
+        "selected_loaded": 15,
+        "selected_lighter_contact": 0,
+        "selected_no_positive_contact": 0,
+        "selected_stable_top_prior_40ms": 15,
+        "selected_contact_free_prior_40ms": 0,
+        "opposite_loaded": 0,
+        "opposite_stable_top_prior_40ms": 0,
+        "selected_loaded_opposite_unloaded": 15,
+        "bilateral_loaded": 0,
+        "lanes_with_hold": 1
+      },
+      "first_hold_tick": 1230,
+      "longest_hold": {
+        "first_tick": 1230,
+        "end_tick": 1377,
+        "decisions": 15,
+        "s": 0.294,
+        "selected": "right",
+        "state_counts": {
+          "selected_loaded": 15,
+          "selected_lighter_contact": 0,
+          "selected_no_positive_contact": 0,
+          "selected_stable_top_prior_40ms": 15,
+          "selected_contact_free_prior_40ms": 0,
+          "opposite_loaded": 0,
+          "opposite_stable_top_prior_40ms": 0,
+          "selected_loaded_opposite_unloaded": 15,
+          "bilateral_loaded": 0
+        },
+        "ankle_link_span_xyz_mm": [
+          [
+            416.78160429000854,
+            29.937744140625,
+            188.44281882047653
+          ],
+          [
+            0.08434057235717773,
+            0.579833984375,
+            0.010624527931213379
+          ]
+        ],
+        "root_span_xyz_mm": [
+          103.13653945922852,
+          10.162353515625,
+          9.520232677459717
+        ],
+        "selected_top_load_median_n": 326.71362566947937,
+        "stepping_cycles": []
+      },
+      "hold_segments": 1,
+      "selected_sides": {
+        "right": 15
+      },
+      "dominant_loaded_surface": {
+        "iic_approach": 15
+      },
+      "first_ordered_support": false,
+      "forward_steps_after_first_hold": [],
+      "all_supported_contact_free_cycles": null,
+      "hold_duration_s_by_foot": {
+        "left": 0,
+        "right": 0.294
+      }
+    },
+    {
+      "slot": 56,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "threshold_n": 32.70765907287598,
+      "counts": {
+        "lanes": 1,
+        "decisions": 17,
+        "selected_loaded": 14,
+        "selected_lighter_contact": 0,
+        "selected_no_positive_contact": 3,
+        "selected_stable_top_prior_40ms": 12,
+        "selected_contact_free_prior_40ms": 3,
+        "opposite_loaded": 6,
+        "opposite_stable_top_prior_40ms": 6,
+        "selected_loaded_opposite_unloaded": 11,
+        "bilateral_loaded": 3,
+        "lanes_with_hold": 1
+      },
+      "first_hold_tick": 1150,
+      "longest_hold": {
+        "first_tick": 1150,
+        "end_tick": 1319,
+        "decisions": 17,
+        "s": 0.338,
+        "selected": "right",
+        "state_counts": {
+          "selected_loaded": 14,
+          "selected_lighter_contact": 0,
+          "selected_no_positive_contact": 3,
+          "selected_stable_top_prior_40ms": 12,
+          "selected_contact_free_prior_40ms": 3,
+          "opposite_loaded": 6,
+          "opposite_stable_top_prior_40ms": 6,
+          "selected_loaded_opposite_unloaded": 11,
+          "bilateral_loaded": 3
+        },
+        "ankle_link_span_xyz_mm": [
+          [
+            229.17038202285767,
+            88.836669921875,
+            103.99281606078148
+          ],
+          [
+            42.062222957611084,
+            25.93994140625,
+            25.11794865131378
+          ]
+        ],
+        "root_span_xyz_mm": [
+          97.43553400039673,
+          12.75634765625,
+          22.089779376983643
+        ],
+        "selected_top_load_median_n": 302.7951190471649,
+        "stepping_cycles": []
+      },
+      "hold_segments": 1,
+      "selected_sides": {
+        "right": 17
+      },
+      "dominant_loaded_surface": {
+        "iic_approach": 14
+      },
+      "first_ordered_support": false,
+      "forward_steps_after_first_hold": [],
+      "all_supported_contact_free_cycles": null,
+      "hold_duration_s_by_foot": {
+        "left": 0,
+        "right": 0.338
+      }
+    },
+    {
+      "slot": 57,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "outcome": "loaded_foot_slip",
+      "threshold_n": 32.70765907287598,
+      "counts": {
+        "lanes": 1,
+        "decisions": 346,
+        "selected_loaded": 343,
+        "selected_lighter_contact": 0,
+        "selected_no_positive_contact": 3,
+        "selected_stable_top_prior_40ms": 342,
+        "selected_contact_free_prior_40ms": 3,
+        "opposite_loaded": 329,
+        "opposite_stable_top_prior_40ms": 328,
+        "selected_loaded_opposite_unloaded": 17,
+        "bilateral_loaded": 326,
+        "lanes_with_hold": 1
+      },
+      "first_hold_tick": 1200,
+      "longest_hold": {
+        "first_tick": 3950,
+        "end_tick": 5666,
+        "decisions": 172,
+        "s": 3.432,
+        "selected": "right",
+        "state_counts": {
+          "selected_loaded": 172,
+          "selected_lighter_contact": 0,
+          "selected_no_positive_contact": 0,
+          "selected_stable_top_prior_40ms": 172,
+          "selected_contact_free_prior_40ms": 0,
+          "opposite_loaded": 172,
+          "opposite_stable_top_prior_40ms": 172,
+          "selected_loaded_opposite_unloaded": 0,
+          "bilateral_loaded": 172
+        },
+        "ankle_link_span_xyz_mm": [
+          [
+            0.07593631744384766,
+            0.457763671875,
+            0.1880452036857605
+          ],
+          [
+            0.34499168395996094,
+            2.13623046875,
+            0.010117888450622559
+          ]
+        ],
+        "root_span_xyz_mm": [
+          7.513463497161865,
+          29.998779296875,
+          1.9807219505310059
+        ],
+        "selected_top_load_median_n": 178.9052906036377,
+        "stepping_cycles": []
+      },
+      "hold_segments": 3,
+      "selected_sides": {
+        "right": 346
+      },
+      "dominant_loaded_surface": {
+        "iic_approach": 343
+      },
+      "first_ordered_support": false,
+      "forward_steps_after_first_hold": [],
+      "all_supported_contact_free_cycles": null,
+      "hold_duration_s_by_foot": {
+        "left": 0,
+        "right": 6.912
+      }
+    },
+    {
+      "slot": 59,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "threshold_n": 32.70765907287598,
+      "counts": {
+        "lanes": 1,
+        "decisions": 30,
+        "selected_loaded": 28,
+        "selected_lighter_contact": 0,
+        "selected_no_positive_contact": 2,
+        "selected_stable_top_prior_40ms": 26,
+        "selected_contact_free_prior_40ms": 2,
+        "opposite_loaded": 4,
+        "opposite_stable_top_prior_40ms": 4,
+        "selected_loaded_opposite_unloaded": 26,
+        "bilateral_loaded": 2,
+        "lanes_with_hold": 1
+      },
+      "first_hold_tick": 1340,
+      "longest_hold": {
+        "first_tick": 1340,
+        "end_tick": 1638,
+        "decisions": 30,
+        "s": 0.596,
+        "selected": "left",
+        "state_counts": {
+          "selected_loaded": 28,
+          "selected_lighter_contact": 0,
+          "selected_no_positive_contact": 2,
+          "selected_stable_top_prior_40ms": 26,
+          "selected_contact_free_prior_40ms": 2,
+          "opposite_loaded": 4,
+          "opposite_stable_top_prior_40ms": 4,
+          "selected_loaded_opposite_unloaded": 26,
+          "bilateral_loaded": 2
+        },
+        "ankle_link_span_xyz_mm": [
+          [
+            23.53733777999878,
+            11.474609375,
+            19.828245043754578
+          ],
+          [
+            483.1782579421997,
+            115.631103515625,
+            320.97746431827545
+          ]
+        ],
+        "root_span_xyz_mm": [
+          192.49862432479858,
+          59.38720703125,
+          20.207226276397705
+        ],
+        "selected_top_load_median_n": 325.3167037963867,
+        "stepping_cycles": []
+      },
+      "hold_segments": 1,
+      "selected_sides": {
+        "left": 30
+      },
+      "dominant_loaded_surface": {
+        "iic_approach": 28
+      },
+      "first_ordered_support": false,
+      "forward_steps_after_first_hold": [],
+      "all_supported_contact_free_cycles": null,
+      "hold_duration_s_by_foot": {
+        "left": 0.596,
+        "right": 0
+      }
+    },
+    {
+      "slot": 63,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "outcome": "deadline",
+      "threshold_n": 32.70765907287598,
+      "counts": {
+        "lanes": 1,
+        "decisions": 214,
+        "selected_loaded": 213,
+        "selected_lighter_contact": 0,
+        "selected_no_positive_contact": 1,
+        "selected_stable_top_prior_40ms": 211,
+        "selected_contact_free_prior_40ms": 1,
+        "opposite_loaded": 204,
+        "opposite_stable_top_prior_40ms": 203,
+        "selected_loaded_opposite_unloaded": 10,
+        "bilateral_loaded": 203,
+        "lanes_with_hold": 1
+      },
+      "first_hold_tick": 1160,
+      "longest_hold": {
+        "first_tick": 5600,
+        "end_tick": 6000,
+        "decisions": 40,
+        "s": 0.8,
+        "selected": "right",
+        "state_counts": {
+          "selected_loaded": 40,
+          "selected_lighter_contact": 0,
+          "selected_no_positive_contact": 0,
+          "selected_stable_top_prior_40ms": 40,
+          "selected_contact_free_prior_40ms": 0,
+          "opposite_loaded": 40,
+          "opposite_stable_top_prior_40ms": 40,
+          "selected_loaded_opposite_unloaded": 0,
+          "bilateral_loaded": 40
+        },
+        "ankle_link_span_xyz_mm": [
+          [
+            0.0635981559753418,
+            0.640869140625,
+            0.008702278137207031
+          ],
+          [
+            0.021338462829589844,
+            0.457763671875,
+            0.007051974534988403
+          ]
+        ],
+        "root_span_xyz_mm": [
+          6.426095962524414,
+          4.180908203125,
+          0.9669661521911621
+        ],
+        "selected_top_load_median_n": 183.47509002685547,
+        "stepping_cycles": []
+      },
+      "hold_segments": 24,
+      "selected_sides": {
+        "right": 214
+      },
+      "dominant_loaded_surface": {
+        "iic_approach": 213
+      },
+      "first_ordered_support": false,
+      "forward_steps_after_first_hold": [
+        {
+          "foot": "left",
+          "first_free_tick": 1190,
+          "recontact_tick": 1289,
+          "airborne_s": 0.198,
+          "ankle_x_change_mm": 211.97736263275146,
+          "horizontal_change_mm": 222.83987700939178,
+          "peak_ankle_lift_mm": 40.04618898034096,
+          "forward_step": true,
+          "decisions_during_airborne": 10,
+          "low_toe_decisions_during_airborne": 10,
+          "designated_other_foot_during_lows": 10
+        }
+      ],
+      "all_supported_contact_free_cycles": [
+        {
+          "foot": "left",
+          "first_free_tick": 531,
+          "recontact_tick": 576,
+          "airborne_s": 0.09,
+          "ankle_x_change_mm": -4.119090735912323,
+          "horizontal_change_mm": 7.618282921612263,
+          "peak_ankle_lift_mm": 6.061650812625885,
+          "forward_step": false,
+          "decisions_during_airborne": 4,
+          "low_toe_decisions_during_airborne": 0,
+          "designated_other_foot_during_lows": 0
+        },
+        {
+          "foot": "right",
+          "first_free_tick": 601,
+          "recontact_tick": 756,
+          "airborne_s": 0.31,
+          "ankle_x_change_mm": 286.6469621658325,
+          "horizontal_change_mm": 287.4739170074463,
+          "peak_ankle_lift_mm": 37.36263886094093,
+          "forward_step": true,
+          "decisions_during_airborne": 15,
+          "low_toe_decisions_during_airborne": 0,
+          "designated_other_foot_during_lows": 0
+        },
+        {
+          "foot": "left",
+          "first_free_tick": 771,
+          "recontact_tick": 963,
+          "airborne_s": 0.384,
+          "ankle_x_change_mm": 413.5527014732361,
+          "horizontal_change_mm": 416.32595658302307,
+          "peak_ankle_lift_mm": 55.35144731402397,
+          "forward_step": true,
+          "decisions_during_airborne": 19,
+          "low_toe_decisions_during_airborne": 0,
+          "designated_other_foot_during_lows": 0
+        },
+        {
+          "foot": "right",
+          "first_free_tick": 981,
+          "recontact_tick": 1164,
+          "airborne_s": 0.366,
+          "ankle_x_change_mm": 331.99742436408997,
+          "horizontal_change_mm": 338.5915458202362,
+          "peak_ankle_lift_mm": 82.99413323402405,
+          "forward_step": true,
+          "decisions_during_airborne": 18,
+          "low_toe_decisions_during_airborne": 1,
+          "designated_other_foot_during_lows": 0
+        },
+        {
+          "foot": "left",
+          "first_free_tick": 1190,
+          "recontact_tick": 1289,
+          "airborne_s": 0.198,
+          "ankle_x_change_mm": 211.97736263275146,
+          "horizontal_change_mm": 222.83987700939178,
+          "peak_ankle_lift_mm": 40.04618898034096,
+          "forward_step": true,
+          "decisions_during_airborne": 10,
+          "low_toe_decisions_during_airborne": 10,
+          "designated_other_foot_during_lows": 10
+        }
+      ],
+      "hold_duration_s_by_foot": {
+        "left": 0,
+        "right": 4.280000000000001
+      }
+    },
+    {
+      "slot": 72,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "outcome": "deadline",
+      "threshold_n": 32.70765907287598,
+      "counts": {
+        "lanes": 1,
+        "decisions": 381,
+        "selected_loaded": 381,
+        "selected_lighter_contact": 0,
+        "selected_no_positive_contact": 0,
+        "selected_stable_top_prior_40ms": 380,
+        "selected_contact_free_prior_40ms": 0,
+        "opposite_loaded": 371,
+        "opposite_stable_top_prior_40ms": 367,
+        "selected_loaded_opposite_unloaded": 10,
+        "bilateral_loaded": 371,
+        "lanes_with_hold": 1
+      },
+      "first_hold_tick": 1190,
+      "longest_hold": {
+        "first_tick": 3950,
+        "end_tick": 6000,
+        "decisions": 205,
+        "s": 4.1,
+        "selected": "right",
+        "state_counts": {
+          "selected_loaded": 205,
+          "selected_lighter_contact": 0,
+          "selected_no_positive_contact": 0,
+          "selected_stable_top_prior_40ms": 205,
+          "selected_contact_free_prior_40ms": 0,
+          "opposite_loaded": 205,
+          "opposite_stable_top_prior_40ms": 203,
+          "selected_loaded_opposite_unloaded": 0,
+          "bilateral_loaded": 205
+        },
+        "ankle_link_span_xyz_mm": [
+          [
+            0.21523237228393555,
+            2.0751953125,
+            0.029861927032470703
+          ],
+          [
+            0.48720836639404297,
+            2.5634765625,
+            0.021301209926605225
+          ]
+        ],
+        "root_span_xyz_mm": [
+          7.289648056030273,
+          18.24951171875,
+          1.991868019104004
+        ],
+        "selected_top_load_median_n": 190.71506309509277,
+        "stepping_cycles": []
+      },
+      "hold_segments": 2,
+      "selected_sides": {
+        "right": 381
+      },
+      "dominant_loaded_surface": {
+        "iic_approach": 381
+      },
+      "first_ordered_support": false,
+      "forward_steps_after_first_hold": [
+        {
+          "foot": "left",
+          "first_free_tick": 1211,
+          "recontact_tick": 1313,
+          "airborne_s": 0.20400000000000001,
+          "ankle_x_change_mm": 166.3413643836975,
+          "horizontal_change_mm": 177.35441029071808,
+          "peak_ankle_lift_mm": 40.48176854848862,
+          "forward_step": true,
+          "decisions_during_airborne": 10,
+          "low_toe_decisions_during_airborne": 10,
+          "designated_other_foot_during_lows": 10
+        }
+      ],
+      "all_supported_contact_free_cycles": [
+        {
+          "foot": "left",
+          "first_free_tick": 531,
+          "recontact_tick": 583,
+          "airborne_s": 0.10400000000000001,
+          "ankle_x_change_mm": 4.192044958472252,
+          "horizontal_change_mm": 8.071026764810085,
+          "peak_ankle_lift_mm": 8.080832660198212,
+          "forward_step": false,
+          "decisions_during_airborne": 5,
+          "low_toe_decisions_during_airborne": 0,
+          "designated_other_foot_during_lows": 0
+        },
+        {
+          "foot": "right",
+          "first_free_tick": 611,
+          "recontact_tick": 755,
+          "airborne_s": 0.28800000000000003,
+          "ankle_x_change_mm": 292.3659384250641,
+          "horizontal_change_mm": 295.43599486351013,
+          "peak_ankle_lift_mm": 37.55555301904678,
+          "forward_step": true,
+          "decisions_during_airborne": 14,
+          "low_toe_decisions_during_airborne": 0,
+          "designated_other_foot_during_lows": 0
+        },
+        {
+          "foot": "left",
+          "first_free_tick": 771,
+          "recontact_tick": 981,
+          "airborne_s": 0.42,
+          "ankle_x_change_mm": 459.48508381843567,
+          "horizontal_change_mm": 460.79105138778687,
+          "peak_ankle_lift_mm": 58.008961379528046,
+          "forward_step": true,
+          "decisions_during_airborne": 21,
+          "low_toe_decisions_during_airborne": 0,
+          "designated_other_foot_during_lows": 0
+        },
+        {
+          "foot": "right",
+          "first_free_tick": 1001,
+          "recontact_tick": 1181,
+          "airborne_s": 0.36,
+          "ankle_x_change_mm": 352.9610335826874,
+          "horizontal_change_mm": 355.9960722923279,
+          "peak_ankle_lift_mm": 67.20384955406189,
+          "forward_step": true,
+          "decisions_during_airborne": 18,
+          "low_toe_decisions_during_airborne": 0,
+          "designated_other_foot_during_lows": 0
+        },
+        {
+          "foot": "left",
+          "first_free_tick": 1211,
+          "recontact_tick": 1313,
+          "airborne_s": 0.20400000000000001,
+          "ankle_x_change_mm": 166.3413643836975,
+          "horizontal_change_mm": 177.35441029071808,
+          "peak_ankle_lift_mm": 40.48176854848862,
+          "forward_step": true,
+          "decisions_during_airborne": 10,
+          "low_toe_decisions_during_airborne": 10,
+          "designated_other_foot_during_lows": 10
+        }
+      ],
+      "hold_duration_s_by_foot": {
+        "left": 0,
+        "right": 7.619999999999999
+      }
+    },
+    {
+      "slot": 74,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "outcome": "loaded_foot_slip",
+      "threshold_n": 32.70765907287598,
+      "counts": {
+        "lanes": 1,
+        "decisions": 240,
+        "selected_loaded": 238,
+        "selected_lighter_contact": 0,
+        "selected_no_positive_contact": 2,
+        "selected_stable_top_prior_40ms": 236,
+        "selected_contact_free_prior_40ms": 2,
+        "opposite_loaded": 224,
+        "opposite_stable_top_prior_40ms": 222,
+        "selected_loaded_opposite_unloaded": 16,
+        "bilateral_loaded": 222,
+        "lanes_with_hold": 1
+      },
+      "first_hold_tick": 1190,
+      "longest_hold": {
+        "first_tick": 1250,
+        "end_tick": 2950,
+        "decisions": 170,
+        "s": 3.4,
+        "selected": "right",
+        "state_counts": {
+          "selected_loaded": 170,
+          "selected_lighter_contact": 0,
+          "selected_no_positive_contact": 0,
+          "selected_stable_top_prior_40ms": 170,
+          "selected_contact_free_prior_40ms": 0,
+          "opposite_loaded": 155,
+          "opposite_stable_top_prior_40ms": 153,
+          "selected_loaded_opposite_unloaded": 15,
+          "bilateral_loaded": 155
+        },
+        "ankle_link_span_xyz_mm": [
+          [
+            222.48077392578125,
+            9.58251953125,
+            61.09139323234558
+          ],
+          [
+            1.2184381484985352,
+            2.25830078125,
+            0.023633241653442383
+          ]
+        ],
+        "root_span_xyz_mm": [
+          108.55674743652344,
+          15.9912109375,
+          7.04878568649292
+        ],
+        "selected_top_load_median_n": 203.40621185302734,
+        "stepping_cycles": []
+      },
+      "hold_segments": 3,
+      "selected_sides": {
+        "right": 240
+      },
+      "dominant_loaded_surface": {
+        "iic_approach": 238
+      },
+      "first_ordered_support": false,
+      "forward_steps_after_first_hold": [],
+      "all_supported_contact_free_cycles": null,
+      "hold_duration_s_by_foot": {
+        "left": 0,
+        "right": 4.8
+      }
+    }
+  ],
+  "criteria": {
+    "single_tick_loaded": "sum of top normals on the designated foot at the accepted 2 ms tick >= recorded threshold",
+    "single_tick_unloaded": "sum of all foot contact normals is zero; no-contact witness only, not a clearance measurement",
+    "sustained_support": "same surface qualified with >=10% body weight and load-weighted tangential speed <=0.20 m/s on all 20 previous 2 ms ticks through decision",
+    "swing_episode": "at least 40ms of zero positive foot normal, successive 40ms supported within 100ms on each side; no direct actor input",
+    "forward_step": "swing episode, at least 10mm upward ankle motion and 20mm forward ankle motion on recontact",
+    "link_span": "per-foot world ankle-roll-link coordinate ranges during each longest hold, not integrated sole-slip distance"
+  }
+}

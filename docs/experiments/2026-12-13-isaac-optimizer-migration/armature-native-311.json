@@ -1,0 +1,731 @@
+{
+  "schema": 1,
+  "raw_root": "/workspace/runs/stair-material310-ankle-dynamics-20261213/armature-continuation",
+  "parent": {
+    "ppo": 310,
+    "sha256": "8c6d39fc34a79d82177e107b4403c229407e210fd299ddc9387648397b20865a",
+    "path": "/workspace/runs/stair-material310-ankle-dynamics-20261213/armature-continuation/training/armature-parent.pt"
+  },
+  "modes": {
+    "control": "Historical asset armature native PPO311",
+    "treatment": "Training only release-v1 armature, nominal asset preserved"
+  },
+  "sampled_ppo": {
+    "control": {
+      "checkpoint": "4be5dd4497146400c4e69d8a6cd3299f115b48344fe0825f089d2db045c4fc8f",
+      "path": "/workspace/runs/stair-material310-ankle-dynamics-20261213/armature-continuation/control-311/checkpoint-311.pt",
+      "accepted_ppo": [
+        310,
+        311
+      ],
+      "accepted_adam": [
+        6178,
+        6198
+      ],
+      "transitions": 16864,
+      "exact_kl": 0.005989016965031624,
+      "lr": 4.6875e-07,
+      "updated_parameters": {
+        "actor": {
+          "changed": 8,
+          "tensors": 8,
+          "max_abs_change": 1.7218291759490967e-05
+        },
+        "encoder": {
+          "changed": 8,
+          "tensors": 8,
+          "max_abs_change": 2.8094276785850525e-05
+        },
+        "critic": {
+          "changed": 6,
+          "tensors": 6,
+          "max_abs_change": 1.6808509826660156e-05
+        },
+        "log_std": {
+          "changed": 1,
+          "tensors": 1,
+          "max_abs_change": 9.059906005859375e-06
+        }
+      },
+      "attempts": 75,
+      "outcomes": {
+        "loaded_foot_slip": 24,
+        "incomplete_descent": 1,
+        "foot_side_collision": 38,
+        "deadline": 6,
+        "body_collision": 1,
+        "complete": 2,
+        "hardware_limit_exceeded": 3
+      },
+      "raw_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/partial-traces/all-rollouts/17649afaa61a04c3fd98196c3a97953b6fc7fc1e26fc72cdb3b91e49476d07fb/receipt.json",
+      "receipt_sha256": "17649afaa61a04c3fd98196c3a97953b6fc7fc1e26fc72cdb3b91e49476d07fb",
+      "dataset_sha256": "52efa53aa0c5c788c0ea4788f41ee273adec487389d404ccde006ffee7bb82bc"
+    },
+    "treatment": {
+      "checkpoint": "ef6d61ac26b914246bb10140ae138ce93d5b89e565601106f7ee4e8d9d17c79c",
+      "path": "/workspace/runs/stair-material310-ankle-dynamics-20261213/armature-continuation/training/rolling/checkpoint-1.pt",
+      "accepted_ppo": [
+        310,
+        311
+      ],
+      "accepted_adam": [
+        6178,
+        6198
+      ],
+      "transitions": 13404,
+      "exact_kl": 0.002899525687098503,
+      "lr": 4.6875e-07,
+      "updated_parameters": {
+        "actor": {
+          "changed": 8,
+          "tensors": 8,
+          "max_abs_change": 3.39411199092865e-05
+        },
+        "encoder": {
+          "changed": 8,
+          "tensors": 8,
+          "max_abs_change": 3.4242868423461914e-05
+        },
+        "critic": {
+          "changed": 6,
+          "tensors": 6,
+          "max_abs_change": 1.693982630968094e-05
+        },
+        "log_std": {
+          "changed": 1,
+          "tensors": 1,
+          "max_abs_change": 7.3909759521484375e-06
+        }
+      },
+      "attempts": 75,
+      "outcomes": {
+        "loaded_foot_slip": 24,
+        "incomplete_descent": 1,
+        "foot_side_collision": 42,
+        "complete": 2,
+        "hardware_limit_exceeded": 4,
+        "course_exit": 1,
+        "deadline": 1
+      },
+      "raw_receipt": "/workspace/runs/stair-material310-ankle-dynamics-20261213/armature-continuation/training/partial-traces/all-rollouts/1a330c1ea201252f9de003e0ca35391b2966115eeb48c775874c68994ac64717/receipt.json",
+      "receipt_sha256": "1a330c1ea201252f9de003e0ca35391b2966115eeb48c775874c68994ac64717",
+      "dataset_sha256": "656646105d1a7a16da3e40d7c04d9b9ade4d47141b5f06a3705adbefe6879024"
+    },
+    "same_behavior_actor": true,
+    "same_initial_state_and_geometry": 75,
+    "same_reset_deltas": true,
+    "same_command_schedule": true,
+    "initial": {
+      "depth_processed": {
+        "equal_lanes": 50,
+        "equal_elements": 42978,
+        "elements": 43200,
+        "max_abs_diff_finite": 0.080283522605896,
+        "finite_nonfinite_mismatches": 0
+      },
+      "depth_raw_axial_m": {
+        "equal_lanes": 0,
+        "equal_elements": 81814,
+        "elements": 172800,
+        "max_abs_diff_finite": 0.0002899169921875,
+        "finite_nonfinite_mismatches": 4
+      },
+      "depth_left_axial_m": {
+        "equal_lanes": 0,
+        "equal_elements": 51098,
+        "elements": 172800,
+        "max_abs_diff_finite": 0.29326891899108887,
+        "finite_nonfinite_mismatches": 0
+      },
+      "depth_right_axial_m": {
+        "equal_lanes": 0,
+        "equal_elements": 49098,
+        "elements": 172800,
+        "max_abs_diff_finite": 0.0009517669677734375,
+        "finite_nonfinite_mismatches": 0
+      },
+      "action_body_history": {
+        "equal_lanes": 75,
+        "equal_elements": 57600,
+        "elements": 57600,
+        "max_abs_diff_finite": 0.0,
+        "finite_nonfinite_mismatches": 0
+      },
+      "action_command": {
+        "equal_lanes": 75,
+        "equal_elements": 225,
+        "elements": 225,
+        "max_abs_diff_finite": 0.0,
+        "finite_nonfinite_mismatches": 0
+      },
+      "action_depth_history_sha256": {
+        "equal_lanes": 50,
+        "equal_elements": 1602,
+        "elements": 2400
+      },
+      "action_raw_action": {
+        "equal_lanes": 50,
+        "equal_elements": 1453,
+        "elements": 2175,
+        "max_abs_diff_finite": 0.007623791694641113,
+        "finite_nonfinite_mismatches": 0
+      }
+    },
+    "armature_reset_physx": {
+      "active": "release",
+      "armature_kg_m2": [
+        0.010177520103752613,
+        0.010177520103752613,
+        0.010177520103752613,
+        0.025101924315094948,
+        0.025101924315094948,
+        0.007219450082629919,
+        0.010177520103752613,
+        0.010177520103752613,
+        0.007219450082629919,
+        0.025101924315094948,
+        0.025101924315094948,
+        0.0036097250413149595,
+        0.0036097250413149595,
+        0.007219450082629919,
+        0.007219450082629919,
+        0.0036097250413149595,
+        0.0036097250413149595,
+        0.007219450082629919,
+        0.007219450082629919,
+        0.0036097250413149595,
+        0.0036097250413149595,
+        0.0036097250413149595,
+        0.0036097250413149595,
+        0.0036097250413149595,
+        0.0036097250413149595,
+        0.0042500002309679985,
+        0.0042500002309679985,
+        0.0042500002309679985,
+        0.0042500002309679985
+      ],
+      "lanes_verified": 75,
+      "physx_order": [
+        "left_hip_pitch_joint",
+        "right_hip_pitch_joint",
+        "waist_yaw_joint",
+        "left_hip_roll_joint",
+        "right_hip_roll_joint",
+        "waist_roll_joint",
+        "left_hip_yaw_joint",
+        "right_hip_yaw_joint",
+        "waist_pitch_joint",
+        "left_knee_joint",
+        "right_knee_joint",
+        "left_shoulder_pitch_joint",
+        "right_shoulder_pitch_joint",
+        "left_ankle_pitch_joint",
+        "right_ankle_pitch_joint",
+        "left_shoulder_roll_joint",
+        "right_shoulder_roll_joint",
+        "left_ankle_roll_joint",
+        "right_ankle_roll_joint",
+        "left_shoulder_yaw_joint",
+        "right_shoulder_yaw_joint",
+        "left_elbow_joint",
+        "right_elbow_joint",
+        "left_wrist_roll_joint",
+        "right_wrist_roll_joint",
+        "left_wrist_pitch_joint",
+        "right_wrist_pitch_joint",
+        "left_wrist_yaw_joint",
+        "right_wrist_yaw_joint"
+      ],
+      "profile": "release-v1"
+    }
+  },
+  "same_parent_prior_to_update": {
+    "pre-update-curriculum-initial": {
+      "safe": [
+        1,
+        3
+      ],
+      "initial": {
+        "depth_processed": {
+          "equal_lanes": 47,
+          "equal_elements": 42930,
+          "elements": 43200,
+          "max_abs_diff_finite": 0.080283522605896,
+          "finite_nonfinite_mismatches": 0
+        },
+        "depth_raw_axial_m": {
+          "equal_lanes": 0,
+          "equal_elements": 83399,
+          "elements": 172800,
+          "max_abs_diff_finite": 0.0002912282943725586,
+          "finite_nonfinite_mismatches": 5
+        },
+        "depth_left_axial_m": {
+          "equal_lanes": 0,
+          "equal_elements": 53416,
+          "elements": 172800,
+          "max_abs_diff_finite": 0.2932685613632202,
+          "finite_nonfinite_mismatches": 0
+        },
+        "depth_right_axial_m": {
+          "equal_lanes": 0,
+          "equal_elements": 52873,
+          "elements": 172800,
+          "max_abs_diff_finite": 1.0430711507797241,
+          "finite_nonfinite_mismatches": 0
+        },
+        "action_body_history": {
+          "equal_lanes": 75,
+          "equal_elements": 57600,
+          "elements": 57600,
+          "max_abs_diff_finite": 0.0,
+          "finite_nonfinite_mismatches": 0
+        },
+        "action_command": {
+          "equal_lanes": 75,
+          "equal_elements": 225,
+          "elements": 225,
+          "max_abs_diff_finite": 0.0,
+          "finite_nonfinite_mismatches": 0
+        },
+        "action_depth_history_sha256": {
+          "equal_lanes": 47,
+          "equal_elements": 1509,
+          "elements": 2400
+        },
+        "action_raw_action": {
+          "equal_lanes": 47,
+          "equal_elements": 1366,
+          "elements": 2175,
+          "max_abs_diff_finite": 0.008026957511901855,
+          "finite_nonfinite_mismatches": 0
+        }
+      },
+      "physical_state_and_geometry_equal": 75,
+      "receipts": [
+        "02cf633d626775208831586553e687919d313b5c59327cf04a7caeb236d6bfd8",
+        "9bed450b5ac716fa84c70ac8d5852f97ede00dd0fa57bdc63de0d1f0addb5371"
+      ]
+    },
+    "pre-update-nominal-initial": {
+      "safe": [
+        0,
+        0
+      ],
+      "initial": {
+        "depth_processed": {
+          "equal_lanes": 47,
+          "equal_elements": 42930,
+          "elements": 43200,
+          "max_abs_diff_finite": 0.080283522605896,
+          "finite_nonfinite_mismatches": 0
+        },
+        "depth_raw_axial_m": {
+          "equal_lanes": 0,
+          "equal_elements": 83399,
+          "elements": 172800,
+          "max_abs_diff_finite": 0.0002912282943725586,
+          "finite_nonfinite_mismatches": 5
+        },
+        "depth_left_axial_m": {
+          "equal_lanes": 0,
+          "equal_elements": 53416,
+          "elements": 172800,
+          "max_abs_diff_finite": 0.2932685613632202,
+          "finite_nonfinite_mismatches": 0
+        },
+        "depth_right_axial_m": {
+          "equal_lanes": 0,
+          "equal_elements": 52873,
+          "elements": 172800,
+          "max_abs_diff_finite": 1.0430711507797241,
+          "finite_nonfinite_mismatches": 0
+        },
+        "action_body_history": {
+          "equal_lanes": 75,
+          "equal_elements": 57600,
+          "elements": 57600,
+          "max_abs_diff_finite": 0.0,
+          "finite_nonfinite_mismatches": 0
+        },
+        "action_command": {
+          "equal_lanes": 75,
+          "equal_elements": 225,
+          "elements": 225,
+          "max_abs_diff_finite": 0.0,
+          "finite_nonfinite_mismatches": 0
+        },
+        "action_depth_history_sha256": {
+          "equal_lanes": 47,
+          "equal_elements": 1509,
+          "elements": 2400
+        },
+        "action_raw_action": {
+          "equal_lanes": 47,
+          "equal_elements": 1366,
+          "elements": 2175,
+          "max_abs_diff_finite": 0.008026957511901855,
+          "finite_nonfinite_mismatches": 0
+        }
+      },
+      "physical_state_and_geometry_equal": 75,
+      "receipts": [
+        "304ccbb67be9cb67844b9618939e4b6fc01440181f638ae3dad7f0f2046c6c3d",
+        "b7f612ca89b7d897abd017bf592840af4a55d125549886204abf7754a8ab1f58"
+      ]
+    }
+  },
+  "frozen_nominal": {
+    "control": {
+      "checkpoint": "4be5dd4497146400c4e69d8a6cd3299f115b48344fe0825f089d2db045c4fc8f",
+      "attempts": 75,
+      "reached": 75,
+      "first_collision": 47,
+      "safe": 0,
+      "outcomes": {
+        "foot_side_collision": 63,
+        "loaded_foot_slip": 8,
+        "body_collision": 4
+      },
+      "mean_return": -3.5589412965933716,
+      "course": {
+        "up": {
+          "attempts": 25,
+          "reached": 25,
+          "first_collision": 13,
+          "safe": 0,
+          "outcomes": {
+            "foot_side_collision": 19,
+            "loaded_foot_slip": 4,
+            "body_collision": 2
+          }
+        },
+        "down": {
+          "attempts": 25,
+          "reached": 25,
+          "first_collision": 21,
+          "safe": 0,
+          "outcomes": {
+            "foot_side_collision": 25
+          }
+        },
+        "continuous": {
+          "attempts": 25,
+          "reached": 25,
+          "first_collision": 13,
+          "safe": 0,
+          "outcomes": {
+            "foot_side_collision": 19,
+            "loaded_foot_slip": 4,
+            "body_collision": 2
+          }
+        }
+      },
+      "raw_receipt": "/workspace/runs/stair-material310-ankle-dynamics-20261213/armature-continuation/frozen-control/partial-traces/all-rollouts/10c58b6bc214c1c232ce9a0ead6912a35fe1f5bc42fc3534cba47dc5272a10ba/receipt.json",
+      "receipt_sha256": "10c58b6bc214c1c232ce9a0ead6912a35fe1f5bc42fc3534cba47dc5272a10ba",
+      "dataset_sha256": "a58a17fcfa6ef5c901fee3137ff9739c6d972f6c07735ff70ad3ab88b2333bb8",
+      "nominal_armature": {
+        "active": "asset",
+        "armature_kg_m2": [
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582
+        ],
+        "lanes_verified": 75,
+        "physx_order": [
+          "left_hip_pitch_joint",
+          "right_hip_pitch_joint",
+          "waist_yaw_joint",
+          "left_hip_roll_joint",
+          "right_hip_roll_joint",
+          "waist_roll_joint",
+          "left_hip_yaw_joint",
+          "right_hip_yaw_joint",
+          "waist_pitch_joint",
+          "left_knee_joint",
+          "right_knee_joint",
+          "left_shoulder_pitch_joint",
+          "right_shoulder_pitch_joint",
+          "left_ankle_pitch_joint",
+          "right_ankle_pitch_joint",
+          "left_shoulder_roll_joint",
+          "right_shoulder_roll_joint",
+          "left_ankle_roll_joint",
+          "right_ankle_roll_joint",
+          "left_shoulder_yaw_joint",
+          "right_shoulder_yaw_joint",
+          "left_elbow_joint",
+          "right_elbow_joint",
+          "left_wrist_roll_joint",
+          "right_wrist_roll_joint",
+          "left_wrist_pitch_joint",
+          "right_wrist_pitch_joint",
+          "left_wrist_yaw_joint",
+          "right_wrist_yaw_joint"
+        ],
+        "profile": "release-v1"
+      }
+    },
+    "treatment": {
+      "checkpoint": "ef6d61ac26b914246bb10140ae138ce93d5b89e565601106f7ee4e8d9d17c79c",
+      "attempts": 75,
+      "reached": 74,
+      "first_collision": 41,
+      "safe": 0,
+      "outcomes": {
+        "foot_side_collision": 60,
+        "course_exit": 1,
+        "loaded_foot_slip": 10,
+        "body_collision": 4
+      },
+      "mean_return": -3.526138428251101,
+      "course": {
+        "up": {
+          "attempts": 25,
+          "reached": 25,
+          "first_collision": 11,
+          "safe": 0,
+          "outcomes": {
+            "foot_side_collision": 18,
+            "loaded_foot_slip": 5,
+            "body_collision": 2
+          }
+        },
+        "down": {
+          "attempts": 25,
+          "reached": 25,
+          "first_collision": 19,
+          "safe": 0,
+          "outcomes": {
+            "course_exit": 1,
+            "foot_side_collision": 24
+          }
+        },
+        "continuous": {
+          "attempts": 25,
+          "reached": 24,
+          "first_collision": 11,
+          "safe": 0,
+          "outcomes": {
+            "foot_side_collision": 18,
+            "loaded_foot_slip": 5,
+            "body_collision": 2
+          }
+        }
+      },
+      "raw_receipt": "/workspace/runs/stair-material310-ankle-dynamics-20261213/armature-continuation/frozen-treatment/partial-traces/all-rollouts/312954090a24674a938cbeb9581a658fcebaa9378dcc1d09ebc58d13ee4e48ad/receipt.json",
+      "receipt_sha256": "312954090a24674a938cbeb9581a658fcebaa9378dcc1d09ebc58d13ee4e48ad",
+      "dataset_sha256": "f82fa7dc14d545796f44c6112db639514cc61107fd3f9da9c4948931121e9a0d",
+      "nominal_armature": {
+        "active": "asset",
+        "armature_kg_m2": [
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582,
+          0.009999999776482582
+        ],
+        "lanes_verified": 75,
+        "physx_order": [
+          "left_hip_pitch_joint",
+          "right_hip_pitch_joint",
+          "waist_yaw_joint",
+          "left_hip_roll_joint",
+          "right_hip_roll_joint",
+          "waist_roll_joint",
+          "left_hip_yaw_joint",
+          "right_hip_yaw_joint",
+          "waist_pitch_joint",
+          "left_knee_joint",
+          "right_knee_joint",
+          "left_shoulder_pitch_joint",
+          "right_shoulder_pitch_joint",
+          "left_ankle_pitch_joint",
+          "right_ankle_pitch_joint",
+          "left_shoulder_roll_joint",
+          "right_shoulder_roll_joint",
+          "left_ankle_roll_joint",
+          "right_ankle_roll_joint",
+          "left_shoulder_yaw_joint",
+          "right_shoulder_yaw_joint",
+          "left_elbow_joint",
+          "right_elbow_joint",
+          "left_wrist_roll_joint",
+          "right_wrist_roll_joint",
+          "left_wrist_pitch_joint",
+          "right_wrist_pitch_joint",
+          "left_wrist_yaw_joint",
+          "right_wrist_yaw_joint"
+        ],
+        "profile": "release-v1"
+      }
+    },
+    "seed": 31001,
+    "same_initial_state_and_geometry": 75,
+    "initial": {
+      "depth_processed": {
+        "equal_lanes": 75,
+        "equal_elements": 43200,
+        "elements": 43200,
+        "max_abs_diff_finite": 0.0,
+        "finite_nonfinite_mismatches": 0
+      },
+      "depth_raw_axial_m": {
+        "equal_lanes": 75,
+        "equal_elements": 172800,
+        "elements": 172800,
+        "max_abs_diff_finite": 0.0,
+        "finite_nonfinite_mismatches": 0
+      },
+      "depth_left_axial_m": {
+        "equal_lanes": 75,
+        "equal_elements": 172800,
+        "elements": 172800,
+        "max_abs_diff_finite": 0.0,
+        "finite_nonfinite_mismatches": 0
+      },
+      "depth_right_axial_m": {
+        "equal_lanes": 75,
+        "equal_elements": 172800,
+        "elements": 172800,
+        "max_abs_diff_finite": 0.0,
+        "finite_nonfinite_mismatches": 0
+      },
+      "action_body_history": {
+        "equal_lanes": 75,
+        "equal_elements": 57600,
+        "elements": 57600,
+        "max_abs_diff_finite": 0.0,
+        "finite_nonfinite_mismatches": 0
+      },
+      "action_command": {
+        "equal_lanes": 75,
+        "equal_elements": 225,
+        "elements": 225,
+        "max_abs_diff_finite": 0.0,
+        "finite_nonfinite_mismatches": 0
+      },
+      "action_depth_history_sha256": {
+        "equal_lanes": 75,
+        "equal_elements": 2400,
+        "elements": 2400
+      },
+      "action_raw_action": {
+        "equal_lanes": 0,
+        "equal_elements": 0,
+        "elements": 2175,
+        "max_abs_diff_finite": 0.0012725591659545898,
+        "finite_nonfinite_mismatches": 0
+      }
+    }
+  },
+  "private_drive": {
+    "verified_utc": "2026-12-13 02:51:23 UTC",
+    "folder_id": "1hHCY_NFvawBSroW83tghn1i3vfk2iK7v",
+    "folder_owner_only": true,
+    "parent_checkpoint_sha256": "8c6d39fc34a79d82177e107b4403c229407e210fd299ddc9387648397b20865a",
+    "sampled_receipt_sha256": "1a330c1ea201252f9de003e0ca35391b2966115eeb48c775874c68994ac64717",
+    "transfer_retry": "Two file-service transport errors with negative paginated dedup readbacks. Third upload completed.",
+    "automatic_review_denied": false,
+    "files": [
+      {
+        "role": "training-release-armature",
+        "origin": "/workspace/runs/stair-material310-ankle-dynamics-20261213/armature-continuation/training/rolling/checkpoint-1.pt",
+        "title": "g1-material-train-armature-release-ppo0311-ef6d61ac.pt",
+        "id": "1A4YYrUBBZ0hQI4Imnt-B_g4tJ7eUY2Ij",
+        "local_bytes": 18613961,
+        "remote_bytes": 18613961,
+        "local_sha256": "ef6d61ac26b914246bb10140ae138ce93d5b89e565601106f7ee4e8d9d17c79c",
+        "remote_sha256": "ef6d61ac26b914246bb10140ae138ce93d5b89e565601106f7ee4e8d9d17c79c",
+        "sole_parent": "1hHCY_NFvawBSroW83tghn1i3vfk2iK7v",
+        "owner_only": true,
+        "shared": false,
+        "unique_name_in_parent": true
+      }
+    ]
+  },
+  "environment_readbacks": [
+    {
+      "run_id": "armature-continuation/rollout-00000311-primary",
+      "checkpoint": "8c6d39fc34a79d82177e107b4403c229407e210fd299ddc9387648397b20865a",
+      "receipt_sha256": "1a330c1ea201252f9de003e0ca35391b2966115eeb48c775874c68994ac64717",
+      "active": "release",
+      "lanes": 75,
+      "axes": 29
+    },
+    {
+      "run_id": "armature-continuation/random-speed-entry-v3-00000310-8c6d39fc34a7",
+      "checkpoint": "8c6d39fc34a79d82177e107b4403c229407e210fd299ddc9387648397b20865a",
+      "receipt_sha256": "9bed450b5ac716fa84c70ac8d5852f97ede00dd0fa57bdc63de0d1f0addb5371",
+      "active": "asset",
+      "lanes": 75,
+      "axes": 29
+    },
+    {
+      "run_id": "armature-continuation/update-00000310-8c6d39fc34a7-primary",
+      "checkpoint": "8c6d39fc34a79d82177e107b4403c229407e210fd299ddc9387648397b20865a",
+      "receipt_sha256": "b7f612ca89b7d897abd017bf592840af4a55d125549886204abf7754a8ab1f58",
+      "active": "asset",
+      "lanes": 75,
+      "axes": 29
+    },
+    {
+      "run_id": "armature-continuation/deterministic-update-00000310-8c6d39fc34a7-confirmation",
+      "checkpoint": "8c6d39fc34a79d82177e107b4403c229407e210fd299ddc9387648397b20865a",
+      "receipt_sha256": "ed5689389a76f88860bbe7131a3ce6613ae260b09a62acedf7532d8ef1c52e1d",
+      "active": "asset",
+      "lanes": 75,
+      "axes": 29
+    }
+  ]
+}
