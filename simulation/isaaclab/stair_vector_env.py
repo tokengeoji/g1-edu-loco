@@ -301,7 +301,12 @@ class StairVectorEnv:
         deltas = root.new_tensor([[row[name] for name in ("x_m", "y_m", "yaw_rad")] for row in reset_deltas])
         if deltas.shape != (self.count, 3) or not torch.isfinite(deltas).all():
             raise ValueError("One finite (x, y, yaw) reset delta is required per lane")
-        base = self.state["torso_pose"]
+        from simulation.isaaclab.stair_reset_readback import WAIST_CHAIN, check_reset
+        initial = self.state
+        base = initial["torso_pose"]
+        ref_slot = int(np.abs(self.lanes).argmin())
+        chain = [self.robot.body_names.index(name) for name in WAIST_CHAIN]
+        reference = self.robot.data.body_link_pose_w[ref_slot,chain,:2].clone()
         w, x, y, z = base[:, 3:].unbind(dim=1)
         yaw = torch.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
         baseline = torch.column_stack((base[:, :2], yaw))
@@ -310,12 +315,13 @@ class StairVectorEnv:
         turn = torch.stack((half_turn.cos(), zero, zero, half_turn.sin()), dim=1)
         root[:, 3:7] = quat_mul(turn, root[:, 3:7])
         self._write_state(root, q, zeros, zeros)
-        turned = self._read_state()["torso_pose"]
+        turned_state = self._read_state()
+        turned = turned_state["torso_pose"]
         root[:, :2] += baseline[:, :2] + deltas[:, :2] - turned[:, :2]
         self._write_state(root, q, zeros, zeros)
         self.state = self._read_state()
-        from simulation.isaaclab.stair_reset_readback import check_reset
-        self.reset_roundoff_correction = check_reset(self, root, q, zeros, baseline, deltas)
+        self.reset_roundoff_correction = check_reset(self, root, q, zeros, baseline, deltas,
+                                                     (initial, turned_state, ref_slot, chain, reference))
         return baseline.cpu().tolist()
 
     def observe(self):

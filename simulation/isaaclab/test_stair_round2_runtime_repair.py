@@ -30,6 +30,30 @@ class RuntimeRepairTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,"private"):
                     repair.boundary(root,state,other,weights)
 
+    def test_subsequent_repair_requires_own_verified_file_and_explicit_boundary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / repair.ROUND2
+            root.mkdir()
+            weights = root / "weights"
+            weights.write_bytes(b"next")
+            h = sha(weights)
+            state = dict(status="failed",ppo_updates=325,checkpoint_sequence=325,
+                         error="Measured torso pose did not reach the verification reset delta")
+            save(root/"health.stop",dict(reason=repair.GENERAL_REPAIR))
+            base = dict(experiment=root.name,checkpoint_sequence=325,ppo_updates=325,sha256=h,remote_sha256=h,
+                        bytes=4,remote_bytes=4,shared=False,parent_ids=[repair.FOLDER],drive_file_id="remote",
+                        sha256_verified_utc="verified",permissions=[dict(type="user",role="owner")])
+            receipt=root/"remote.json"
+            save(receipt,base)
+            self.assertEqual(repair.boundary(root,state,receipt,weights,expected=(325,h)),(325,h))
+            for name, change in (("foreign",dict(experiment="other")),("unverified",dict(sha256_verified_utc=None)),
+                                 ("wrong_snapshot",dict(checkpoint_sequence=324))):
+                wrong=root/name;save(wrong,dict(base,**change))
+                with self.subTest(name=name),self.assertRaises(ValueError):
+                    repair.boundary(root,state,wrong,weights,expected=(325,h))
+            with self.assertRaises(ValueError):
+                repair.boundary(root,state,receipt,weights,expected=(326,h))
+
     def test_preserves_old_manifest_and_checkpoint_when_rebound(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
