@@ -1,0 +1,70 @@
+{
+  "parent": "/workspace/runs/g1-round2-successor-preparation/verified-parent-320.pt",
+  "parent_sha256": "f552d92d07ee300bd1702bb73901ee6442a5754617c164aee98a5d9db538d261",
+  "evaluated": "/workspace/runs/isaac-g1-official-stair-material-round2-v5/training/trace-checkpoints/b5027015fe7695da63834869e0ea3a1c38bdc0e716dd2b933e35e1ccde8705b1.pt",
+  "evaluated_sha256": "b5027015fe7695da63834869e0ea3a1c38bdc0e716dd2b933e35e1ccde8705b1",
+  "updates": [
+    320,
+    325
+  ],
+  "parameter_differences": {
+    "actor": {
+      "tensors": 8,
+      "changed_tensors": 8,
+      "changed_values": 597941,
+      "parameters": 627229,
+      "max_abs": 0.0003998279571533203,
+      "rms": 2.9843188944513557e-05
+    },
+    "encoder": {
+      "tensors": 8,
+      "changed_tensors": 8,
+      "changed_values": 272815,
+      "parameters": 689060,
+      "max_abs": 0.0008695125579833984,
+      "rms": 2.1979718415837542e-05
+    },
+    "critic": {
+      "tensors": 6,
+      "changed_tensors": 6,
+      "changed_values": 231937,
+      "parameters": 232449,
+      "max_abs": 0.10067460685968399,
+      "rms": 0.006415285653589038
+    },
+    "log_std": {
+      "tensors": 1,
+      "changed_tensors": 1,
+      "changed_values": 29,
+      "parameters": 29,
+      "max_abs": 0.022907018661499023,
+      "rms": 0.01301742085676094
+    }
+  },
+  "measured_on_parent_fixed_conditions": [
+    {
+      "receipt": "/workspace/runs/isaac-g1-official-stair-material-round1-v5/training/partial-traces/all-rollouts/6844e57cac876314c79466900a6b4f796e41c2034d4ede1dceadbbd81e757fd4/receipt.json",
+      "receipt_sha256": "6844e57cac876314c79466900a6b4f796e41c2034d4ede1dceadbbd81e757fd4",
+      "raw_sha256": "4e6cc1b3500399a107821061db25d4b24cbb699c021ca9eec654aa8136cdcd67",
+      "decision_rows": 10008,
+      "parent_replay_max_abs": 2.86102294921875e-06,
+      "parent_reflection_mse": 0.038702425163225605,
+      "evaluated_reflection_mse": 0.037967574282923765,
+      "reflection_mse_decreased_lanes": 75,
+      "total_lanes": 75,
+      "actual_raw_mean_change_rms": 0.003594075679543819
+    },
+    {
+      "receipt": "/workspace/runs/isaac-g1-official-stair-material-round1-v5/training/partial-traces/all-rollouts/4420679d6ffde492065ef659c60da69cc9da664f1159c8c73f77caea7b7be702/receipt.json",
+      "receipt_sha256": "4420679d6ffde492065ef659c60da69cc9da664f1159c8c73f77caea7b7be702",
+      "raw_sha256": "e1bc7263c93bb622e9ed17d9064c4a38b448aed3699b53fb184c261d1529f578",
+      "decision_rows": 11643,
+      "parent_replay_max_abs": 3.337860107421875e-06,
+      "parent_reflection_mse": 0.03737874508171326,
+      "evaluated_reflection_mse": 0.0365976925567784,
+      "reflection_mse_decreased_lanes": 75,
+      "total_lanes": 75,
+      "actual_raw_mean_change_rms": 0.0036389513073318068
+    }
+  ]
+}

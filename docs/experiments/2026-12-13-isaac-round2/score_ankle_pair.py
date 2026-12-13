@@ -374,6 +374,8 @@ def update_proof(root,index,event):
                 accepted_losses={k:event[k] for k in ("policy_loss","value_loss","entropy","symmetry_raw_mse",
                                   "symmetry_normalized_mse","symmetry_coefficient","grad_norm","ratio_clip_fraction")},
                 seed=read(root/"training/manifest.json")["seed"],weight_delta=weight_delta(parent,path))
+    result["rng_state_sha256"]={label:{k:sha256(payload[k].contiguous().numpy().tobytes()).hexdigest()
+                               for k in ("torch_rng","cuda_rng")} for label,payload in (("parent",before),("child",after))}
     remote_path=root/"drive-verified"/f"{index}-{checksum}.json"
     if remote_path.is_file():
         rec=read(remote_path)
@@ -423,6 +425,20 @@ def training_totals(training):
     return totals
 
 
+def source_at_end_of_experiment(root,current_seal):
+    """Follow signed predecessor hashes past principal upgrades made after both 323 panels."""
+    seal=current_seal
+    while seal.get("runtime_repair",{}).get("active_ppo_update",0)>max(STAGES):
+        repair=seal["runtime_repair"]
+        old=root/"runtime-revisions"/repair["previous_commit"]/"successor-attestation.json"
+        if digest(old)!=repair["previous_attestation_sha256"]:
+            raise ValueError("Archived pre-upgrade training program differs from its signed predecessor")
+        seal=read(old)
+        if seal["source_commit"]!=repair["previous_commit"]:
+            raise ValueError("Archived training source revision disagrees with signed predecessor")
+    return seal["source_commit"]
+
+
 def report(main,twin,cache):
     cache.mkdir(parents=True,exist_ok=True)
     result=dict(training={},frozen={},end_state={},only_config_difference="Training reward includes all supported surfaces at risk for the ankle twin")
@@ -451,6 +467,7 @@ def report(main,twin,cache):
               if (r/"training/session.json").exists() else None)
         if seal.get("runtime_repair"):
             result["end_state"][label]["signed_runtime_repair"]=seal["runtime_repair"]
+        result["end_state"][label]["source_through_323"]=source_at_end_of_experiment(r,seal)
         for pid in result["end_state"][label]["active_trainers"]:
             try:
                 items=Path(f"/proc/{pid}/environ").read_bytes().split(b"\0")
@@ -510,6 +527,8 @@ def report(main,twin,cache):
                 assert metrics["mode"]=="student_mean" and metrics["seed"]==31001
                 result["frozen"].setdefault(f"{index}-{mode}",{})[label]=dict(
                     panel={k:v for k,v in data.items() if k!="cells"},by_kind=metrics["by_kind"],
+                    safe_cells=[{"slot":l["slot"],"course":l["course"],"rise_m":l["rise_m"],"going_m":l["going_m"]}
+                                for l in data["cells"] if l["safe"]],
                     ankle_violations=metrics["ankle_violations"],profiles=metrics["profiles"])
     for idx,arms in result["training"].items():
         if set(arms)!={"main","twin"}: continue
@@ -557,10 +576,26 @@ def report(main,twin,cache):
             same_weight[mode]["pairs"][left+"_to_"+right]=read(key)
     result["same_weight_320_repeats"]=same_weight
     result["sampled_rollout_totals"]=training_totals(result["training"])
+    staging=main.parent/"g1-round2-successor-preparation"
+    boundary_file=staging/"ankle-321-cold-boundary.json"
+    resume_file=staging/"ankle-321-cold-resume.json"
+    if boundary_file.is_file() and resume_file.is_file():
+        boundary,resume=map(read,(boundary_file,resume_file))
+        source_hash=boundary["source"]
+        assert source_hash==resume["source"] and boundary["checkpoint"]==321
+        assert resume["accepted_updates_322_before_restart"]==resume["completed_322_slots_before_restart"]==0
+        assert boundary["old_worker"]==resume["previous_pid"]
+        assert boundary["digest"]==resume["checkpoint_sha256"]==result["training"]["321"]["twin"]["optimizer"]["checkpoint_sha256"]
+        for protocol in ("v5","nominal"):
+            assert boundary[protocol]["receipt_sha256"]==result["frozen"]["321-"+protocol]["twin"]["panel"]["receipt_sha256"]
+        result["matched_cold_collection_322"]=dict(boundary=str(boundary_file),boundary_sha256=digest(boundary_file),
+            resume=str(resume_file),resume_sha256=digest(resume_file),source_commit=source_hash,
+            twin_checkpoint_sha256=boundary["digest"],twin_completed_322_slots_before_restart=0,
+            twin_accepted_322_updates_before_restart=0)
     if set(result["end_state"])=={"main","twin"}:
         configs=[read(r/"training/manifest.json") for r in (main,twin)]
         assert configs[0]["hyperparameters"]==configs[1]["hyperparameters"]
-        assert result["end_state"]["main"]["source_commit"]==result["end_state"]["twin"]["source_commit"]
+        assert result["end_state"]["main"]["source_through_323"]==result["end_state"]["twin"]["source_through_323"]
         def normalized(c):
             c=json.loads(json.dumps(c["continual"]))
             c.get("signal_factors",{}).pop("reward_profile",None)
@@ -575,13 +610,69 @@ def report(main,twin,cache):
     return result
 
 
+def compact_report(evidence):
+    """Keep denominators, raw provenance and all endpoint counts; full recomputation is available without --compact."""
+    if not evidence.get("twin_budget_verified"):
+        raise ValueError("The three-update experiment is still in progress")
+    fields=("attempts","reach","first_collision","first_stable","second_stable","safe","ankle_limit_episodes","mean_return")
+    def panel(v):
+        native=v["panel"]
+        return dict(sha256=native["checkpoint_sha256"],receipt=native["receipt"],raw_sha256=native["dataset_sha256"],
+            by_course={k:[x[f] for f in fields] for k,x in v["by_kind"].items()},
+            safe_cells=v["safe_cells"],terminal_reasons={k:x["outcomes"] for k,x in v["by_kind"].items()},
+            ankle_joint_violations=v["ankle_violations"])
+    result=dict(schema=1,seed=31001,parent=PARENT_SHA256,course_columns=fields,
+        first_collision_denominator="both total attempts and reached first contacts are provided",
+        additional_cost_definition="full support mask minus legacy, both reconstructed on the same accepted physics ticks",
+        ankle_term=dict(physics_dt_s=.002,coefficient_per_s=-.2,support_min_bodyweight=.10,
+            ankle_axes=["pitch","roll"],position_margin_fraction=.05,speed_margin_fraction=.20,
+            aggregation="maximum clipped position or speed risk across eligible ankles per tick",
+            main={"down":"approach platform","up":"first tread","continuous":"all supported surfaces"},
+            twin="all supported surfaces"),
+        study_change=evidence["only_config_difference"],historical_single_low_rate=evidence["previous_single_update"],
+        cold_start=evidence["matched_cold_collection_322"],training_totals=evidence["sampled_rollout_totals"],
+        end_state=evidence["end_state"],sidecar_finished_at_323=evidence["twin_budget_verified"],training={},frozen={},
+        same_weight_320={})
+    for mode,p in evidence["same_weight_320_repeats"].items():
+        result["same_weight_320"][mode]=dict(
+            replicates={arm:dict(receipt=v["receipt"],sha256=v["raw_sha256"],counts=[v["by_kind"]["all"][f] for f in fields])
+                        for arm,v in p["replicates"].items()},
+            pairs={k:dict(initial_matches=v["initial_matches"],changed_outcomes=v["changed_outcomes"],
+                          entire_equal_lanes={f:x["entire_lane_matches"] for f,x in v["trajectories"].items()},
+                          first_changed_physics_tick={f:x["first_changed_physics_tick"] for f,x in v["trajectories"].items()})
+                   for k,v in p["pairs"].items()})
+    for index,arms in evidence["training"].items():
+        t={}
+        for arm in ("main","twin"):
+            v=arms[arm]
+            t[arm]={k:v[k] for k in ("receipt","raw_sha256","parent","profiles","changed_lanes","optimizer",
+                         "reset_roundoff_correction","process_resume_at_behavior_parent","max_action_cost_reconstruction_error")}
+            t[arm]["by_course"]={k:[x[f] for f in fields] for k,x in v["by_kind"].items()}
+            t[arm]["ankle_violations"]=v["ankle_violations"]
+            t[arm]["actual_ankle_term"]={k:v["by_kind"]["all"][k] for k in ("accepted_ticks","total_actions","paid_cost",
+                "charged_ticks","legacy_cost","all_support_cost","additional_ticks","extra_cost_actions","changed_cost_episodes")}
+        p=arms["comparison"]
+        t["matched_physics"]={k:p[k] for k in ("initial_matches","trajectories","changed_outcomes","sampled_noise",
+                                             "weight_delta_between_children","optimizer_sample_batch")}
+        result["training"][index]=t
+    for key,arms in evidence["frozen"].items():
+        pair=arms["comparison"]
+        result["frozen"][key]=dict(main=panel(arms["main"]),twin=panel(arms["twin"]),
+            matched_inputs=pair["initial_matches"],changed_termination=pair["changed_termination"],
+            matched_counts=pair["condition_pairs"]["all"])
+    return result
+
+
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--main",type=Path,default=Path("/workspace/runs")/ROUND2)
     p.add_argument("--twin",type=Path,default=Path("/workspace/runs")/ANKLE)
     p.add_argument("--cache",type=Path,default=Path("/workspace/runs/g1-round2-ankle-comparison-cache"))
     p.add_argument("--output",type=Path,required=True)
+    p.add_argument("--compact",action="store_true",help="Emit publication evidence after both 323 panels and the sidecar stop.")
     args=p.parse_args()
     torch.set_num_threads(2)
     data=report(args.main,args.twin,args.cache)
+    if args.compact:
+        data=compact_report(data)
     args.output.write_text(json.dumps(data,indent=2,allow_nan=False)+"\n")
