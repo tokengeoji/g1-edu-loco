@@ -87,7 +87,7 @@ if __name__=="__main__":
         ready=[(s,n) for s,n in todo if available[n] and (n=="parent311" or (ROOT/str(s)/"parent311"/"score.json").exists())]
         free=gpu_free()
         state=dict(pins={n:str(p) if p else None for n,p in available.items()},todo=todo,ready=ready,
-                   gpu_free_mib=free,required_free_mib=12800,status="waiting_for_capacity_or_checkpoints")
+                   gpu_free_mib=free,required_free_mib=12288,status="waiting_for_capacity_or_checkpoints")
         if ready and free>=state["required_free_mib"]:
             seed,name=ready[0]
             state.update(status="frozen_physics",arm=name,seed=seed)

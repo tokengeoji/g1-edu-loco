@@ -1,0 +1,91 @@
+{
+  "description": "Consecutive independently collected training rollouts; published evaluation seeds are fixed but pre/post optimize on different batches.",
+  "training_inputs": [
+    {
+      "ppo_update": 321,
+      "rollout": 321,
+      "training_decisions": 14195,
+      "optimizer": "official-split-adaptive-v2",
+      "critic_only": true,
+      "policy_lr": 1e-05,
+      "exact_kl": 0.0,
+      "behavior_checkpoint_sha256": "9cb54c5100752b13ded7016c1791622d564997f87720494e008003e8455eb17c",
+      "behavior_policy_sha256": "07da957e43be540e3ab462bbfb0852fef022d63de408c41299ddbfbe45120c91",
+      "training_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/18b7d311d5580e2afe488c4b4f73b7aa1a4ed820de8f631280239bcd1a161ad7/receipt.json",
+      "training_receipt_sha256": "18b7d311d5580e2afe488c4b4f73b7aa1a4ed820de8f631280239bcd1a161ad7",
+      "training_dataset_sha256": "c236aeb04179f6da183ba0d4cf0472fb70030bceec5110e204390ebdea758d63"
+    },
+    {
+      "ppo_update": 322,
+      "rollout": 322,
+      "training_decisions": 14606,
+      "optimizer": "official-split-adaptive-v2",
+      "critic_only": true,
+      "policy_lr": 1e-05,
+      "exact_kl": 0.0,
+      "behavior_checkpoint_sha256": "5b24652275f37199672f905eb91a640c23a98cda9301746bd823aaa1b9297728",
+      "behavior_policy_sha256": "07da957e43be540e3ab462bbfb0852fef022d63de408c41299ddbfbe45120c91",
+      "training_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/8b443c8a6134e7e3ef2635c80df70d09b7e17dba1d1d512cd787289a01422922/receipt.json",
+      "training_receipt_sha256": "8b443c8a6134e7e3ef2635c80df70d09b7e17dba1d1d512cd787289a01422922",
+      "training_dataset_sha256": "f2a7cb86f326ac418ab68d16f216acc32b6ec513456b48bee5d5a4b27a97d818"
+    },
+    {
+      "ppo_update": 323,
+      "rollout": 323,
+      "training_decisions": 14344,
+      "optimizer": "official-split-adaptive-v2",
+      "critic_only": true,
+      "policy_lr": 1e-05,
+      "exact_kl": 0.0,
+      "behavior_checkpoint_sha256": "a275d7ef1de7a1e02d84a591ed507959efd0d2420ef88cfc46cbc104bf9e4027",
+      "behavior_policy_sha256": "07da957e43be540e3ab462bbfb0852fef022d63de408c41299ddbfbe45120c91",
+      "training_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/1a76146befa94f41310b7245a1438e3660af80b5082f4c527ab38dd53f28ff70/receipt.json",
+      "training_receipt_sha256": "1a76146befa94f41310b7245a1438e3660af80b5082f4c527ab38dd53f28ff70",
+      "training_dataset_sha256": "f71762b12b6d3bd7dcc9bdd390a92c3b03a8c541d9a1d1e5b05b15be1381282a"
+    },
+    {
+      "ppo_update": 324,
+      "rollout": 324,
+      "training_decisions": 14270,
+      "optimizer": "official-split-adaptive-v2",
+      "critic_only": false,
+      "policy_lr": 2.5e-06,
+      "exact_kl": 0.009083072654902935,
+      "behavior_checkpoint_sha256": "043a4121afc79bef2ae857eb35ed14a22aecadf49b14c3ac2af0f18e141126ae",
+      "behavior_policy_sha256": "07da957e43be540e3ab462bbfb0852fef022d63de408c41299ddbfbe45120c91",
+      "training_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/a5b271aee043c74cc3a036c04d769896a7eb85109b31f23b77fa526d60526ebd/receipt.json",
+      "training_receipt_sha256": "a5b271aee043c74cc3a036c04d769896a7eb85109b31f23b77fa526d60526ebd",
+      "training_dataset_sha256": "bdf4c052462e9e3491103d42414ae020b141f7b9c954d97429ef9080a4d7635d"
+    },
+    {
+      "ppo_update": 325,
+      "rollout": 325,
+      "training_decisions": 12526,
+      "optimizer": "official-split-adaptive-v2",
+      "critic_only": false,
+      "policy_lr": 3.3333333333333337e-06,
+      "exact_kl": 0.009942877106368542,
+      "behavior_checkpoint_sha256": "b60ce8b25e7e1c42249135599e523f6aba7fa9f7fb39ec6a0d110c0443e53dac",
+      "behavior_policy_sha256": "e0a60f2da7a424ac3db1d045726bb38dc72c302e56bc6132b5b11db39ed71ba4",
+      "training_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/675a5ebb2c48257e258dfabff02deb85d8f2489e387599c2f85aaeb4a858208b/receipt.json",
+      "training_receipt_sha256": "675a5ebb2c48257e258dfabff02deb85d8f2489e387599c2f85aaeb4a858208b",
+      "training_dataset_sha256": "9fff826d692bdc69e27e97a8ac0899f4469e7c9529e2be1dfc5e1e76a43de6a2"
+    }
+  ],
+  "config_differences": {
+    "v3": {
+      "changed_top_level_fields_by_lane_count": {
+        "reward_profile": 75
+      },
+      "course_configs_equal_with_missing_reward_profile_interpreted_as_legacy": 75,
+      "attempts": 75
+    },
+    "nominal": {
+      "changed_top_level_fields_by_lane_count": {
+        "reward_profile": 75
+      },
+      "course_configs_equal_with_missing_reward_profile_interpreted_as_legacy": 75,
+      "attempts": 75
+    }
+  }
+}

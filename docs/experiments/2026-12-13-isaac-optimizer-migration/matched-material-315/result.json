@@ -1,0 +1,378 @@
+{
+  "source": {
+    "native_ppo_revision": "de4d014e502048f32251be392e0a823913a1fde6",
+    "physics_updates": 0,
+    "cpu_threads": 2,
+    "parent": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/optimizer-migration-v2/child-sequence-314.pt",
+    "parent_sha256": "47525e64db27f99a213ceea5f26f201dc9c9b3c492bc13e3df9dedd6fe7af8bf",
+    "native_child": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/optimizer-migration-v2/child-sequence-315.pt",
+    "native_sha256": "5c5b0a832d488e45ffcb8a572df7501cb88c97d3dd15d301f69cbf1a76c037c6",
+    "samples": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/optimizer-migration-v2/first-joint-sequence-315-samples.npz",
+    "sample_sha256": "2c90ca7829088f27fe0cf257a82aa08d4f32c9c172ee007b17debe65075596a1",
+    "rows": 16599,
+    "lanes": 75,
+    "epochs": 5,
+    "minibatches_per_epoch": 4,
+    "physical_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/partial-traces/all-rollouts/533f83dcccfbe430e89e5a0d80af78baf094768524c4c6898ab2133844d6cdfa/receipt.json",
+    "receipt_sha256": "533f83dcccfbe430e89e5a0d80af78baf094768524c4c6898ab2133844d6cdfa",
+    "physical_dataset_sha256": "474985974d8ad045fd87010f60eb18075309ee94872a1f50abd044b25c45f423",
+    "historical_optimizer_config_source": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/optimizer-migration-v2/checkpoint-311.pt",
+    "transition_id_order_sha256": "e53a37c6de203cf72a7de44fd470eb2379e4747179bb1c6d8d30fa5da67d187d",
+    "advantage_sha256": "f24fe8d99eaf2d20538fc195d08e487730f5e0e4e20e2842e5c5737c6402410c",
+    "value_targets_sha256": "14a01429d956cd0710f447991ab3582d669b26184f0888b62c85ee1b4513b07f",
+    "normalized_advantage_sha256": "b71ac374e814de577328ff9b335d3403b6e223060ae6ee2251b820ab6a872217",
+    "parent_actor_output_sha256": "ee340fb7fb253e67c6a6357f7b36788da5d79324e05be7660fdf594e2a885359",
+    "parent_critic_output_sha256": "58cf1afe6b9acf5868adbbf639f09d9c3cfcf56d8a6fb2cffb18559fb6aa4ac2",
+    "parent_critic_delta_vs_archive": {
+      "max_abs": 9.5367431640625e-07,
+      "rms": 2.2549871977330637e-07
+    },
+    "parent_actor_delta_vs_archive": {
+      "max_abs": 2.86102294921875e-06,
+      "rms": 1.64225412586043e-07
+    },
+    "parent_critic_target_mse": 0.13240158557891846,
+    "parent_explained_variance": 0.5647750496864319,
+    "all_23_parameter_moments_shared": true,
+    "moment_sha256": "47876ece51fd5d7b27b70852c7e972504d115b896f1d0ee7fc4aa09b7e9ea00f",
+    "rng": {
+      "torch": "2.7.0+cu128",
+      "git": "134179474539648ba7dee1317959529fbd0e7f89",
+      "seed": 31001,
+      "pre_rollout_offset": 19053396,
+      "post_collection_offset": 19058196,
+      "post_fit_offset": 19141216,
+      "decision_samples": 1200,
+      "duplicate_key_islands": [
+        [],
+        [],
+        [],
+        [
+          3827
+        ],
+        []
+      ],
+      "epoch_transition_id_sha256": [
+        "af97dd3b9267b2e3f4c5992816ded8917dd075896915e9732d3d01a6218e2b17",
+        "6624d6024aa175e4100aeadaca6e60b19d8d5ac03edf213d825a02222dc91a86",
+        "91eacf6746d1cbbdef19b0059b4d83cf2619d06c91d49f3939e6940b8f77acf2",
+        "52968d182e6644bbde5483e4316d3e9adb8cc05b1dec2ebd01e5f24378dada3e",
+        "bd3794fb3985a656d8856723d3dae3e165369bea34725d2c2fcec1b763f3091c"
+      ]
+    }
+  },
+  "arms": {
+    "adaptive": {
+      "initial_lrs": [
+        1e-05,
+        0.0003,
+        0.001
+      ],
+      "initial_adam_steps": {
+        "6198": 17,
+        "6258": 6
+      },
+      "final_adam_steps": {
+        "6218": 17,
+        "6278": 6
+      },
+      "ppo": {
+        "policy_loss": -0.0038447667262516915,
+        "value_loss": 0.05749186109751463,
+        "entropy": -45.60627956390381,
+        "approx_kl": 0.007309002981884198,
+        "ratio_clip_fraction": 0.097115025104722,
+        "grad_norm": 33.36096448898316,
+        "optimizer_steps": 20,
+        "target_kl_reached": false,
+        "pre_update_log_prob_max_abs_error": 0.000118255615234375,
+        "pre_update_chunk_log_prob_max_abs_error": 0.000118255615234375,
+        "pre_update_log_prob_replay": "batched",
+        "post_update_exact_kl": 0.009721525944769382,
+        "rejected_ppo_candidates": [
+          {
+            "learning_rate": 1e-05,
+            "reason": "minibatch_kl",
+            "exact_kl": null,
+            "minibatch_kl": 0.032902203500270844,
+            "discarded_minibatches": 2,
+            "log_std_lr": 0.001
+          },
+          {
+            "learning_rate": 5e-06,
+            "reason": "full_rollout_kl",
+            "exact_kl": 0.013852547854185104,
+            "discarded_minibatches": 20,
+            "log_std_lr": 0.0005
+          }
+        ],
+        "accepted_log_std_lr": 0.00025,
+        "next_log_std_lr": 0.001,
+        "min_action_std": 0.049651600420475006,
+        "max_action_std": 0.05084135755896568,
+        "optimizer_schedule": "official-split-adaptive-v2",
+        "proposed_policy_lr": 1e-05,
+        "critic_lr": 0.0003,
+        "critic_only": false,
+        "warmup_rollouts_remaining": 0,
+        "learning_rate": 2.5e-06,
+        "next_learning_rate": 6.6666666666666675e-06,
+        "max_actor_head_change": 3.31830233335495e-05,
+        "mean_action_std": 0.050342533737421036
+      },
+      "epoch_transition_id_sha256_by_candidate": [
+        [
+          "af97dd3b9267b2e3f4c5992816ded8917dd075896915e9732d3d01a6218e2b17"
+        ],
+        [
+          "af97dd3b9267b2e3f4c5992816ded8917dd075896915e9732d3d01a6218e2b17",
+          "6624d6024aa175e4100aeadaca6e60b19d8d5ac03edf213d825a02222dc91a86",
+          "91eacf6746d1cbbdef19b0059b4d83cf2619d06c91d49f3939e6940b8f77acf2",
+          "52968d182e6644bbde5483e4316d3e9adb8cc05b1dec2ebd01e5f24378dada3e",
+          "bd3794fb3985a656d8856723d3dae3e165369bea34725d2c2fcec1b763f3091c"
+        ],
+        [
+          "af97dd3b9267b2e3f4c5992816ded8917dd075896915e9732d3d01a6218e2b17",
+          "6624d6024aa175e4100aeadaca6e60b19d8d5ac03edf213d825a02222dc91a86",
+          "91eacf6746d1cbbdef19b0059b4d83cf2619d06c91d49f3939e6940b8f77acf2",
+          "52968d182e6644bbde5483e4316d3e9adb8cc05b1dec2ebd01e5f24378dada3e",
+          "bd3794fb3985a656d8856723d3dae3e165369bea34725d2c2fcec1b763f3091c"
+        ]
+      ],
+      "parameter_changes": {
+        "actor": {
+          "max_abs": 6.638094782829285e-05,
+          "rms": 1.0093606174149367e-05
+        },
+        "encoder": {
+          "max_abs": 0.00014025531709194183,
+          "rms": 5.8018328214903605e-06
+        },
+        "critic": {
+          "max_abs": 0.024749042466282845,
+          "rms": 0.002814496958866933
+        },
+        "log_std": {
+          "max_abs": 0.01571965217590332,
+          "rms": 0.008170334194975587
+        }
+      },
+      "gaussian_kl": {
+        "total": 0.009721525671297096,
+        "mean_shift": 0.007798508592696827,
+        "scale": 0.0019230170786002693
+      },
+      "action_mean_delta": {
+        "max_abs": 0.010703325271606445,
+        "rms": 0.001167529899275307
+      },
+      "critic_prediction_delta": {
+        "max_abs": 0.4011952877044678,
+        "rms": 0.12675353829352612
+      },
+      "scale_delta": {
+        "max_abs": 0.0007929615676403046,
+        "rms": 0.0004110218349047362
+      },
+      "critic_target_mse": 0.10564678907394409,
+      "critic_explained_variance": 0.6364952325820923,
+      "std_mean": 0.05034253360896275,
+      "std_min": 0.049651600420475006,
+      "std_max": 0.05084135755896568,
+      "cpu_child_sha256": "f84216e94c82fcbd94281086a16efbfdca3e408252809eb962c9cd5e1efd5604"
+    },
+    "legacy": {
+      "initial_lrs": [
+        4.6875e-07
+      ],
+      "initial_adam_steps": {
+        "6198": 17,
+        "6258": 6
+      },
+      "final_adam_steps": {
+        "6218": 17,
+        "6278": 6
+      },
+      "ppo": {
+        "policy_loss": -0.0018461970408679917,
+        "value_loss": 0.06618428453803063,
+        "entropy": -45.694529914855956,
+        "approx_kl": 0.0011809173750690501,
+        "ratio_clip_fraction": 0.004398040458909236,
+        "grad_norm": 30.84015007019043,
+        "optimizer_steps": 20,
+        "target_kl_reached": false,
+        "pre_update_log_prob_max_abs_error": 0.000118255615234375,
+        "pre_update_chunk_log_prob_max_abs_error": 0.000118255615234375,
+        "pre_update_log_prob_replay": "batched",
+        "post_update_exact_kl": 0.004636725876480341,
+        "rejected_ppo_candidates": [],
+        "learning_rate": 4.6875e-07,
+        "next_learning_rate": 4.6875e-07,
+        "max_actor_head_change": 9.344890713691711e-06,
+        "mean_action_std": 0.05005612224340439
+      },
+      "epoch_transition_id_sha256_by_candidate": [
+        [
+          "af97dd3b9267b2e3f4c5992816ded8917dd075896915e9732d3d01a6218e2b17",
+          "6624d6024aa175e4100aeadaca6e60b19d8d5ac03edf213d825a02222dc91a86",
+          "91eacf6746d1cbbdef19b0059b4d83cf2619d06c91d49f3939e6940b8f77acf2",
+          "52968d182e6644bbde5483e4316d3e9adb8cc05b1dec2ebd01e5f24378dada3e",
+          "bd3794fb3985a656d8856723d3dae3e165369bea34725d2c2fcec1b763f3091c"
+        ]
+      ],
+      "parameter_changes": {
+        "actor": {
+          "max_abs": 1.3969838619232178e-05,
+          "rms": 2.4935329066218963e-06
+        },
+        "encoder": {
+          "max_abs": 3.257114440202713e-05,
+          "rms": 1.2291821728239972e-06
+        },
+        "critic": {
+          "max_abs": 1.8287450075149536e-05,
+          "rms": 2.4000044134257485e-06
+        },
+        "log_std": {
+          "max_abs": 5.9604644775390625e-06,
+          "rms": 3.627162980821158e-06
+        }
+      },
+      "gaussian_kl": {
+        "total": 0.004636727351689632,
+        "mean_shift": 0.0046367269696873355,
+        "scale": 3.8200229603339975e-10
+      },
+      "action_mean_delta": {
+        "max_abs": 0.0066567063331604,
+        "rms": 0.0008951749462813617
+      },
+      "critic_prediction_delta": {
+        "max_abs": 0.0010943412780761719,
+        "rms": 0.0005602924563708323
+      },
+      "scale_delta": {
+        "max_abs": 3.0174851417541504e-07,
+        "rms": 1.8167467161563076e-07
+      },
+      "critic_target_mse": 0.13231666386127472,
+      "critic_explained_variance": 0.5647820234298706,
+      "std_mean": 0.050056121215738096,
+      "std_min": 0.050037682056427,
+      "std_max": 0.05006644129753113,
+      "cpu_child_sha256": "41bf6a76e4b8c35cff47afe9170a0b9b3e755f7def478958f3c38e77b999f3e3"
+    }
+  },
+  "cpu_adaptive_vs_native": {
+    "parameters": {
+      "actor": {
+        "max_abs": 1.8104910850524902e-06,
+        "rms": 1.1228791098883596e-07
+      },
+      "encoder": {
+        "max_abs": 2.4400651454925537e-06,
+        "rms": 5.493981489885507e-08
+      },
+      "critic": {
+        "max_abs": 2.60770320892334e-08,
+        "rms": 1.5959429037356079e-09
+      },
+      "log_std": {
+        "max_abs": 0.00014853477478027344,
+        "rms": 6.982181359127087e-05
+      }
+    },
+    "action": {
+      "max_abs": 0.0002818107604980469,
+      "rms": 3.164071858027215e-05
+    },
+    "critic": {
+      "max_abs": 7.152557373046875e-07,
+      "rms": 1.3412047484738053e-07
+    },
+    "exploration": {
+      "max_abs": 7.4729323387146e-06,
+      "rms": 3.5205617022944257e-06
+    },
+    "rejected_stored": [
+      {
+        "learning_rate": 1e-05,
+        "reason": "minibatch_kl",
+        "exact_kl": null,
+        "minibatch_kl": 0.032902199774980545,
+        "discarded_minibatches": 2,
+        "log_std_lr": 0.001
+      },
+      {
+        "learning_rate": 5e-06,
+        "reason": "full_rollout_kl",
+        "exact_kl": 0.013605699874460697,
+        "discarded_minibatches": 20,
+        "log_std_lr": 0.0005
+      }
+    ],
+    "exact_kl_stored": 0.009713379666209221,
+    "exact_kl_delta": 8.14627856016159e-06,
+    "native_metrics": {
+      "gaussian_kl": {
+        "total": 0.009713362430749455,
+        "mean_shift": 0.007790846020373703,
+        "scale": 0.0019225164103757522
+      },
+      "action_mean_delta": {
+        "max_abs": 0.010839223861694336,
+        "rms": 0.001166906736475915
+      },
+      "critic_prediction_delta": {
+        "max_abs": 0.4011955261230469,
+        "rms": 0.12675353722274932
+      },
+      "scale_delta": {
+        "max_abs": 0.0007898584008216858,
+        "rms": 0.00041096268324516554
+      },
+      "critic_target_mse": 0.10564679652452469,
+      "critic_explained_variance": 0.6364952325820923,
+      "std_mean": 0.0503423902495154,
+      "std_min": 0.04965326935052872,
+      "std_max": 0.050838254392147064
+    },
+    "action_update_rms_relative_error": 0.027115036353143218,
+    "action_update_cosine": 0.9996327261309486
+  },
+  "native_order_evidence": {
+    "actions": 481371,
+    "policy_decisions": 1200,
+    "first_collection_offset": 19053396,
+    "verified_minibatch_start_offset": 19058196,
+    "native_action_replay_max_abs": 4.76837158203125e-07,
+    "native_action_replay_rms": 1.594739811638226e-08,
+    "storage": "The production archive preserves CUDA generator boundaries, actions, and behavior means. Its five index vectors were reconstructed from the deployed generator implementation and checked by replay; both CPU arms consumed identical logged full-epoch transition-ID hashes.",
+    "pytorch_source": "https://github.com/pytorch/pytorch/blob/134179474539648ba7dee1317959529fbd0e7f89/aten/src/ATen/native/cuda/Randperm.cu"
+  },
+  "reproduction": {
+    "adaptive": {
+      "identical_metrics": true,
+      "identical_checkpoint_bytes": true,
+      "independent_cpu_fits": 2,
+      "checkpoint": "/workspace/runs/g1-material-matched-samples-315/adaptive.pt",
+      "repeat_checkpoint": "/workspace/runs/g1-material-matched-samples-315/repeat/adaptive.pt",
+      "sha256": "f84216e94c82fcbd94281086a16efbfdca3e408252809eb962c9cd5e1efd5604"
+    },
+    "legacy": {
+      "identical_metrics": true,
+      "identical_checkpoint_bytes": true,
+      "independent_cpu_fits": 2,
+      "checkpoint": "/workspace/runs/g1-material-matched-samples-315/legacy.pt",
+      "repeat_checkpoint": "/workspace/runs/g1-material-matched-samples-315/repeat/legacy.pt",
+      "sha256": "41bf6a76e4b8c35cff47afe9170a0b9b3e755f7def478958f3c38e77b999f3e3"
+    }
+  },
+  "production_four_update_transition_totals": {
+    "adaptive": 60628,
+    "legacy": 64913,
+    "shared_parent_update": 311
+  },
+  "scope": "Conditional optimizer response to the full sealed first joint update from a shared post-warm-up PPO314 parent. Final CPU checkpoint identity reproduced on a second fit with the same input and permutation."
+}

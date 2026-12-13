@@ -30,6 +30,39 @@
         "slip_rule_id": "per-foot-loaded-slip-500hz-material-displacement-v2",
         "request_protocol": "operator-clock-v1"
       },
+      "after": {
+        "checkpoint": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/trace-checkpoints/5c5b0a832d488e45ffcb8a572df7501cb88c97d3dd15d301f69cbf1a76c037c6.pt",
+        "checkpoint_sha256": "5c5b0a832d488e45ffcb8a572df7501cb88c97d3dd15d301f69cbf1a76c037c6",
+        "actor_sha256": "ffa83757669934c96aaab01d7519aa860b2c9b7b6e1706bab9348d24794073fe",
+        "dataset": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/partial-traces/all-rollouts/09003b0916ae93353a78171f56486ccd3e8f0d6647fa3462cb2d9da38b4ba2ed/episodes.npz",
+        "dataset_sha256": "d99967c6fd244596db064e03a970c50cb961b98251da2a8bd5272184f901089a",
+        "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/partial-traces/all-rollouts/09003b0916ae93353a78171f56486ccd3e8f0d6647fa3462cb2d9da38b4ba2ed/receipt.json",
+        "receipt_sha256": "09003b0916ae93353a78171f56486ccd3e8f0d6647fa3462cb2d9da38b4ba2ed",
+        "native_panel": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/fixed-evaluation-metrics/checkpoints/00000315-09003b0916ae93353a78171f56486ccd3e8f0d6647fa3462cb2d9da38b4ba2ed.json",
+        "native_panel_sha256": "d650218d567515ddc666f13d3b72318c6d8c41b55d7f9038c1086225bb3cac2d",
+        "seed": 31001,
+        "ppo_update": 315,
+        "optimizer_schedule": "official-split-adaptive-v2",
+        "optimizer_lrs": [
+          6.6666666666666675e-06,
+          0.0003,
+          0.001
+        ],
+        "training_transitions": 3707893,
+        "training_optimizer_steps": 6278,
+        "optimizer_parent_update": 311,
+        "optimizer_parent_sha256": "4be5dd4497146400c4e69d8a6cd3299f115b48344fe0825f089d2db045c4fc8f",
+        "gait_rule_id": "impact-free-balanced-route-slip-material-v4",
+        "slip_rule_id": "per-foot-loaded-slip-500hz-material-displacement-v2",
+        "request_protocol": "operator-clock-v1"
+      },
+      "initial_matches": {
+        "reset_state": 75,
+        "body": 75,
+        "depth": 75,
+        "geometry": 75,
+        "full_course": 0
+      },
       "by_course_before": {
         "all": {
           "attempts": 75,
@@ -85,7 +118,85 @@
             "loaded_foot_slip": 5
           }
         }
-      }
+      },
+      "by_course_after": {
+        "all": {
+          "attempts": 75,
+          "reached": 75,
+          "collision": 43,
+          "stable_first": 17,
+          "stable_second": 8,
+          "safe": 0,
+          "mean_episode_reward": -3.552180175351165,
+          "terminal_counts": {
+            "body_collision": 3,
+            "foot_side_collision": 62,
+            "loaded_foot_slip": 10
+          }
+        },
+        "up": {
+          "attempts": 25,
+          "reached": 25,
+          "collision": 10,
+          "stable_first": 10,
+          "stable_second": 3,
+          "safe": 0,
+          "mean_episode_reward": -3.333743678710462,
+          "terminal_counts": {
+            "body_collision": 3,
+            "foot_side_collision": 17,
+            "loaded_foot_slip": 5
+          }
+        },
+        "down": {
+          "attempts": 25,
+          "reached": 25,
+          "collision": 19,
+          "stable_first": 0,
+          "stable_second": 0,
+          "safe": 0,
+          "mean_episode_reward": -3.598257206556753,
+          "terminal_counts": {
+            "foot_side_collision": 25
+          }
+        },
+        "continuous": {
+          "attempts": 25,
+          "reached": 25,
+          "collision": 14,
+          "stable_first": 7,
+          "stable_second": 5,
+          "safe": 0,
+          "mean_episode_reward": -3.72453964078628,
+          "terminal_counts": {
+            "foot_side_collision": 20,
+            "loaded_foot_slip": 5
+          }
+        }
+      },
+      "safe_slots": {
+        "before": [],
+        "after": []
+      },
+      "up_5cm_26cm": {
+        "before": {
+          "slot": 15,
+          "stable_first": 0,
+          "stable_second": 0,
+          "four_up": 0,
+          "safe": 0,
+          "terminal": "foot_side_collision"
+        },
+        "after": {
+          "slot": 15,
+          "stable_first": 0,
+          "stable_second": 0,
+          "four_up": 0,
+          "safe": 0,
+          "terminal": "foot_side_collision"
+        }
+      },
+      "changed_terminals": 8
     },
     "v3": {
       "before": {
@@ -111,6 +222,39 @@
         "gait_rule_id": "impact-free-balanced-route-slip-material-v4",
         "slip_rule_id": "per-foot-loaded-slip-500hz-material-displacement-v2",
         "request_protocol": "random-speed-entry-v3"
+      },
+      "after": {
+        "checkpoint": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/trace-checkpoints/5c5b0a832d488e45ffcb8a572df7501cb88c97d3dd15d301f69cbf1a76c037c6.pt",
+        "checkpoint_sha256": "5c5b0a832d488e45ffcb8a572df7501cb88c97d3dd15d301f69cbf1a76c037c6",
+        "actor_sha256": "ffa83757669934c96aaab01d7519aa860b2c9b7b6e1706bab9348d24794073fe",
+        "dataset": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/partial-traces/all-rollouts/6ad0be7e053f70bfc3c4d36c01526fa6613c960bdaee0a78d56ba36c98943fc7/episodes.npz",
+        "dataset_sha256": "914134d05927764223c2a7af4f7a0d5e9ee2b9b2edc471197f0bc6a5e1c8d42a",
+        "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/partial-traces/all-rollouts/6ad0be7e053f70bfc3c4d36c01526fa6613c960bdaee0a78d56ba36c98943fc7/receipt.json",
+        "receipt_sha256": "6ad0be7e053f70bfc3c4d36c01526fa6613c960bdaee0a78d56ba36c98943fc7",
+        "native_panel": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/curriculum-evaluations/random-speed-entry-v3/00000315-5c5b0a832d488e45ffcb8a572df7501cb88c97d3dd15d301f69cbf1a76c037c6.json",
+        "native_panel_sha256": "d50242edb2e67791d0ee0a466db25fd399c792da4d6476d772c8350fb40c9794",
+        "seed": 31001,
+        "ppo_update": 315,
+        "optimizer_schedule": "official-split-adaptive-v2",
+        "optimizer_lrs": [
+          6.6666666666666675e-06,
+          0.0003,
+          0.001
+        ],
+        "training_transitions": 3707893,
+        "training_optimizer_steps": 6278,
+        "optimizer_parent_update": 311,
+        "optimizer_parent_sha256": "4be5dd4497146400c4e69d8a6cd3299f115b48344fe0825f089d2db045c4fc8f",
+        "gait_rule_id": "impact-free-balanced-route-slip-material-v4",
+        "slip_rule_id": "per-foot-loaded-slip-500hz-material-displacement-v2",
+        "request_protocol": "random-speed-entry-v3"
+      },
+      "initial_matches": {
+        "reset_state": 75,
+        "body": 75,
+        "depth": 75,
+        "geometry": 75,
+        "full_course": 0
       },
       "by_course_before": {
         "all": {
@@ -172,8 +316,98 @@
             "loaded_foot_slip": 6
           }
         }
-      }
+      },
+      "by_course_after": {
+        "all": {
+          "attempts": 75,
+          "reached": 50,
+          "collision": 22,
+          "stable_first": 21,
+          "stable_second": 4,
+          "safe": 1,
+          "mean_episode_reward": -3.4293175541817753,
+          "terminal_counts": {
+            "complete": 1,
+            "deadline": 4,
+            "foot_side_collision": 41,
+            "hardware_limit_exceeded": 5,
+            "incomplete_descent": 1,
+            "loaded_foot_slip": 23
+          }
+        },
+        "up": {
+          "attempts": 25,
+          "reached": 19,
+          "collision": 8,
+          "stable_first": 9,
+          "stable_second": 0,
+          "safe": 0,
+          "mean_episode_reward": -3.4239335534560813,
+          "terminal_counts": {
+            "deadline": 2,
+            "foot_side_collision": 17,
+            "loaded_foot_slip": 6
+          }
+        },
+        "down": {
+          "attempts": 25,
+          "reached": 14,
+          "collision": 7,
+          "stable_first": 7,
+          "stable_second": 4,
+          "safe": 1,
+          "mean_episode_reward": -3.0477873663054242,
+          "terminal_counts": {
+            "complete": 1,
+            "foot_side_collision": 12,
+            "hardware_limit_exceeded": 5,
+            "incomplete_descent": 1,
+            "loaded_foot_slip": 6
+          }
+        },
+        "continuous": {
+          "attempts": 25,
+          "reached": 17,
+          "collision": 7,
+          "stable_first": 5,
+          "stable_second": 0,
+          "safe": 0,
+          "mean_episode_reward": -3.8162317427838217,
+          "terminal_counts": {
+            "deadline": 2,
+            "foot_side_collision": 12,
+            "loaded_foot_slip": 11
+          }
+        }
+      },
+      "safe_slots": {
+        "before": [
+          37
+        ],
+        "after": [
+          37
+        ]
+      },
+      "up_5cm_26cm": {
+        "before": {
+          "slot": 15,
+          "stable_first": 0,
+          "stable_second": 0,
+          "four_up": 0,
+          "safe": 0,
+          "terminal": "deadline"
+        },
+        "after": {
+          "slot": 15,
+          "stable_first": 0,
+          "stable_second": 0,
+          "four_up": 0,
+          "safe": 0,
+          "terminal": "foot_side_collision"
+        }
+      },
+      "changed_terminals": 13
     }
   },
-  "latest_status": "awaiting_native_receipts"
+  "latest_status": "verified"
 }
