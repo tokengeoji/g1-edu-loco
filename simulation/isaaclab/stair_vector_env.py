@@ -75,7 +75,7 @@ class StairVectorEnv:
             UsdGeom.Xform.Define(stage, robot_path(index).rsplit("/", 1)[0])
         layouts = [spawn_course(index, course) for index, course in enumerate(courses)]
         dr = domain_profile()
-        materials = prepare_friction(stage, layouts) if dr == "terrain-friction-v1" else []
+        materials = prepare_friction(stage, layouts) if "terrain-friction-v1" in dr.split(",") else []
         self.lanes = np.asarray([lane for lane, _ in layouts], dtype=np.float32)
         self.lanes_t = torch.as_tensor(self.lanes, device=self.device)
         self.lane_z = np.asarray([c.collider_geometry.get("lane_world_z_m", 0.) for c in courses], dtype=np.float32)
@@ -225,6 +225,7 @@ class StairVectorEnv:
             raise ValueError("A domain sampling identity was supplied to a nominal simulator")
         domain_receipt = None
         self.dense_signal = None
+        self.response_guards = []
         if self.domain is not None:
             reset_deltas, domain_receipt = self.domain.reset(training_domain, reset_deltas)
         reset_profile = configured_reset_profile(reset_profile)
@@ -360,7 +361,7 @@ class StairVectorEnv:
             upright=upright, risk=risk, heading=torso_forward_projection(quat)[:, None],
             prior_foot_pose=before["foot_pose"].flatten(1), prior_foot_vel=before["foot_vel"].flatten(1),
         )
-        if self.dense_signal is not None and self.dense_signal.mode == "forward-speed-v1":
+        if self.dense_signal is not None and "forward-speed-v1" in self.dense_signal.terms:
             state_fields["torso_quat"] = quat
         chunks = [torch.cat(tuple(state_fields.values()), dim=1).flatten()]
         group_info = []
@@ -451,6 +452,9 @@ class StairVectorEnv:
         remaining = action_tick + POLICY_TICKS - self.tick
         if not self.active.any() or action_tick % POLICY_TICKS or not 1 <= remaining <= POLICY_TICKS:
             raise ValueError("Issued target interval does not contain the current active physics tick")
+        for slot, guard in self.response_guards:
+            if self.active[slot]:
+                guard.issued(action_tick, current_tick=self.tick)
         if trace is not None:
             trace.targets(targets)
         clips = ((targets["mapped_target"] - targets["applied_target"]).abs()
@@ -540,10 +544,11 @@ class StairVectorEnv:
                 if "torso_quat" in states:
                     from simulation.isaaclab.stair_dense_signals import body_heading_velocity
                     vx = body_heading_velocity(states["torso_quat"], states["torso_vel"])
-                costs = self.dense_signal.costs(states["prior_foot_pose"].reshape(self.count,2,7), pose,
+                costs = self.dense_signal.cost_terms(states["prior_foot_pose"].reshape(self.count,2,7), pose,
                                                 loads, thresholds, vx, commands)
-                for slot in np.flatnonzero(admitted):
-                    terms[slot][self.dense_signal.mode] += float(costs[slot])
+                for name, values in costs.items():
+                    for slot in np.flatnonzero(admitted):
+                        terms[slot][name] += float(values[slot])
             if trace is not None:
                 trace.substep(self, admitted, action_tick, requested, applied, contacts,
                               nonfoot_by_link, states["heading"][:, 0], point_contacts)

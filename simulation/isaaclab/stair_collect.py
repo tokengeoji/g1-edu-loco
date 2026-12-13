@@ -42,9 +42,8 @@ def _value(critic, observation):
 
 def _collect_slot(env, index, course, policy_steps, critic, log_std):
     state = env.reset(course, index)
-    from simulation.isaaclab.stair_contact_curriculum import BoundedContact, MODE, training_contact_mode
-    if training_contact_mode() == MODE:
-        env.tracker.training_contact = BoundedContact()
+    from simulation.isaaclab.stair_contact_curriculum import ContactResponse, install_training_contact, training_contact_mode
+    install_training_contact(env.tracker, training_contact_mode(), policy_steps * POLICY_TICKS)
     initial_exposure = env.expose(state)
     if initial_exposure is None or initial_exposure["frame_id"] != 0:
         raise RuntimeError("Reset must supply an actual tick-zero depth exposure")
@@ -59,6 +58,8 @@ def _collect_slot(env, index, course, policy_steps, critic, log_std):
         critic_observation = _critic_observation(observation, course, state, env.lane, start_tick, critic, env.tracker)
         value = _value(critic, critic_observation)
         action = env.act(state, log_std, observation=observation)
+        if isinstance(env.tracker.training_contact, ContactResponse):
+            env.tracker.training_contact.issued(start_tick, current_tick=env.tick)
         terms = defaultdict(float)
         for _ in range(POLICY_TICKS):
             step = env.integrate(state, action)

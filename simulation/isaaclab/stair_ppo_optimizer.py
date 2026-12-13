@@ -4,13 +4,18 @@ import math
 import torch
 
 PREVIOUS_MODE = "official-split-adaptive-v1"
-MODE = "official-split-adaptive-v2"
+PREVIOUS_SPLIT_MODE = "official-split-adaptive-v2"
+MODE = "official-split-adaptive-v3"
+ADAPTIVE_MODES = (PREVIOUS_MODE, PREVIOUS_SPLIT_MODE, MODE)
 POLICY_LR = 1e-5
 POLICY_LR_MAX = 3e-5
 POLICY_LR_MIN = 1e-8
 CRITIC_LR = 3e-4
 CRITIC_LR_MAX = 1e-2
-SCALE_LR = 1e-3
+PREVIOUS_SCALE_LR = 1e-3
+SCALE_LR = 3e-4
+SCALE_LR_MIN = 1e-8
+MAX_LOG_STD_CHANGE = .006
 STD_MIN, STD_MAX = .03, .25
 WARMUP_ROLLOUTS = 5
 MIGRATION_WARMUP = 3
@@ -18,17 +23,24 @@ MINIBATCH_KL_FACTOR = 2.5
 BACKTRACK = .5
 
 
+def max_halvings(rate, floor):
+    return max(0, math.ceil(math.log2(rate / floor)))
+
+
 def adaptive_settings():
     return dict(learning_rate=POLICY_LR, initial_critic_learning_rate=CRITIC_LR,
                 critic_learning_rate_max=CRITIC_LR_MAX, log_std_learning_rate=SCALE_LR,
+                log_std_rate_min=SCALE_LR_MIN, log_std_rate_max=SCALE_LR,
+                max_rollout_log_std_change=MAX_LOG_STD_CHANGE,
                 policy_rate_min=POLICY_LR_MIN, policy_rate_max=POLICY_LR_MAX,
                 standard_deviation_limits=[STD_MIN, STD_MAX], minibatch_kl_factor=MINIBATCH_KL_FACTOR,
                 fresh_critic_only_rollouts=WARMUP_ROLLOUTS, migration_critic_only_rollouts=MIGRATION_WARMUP,
-                ppo_backtrack_factor=BACKTRACK, max_ppo_attempts=math.ceil(math.log2(POLICY_LR_MAX/POLICY_LR_MIN))+1)
+                ppo_backtrack_factor=BACKTRACK,
+                max_ppo_attempts=1 + max_halvings(POLICY_LR_MAX, POLICY_LR_MIN) + max_halvings(SCALE_LR, SCALE_LR_MIN))
 
 
 def is_adaptive(optimizer):
-    return optimizer.param_groups[0].get("schedule") in (MODE, PREVIOUS_MODE)
+    return optimizer.param_groups[0].get("schedule") in ADAPTIVE_MODES
 
 
 def current_layout(optimizer):
@@ -36,16 +48,46 @@ def current_layout(optimizer):
 
 
 @torch.no_grad()
-def bound_log_std(log_std):
+def bound_log_std(log_std, rollout_start=None):
     if not torch.isfinite(log_std).all().item():
         raise ValueError("Nonfinite PPO exploration log_std")
+    if rollout_start is not None:
+        log_std.clamp_(rollout_start - MAX_LOG_STD_CHANGE, rollout_start + MAX_LOG_STD_CHANGE)
     log_std.clamp_(math.log(STD_MIN), math.log(STD_MAX))
+
+
+@torch.no_grad()
+def gaussian_shift(old_mean, new_mean, old_log_std, new_log_std):
+    """KL(old || new), summed over actions and averaged over observations."""
+    old_log_std, new_log_std = old_log_std.double(), new_log_std.double()
+    log_ratio = 2 * (old_log_std - new_log_std)
+    # expm1 avoids cancellation when a scale barely changes.
+    scale = (.5 * (log_ratio.expm1() - log_ratio)).sum()
+    squared_delta = (new_mean - old_mean).double().square().mean(0)
+    mean_shift = (.5 * squared_delta * (-2 * new_log_std).exp()).sum()
+    pure_mean = (.5 * squared_delta * (-2 * old_log_std).exp()).sum()
+    result = dict(mean_shift_kl=mean_shift.item(), scale_only_kl=scale.item(), mean_only_kl=pure_mean.item(),
+                  mean_std_before=old_log_std.exp().mean().item(), mean_std_after=new_log_std.exp().mean().item(),
+                  max_log_std_change=(new_log_std-old_log_std).abs().max().item())
+    return {key: value if math.isfinite(value) else None for key, value in result.items()}
+
+
+def rejected_groups(shift):
+    """Backtrack the dominant term, or both groups when both contribute materially."""
+    mean, scale = shift["mean_shift_kl"], shift["scale_only_kl"]
+    if mean is None or scale is None or mean + scale <= 0:
+        return ["actor_encoder", "log_std"]
+    # On the sampled minibatch the rejection threshold is noisy. Use the exact
+    # Gaussian shift on those same observations for attribution, including all 29 actions.
+    return [role for role, term in (("actor_encoder", mean), ("log_std", scale)) if term >= .2 * (mean + scale)]
 
 
 def parameter_layout(groups, net, critic, log_std):
     """Map serialized role order to live parameters, including the original unsplit Adam."""
     actor, value = list(net.parameters()), list(critic.parameters())
     if len(groups) == 1 and not groups[0].get("schedule"):
+        if not math.isfinite(groups[0]["lr"]) or groups[0]["lr"] <= 0:
+            raise ValueError("Invalid legacy Adam learning rate")
         return [[*actor, *value, log_std]]
     policy = groups[0]
     roles = [g.get("role") for g in groups]
@@ -54,23 +96,33 @@ def parameter_layout(groups, net, critic, log_std):
             or not POLICY_LR_MIN <= policy["lr"] <= POLICY_LR_MAX or len(groups) < 2
             or not 0 < groups[1]["lr"] <= CRITIC_LR_MAX):
         raise ValueError("Invalid adaptive PPO learning rate or warm-up countdown")
-    if policy.get("schedule") == PREVIOUS_MODE and roles == ["actor_encoder_scale", "critic"]:
+    mode = policy.get("schedule")
+    if mode == PREVIOUS_MODE and roles == ["actor_encoder_scale", "critic"]:
         return [[*actor, log_std], value]
-    if (policy.get("schedule") == MODE and roles == ["actor_encoder", "critic", "log_std"]
-            and groups[2]["lr"] == SCALE_LR and policy.get("warmup_total") in (MIGRATION_WARMUP, WARMUP_ROLLOUTS)
+    if (mode in (PREVIOUS_SPLIT_MODE, MODE) and roles == ["actor_encoder", "critic", "log_std"]
+            and policy.get("warmup_total") in (MIGRATION_WARMUP, WARMUP_ROLLOUTS)
             and remaining <= policy["warmup_total"]):
-        return [actor, value, [log_std]]
+        rate = groups[2]["lr"]
+        valid_rate = (0 < rate <= PREVIOUS_SCALE_LR if mode == PREVIOUS_SPLIT_MODE
+                      else SCALE_LR_MIN <= rate <= SCALE_LR)
+        if valid_rate:
+            return [actor, value, [log_std]]
     raise ValueError("Unrecognized adaptive PPO checkpoint layout")
 
 
 def split_official_optimizer(optimizer, net, critic, log_std, *, fresh):
-    """Activate the three-group schedule once, retaining all existing Adam tensors."""
+    """Activate the current schedule once, retaining all existing Adam tensors."""
     groups = optimizer.param_groups
     expected = parameter_layout(groups, net, critic, log_std)
     if any(list(map(id, g["params"])) != list(map(id, seq)) for g, seq in zip(groups, expected, strict=True)):
         raise ValueError("Unexpected live PPO parameter order")
     bound_log_std(log_std)
     if current_layout(optimizer):
+        return
+    if groups[0].get("schedule") == PREVIOUS_SPLIT_MODE:
+        # A v2 checkpoint has already completed some or all of its warm-up.
+        groups[0]["schedule"] = MODE
+        groups[2]["lr"] = min(SCALE_LR, max(SCALE_LR_MIN, groups[2]["lr"]))
         return
     policy = groups[0]
     value = groups[-1]
@@ -93,7 +145,7 @@ def restore_ppo_optimizer(optimizer, state, net, critic, log_std):
         raise ValueError("Invalid saved PPO parameter groups")
     optimizer.param_groups[:] = [dict(optimizer.defaults, params=params) for params in expected]
     optimizer.load_state_dict(state)
-    if current_layout(optimizer):
+    if len(stored) == 3:
         bound_log_std(log_std)
     from simulation.isaaclab.stair_critic_context import align_critic_adam
     align_critic_adam(optimizer, critic)
@@ -103,13 +155,25 @@ def finish_adaptive_step(optimizer, proposed, exact_kl, target, rejected):
     policy = optimizer.param_groups[0]
     if policy["warmup_remaining"]:
         policy["warmup_remaining"] -= 1
-    elif rejected:
+        return
+    if current_layout(optimizer):
+        for group, floor, cap in ((policy, POLICY_LR_MIN, POLICY_LR_MAX),
+                                  (optimizer.param_groups[2], SCALE_LR_MIN, SCALE_LR)):
+            accepted = group["lr"]
+            if not math.isfinite(accepted) or not floor <= accepted <= cap:
+                raise ValueError("Invalid accepted adaptive step")
+            # A rejected group's accepted (reduced) proposal carries across rollouts.
+            # A quiet independent group can recover even if its peer caused the rejection.
+            backtracked = any(group["role"] in candidate["backtrack_groups"] for candidate in rejected)
+            if not backtracked and exact_kl < .5 * target:
+                group["lr"] = min(cap, accepted * 1.25)
+        return
+    # Historical experiments retain their original scheduler.
+    if rejected:
         overshoot = rejected[0].get("minibatch_kl", rejected[0]["exact_kl"])
         proposed /= 1.5 if overshoot is None or overshoot > 1.5 * target else 1.2
     elif exact_kl < .5 * target:
         proposed *= 1.25
-    if not math.isfinite(proposed):
-        raise ValueError("Nonfinite nominal policy step")
     policy["lr"] = min(POLICY_LR_MAX, max(POLICY_LR_MIN, proposed))
-    if current_layout(optimizer):
-        optimizer.param_groups[2]["lr"] = SCALE_LR
+    if policy.get("schedule") == PREVIOUS_SPLIT_MODE:
+        optimizer.param_groups[2]["lr"] = PREVIOUS_SCALE_LR

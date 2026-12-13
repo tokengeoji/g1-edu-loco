@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import time
 
 
@@ -35,7 +36,14 @@ def launch(root):
     if type(width) is not int or width < 75:
         raise ValueError("Invalid training width")
     material = bool(manifest.get("material_phase"))
-    env = dict(os.environ, G1_STAIR_SAFE_FINISH="1", G1_STAIR_COMMAND_PROTOCOL="operator-clock-v1",
+    inherited = os.environ
+    if "command_successor" in manifest or config.get("successor_seal"):
+        if not manifest.get("command_successor") or config.get("successor_seal") != "successor-attestation.json":
+            raise ValueError("Incomplete command successor launch contract")
+        subprocess.run([sys.executable, str(work / "simulation/isaaclab/stair_command_successor.py"),
+                        "verify", str(root)], check=True)
+        inherited = {name: value for name, value in os.environ.items() if not name.startswith("G1_STAIR_")}
+    env = dict(inherited, G1_STAIR_SAFE_FINISH="1", G1_STAIR_COMMAND_PROTOCOL="operator-clock-v1",
                G1_STAIR_LANE_LAYOUT="legacy", G1_STAIR_MATERIAL_PHASE=str(int(material)),
                G1_STAIR_SLIP_ESTIMATOR="material-displacement-v2" if material else "prior-twist-v1")
     args = ["/isaac-sim/python.sh", "-u", "simulation/isaaclab/stair_train.py", "--headless",

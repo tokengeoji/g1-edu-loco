@@ -3,11 +3,19 @@
 import os
 
 
+def canonical_profile(raw, default, choices):
+    """Canonical comma-separated selection; defaults are standalone, never implicit add-ons."""
+    tokens = [item.strip() for item in raw.split(",")]
+    if tokens == [default]:
+        return default
+    if len(set(tokens)) != len(tokens) or any(t not in choices for t in tokens):
+        raise ValueError(f"Invalid profile {raw!r}; expected {default!r} or distinct members of {choices}")
+    return ",".join(name for name in choices if name in tokens)
+
+
 def reward_profile():
-    mode = os.environ.get("G1_STAIR_REWARD_PROFILE", "legacy")
-    if mode not in ("legacy", "all-support-ankle-v1", "deadline-v1"):
-        raise ValueError(f"Unknown stair reward profile {mode!r}")
-    return mode
+    return canonical_profile(os.environ.get("G1_STAIR_REWARD_PROFILE", "legacy"), "legacy",
+                             ("all-support-ankle-v1", "deadline-v1"))
 
 
 def ppo_discount():

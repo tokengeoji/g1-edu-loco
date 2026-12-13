@@ -12,6 +12,7 @@ import os
 import numpy as np
 
 from simulation.isaaclab.stair_signal_config import ppo_discount, reward_profile
+from simulation.isaaclab.stair_contact_curriculum import ContactResponse
 from simulation.isaaclab.stair_contacts import FOOT_NAMES, MIN_TOP_NORMAL_Z
 from simulation.isaaclab.stair_command import OPERATOR_CLOCK_PROTOCOL, command_protocol, operator_clock_command
 from simulation.isaaclab.stair_slip import LoadedFootSlip, SAFE_GAIT_RULE_ID, slip_criteria, slip_report_valid
@@ -313,6 +314,7 @@ class CourseTracker:
     def __init__(self, course, body_mass_kg, ankle_indices, gravity_m_s2=9.81):
         self.course = course
         self.reward_profile = reward_profile()
+        self.reward_factors = self.reward_profile.split(",")
         self.weight = float(body_mass_kg) * float(gravity_m_s2)
         if not math.isfinite(self.weight) or self.weight <= 0:
             raise ValueError("positive simulated body weight required")
@@ -584,9 +586,9 @@ class CourseTracker:
             approach_surfaces = [self.surfaces[name] for name in (self.course.approach_name, self.course.up_treads[0])]
             touchdown_force = swing_support_force = force[approach_surfaces].sum(axis=0)
         relevant_ankle_force = load
-        if self.reward_profile != "all-support-ankle-v1" and self.course.kind == "down":
+        if "all-support-ankle-v1" not in self.reward_factors and self.course.kind == "down":
             relevant_ankle_force = force[self.surfaces[self.course.approach_name]]
-        elif self.reward_profile != "all-support-ankle-v1" and self.course.kind == "up":
+        elif "all-support-ankle-v1" not in self.reward_factors and self.course.kind == "up":
             relevant_ankle_force = force[self.surfaces[self.course.up_treads[0]]]
             if self.course.steps == 1:
                 relevant_ankle_force = relevant_ankle_force + force[self.surfaces[LANDING]]
@@ -606,13 +608,24 @@ class CourseTracker:
             "time_s": PHYSICS_DT,
         }
         suppressed_slip = False
-        if self.training_contact is not None:
+        response = self.training_contact
+        deferred, forced_reason = False, None
+        if isinstance(response, ContactResponse):
+            deferred, forced_reason = response.observe_tick(
+                self.tick, contacts, nonfoot_impact is not None, slip_violation, self.slip)
+            if deferred:
+                collision, suppressed_slip = None, True
+            elif forced_reason == "loaded_foot_slip":
+                collision = None
+        elif self.training_contact is not None:
             soft_side, suppressed_slip, lateral = self.training_contact.observe(
                 self.tick, contacts, nonfoot_impact is not None, slip_violation)
             if soft_side and collision == "foot_side_collision":
                 raw_terms["side_impulse_bws"] = max(raw_terms["side_impulse_bws"], lateral * PHYSICS_DT / self.weight)
                 collision = None
-        if collision:
+        if forced_reason == "body_collision":
+            reason = forced_reason
+        elif collision:
             reason = collision
         elif exit_course:
             reason = "course_exit"
@@ -622,6 +635,8 @@ class CourseTracker:
             reason = "loss_of_balance"
         elif gait_reason:
             reason = gait_reason
+        elif forced_reason:
+            reason = forced_reason
         elif slip_violation and not suppressed_slip:
             reason = "loaded_foot_slip"
         else:
@@ -636,8 +651,12 @@ class CourseTracker:
                 reason = "deadline"
         if self.training_contact is not None and self.training_contact.strict_witness:
             if reason in ("complete", "deadline", "incomplete_ascent", "incomplete_descent", "incomplete_upper_crossing"):
-                reason = self.training_contact.strict_witness["cause"]
+                reason = None if deferred else self.training_contact.strict_witness["cause"]
         terms = {name: float(raw_terms.get(name, 0.)) * weight for name, weight in self.course.reward_weights.items()}
+        if deferred:
+            for name in ("approach", "support", "platform"):
+                terms[name] = 0.
+            terms["contact_response_s"] = -response.cost_per_s * PHYSICS_DT
         if reason is not None:
             for name, value in self.terminate(reason).items():
                 terms[name] += value
@@ -647,9 +666,11 @@ class CourseTracker:
         """Credit the action that caused a terminal event, including a rejected candidate."""
         if self.outcome is not None:
             raise RuntimeError("episode has already terminated")
+        if reason == "complete" and self.training_contact is not None and self.training_contact.strict_witness:
+            reason = self.training_contact.strict_witness["cause"]
         self.outcome = reason
         terms = terminal_reward(reason, self.elapsed_s, self.course.horizon_s)
-        if reason in ("deadline", "entry_reacquisition_failed") and self.reward_profile == "deadline-v1":
+        if reason in ("deadline", "entry_reacquisition_failed") and "deadline-v1" in self.reward_factors:
             terms["hazard"] = WEIGHTS["hazard"]
         return terms
 
@@ -662,8 +683,9 @@ class CourseTracker:
             "gait_rule_id": self.course.gait_rule_id, "gait_checked_ticks": self.tick, "gait_violation": self.gait_violation,
             **(self.slip.report() if self.slip else {}),
             "contact_balance_route_checked_ticks": self.guard_ticks, "min_torso_upright": self.min_upright,
-            **({"training_contact_profile": "bounded-contact-v1",
+            **({"training_contact_profile": self.training_contact.mode,
                 "strict_first_contact_violation": self.training_contact.strict_witness} if self.training_contact else {}),
+            **(self.training_contact.report() if isinstance(self.training_contact, ContactResponse) else {}),
             "forbidden_contact": self.forbidden_contact, "route_exit_observed": self.route_exit_observed,
             "nonfoot_peak_upward_load_n": self.nonfoot_peak_n,
             "nonfoot_peak_upward_load_by_link_n": dict(self.nonfoot_peaks_by_link),

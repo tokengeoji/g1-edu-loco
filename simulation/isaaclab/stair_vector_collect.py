@@ -12,7 +12,7 @@ from simulation.isaaclab.stair_collect import COURSE_ORDER
 from simulation.isaaclab.stair_course import common_gait_rule
 from simulation.isaaclab.stair_dynamics import configured_reset_profile, training_armature_profile
 from simulation.isaaclab.stair_heading_reward import HEADING_REWARD_SPEC, HEADING_TERMS, StairHeadingReward
-from simulation.isaaclab.stair_policy import PHYSICS_HZ, POLICY_HZ
+from simulation.isaaclab.stair_policy import PHYSICS_HZ, POLICY_HZ, POLICY_TICKS
 from simulation.isaaclab.stair_smoke import json_value
 from simulation.isaaclab.stair_signal_config import ppo_discount
 from simulation.policy.training_prep.ppo_rollout import raw_action_distribution, stair_gae
@@ -141,15 +141,17 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
     env.reset(reset_deltas=reset_deltas, **reset_options)
     _configure_commands(env, command_experiment)
     env.camera.reset()
-    from simulation.isaaclab.stair_contact_curriculum import BoundedContact, MODE, training_contact_mode
+    from simulation.isaaclab.stair_contact_curriculum import ContactResponse, install_training_contact, training_contact_mode
     contact_mode = training_contact_mode() if training_identity is not None else "strict"
-    if contact_mode == MODE:
-        for tracker in env.trackers:
-            tracker.training_contact = BoundedContact()
+    if contact_mode != "strict":
+        for slot, tracker in enumerate(env.trackers):
+            install_training_contact(tracker, contact_mode, limit * POLICY_TICKS)
+            if isinstance(tracker.training_contact, ContactResponse):
+                env.response_guards.append((slot, tracker.training_contact))
     from simulation.isaaclab.stair_dense_signals import CLEARANCE, DenseSignal, dense_profile, edge_table, sole_spheres
     mode = dense_profile() if training_identity is not None else "off"
     if mode != "off":
-        if mode == CLEARANCE:
+        if CLEARANCE in mode.split(","):
             from simulation.isaaclab.stair_sole_geometry import read_sole_shapes
             shapes = sole_spheres(read_sole_shapes(env.stage, env.robot_prim_path))
             env.dense_signal = DenseSignal(mode, edge_table(courses), shapes)

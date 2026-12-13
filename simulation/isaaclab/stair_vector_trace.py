@@ -196,8 +196,11 @@ class VectorStairTrace:
         self.initial = {name: _numpy(value) for name, value in env.state.items()}
         self.heading_penalty = heading_penalty
         self.reward_names = tuple(WEIGHTS) + (HEADING_TERMS if heading_penalty else ())
+        from simulation.isaaclab.stair_contact_curriculum import ContactResponse
+        if any(isinstance(getattr(t, "training_contact", None), ContactResponse) for t in getattr(env, "trackers", ())):
+            self.reward_names += ("contact_response_s",)
         if getattr(env, "dense_signal", None) is not None:
-            self.reward_names += (env.dense_signal.mode,)
+            self.reward_names += env.dense_signal.terms
         self.courses = tuple(env.courses)
         self.surface_names = tuple(sorted({surface for course in self.courses for surface in course.surface_names}))
         self.nonfoot_links = tuple(name for name in env.terrain_sensor_links if name not in env.excluded_foot_links)

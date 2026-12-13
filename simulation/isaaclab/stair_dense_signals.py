@@ -5,6 +5,7 @@ import os
 import numpy as np
 
 from simulation.isaaclab.stair_first_step_credit import toe_positions
+from simulation.isaaclab.stair_signal_config import canonical_profile
 
 CLEARANCE = "swing-clearance-v1"
 SPEED = "forward-speed-v1"
@@ -13,10 +14,7 @@ SPEC = {CLEARANCE: {"lookahead_m": .060, "clearance_margin_m": .025, "max_cost_p
 
 
 def dense_profile():
-    mode = os.environ.get("G1_STAIR_DENSE_PROFILE", "off")
-    if mode not in ("off", CLEARANCE, SPEED):
-        raise ValueError(f"Unknown dense training term {mode!r}")
-    return mode
+    return canonical_profile(os.environ.get("G1_STAIR_DENSE_PROFILE", "off"), "off", (CLEARANCE, SPEED))
 
 
 def sole_spheres(shapes):
@@ -64,21 +62,32 @@ def body_heading_velocity(quaternion, velocity):
 
 class DenseSignal:
     def __init__(self, mode, edges=None, spheres=None):
-        self.mode = mode
+        self.mode = canonical_profile(mode, "off", (CLEARANCE, SPEED))
+        self.terms = tuple(self.mode.split(",")) if self.mode != "off" else ()
         self.edges = edges
         self.spheres = spheres
 
     def costs(self, before, after, loads, thresholds, vx, cmd):
         """Evaluate accepted 2 ms rows; axis 0 is either different lanes or ticks of the same lane."""
+        terms = self.cost_terms(before, after, loads, thresholds, vx, cmd)
+        return sum(terms.values(), np.zeros(len(cmd)))
+
+    def cost_terms(self, before, after, loads, thresholds, vx, cmd):
         forward = cmd[:, 0]
-        if self.mode == SPEED:
+        costs = {}
+        if SPEED in self.terms:
             error = np.abs(vx-forward)
             cfg = SPEC[SPEED]
             scaled = (error-cfg["deadband_m_s"])/(cfg["saturating_error_m_s"]-cfg["deadband_m_s"])
-            return -cfg["max_cost_per_s"] * .002 * np.clip(scaled,0,1)
+            costs[SPEED] = -cfg["max_cost_per_s"] * .002 * np.clip(scaled,0,1)
+        if CLEARANCE in self.terms:
+            costs[CLEARANCE] = self._clearance(before, after, loads, thresholds)
+        return costs
+
+    def _clearance(self, before, after, loads, thresholds):
         cfg = SPEC[CLEARANCE]
         xyz, radius = self.spheres[..., :3], self.spheres[..., 3]
-        n = len(forward)
+        n = len(loads)
         centers = [toe_positions(np.broadcast_to(pose[:,:,None,:], (n,2,5,7)), xyz) for pose in (before,after)]
         now = centers[1]
         # Use the sphere's physical horizontal extreme in the direction of the limb's relevant end.

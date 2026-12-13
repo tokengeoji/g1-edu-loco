@@ -7,6 +7,7 @@ import numpy as np
 import torch
 
 from simulation.isaaclab.stair_lane_layout import lane_elevation, lane_layout
+from simulation.isaaclab.stair_signal_config import canonical_profile
 
 
 PROFILES = ("off", "terrain-friction-v1", "link-mass-v1", "link-com-v1", "pd-gains-v1",
@@ -15,14 +16,18 @@ WITNESS = "/World/StairFrictionReadback"
 
 
 def domain_profile():
-    mode = os.environ.get("G1_STAIR_DOMAIN_PROFILE", "off")
-    if mode not in PROFILES:
-        raise ValueError(f"Unknown Stair physics randomization {mode!r}")
-    return mode
+    return canonical_profile(os.environ.get("G1_STAIR_DOMAIN_PROFILE", "off"), "off", PROFILES[1:])
 
 
 def sample(profile, seed, rollout, count, links):
     """Separate RNG by physical lane and factor, including with a larger cohort."""
+    factors = canonical_profile(profile, "off", PROFILES[1:]).split(",")
+    if len(factors) > 1:
+        combined = [{} for _ in range(count)]
+        for factor in factors:
+            for row, draws in zip(combined, sample(factor, seed, rollout, count, links), strict=True):
+                row.update(draws)
+        return combined
     values = []
     for slot in range(count):
         rng = np.random.default_rng(np.random.SeedSequence([seed, rollout, slot, PROFILES.index(profile)]))
@@ -75,7 +80,9 @@ def prepare_friction(stage, layouts):
 
 class StairDomain:
     def __init__(self, env, profile, materials):
-        self.env, self.profile = env, profile
+        self.env = env
+        self.profile = canonical_profile(profile, "off", PROFILES[1:])
+        self.factors = self.profile.split(",")
         self.view = env.view
         self.indices = env.indices.cpu()
         self.mass = self.view.get_masses().clone()
@@ -103,7 +110,7 @@ class StairDomain:
         receipt = dict(profile=self.profile if sampled else "nominal", identity=identity, samples=sampled,
                        body_order=list(self.env.robot.body_names), joint_order=list(self.env.joints.names),
                        readback={}, applied_push_ticks=[0]*self.env.count)
-        if self.profile == "terrain-friction-v1":
+        if "terrain-friction-v1" in self.factors:
             expected = self.nominal_mu.clone()
             if sampled:
                 mus = expected.new_tensor([s["terrain_mu"] for s in sampled])
@@ -115,7 +122,7 @@ class StairDomain:
             actual = self.witness.get_material_properties()
             torch.testing.assert_close(actual, expected, rtol=0., atol=1e-6)
             receipt["readback"]["bound_terrain_material_static_dynamic"] = actual[:,0,:2].tolist()
-        elif self.profile == "link-mass-v1":
+        if "link-mass-v1" in self.factors:
             scales = self.mass.new_tensor([s["link_mass_scale"] for s in sampled]) if sampled else 1.
             mass = self.mass * scales
             inertia = self.inertia * (scales[..., None] if sampled else 1.)
@@ -127,7 +134,7 @@ class StairDomain:
             self.env.all_masses = actual.sum(dim=1).cpu().numpy()
             receipt["readback"]["link_mass_kg"] = actual.tolist()
             receipt["readback"]["max_inertia_error_kg_m2"] = float((self.view.get_inertias()-inertia).abs().max())
-        elif self.profile == "link-com-v1":
+        if "link-com-v1" in self.factors:
             com = self.com.clone()
             if sampled:
                 com[...,:3] *= com.new_tensor([s["link_com_offset_scale"] for s in sampled])
@@ -135,16 +142,16 @@ class StairDomain:
             actual = self.view.get_coms()
             torch.testing.assert_close(actual, com, rtol=1e-6, atol=1e-7)
             receipt["readback"]["link_com_xyz_m"] = actual[..., :3].tolist()
-        elif self.profile == "pd-gains-v1":
+        if "pd-gains-v1" in self.factors:
             joint = self.env.joints
             joint.kp = self.kp * self.kp.new_tensor([s["kp_scale"] for s in sampled]) if sampled else self.kp
             joint.kd = self.kd * self.kd.new_tensor([s["kd_scale"] for s in sampled]) if sampled else self.kd
             receipt["readback"].update(explicit_kp=joint.kp.tolist(), explicit_kd=joint.kd.tolist())
-        elif self.profile == "entry-pose-v1" and sampled:
+        if "entry-pose-v1" in self.factors and sampled:
             source = deltas if deltas is not None else [dict(x_m=0., y_m=0., yaw_rad=0.)]*self.env.count
             deltas = [dict(x_m=d["x_m"], y_m=d["y_m"]+s["y_m"], yaw_rad=d["yaw_rad"]+s["yaw_rad"])
                       for d, s in zip(source, sampled, strict=True)]
-        elif self.profile == "lateral-push-v1":
+        if "lateral-push-v1" in self.factors:
             for slot, row in enumerate(sampled):
                 if row["start_tick"] is None:
                     continue

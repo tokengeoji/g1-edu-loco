@@ -109,7 +109,7 @@ def update_proof(base, candidate, run):
         groups[group] = {key: float((b[key] - value).abs().max()) for key, value in a.items()}
     state = after["optimizer"]["state"]
     steps = [int(v["step"].item()) for v in state.values()]
-    from simulation.isaaclab.stair_ppo_optimizer import MODE as ADAPTIVE, PREVIOUS_MODE, WARMUP_ROLLOUTS
+    from simulation.isaaclab.stair_ppo_optimizer import MODE as ADAPTIVE, PREVIOUS_MODE, PREVIOUS_SPLIT_MODE, WARMUP_ROLLOUTS
     layout = after["optimizer"]["param_groups"]
     critic_names = ["critic." + k for k in after["critic"]]
     warmup = len(layout) in (2, 3)
@@ -121,7 +121,7 @@ def update_proof(base, candidate, run):
             if not legacy:
                 raise ValueError("Unexpected two-group first warm-up")
         else:
-            if (policy_group.get("schedule") != ADAPTIVE or policy_group.get("role") != "actor_encoder"
+            if (policy_group.get("schedule") not in (ADAPTIVE, PREVIOUS_SPLIT_MODE) or policy_group.get("role") != "actor_encoder"
                     or layout[2].get("role") != "log_std" or len(layout[2]["params"]) != 1
                     or len(policy_group["params"]) != len(after["mean_policy"]) or policy_group.get("warmup_total") != WARMUP_ROLLOUTS):
                 raise ValueError("Unexpected three-group first warm-up")

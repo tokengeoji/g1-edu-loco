@@ -33,9 +33,10 @@ from simulation.isaaclab.stair_course import (
     GEOMETRY_PROFILE, TRAIN_GOINGS_M, geometry_batch as initial_batch, strict_course_report_valid,
 )
 from simulation.isaaclab.stair_ppo_optimizer import (
-    BACKTRACK as ADAPTIVE_BACKTRACK, MINIBATCH_KL_FACTOR, MODE as OFFICIAL_OPTIMIZER, POLICY_LR_MIN,
-    PREVIOUS_MODE, SCALE_LR, adaptive_settings, bound_log_std, current_layout, finish_adaptive_step,
-    is_adaptive, restore_ppo_optimizer, split_official_optimizer,
+    ADAPTIVE_MODES, BACKTRACK as ADAPTIVE_BACKTRACK, MINIBATCH_KL_FACTOR, MODE as OFFICIAL_OPTIMIZER,
+    POLICY_LR_MIN, PREVIOUS_SCALE_LR, PREVIOUS_SPLIT_MODE, SCALE_LR_MIN, adaptive_settings, bound_log_std, current_layout,
+    finish_adaptive_step, gaussian_shift, is_adaptive, max_halvings, rejected_groups, restore_ppo_optimizer,
+    split_official_optimizer,
 )
 from simulation.isaaclab.stair_dynamics import configured_reset_profile, configured_dynamics, training_armature_profile
 from simulation.isaaclab.stair_domain import domain_profile
@@ -110,17 +111,31 @@ def check_behavior_log_prob(net, log_std, batch, logp):
                 pre_update_chunk_log_prob_max_abs_error=chunk_error, pre_update_log_prob_replay=mode)
 
 
+def rollout_reference(net, log_std, batch, means=None):
+    """Seal the Gaussian used to split KL and bound log scale for this whole rollout."""
+    if means is None:
+        with torch.no_grad():
+            parts = torch.arange(len(batch["raw_action"]), device=log_std.device).split(512)
+            means = [distribution(net, log_std, batch, part).mean for part in parts]
+    return dict(batch, rollout_mean=torch.cat(means), rollout_log_std=log_std.detach().clone())
+
+
 class MinibatchKLRejected(RuntimeError):
-    def __init__(self, kl, completed_steps):
+    def __init__(self, kl, completed_steps, shift):
         super().__init__(f"Minibatch KL {kl} after {completed_steps} tentative Adam steps")
         self.kl = kl
         self.completed_steps = completed_steps
+        self.shift = shift
 
 
 def fit_ppo(net, critic, log_std, optimizer, batch, indices, advantages, teacher_mean=None):
     parameters = [*net.parameters(), *critic.parameters(), log_std]
     adaptive = is_adaptive(optimizer)
     warmup = adaptive and optimizer.param_groups[0]["warmup_remaining"] > 0
+    split = current_layout(optimizer)
+    previous_split = optimizer.param_groups[0].get("schedule") == PREVIOUS_SPLIT_MODE
+    if split and "rollout_log_std" not in batch:
+        batch = rollout_reference(net, log_std, batch)
     metrics = []
     target_kl_reached = False
     for _ in range(EPOCHS):
@@ -129,10 +144,12 @@ def fit_ppo(net, critic, log_std, optimizer, batch, indices, advantages, teacher
             policy = distribution(net, log_std, batch, part)
             log_ratio = policy.log_prob(batch["raw_action"][part]) - batch["old_log_prob"][part]
             kl = (torch.expm1(log_ratio) - log_ratio).mean()
-            if current_layout(optimizer) and not warmup:
+            if (split or previous_split) and not warmup:
                 observed = kl.detach().item()
                 if not math.isfinite(observed) or observed > MINIBATCH_KL_FACTOR * TARGET_KL:
-                    raise MinibatchKLRejected(observed, len(metrics))
+                    shift = (gaussian_shift(batch["rollout_mean"][part], policy.mean, batch["rollout_log_std"], log_std)
+                             if split else {})
+                    raise MinibatchKLRejected(observed, len(metrics), shift)
             ratio = log_ratio.exp()
             value = critic(batch["critic_input"][part]).reshape(-1)
             old_value = batch["value"][part]
@@ -167,8 +184,8 @@ def fit_ppo(net, critic, log_std, optimizer, batch, indices, advantages, teacher
             else:
                 norm = nn.utils.clip_grad_norm_(parameters, 1., error_if_nonfinite=True)
             optimizer.step()
-            if current_layout(optimizer):
-                bound_log_std(log_std)
+            if split or previous_split:
+                bound_log_std(log_std, batch["rollout_log_std"] if split else None)
             if not all(p.isfinite().all().item() for p in parameters):
                 raise RuntimeError("Nonfinite PPO parameters")
             metrics.append([policy_loss.item(), value_loss.item(), entropy.item(), kl.item(),
@@ -195,6 +212,8 @@ def ppo_update(net, critic, log_std, optimizer, batch, *, teacher=None):
         logp = torch.cat([policy.log_prob(batch["raw_action"][part])
                           for policy, part in zip(previous, parts)])
         likelihood_check = check_behavior_log_prob(net, log_std, batch, logp)
+        if current_layout(optimizer):
+            batch = rollout_reference(net, log_std, batch, [policy.mean for policy in previous])
         teacher_mean = None
         teacher_stats = {}
         if teacher is not None:
@@ -212,41 +231,75 @@ def ppo_update(net, critic, log_std, optimizer, batch, *, teacher=None):
     parameters = [*net.parameters(), *critic.parameters(), log_std]
     baseline = [parameter.detach().clone() for parameter in parameters]
     prior_optimizer = deepcopy(optimizer.state_dict())
-    rng = torch.cuda.get_rng_state(device) if device.type == "cuda" else torch.get_rng_state()
+    cpu_rng = torch.get_rng_state()
+    device_rng = torch.cuda.get_rng_state(device) if device.type == "cuda" else None
+    python_rng, numpy_rng = random.getstate(), np.random.get_state()
+
+    def rollback():
+        with torch.no_grad():
+            for parameter, value in zip(parameters, baseline, strict=True):
+                parameter.copy_(value)
+        optimizer.load_state_dict(deepcopy(prior_optimizer))
+        optimizer.zero_grad(set_to_none=True)
+        torch.set_rng_state(cpu_rng)
+        if device_rng is not None:
+            torch.cuda.set_rng_state(device_rng, device)
+        random.setstate(python_rng)
+        np.random.set_state(numpy_rng)
+
     starting_head = net.actor[-1].weight.detach().clone()
     rejected = []
     adaptive = is_adaptive(optimizer)
     proposed = float(optimizer.param_groups[0]["lr"])
+    split = current_layout(optimizer)
+    previous_split = optimizer.param_groups[0].get("schedule") == PREVIOUS_SPLIT_MODE
+    proposed_scale = float(optimizer.param_groups[2]["lr"]) if split or previous_split else None
     warmup = adaptive and optimizer.param_groups[0]["warmup_remaining"] > 0
     attempts = PPO_MAX_ATTEMPTS
     if adaptive:
         # Always admit a proposal at the configured minimum before discarding an
         # entire on-policy batch, including when the durable rate has recovered.
-        attempts = max(1, math.ceil(math.log2(proposed / POLICY_LR_MIN)) + 1)
+        attempts = 1 + max_halvings(proposed, POLICY_LR_MIN)
+        if split:
+            # Attribution may select different groups on successive attempts.
+            attempts += max_halvings(proposed_scale, SCALE_LR_MIN)
     for attempt in range(attempts):
         rejection = {"learning_rate": float(optimizer.param_groups[0]["lr"])}
+        shift = {}
+        if split or previous_split:
+            rejection["log_std_lr"] = float(optimizer.param_groups[2]["lr"])
         try:
             stats = fit_ppo(net, critic, log_std, optimizer, batch, indices, advantage, teacher_mean)
             with torch.no_grad():
                 updated = [distribution(net, log_std, batch, part) for part in parts]
                 exact_kl = torch.cat([kl_divergence(old, new) for old, new in zip(previous, updated)]).mean().item()
+                if split:
+                    shift = gaussian_shift(batch["rollout_mean"], torch.cat([policy.mean for policy in updated]),
+                                           batch["rollout_log_std"], log_std)
             rejection.update(reason="full_rollout_kl", exact_kl=exact_kl if math.isfinite(exact_kl) else None,
                              discarded_minibatches=stats["optimizer_steps"])
         except MinibatchKLRejected as early:
+            shift = early.shift
             exact_kl = None
             rejection.update(reason="minibatch_kl", exact_kl=None,
                              minibatch_kl=early.kl if math.isfinite(early.kl) else None,
                              discarded_minibatches=early.completed_steps)
+        except Exception:
+            rollback()
+            raise
         if exact_kl is not None and math.isfinite(exact_kl) and exact_kl <= TARGET_KL:
             accepted_rate = float(optimizer.param_groups[0]["lr"])
             # Recover the step size gradually after a backtrack. Each following
             # proposal is still checked against the same full-rollout KL limit.
             if adaptive:
-                if current_layout(optimizer):
-                    teacher_stats.update(accepted_log_std_lr=optimizer.param_groups[2]["lr"], next_log_std_lr=SCALE_LR,
+                if split or previous_split:
+                    teacher_stats.update(accepted_log_std_lr=optimizer.param_groups[2]["lr"],
+                                         proposed_log_std_lr=proposed_scale, **shift,
                                          min_action_std=log_std.detach().exp().min().item(),
                                          max_action_std=log_std.detach().exp().max().item())
                 finish_adaptive_step(optimizer, proposed, exact_kl, TARGET_KL, rejected)
+                if split or previous_split:
+                    teacher_stats["next_log_std_lr"] = optimizer.param_groups[2]["lr"]
                 teacher_stats.update(optimizer_schedule=optimizer.param_groups[0]["schedule"], proposed_policy_lr=proposed,
                                      critic_lr=optimizer.param_groups[1]["lr"], critic_only=warmup,
                                      warmup_rollouts_remaining=optimizer.param_groups[0]["warmup_remaining"])
@@ -263,23 +316,29 @@ def ppo_update(net, critic, log_std, optimizer, batch, *, teacher=None):
                         learning_rate=accepted_rate, next_learning_rate=float(optimizer.param_groups[0]["lr"]),
                         max_actor_head_change=float((net.actor[-1].weight.detach() - starting_head).abs().max()),
                         mean_action_std=float(log_std.detach().exp().mean()))
-        if current_layout(optimizer):
-            rejection["log_std_lr"] = optimizer.param_groups[2]["lr"]
+        if split:
+            rejection.update(**shift, backtrack_groups=rejected_groups(shift))
         rejected.append(rejection)
-        with torch.no_grad():
-            for parameter, value in zip(parameters, baseline):
-                parameter.copy_(value)
-        optimizer.load_state_dict(deepcopy(prior_optimizer))
-        if device.type == "cuda":
-            torch.cuda.set_rng_state(rng, device)
-        else:
-            torch.set_rng_state(rng)
+        rollback()
         if attempt + 1 < attempts:
-            if adaptive:
+            if split:
+                changed = False
+                for group, key, floor in ((optimizer.param_groups[0], "learning_rate", POLICY_LR_MIN),
+                                          (optimizer.param_groups[2], "log_std_lr", SCALE_LR_MIN)):
+                    rate = rejection[key]
+                    if group["role"] in rejection["backtrack_groups"]:
+                        reduced = max(floor, rate * ADAPTIVE_BACKTRACK)
+                        changed |= reduced < rate
+                        rate = reduced
+                    group["lr"] = rate
+                if not changed:
+                    rollback()
+                    break
+            elif adaptive:
                 factor = ADAPTIVE_BACKTRACK ** (attempt + 1)
                 optimizer.param_groups[0]["lr"] = max(POLICY_LR_MIN, proposed * factor)
-                if current_layout(optimizer):
-                    optimizer.param_groups[2]["lr"] = SCALE_LR * factor
+                if previous_split:
+                    optimizer.param_groups[2]["lr"] = PREVIOUS_SCALE_LR * factor
             else:
                 for group in optimizer.param_groups:
                     group["lr"] *= PPO_BACKTRACK_FACTOR ** (attempt + 1)
@@ -1173,7 +1232,7 @@ def main():
     if args.adaptive_official_ppo and not official:
         parser.error("Adaptive official PPO requires the verified official actor and encoder")
     recorded_schedule = (recorded_manifest or {}).get("hyperparameters", {}).get("optimizer_schedule")
-    adaptive_requested = args.adaptive_official_ppo or recorded_schedule in (OFFICIAL_OPTIMIZER, PREVIOUS_MODE)
+    adaptive_requested = args.adaptive_official_ppo or recorded_schedule in ADAPTIVE_MODES
     origin = None
     if official:
         from simulation.isaaclab import stair_official
@@ -1406,6 +1465,7 @@ def main():
             with torch.no_grad():
                 log_std.copy_(checkpoint["log_std"])
             restore_ppo_optimizer(optimizer, checkpoint["optimizer"], net, critic, log_std)
+            adaptive_requested |= official and is_adaptive(optimizer)
             rng_state = checkpoint["torch_rng"], checkpoint["cuda_rng"]
             torch.set_rng_state(rng_state[0])
             torch.cuda.set_rng_state(rng_state[1], device=args.device)
@@ -1673,13 +1733,16 @@ def main():
                          first_collisions=sum(r["collision_on_first_stair_contact"] for r in cells),
                          terminal_causes=dict(Counter(r["outcome"] for r in cells)), cells=cells, raw=raw))
 
+        successor = (recorded_manifest or {}).get("command_successor")
+
         def evaluate_if_due(checkpoint, *, force=False):
+            from simulation.isaaclab.stair_command_successor import due_evaluations
             index = progress["ppo_updates"]
-            first_update = material_phase["parent_update"] if material_phase else curriculum["parent_update"] if curriculum else None
-            if curriculum and (index in (first_update, first_update + 1)
-                               or index % args.eval_every == 0):
+            diagnostic, nominal_due = due_evaluations(index, args.eval_every, curriculum=curriculum,
+                                                      material=material_phase, successor=successor, force=force)
+            if diagnostic:
                 evaluate_curriculum(checkpoint)
-            if not args.until_complete or (not force and (index == 0 or index % args.eval_every)):
+            if not args.until_complete or not nominal_due:
                 return checkpoint
 
             def evaluate_student(phase):
@@ -1806,6 +1869,10 @@ def main():
                 raise ValueError("Durable checkpoint advanced before requested optimizer migration")
             prior_schedule = optimizer.param_groups[0].get("schedule", "legacy")
             split_official_optimizer(optimizer, net, critic, log_std, fresh=progress["ppo_updates"] == 0)
+            if prior_schedule == PREVIOUS_SPLIT_MODE:
+                progress["optimizer_prior_migration"] = {key: progress.get(key) for key in (
+                    "optimizer_schedule", "optimizer_previous_schedule", "optimizer_parent_sha256",
+                    "optimizer_parent_update", "optimizer_warmup_total")}
             progress.update(optimizer_previous_schedule=prior_schedule, optimizer_warmup_total=optimizer.param_groups[0]["warmup_total"],
                             optimizer_parent_sha256=parent_sha, optimizer_parent_update=progress["ppo_updates"],
                             optimizer_schedule=OFFICIAL_OPTIMIZER)
@@ -1959,7 +2026,9 @@ def main():
                 progress["optimizer_last_update"] = {key:stats[key] for key in (
                     "optimizer_schedule", "critic_only", "warmup_rollouts_remaining", "critic_lr",
                     "learning_rate", "next_learning_rate", "accepted_log_std_lr", "next_log_std_lr",
-                    "min_action_std", "max_action_std", "post_update_exact_kl", "rejected_ppo_candidates")}
+                    "min_action_std", "max_action_std", "mean_shift_kl", "mean_only_kl", "scale_only_kl",
+                    "mean_std_before", "mean_std_after", "max_log_std_change", "proposed_log_std_lr",
+                    "post_update_exact_kl", "rejected_ppo_candidates")}
             result = dict(progress, **stats, **speed, event="ppo_update", elapsed_wall_s=perf_counter() - start,
                           optimizer_steps_this_update=steps_this_update,
                           episode_outcomes=Counter(slot["terminal_cause"] or "collector_cut" for slot in slots),
