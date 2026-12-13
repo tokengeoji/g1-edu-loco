@@ -119,7 +119,8 @@ def classify_first_contact(lane, names, links, ticks, sensors, surfaces, points,
     end = lane["accepted_ticks"]
     guard = lane["support"].get("forbidden_contact")
     collision = lane["outcome"] in ("foot_side_collision", "body_collision")
-    if lane["support"].get("training_contact_profile") == "bounded-contact-v2":
+    from simulation.isaaclab.stair_contact_curriculum import ContactResponse, FirstAscentLipResponse
+    if lane["support"].get("training_contact_profile") in (ContactResponse.mode, FirstAscentLipResponse.mode):
         if policy_mode not in (None, "ppo_sample"):
             raise ValueError("A fixed-policy evaluation may not contain sampled contact-response evidence")
         here = _response_first_collision(lane, names, links, ticks, sensors, surfaces, points)

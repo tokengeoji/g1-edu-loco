@@ -546,6 +546,11 @@ class StairVectorEnv:
                     vx = body_heading_velocity(states["torso_quat"], states["torso_vel"])
                 costs = self.dense_signal.cost_terms(states["prior_foot_pose"].reshape(self.count,2,7), pose,
                                                 loads, thresholds, vx, commands)
+                if self.dense_signal.placement is not None:
+                    from simulation.isaaclab.stair_first_landing import PROFILE
+                    for slot in np.flatnonzero(admitted):
+                        terms[slot][PROFILE] += self.dense_signal.placement.reward(
+                            slot, self.trackers[slot], pose[slot], contacts[slot])
                 for name, values in costs.items():
                     for slot in np.flatnonzero(admitted):
                         terms[slot][name] += float(values[slot])

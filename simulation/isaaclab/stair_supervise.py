@@ -15,6 +15,16 @@ def read(path):
     return json.loads(path.read_text())
 
 
+def optimizer_origin(phase, checkpoint_sha):
+    """A same-schedule fork inherits the migration already recorded by the saved Adam state."""
+    if not phase or phase["parent_optimizer"] != phase["optimizer"]:
+        return checkpoint_sha
+    origin = phase["historical_optimizer_parent"]
+    if phase["parent_sha256"] != checkpoint_sha or not re.fullmatch(r"[a-f0-9]{64}", origin):
+        raise ValueError("Invalid optimizer lineage on the signed checkpoint fork")
+    return origin
+
+
 def launch(root):
     config = read(root / "adaptive-ppo-launch.json")
     output = root / "training"
@@ -59,7 +69,8 @@ def launch(root):
             str(manifest["continual"]["eval_every"]), "--vary-training-approach", "--interleave-partial-checks",
             "--live-port", str(config["live_port"]), "--model", config["model"], "--seed",
             str(manifest["continual"]["seed"]), "--output", str(output), "--num-envs", str(width),
-            "--resume", "--adaptive-official-ppo", "--optimizer-parent-sha256", digest]
+            "--resume", "--adaptive-official-ppo", "--optimizer-parent-sha256",
+            optimizer_origin(manifest.get("command_successor"), digest)]
     if width_file.is_file():
         args.append("--resize-on-resume")
     if "comparison_stop_update" in config:

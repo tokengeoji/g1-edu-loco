@@ -4,17 +4,19 @@ import os
 
 import numpy as np
 
+from simulation.isaaclab.stair_first_landing import PROFILE as PLACEMENT, INSIDE_MARGIN_M, MAX_BONUS
 from simulation.isaaclab.stair_first_step_credit import toe_positions
 from simulation.isaaclab.stair_signal_config import canonical_profile
 
 CLEARANCE = "swing-clearance-v1"
 SPEED = "forward-speed-v1"
 SPEC = {CLEARANCE: {"lookahead_m": .060, "clearance_margin_m": .025, "max_cost_per_forward_m": .50},
+        PLACEMENT: {"inside_margin_m": INSIDE_MARGIN_M, "max_first_stable_bonus": MAX_BONUS},
         SPEED: {"deadband_m_s": .05, "saturating_error_m_s": .35, "max_cost_per_s": .10}}
 
 
 def dense_profile():
-    return canonical_profile(os.environ.get("G1_STAIR_DENSE_PROFILE", "off"), "off", (CLEARANCE, SPEED))
+    return canonical_profile(os.environ.get("G1_STAIR_DENSE_PROFILE", "off"), "off", (CLEARANCE, SPEED, PLACEMENT))
 
 
 def sole_spheres(shapes):
@@ -61,9 +63,12 @@ def body_heading_velocity(quaternion, velocity):
 
 
 class DenseSignal:
-    def __init__(self, mode, edges=None, spheres=None):
-        self.mode = canonical_profile(mode, "off", (CLEARANCE, SPEED))
+    def __init__(self, mode, edges=None, spheres=None, placement=None):
+        self.mode = canonical_profile(mode, "off", (CLEARANCE, SPEED, PLACEMENT))
         self.terms = tuple(self.mode.split(",")) if self.mode != "off" else ()
+        self.placement = placement
+        if PLACEMENT in self.terms and placement is None:
+            raise ValueError("First tread placement needs collision shapes and course trackers")
         self.edges = edges
         self.spheres = spheres
 

@@ -69,3 +69,15 @@ def test_optimizer_only_deployment_accepts_existing_heading_curriculum():
     assert heading_curriculum_supported("random-speed-entry-v3")
     assert heading_curriculum_supported("random-speed-entry-v4")
     assert not heading_curriculum_supported("unknown")
+
+
+def test_fork_preserves_existing_optimizer_origin():
+    from simulation.isaaclab.stair_supervise import optimizer_origin
+
+    fork, origin = "f" * 64, "b" * 64
+    phase = dict(parent_optimizer="v4", optimizer="v4", historical_optimizer_parent=origin, parent_sha256=fork)
+    assert optimizer_origin(phase, fork) == origin
+    assert optimizer_origin(dict(phase, parent_optimizer="v3"), fork) == fork
+    assert optimizer_origin(None, fork) == fork
+    with pytest.raises(ValueError, match="Invalid optimizer lineage"):
+        optimizer_origin(phase, origin)

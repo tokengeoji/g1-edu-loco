@@ -9,7 +9,7 @@ MODE = "bounded-contact-v1"
 
 def training_contact_mode():
     mode = os.environ.get("G1_STAIR_TRAIN_CONTACT", "strict")
-    if mode not in ("strict", MODE, ContactResponse.mode):
+    if mode not in ("strict", MODE, ContactResponse.mode, FirstAscentLipResponse.mode):
         raise ValueError(f"Unknown training contact mode {mode!r}")
     return mode
 
@@ -70,8 +70,21 @@ class ContactResponse:
             if not self.issued_ticks or self.issued_ticks[-1] != tick:
                 self.issued_ticks.append(int(tick))
 
-    def observe_tick(self, tick, contacts, nonfoot_impact, slip_witness, slip):
+    def eligible_side(self, contact):
+        normal = contact.normal_w
+        return normal is not None and len(normal) == 3 and .8 < normal[2] < .95
+
+    def over_side_budget(self, lateral_n):
+        return not math.isfinite(lateral_n) or lateral_n >= 20.
+
+    def hard_slip(self, witness, slip):
         from simulation.isaaclab.stair_slip import MAX_WINDOW_EXCESS_M
+
+        return (witness["contiguous_path_m"] > self.max_slip_path_m
+                or max(slip.distance) > self.max_slip_path_m
+                or max(slip.excess) > MAX_WINDOW_EXCESS_M)
+
+    def observe_tick(self, tick, contacts, nonfoot_impact, slip_witness, slip):
 
         sides = [c for c in contacts if not c.is_top and c.normal_n > 0]
         cause = ("body_collision" if nonfoot_impact else "foot_side_collision" if sides else
@@ -81,17 +94,18 @@ class ContactResponse:
         if nonfoot_impact:
             return False, "body_collision"
         lateral_n = 0.
+        eligible = True
         for c in sides:
-            if c.normal_w is None or len(c.normal_w) != 3 or not .8 < c.normal_w[2] < .95:
+            normal = c.normal_w
+            if normal is None or len(normal) != 3 or not -1. <= normal[2] <= 1.:
                 return False, "foot_side_collision"
-            lateral_n += c.normal_n * math.sqrt(1 - c.normal_w[2]**2)
-        if not math.isfinite(lateral_n) or lateral_n >= 20.:
+            eligible &= self.eligible_side(c)
+            lateral_n += c.normal_n * math.sqrt(1 - normal[2]**2)
+        if self.over_side_budget(lateral_n) or not eligible:
             return False, "foot_side_collision"
         # LoadedFootSlip retains the FIRST witness. Check current per-foot state too:
         # either foot can escalate beyond the training budget on a later physics tick.
-        if slip_witness and (slip_witness["contiguous_path_m"] > self.max_slip_path_m
-                             or max(slip.distance) > self.max_slip_path_m
-                             or max(slip.excess) > MAX_WINDOW_EXCESS_M):
+        if slip_witness and self.hard_slip(slip_witness, slip):
             return False, "loaded_foot_slip"
         if self.start is None:
             if cause is None:
@@ -110,11 +124,54 @@ class ContactResponse:
                     response_cost_per_s=self.cost_per_s)
 
 
+class FirstAscentLipResponse(ContactResponse):
+    """Offer two policy periods only for a light brush of the first ascending front lip."""
+
+    mode = "first-ascent-lip-v1"
+    contact_band_m = .010
+    # 20 N sustained for one 20 ms command interval. Sum contact magnitudes across
+    # feet and all intervening accepted physics ticks in this single episode.
+    impulse_budget_ns = 20. * .020
+
+    def __init__(self, last_tick, tracker):
+        super().__init__(last_tick)
+        self.order = tracker.up
+        self.name = tracker.course.up_treads[0] if self.order is not None else None
+        self.side_impulse_ns = 0.
+        self.front = tracker.course.truth["start_x_m"]
+        self.top = tracker.course.spawn_floor_z + tracker.course.rise_m
+
+    def eligible_side(self, contact):
+        if self.order is None or self.order.levels > 1 or contact.surface != self.name:
+            return False
+        normal = contact.normal_w
+        point = contact.point_w
+        return (normal is not None and point is not None and len(normal) == len(point) == 3
+                and .80 <= normal[2] < .95 and normal[0] < -abs(normal[1])
+                and abs(point[0] - self.front) <= self.contact_band_m
+                and abs(point[2] - self.top) <= self.contact_band_m)
+
+    def over_side_budget(self, lateral_n):
+        from simulation.isaaclab.stair_slip import DT
+
+        self.side_impulse_ns += lateral_n * DT
+        return not math.isfinite(self.side_impulse_ns) or self.side_impulse_ns >= self.impulse_budget_ns
+
+    def hard_slip(self, witness, slip):
+        return True
+
+    def report(self):
+        return dict(**super().report(), side_impulse_ns=self.side_impulse_ns,
+                    side_impulse_budget_ns=self.impulse_budget_ns)
+
+
 def install_training_contact(tracker, mode, limit_ticks):
     if mode == MODE:
         tracker.training_contact = BoundedContact()
-    elif mode == ContactResponse.mode:
+    elif mode in (ContactResponse.mode, FirstAscentLipResponse.mode):
         from simulation.isaaclab.stair_slip import DT
-        tracker.training_contact = ContactResponse(min(limit_ticks, round(tracker.course.horizon_s / DT)))
+        end = min(limit_ticks, round(tracker.course.horizon_s / DT))
+        tracker.training_contact = (FirstAscentLipResponse(end, tracker) if mode == FirstAscentLipResponse.mode
+                                    else ContactResponse(end))
     elif mode != "strict":
         raise ValueError(f"Unknown training contact mode {mode!r}")

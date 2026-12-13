@@ -150,15 +150,20 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
             install_training_contact(tracker, contact_mode, limit * POLICY_TICKS)
             if isinstance(tracker.training_contact, ContactResponse):
                 env.response_guards.append((slot, tracker.training_contact))
-    from simulation.isaaclab.stair_dense_signals import CLEARANCE, DenseSignal, dense_profile, edge_table, sole_spheres
+    from simulation.isaaclab.stair_dense_signals import CLEARANCE, PLACEMENT, DenseSignal, dense_profile, edge_table, sole_spheres
     mode = dense_profile() if training_identity is not None else "off"
     if mode != "off":
-        if CLEARANCE in mode.split(","):
+        terms = mode.split(",")
+        edges = spheres = placement = None
+        if CLEARANCE in terms or PLACEMENT in terms:
             from simulation.isaaclab.stair_sole_geometry import read_sole_shapes
-            shapes = sole_spheres(read_sole_shapes(env.stage, env.robot_prim_path))
-            env.dense_signal = DenseSignal(mode, edge_table(courses), shapes)
-        else:
-            env.dense_signal = DenseSignal(mode)
+            shapes = read_sole_shapes(env.stage, env.robot_prim_path)
+            if CLEARANCE in terms:
+                edges, spheres = edge_table(courses), sole_spheres(shapes)
+            if PLACEMENT in terms:
+                from simulation.isaaclab.stair_first_landing import FirstTreadPlacement
+                placement = FirstTreadPlacement(courses, shapes)
+        env.dense_signal = DenseSignal(mode, edges, spheres, placement)
         env.reset_metadata["dense_training_profile"] = mode
     if training_identity is not None:
         seed, rollout = training_identity
