@@ -1,0 +1,263 @@
+{
+  "event": "cooperative_checkpoint_pause",
+  "runtime": {
+    "pid": 832408,
+    "start_ticks": "464924704",
+    "cwd": "/workspace/g1-adaptive-ppo-v2",
+    "args": [
+      "/isaac-sim/kit/python/bin/python3",
+      "-u",
+      "simulation/isaaclab/stair_train.py",
+      "--headless",
+      "--enable_cameras",
+      "--device",
+      "cuda:0",
+      "--until-complete",
+      "--eval-every",
+      "5",
+      "--vary-training-approach",
+      "--interleave-partial-checks",
+      "--live-port",
+      "8766",
+      "--model",
+      "/workspace/stair-model",
+      "--seed",
+      "31001",
+      "--output",
+      "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training",
+      "--num-envs",
+      "75",
+      "--resume",
+      "--adaptive-official-ppo",
+      "--optimizer-parent-sha256",
+      "4be5dd4497146400c4e69d8a6cd3299f115b48344fe0825f089d2db045c4fc8f"
+    ]
+  },
+  "principal": {
+    "pid": 931861,
+    "start_ticks": "466805808",
+    "cwd": "/workspace/g1-round2-verified-runtime",
+    "args": [
+      "/isaac-sim/kit/python/bin/python3",
+      "-u",
+      "simulation/isaaclab/stair_train.py",
+      "--headless",
+      "--enable_cameras",
+      "--device",
+      "cuda:0",
+      "--until-complete",
+      "--eval-every",
+      "5",
+      "--vary-training-approach",
+      "--interleave-partial-checks",
+      "--live-port",
+      "8775",
+      "--model",
+      "/workspace/stair-model",
+      "--seed",
+      "31001",
+      "--output",
+      "/workspace/runs/isaac-g1-official-stair-material-round2-v5/training",
+      "--num-envs",
+      "75",
+      "--resume",
+      "--adaptive-official-ppo",
+      "--optimizer-parent-sha256",
+      "f552d92d07ee300bd1702bb73901ee6442a5754617c164aee98a5d9db538d261"
+    ]
+  },
+  "supervisor": 832381,
+  "session_before": {
+    "status": "collecting",
+    "geometry_profile": "tread-going-250-300mm-rise-50-200mm-v2",
+    "riser_heights_m": [
+      0.05,
+      0.065,
+      0.1,
+      0.15,
+      0.2
+    ],
+    "ppo_updates": 328,
+    "optimizer_steps": 6538,
+    "transitions": 3893538,
+    "gait_rule_id": "impact-free-balanced-route-slip-material-v4",
+    "rollouts_attempted": 329,
+    "rollout_retries": 0,
+    "checkpoint_sequence": 328,
+    "initialization_mode": "author-stair-onnx-finetune-v1",
+    "command_protocol": "operator-clock-v1",
+    "physical_envs": 75,
+    "nominal_eval_envs": 75,
+    "training_command_curriculum": {
+      "schema": 1,
+      "previous": {
+        "schema": 1,
+        "mode": "random-speed-entry-v2",
+        "previous": {
+          "schema": 1,
+          "mode": "random-speed-entry-v1",
+          "parent_update": 230,
+          "parent_sha256": "c3ecef5ef1c7a0c3eb3b2870055a9442ccff640949577202e202fc9a0d1c7020"
+        },
+        "parent_update": 231,
+        "parent_sha256": "d13c109d2c762dde23dcdd99094cc5ff6aa693bf75064f73168deda8cb6b3e59"
+      },
+      "mode": "random-speed-entry-v3",
+      "parent_update": 232,
+      "parent_sha256": "e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294"
+    },
+    "training_heading_reward": {
+      "schema": 1,
+      "parent_update": 265,
+      "parent_sha256": "a4fdbc6cbbc6866e6057a6cd3bc1d57c2fc0c5411ae83fc30b39bb5f7c9c3d08",
+      "config": {
+        "mode": "straight-stair-heading-v1",
+        "axis_world_xy": [
+          1.0,
+          0.0
+        ],
+        "filter_time_constant_s": 0.2,
+        "yaw_deadband_deg": 1.0,
+        "yaw_saturation_deg": 12.0,
+        "yaw_max_cost_per_s": 0.1,
+        "drift_deadband_m": 0.04,
+        "drift_saturation_m": 0.12,
+        "drift_max_cost_per_s": 0.08,
+        "sway_deadband_m": 0.02,
+        "sway_saturation_m": 0.08,
+        "sway_max_cost_per_s": 0.04,
+        "peak_decay_time_s": 0.8,
+        "command_gate": "external straight forward request"
+      }
+    },
+    "material_phase": {
+      "schema": 1,
+      "parent_update": 285,
+      "parent_sha256": "11805faf272f73d949e6c8c18b44f4b96b3e78069f21555a0a5c87b5edbc611d",
+      "prior_gait": "impact-free-balanced-route-slip-v3",
+      "gait_rule_id": "impact-free-balanced-route-slip-material-v4",
+      "slip_rule_id": "per-foot-loaded-slip-500hz-material-displacement-v2"
+    },
+    "optimizer_previous_schedule": "legacy",
+    "optimizer_warmup_total": 3,
+    "optimizer_parent_sha256": "4be5dd4497146400c4e69d8a6cd3299f115b48344fe0825f089d2db045c4fc8f",
+    "optimizer_parent_update": 311,
+    "optimizer_schedule": "official-split-adaptive-v2",
+    "optimizer_last_update": {
+      "optimizer_schedule": "official-split-adaptive-v2",
+      "critic_only": false,
+      "warmup_rollouts_remaining": 0,
+      "critic_lr": 0.0003,
+      "learning_rate": 8.613631087458444e-07,
+      "next_learning_rate": 8.613631087458444e-07,
+      "accepted_log_std_lr": 0.001,
+      "next_log_std_lr": 0.001,
+      "min_action_std": 0.050392117351293564,
+      "max_action_std": 0.05676484853029251,
+      "post_update_exact_kl": 0.009238536469638348,
+      "rejected_ppo_candidates": []
+    }
+  },
+  "marker": {
+    "reason": "round3-concentrate-gpu-after-private-checkpoint-verification",
+    "utc": "2026-12-13T07:50:22.777795+00:00",
+    "sequence": 328,
+    "sha256": "5b3d8b98da7a355c8507de546d6e709ba3ab86ad72dd7508ee417cb8e325bb33",
+    "checkpoint": "/workspace/runs/g1-round3-deployment/checkpoints/ft-v1-material-v2/328.pt",
+    "private_verification": "/workspace/g1-round2-stair/docs/experiments/2026-12-13-isaac-round3/deployment/ft-v1-material-v2-328-private-drive.json"
+  },
+  "verifier_utc": "2026-12-13T07:50:24.858917+00:00",
+  "writer_and_supervisor_exited": true,
+  "session_after": {
+    "status": "collecting",
+    "geometry_profile": "tread-going-250-300mm-rise-50-200mm-v2",
+    "riser_heights_m": [
+      0.05,
+      0.065,
+      0.1,
+      0.15,
+      0.2
+    ],
+    "ppo_updates": 328,
+    "optimizer_steps": 6538,
+    "transitions": 3893538,
+    "gait_rule_id": "impact-free-balanced-route-slip-material-v4",
+    "rollouts_attempted": 329,
+    "rollout_retries": 0,
+    "checkpoint_sequence": 328,
+    "initialization_mode": "author-stair-onnx-finetune-v1",
+    "command_protocol": "operator-clock-v1",
+    "physical_envs": 75,
+    "nominal_eval_envs": 75,
+    "training_command_curriculum": {
+      "schema": 1,
+      "previous": {
+        "schema": 1,
+        "mode": "random-speed-entry-v2",
+        "previous": {
+          "schema": 1,
+          "mode": "random-speed-entry-v1",
+          "parent_update": 230,
+          "parent_sha256": "c3ecef5ef1c7a0c3eb3b2870055a9442ccff640949577202e202fc9a0d1c7020"
+        },
+        "parent_update": 231,
+        "parent_sha256": "d13c109d2c762dde23dcdd99094cc5ff6aa693bf75064f73168deda8cb6b3e59"
+      },
+      "mode": "random-speed-entry-v3",
+      "parent_update": 232,
+      "parent_sha256": "e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294"
+    },
+    "training_heading_reward": {
+      "schema": 1,
+      "parent_update": 265,
+      "parent_sha256": "a4fdbc6cbbc6866e6057a6cd3bc1d57c2fc0c5411ae83fc30b39bb5f7c9c3d08",
+      "config": {
+        "mode": "straight-stair-heading-v1",
+        "axis_world_xy": [
+          1.0,
+          0.0
+        ],
+        "filter_time_constant_s": 0.2,
+        "yaw_deadband_deg": 1.0,
+        "yaw_saturation_deg": 12.0,
+        "yaw_max_cost_per_s": 0.1,
+        "drift_deadband_m": 0.04,
+        "drift_saturation_m": 0.12,
+        "drift_max_cost_per_s": 0.08,
+        "sway_deadband_m": 0.02,
+        "sway_saturation_m": 0.08,
+        "sway_max_cost_per_s": 0.04,
+        "peak_decay_time_s": 0.8,
+        "command_gate": "external straight forward request"
+      }
+    },
+    "material_phase": {
+      "schema": 1,
+      "parent_update": 285,
+      "parent_sha256": "11805faf272f73d949e6c8c18b44f4b96b3e78069f21555a0a5c87b5edbc611d",
+      "prior_gait": "impact-free-balanced-route-slip-v3",
+      "gait_rule_id": "impact-free-balanced-route-slip-material-v4",
+      "slip_rule_id": "per-foot-loaded-slip-500hz-material-displacement-v2"
+    },
+    "optimizer_previous_schedule": "legacy",
+    "optimizer_warmup_total": 3,
+    "optimizer_parent_sha256": "4be5dd4497146400c4e69d8a6cd3299f115b48344fe0825f089d2db045c4fc8f",
+    "optimizer_parent_update": 311,
+    "optimizer_schedule": "official-split-adaptive-v2",
+    "optimizer_last_update": {
+      "optimizer_schedule": "official-split-adaptive-v2",
+      "critic_only": false,
+      "warmup_rollouts_remaining": 0,
+      "critic_lr": 0.0003,
+      "learning_rate": 8.613631087458444e-07,
+      "next_learning_rate": 8.613631087458444e-07,
+      "accepted_log_std_lr": 0.001,
+      "next_log_std_lr": 0.001,
+      "min_action_std": 0.050392117351293564,
+      "max_action_std": 0.05676484853029251,
+      "post_update_exact_kl": 0.009238536469638348,
+      "rejected_ppo_candidates": []
+    }
+  },
+  "resource_restart_blocked": true
+}

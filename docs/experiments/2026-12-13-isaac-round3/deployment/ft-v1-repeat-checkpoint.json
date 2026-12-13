@@ -1,0 +1,41 @@
+{
+  "utc": "2026-12-13T07:54:07.715683+00:00",
+  "pid": 331674,
+  "reason": "paused legacy checkpoint; GPU reserved for paired core training",
+  "completed_inflight_block": {
+    "attempt": 1,
+    "block": 2,
+    "case_id": "down-065-275-70f24d7f3018b9c8f31e234e1c66936fe1d1363ed6169b8ae44b63ac8e120644",
+    "log": "/workspace/runs/isaac-g1-official-stair-ft-v1/reliability/condition-repeats/cases/down-065-275-70f24d7f3018b9c8f31e234e1c66936fe1d1363ed6169b8ae44b63ac8e120644/block-02.log",
+    "pid": 945676
+  },
+  "dispatcher_drained": {
+    "active": null,
+    "archive_byte_offset": 462681,
+    "archive_receipts": {
+      "indexed": 189
+    },
+    "cases": {
+      "complete": 151,
+      "queued": 190,
+      "running": 1
+    },
+    "optimizer_updates": 0,
+    "pid": 331674,
+    "updated_utc": "2026-12-13T07:54:07.410733+00:00",
+    "worker_sha256": "ee662504050012b44d2173e7480b2ebd7de06b04900753a1b2f5818fa334501d"
+  },
+  "retained_queue": "/workspace/runs/isaac-g1-official-stair-ft-v1/reliability/condition-repeats/queue.sqlite",
+  "resume_command": [
+    "/isaac-sim/kit/python/bin/python3",
+    "-u",
+    "-m",
+    "simulation.isaaclab.stair_condition_repeats",
+    "--follow",
+    "/workspace/runs/isaac-g1-official-stair-ft-v1/training",
+    "--simulator-slot",
+    "/workspace/runs/isaac-g1-official-stair-ft-v1/evaluation/.simulator-2.lock",
+    "--minimum-free-mib",
+    "23000"
+  ]
+}

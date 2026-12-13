@@ -25,7 +25,10 @@ CONTACT = "first-ascent-lip-v1"
 FOLDER = "1hHCY_NFvawBSroW83tghn1i3vfk2iK7v"
 
 
-def prepare(work, pin, preflight):
+def prepare(work, pin, preflight, *, version="v1"):
+    run = RUN if version == "v1" else RUN + "-v2"
+    contact = {"v1": CONTACT, "v2": "first-ascent-lip-v2"}[version]
+    port = PORT if version == "v1" else PORT + 1
     work = work.resolve(strict=True)
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=work, text=True).strip()
     if not preflight:
@@ -33,7 +36,7 @@ def prepare(work, pin, preflight):
     if deploy.ROOT != work:
         raise ValueError("Load verified deploy helpers from the same checkout")
     parent = PARENT / "training"
-    destination = PARENT.parent / RUN
+    destination = PARENT.parent / run
     origin = deploy.verify(PARENT)
     manifest = deploy.read(parent / "manifest.json")
     receipt_file = PARENT / "drive-verified" / f"{UPDATE}-{CHECKPOINT}.json"
@@ -55,7 +58,7 @@ def prepare(work, pin, preflight):
             or payload["optimizer"]["param_groups"][0]["symmetry_profile"] != "mirror-v1"
             or p["optimizer_parent_sha256"] != origin["phase"]["parent_sha256"]):
         raise ValueError("Wrong parent optimizer, training mode or sequence")
-    env = dict(ENVIRONMENT, G1_STAIR_DENSE_PROFILE=DENSE, G1_STAIR_TRAIN_CONTACT=CONTACT)
+    env = dict(ENVIRONMENT, G1_STAIR_DENSE_PROFILE=DENSE, G1_STAIR_TRAIN_CONTACT=contact)
     source_paths = [*work.glob("simulation/isaaclab/stair_*.py"), *work.glob("simulation/policy/training_prep/*.py")]
     sources = {str(src.relative_to(work)): deploy.sha(src) for src in source_paths}
     phase = dict(origin["phase"], parent_update=UPDATE, parent_sequence=UPDATE, parent_sha256=CHECKPOINT,
@@ -110,23 +113,23 @@ def prepare(work, pin, preflight):
             os.link(raw, target)
             os.link(dataset, target.parent / dataset.name)
         deploy.save(archive / "inherited-325-panels.json", baseline)
-        launch = dict(deploy.read(PARENT / "adaptive-ppo-launch.json"), run=RUN, worktree=str(work), commit=commit,
-                      live_port=PORT, parent_sequence=UPDATE, parent_update=UPDATE, parent_sha256=CHECKPOINT,
+        launch = dict(deploy.read(PARENT / "adaptive-ppo-launch.json"), run=run, worktree=str(work), commit=commit,
+                      live_port=port, parent_sequence=UPDATE, parent_update=UPDATE, parent_sha256=CHECKPOINT,
                       parent_drive_receipt=str(receipt_file), training_environment=env)
         deploy.save(stage / "adaptive-ppo-launch.json", launch)
         argv = list(manifest["argv"])
-        for key, val in (("--live-port", str(PORT)), ("--output", str(destination / "training")),
+        for key, val in (("--live-port", str(port)), ("--output", str(destination / "training")),
                          ("--optimizer-parent-sha256", optimizer_origin(phase, CHECKPOINT))):
             argv[argv.index(key) + 1] = val
-        factors = dict(training_factors(env), training_contact=CONTACT)
+        factors = dict(training_factors(env), training_contact=contact)
         continual = dict(manifest["continual"], signal_factors=factors, dense_training_profile=DENSE)
         now = datetime.now(timezone.utc).isoformat()
         deploy.save(out / "manifest.json", dict(manifest, argv=argv, started_utc=now, source_commit=commit,
                     source_sha256=sources, command_successor=phase, signal_factors=factors, continual=continual,
-                    live_url=f"http://127.0.0.1:{PORT}"))
+                    live_url=f"http://127.0.0.1:{port}"))
         deploy.save(out / "session.json", dict(p, status="prepared"))
         template = PARENT.parent / deploy.SOURCE
-        services = deploy.service_sources(template, work, namespace=RUN.removeprefix("isaac-"))
+        services = deploy.service_sources(template, work, namespace=run.removeprefix("isaac-"))
         # Both panels keep the original signed receipt and raw run ID. Permit the immutable
         # source checkpoint only on the declared parent panel while preserving all hash checks.
         watcher = "curriculum_evidence_watch.py"
@@ -139,12 +142,19 @@ def prepare(work, pin, preflight):
             raise ValueError("Inherited native witness no longer has the verified source checkpoint")
         services[watcher] = services[watcher].replace(original, exception)
         compile(services[watcher], watcher, "exec")
+        # The trainer's resume argument identifies the original optimizer migration, while
+        # the fork checkpoint ID above authenticates the signed launch.
+        line = "return script, parent"
+        if services["health_watch.py"].count(line) != 1:
+            raise ValueError("Unsupported supervisor process identity template")
+        services["health_watch.py"] = services["health_watch.py"].replace(
+            line, f'return script, "{optimizer_origin(phase, CHECKPOINT)}"')
         for name, code in services.items():
             (stage / name).write_text(code)
         sealed = [stage / "adaptive-ppo-launch.json", out / "manifest.json", frozen, archive / "parent-drive.json", archive / "inherited-325-panels.json",
                   *(stage / name for name in services),
                   *(out / name for name in (marker, "training-command-curriculum.json", "training-approach.json", "training-heading-reward.json"))]
-        deploy.save(stage / deploy.RECORD, dict(schema=1, run=RUN, parent_run=ROUND2, phase=phase, source_commit=commit,
+        deploy.save(stage / deploy.RECORD, dict(schema=1, run=run, parent_run=ROUND2, phase=phase, source_commit=commit,
                     signed_utc=now, startup=argv, original_manifest_sha256=deploy.sha(parent / "manifest.json"),
                     service_template_run=template.name, parent_services_sha256={n:deploy.sha(template/n) for n in services},
                     signer="per-deployment ephemeral Ed25519", sealed_files_sha256={str(f.relative_to(stage)):deploy.sha(f) for f in sealed}))
@@ -164,5 +174,6 @@ if __name__ == "__main__":
     parser.add_argument("work", type=Path)
     parser.add_argument("pin", type=Path)
     parser.add_argument("--preflight", action="store_true")
+    parser.add_argument("--version", choices=("v1", "v2"), default="v1")
     args = parser.parse_args()
-    print(prepare(args.work, args.pin, args.preflight))
+    print(prepare(args.work, args.pin, args.preflight, version=args.version))

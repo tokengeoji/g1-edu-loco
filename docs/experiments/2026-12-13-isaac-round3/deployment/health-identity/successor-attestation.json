@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "run": "isaac-g1-official-stair-material-round3-ascent",
+  "parent_run": "isaac-g1-official-stair-material-round2-v5",
+  "phase": {
+    "parent_sha256": "b5027015fe7695da63834869e0ea3a1c38bdc0e716dd2b933e35e1ccde8705b1",
+    "parent_update": 325,
+    "parent_sequence": 325,
+    "training_mode": "random-speed-entry-v5",
+    "previous_mode": "random-speed-entry-v5",
+    "training_and_diagnostic_horizons_s": {
+      "up": 18.0,
+      "down": 18.0,
+      "continuous": 30.0
+    },
+    "nominal_protocol": "operator-clock-v1",
+    "nominal_horizons_s": {
+      "up": 12.0,
+      "down": 12.0,
+      "continuous": 24.0
+    },
+    "parent_optimizer": "official-split-adaptive-v4",
+    "optimizer": "official-split-adaptive-v4",
+    "historical_optimizer_parent": "f552d92d07ee300bd1702bb73901ee6442a5754617c164aee98a5d9db538d261",
+    "training_environment": {
+      "G1_STAIR_HEADING_PROFILE": "straight-stair-heading-v2",
+      "G1_STAIR_CRITIC_CONTEXT": "heading-v1",
+      "G1_STAIR_STRAIGHT_EXPOSURE": "balanced-half-v1",
+      "G1_STAIR_DOMAIN_PROFILE": "entry-pose-v1",
+      "G1_STAIR_SYMMETRY_PROFILE": "mirror-v1",
+      "G1_STAIR_DENSE_PROFILE": "swing-clearance-v1,heel-past-lip-v1",
+      "G1_STAIR_TRAIN_CONTACT": "first-ascent-lip-v1"
+    },
+    "inherited_curriculum": {
+      "schema": 1,
+      "previous": {
+        "schema": 1,
+        "previous": {
+          "schema": 1,
+          "mode": "random-speed-entry-v2",
+          "previous": {
+            "schema": 1,
+            "mode": "random-speed-entry-v1",
+            "parent_update": 230,
+            "parent_sha256": "c3ecef5ef1c7a0c3eb3b2870055a9442ccff640949577202e202fc9a0d1c7020"
+          },
+          "parent_update": 231,
+          "parent_sha256": "d13c109d2c762dde23dcdd99094cc5ff6aa693bf75064f73168deda8cb6b3e59"
+        },
+        "mode": "random-speed-entry-v3",
+        "parent_update": 232,
+        "parent_sha256": "e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294"
+      },
+      "mode": "random-speed-entry-v5",
+      "parent_update": 318,
+      "parent_sha256": "c3fabb84693f43c9dfef2ed8afba4e9f9b74f64569e4a2618583bbeefc3e3e32"
+    },
+    "additional_evaluations": [],
+    "parent_attestation_sha256": "1c46ec060be96301b6522f655534fc18563318590aa2d17f4ac41e44879ee090"
+  },
+  "source_commit": "fb95f8402855092024e0fdb98c472969b0809694",
+  "signed_utc": "2026-12-13T07:54:31.590155+00:00",
+  "startup": [
+    "simulation/isaaclab/stair_train.py",
+    "--headless",
+    "--enable_cameras",
+    "--device",
+    "cuda:0",
+    "--until-complete",
+    "--eval-every",
+    "5",
+    "--vary-training-approach",
+    "--interleave-partial-checks",
+    "--model",
+    "/workspace/stair-model",
+    "--seed",
+    "31001",
+    "--output",
+    "/workspace/runs/isaac-g1-official-stair-material-round3-ascent/training",
+    "--num-envs",
+    "75",
+    "--resume",
+    "--live-port",
+    "8777",
+    "--adaptive-official-ppo",
+    "--optimizer-parent-sha256",
+    "f552d92d07ee300bd1702bb73901ee6442a5754617c164aee98a5d9db538d261"
+  ],
+  "original_manifest_sha256": "1a30fbd19f11d5ecd08c744499753afbed58e92e03cdb8e486e9f2c9d79fcca0",
+  "service_template_run": "isaac-g1-official-stair-ft-v1-material-v2",
+  "parent_services_sha256": {
+    "supervise.py": "20e175c930d34516f25ef57eca151ac39d85db3b444a5c08f53828ce1d9fbc66",
+    "health_watch.py": "a17a4f7d31685a899c2ca300a7831839619c2cf85db4a407dd86fe18b12ebbed",
+    "publish_checkpoint.py": "3eeb7c5db1422ca2b97dc65a03b4b935625d90f6c326a3f93848d0165617b3f6",
+    "drive_backup.py": "82f4698d88f0036646d12c49e9f0aa120100d573bd468a7d4152e1bd0015d1cc",
+    "fixed_evaluation_metrics.py": "cbcd3d9d04ee88fa05a484f3d29213fea3c5d1eb10442158d091e7d8f2cf6aec",
+    "curriculum_evidence_watch.py": "a5cb0d2a419f328b446e13dd086d839c1714d0c8e3ecb2275d9fd56e8b97265c"
+  },
+  "signer": "per-deployment ephemeral Ed25519",
+  "sealed_files_sha256": {
+    "adaptive-ppo-launch.json": "5f0fe025d7889266c904d20bbd5348672c5eb4342e6937726f058e3f81370a2f",
+    "training/manifest.json": "0f1c9092ba434e42d5b6af983ba116abab50e9d3dc816fd1b75ab81165041a45",
+    "optimizer-migration-v2/checkpoint-325.pt": "b5027015fe7695da63834869e0ea3a1c38bdc0e716dd2b933e35e1ccde8705b1",
+    "optimizer-migration-v2/parent-drive.json": "bf49c793b31d12bd4a84650fae3f2a8f2179474192e2422c712b7963f03a07f3",
+    "optimizer-migration-v2/inherited-325-panels.json": "32cecaecf5e525012ee7a7fd0d4fef2882f02f8a7a9a8bd20f04efa1f118c6e6",
+    "supervise.py": "20e175c930d34516f25ef57eca151ac39d85db3b444a5c08f53828ce1d9fbc66",
+    "health_watch.py": "8b974e216d0600fe11640d43312d7ad37a3b63a6c1f835de33fed739aacaf922",
+    "publish_checkpoint.py": "f8a85e09b7a6439d23bc62db2ef4b8fcba13bd1b69b2f94651d920bdca662e16",
+    "drive_backup.py": "186a5cf66b6036a744c98a07581874e0b576b87488bba63220aa494423cd2148",
+    "fixed_evaluation_metrics.py": "9ac96389ce4944113fc668c276f21d49fda27a126da4dd256690e99bf8d04e8c",
+    "curriculum_evidence_watch.py": "089531a805b431ba31174f3b09dccb9a5e7fb06191a21459f2a7469734ac3529",
+    "training/impact-free-balanced-route-slip-material-v4.json": "047fd097341f55d5cbb914fefa712fa05a619267a8f2a096075254744dfeb90a",
+    "training/training-command-curriculum.json": "4889f30c523540f701a654afb8ceda554dcb96d80d7dc4f5aee3336f10874c1c",
+    "training/training-approach.json": "86003756d7e77d98a89acce0d08889e506b50599bf4229c527df8cd08559c9ef",
+    "training/training-heading-reward.json": "29a244a04d37768a03ee273b3d5434a1109faf9a5e2b8bf85475f15713eff308"
+  },
+  "watcher_revision": {
+    "reason": "match preserved optimizer migration in native argv",
+    "previous_seal_sha256": "45720c57bc2297e4fd7da827ff1d594328883d29099a9e2f178afc2ddc7d3ac3",
+    "unchanged_native_pid": 944706,
+    "previous_watch_sha256": "bbd816dcc91cd1d48e86ef65db5dac7c23f2af8365de6a0d21179535a6504a82",
+    "same_source_revision": "fb95f8402855092024e0fdb98c472969b0809694"
+  }
+}

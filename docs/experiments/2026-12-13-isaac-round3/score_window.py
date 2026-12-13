@@ -73,15 +73,31 @@ def collect(run, start, end):
         event = by_index[idx]
         if event["optimizer_steps_this_update"] < 1 or sum(event["episode_outcomes"].values()) != 75:
             raise ValueError(f"Missing accepted step or native lanes at {idx}")
-        steps.append({k:event[k] for k in (
+        archived = event["episode_archive"]
+        receipt_bytes = (td / "partial-traces" / archived["receipt_path"]).read_bytes()
+        if sha256(receipt_bytes).hexdigest() != archived["receipt_sha256"]:
+            raise ValueError(f"Sampled receipt changed at {idx}")
+        meta = json.loads(receipt_bytes)
+        samples = meta["dataset"]["streams"]["action"]["rows"]
+        if (meta["policy_mode"] != "ppo_sample" or len(meta["lanes"]) != 75
+                or samples != sum(lane["policy_steps"] for lane in meta["lanes"])):
+            raise ValueError(f"Native sampled action count disagrees at {idx}")
+        if steps and event["transitions"] - steps[-1]["transitions"] != samples:
+            raise ValueError(f"Native transition counter disagrees at {idx}")
+        row = {k:event[k] for k in (
             "ppo_updates","transitions","optimizer_steps","optimizer_steps_this_update","episode_outcomes",
             "mean_slot_return","learning_rate","accepted_log_std_lr","mean_action_std","post_update_exact_kl",
-            "value_loss","symmetry_evaluated_rows","symmetry_coefficient","collection_wall_s","transitions_per_second")})
+            "value_loss","symmetry_evaluated_rows","symmetry_coefficient","collection_wall_s","transitions_per_second")}
+        row.update(rollout_samples=samples, rejected_candidates=len(event["rejected_ppo_candidates"]),
+                   sampled_receipt_sha256=archived["receipt_sha256"])
+        steps.append(row)
     totals = Counter()
     for row in steps:
         totals.update(row["episode_outcomes"])
     return dict(run=run.name, start_update=start, end_update=end, accepted_updates=len(steps),
                 optimizer_steps=sum(r["optimizer_steps_this_update"] for r in steps),
+                collected_transitions=sum(r["rollout_samples"] for r in steps),
+                rejected_ppo_candidates=sum(r["rejected_candidates"] for r in steps),
                 sampled_episodes=len(steps)*75, sampled_terminal_reasons=dict(totals),
                 collection_wall_s_median=statistics.median(r["collection_wall_s"] for r in steps),
                 sampled_mean_return=statistics.mean(r["mean_slot_return"] for r in steps),

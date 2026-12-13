@@ -10,7 +10,7 @@ def condition(cell):
 
 
 def summarize(cells):
-    fields = ["reached", "first_collision", "first_stable", "safe", "ascent_first_tread_side_terminal"]
+    fields = ["reached", "first_collision", "first_stable", "four_ascent", "four_down", "safe", "ascent_first_tread_side_terminal"]
     counts = {key:sum(r[key] for r in cells) for key in fields}
     counts["trials"] = len(cells)
     counts["first_collision_per_trial"] = counts["first_collision"] / len(cells)
@@ -29,7 +29,7 @@ def compare(before, after):
     output["training"] = {}
     output["fixed"] = {}
     for tag, row in [("control",before),("intervention",after)]:
-        output["training"][tag] = {k:row[k] for k in ("optimizer_steps", "sampled_episodes", "sampled_terminal_reasons",
+        output["training"][tag] = {k:row[k] for k in ("optimizer_steps", "collected_transitions", "rejected_ppo_candidates", "sampled_episodes", "sampled_terminal_reasons",
                                                       "collection_wall_s_median", "sampled_mean_return")}
         if len(row["per_update"]) != row["accepted_updates"]:
             raise ValueError("Missing per-update PPO receipts")
