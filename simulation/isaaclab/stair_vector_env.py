@@ -21,6 +21,7 @@ from simulation.isaaclab.stair_course import Contact, CourseTracker
 from simulation.isaaclab.stair_domain import StairDomain, domain_profile, prepare_friction
 from simulation.isaaclab.stair_dynamics import configured_reset_profile, training_armature_profile
 from simulation.isaaclab.stair_sole_geometry import read_sole_shapes, sole_lower_z, sole_tensors
+from simulation.isaaclab.stair_contact_curriculum import apply_training_response_cost
 from simulation.isaaclab.stair_env import DT, POLICY_TICKS, spawn_course
 from simulation.isaaclab.stair_policy import JointControl, POLICY_HZ
 
@@ -507,7 +508,9 @@ class StairVectorEnv:
                 if trace is not None:
                     trace.reject(int(index), rejected[index])
                 terminals[index] = "hardware_limit_exceeded"
-                for name, value in self.trackers[index].terminate(terminals[index]).items():
+                rejected_reward = self.trackers[index].terminate(terminals[index])
+                apply_training_response_cost(self.trackers[index], rejected_reward, terminals[index])
+                for name, value in rejected_reward.items():
                     terms[index][name] += value
 
             xyz = states["torso_xyz"].copy()
@@ -533,6 +536,7 @@ class StairVectorEnv:
                     reason = "entry_reacquisition_failed"
                     for name, value in self.trackers[index].terminate(reason).items():
                         reward[name] += value
+                apply_training_response_cost(self.trackers[index], reward, reason)
                 for name, value in reward.items():
                     terms[index][name] += value
                 if reason is not None:

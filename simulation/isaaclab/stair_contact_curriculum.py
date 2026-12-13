@@ -9,7 +9,7 @@ MODE = "bounded-contact-v1"
 
 def training_contact_mode():
     mode = os.environ.get("G1_STAIR_TRAIN_CONTACT", "strict")
-    if mode not in ("strict", MODE, ContactResponse.mode, FirstAscentLipResponse.mode):
+    if mode not in ("strict", MODE, ContactResponse.mode, FirstAscentLipResponse.mode, FirstAscentLipAction.mode):
         raise ValueError(f"Unknown training contact mode {mode!r}")
     return mode
 
@@ -165,13 +165,83 @@ class FirstAscentLipResponse(ContactResponse):
                     side_impulse_budget_ns=self.impulse_budget_ns)
 
 
+class FirstAscentLipAction(FirstAscentLipResponse):
+    """Latch cumulative escalation but allow one newly issued 20 ms target to take effect."""
+
+    mode = "first-ascent-lip-v2"
+    charge_term = "first_lip_response_cost"
+    max_impulse_cost = .05
+
+    def __init__(self, last_tick, tracker):
+        super().__init__(last_tick, tracker)
+        self.current_tick = 0
+        self.at_lip = False
+        self.escalated_tick = None
+        self.immediate_impulse_tick = None
+        self.impulse_cost = 0.
+        self.early_end_cost = 0.
+        self.account_closed = False
+
+    def observe_tick(self, tick, contacts, nonfoot_impact, slip_witness, slip):
+        self.current_tick = tick
+        if not self.at_lip and not nonfoot_impact and not slip_witness:
+            sides = [c for c in contacts if not c.is_top and c.normal_n > 0.]
+            self.at_lip = bool(sides) and all(self.eligible_side(c) for c in sides)
+        return super().observe_tick(tick, contacts, nonfoot_impact, slip_witness, slip)
+
+    def over_side_budget(self, lateral_n):
+        from simulation.isaaclab.stair_policy import POLICY_TICKS
+        from simulation.isaaclab.stair_slip import DT
+
+        if not self.at_lip:
+            return False
+        impulse = lateral_n * DT
+        self.side_impulse_ns += impulse
+        if not math.isfinite(impulse) or impulse >= self.impulse_budget_ns:
+            self.immediate_impulse_tick = self.current_tick
+            return True
+        if self.escalated_tick is None and self.side_impulse_ns >= self.impulse_budget_ns:
+            self.escalated_tick = self.current_tick
+        return (self.escalated_tick is not None and bool(self.issued_ticks)
+                and self.current_tick >= self.issued_ticks[0] + POLICY_TICKS)
+
+    def apply_cost(self, reward, *, terminal):
+        from simulation.isaaclab.stair_slip import DT
+
+        if not self.at_lip or self.account_closed:
+            return
+        goal = self.max_impulse_cost * min(self.side_impulse_ns / self.impulse_budget_ns, 1.)
+        if terminal and self.deferred_ticks < self.window_ticks:
+            # An immediate strike or a subsequent hard termination cannot avoid
+            # the remainder of the ordinary 40 ms cost or the capped impulse cost.
+            self.early_end_cost = (self.window_ticks - self.deferred_ticks) * DT * self.cost_per_s
+            goal = self.max_impulse_cost
+        reward[self.charge_term] = -(goal - self.impulse_cost + self.early_end_cost)
+        self.impulse_cost = goal
+        self.account_closed = terminal
+
+    def report(self):
+        return dict(**super().report(), cumulative_escalation_tick=self.escalated_tick,
+                    instantaneous_escalation_tick=self.immediate_impulse_tick,
+                    response_impulse_cost=self.impulse_cost, response_early_end_cost=self.early_end_cost)
+
+
+def apply_training_response_cost(tracker, reward, reason):
+    guard = tracker.training_contact
+    if isinstance(guard, FirstAscentLipAction):
+        guard.apply_cost(reward, terminal=reason is not None)
+
+
 def install_training_contact(tracker, mode, limit_ticks):
     if mode == MODE:
         tracker.training_contact = BoundedContact()
-    elif mode in (ContactResponse.mode, FirstAscentLipResponse.mode):
+    elif mode in (ContactResponse.mode, FirstAscentLipResponse.mode, FirstAscentLipAction.mode):
         from simulation.isaaclab.stair_slip import DT
         end = min(limit_ticks, round(tracker.course.horizon_s / DT))
-        tracker.training_contact = (FirstAscentLipResponse(end, tracker) if mode == FirstAscentLipResponse.mode
-                                    else ContactResponse(end))
+        if mode == ContactResponse.mode:
+            tracker.training_contact = ContactResponse(end)
+        else:
+            guard = FirstAscentLipAction if mode == FirstAscentLipAction.mode else FirstAscentLipResponse
+            tracker.training_contact = guard(end, tracker)
     elif mode != "strict":
         raise ValueError(f"Unknown training contact mode {mode!r}")

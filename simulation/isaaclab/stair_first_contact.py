@@ -39,7 +39,7 @@ def terminal_contact_witness(guard, names, links, ticks, sensors, surfaces, poin
 
 def _response_first_collision(lane, names, links, ticks, sensors, surfaces, points):
     """Check a sampled v2 lane's raw contacts independently of the delayed terminal."""
-    from simulation.isaaclab.stair_contact_curriculum import ContactResponse
+    from simulation.isaaclab.stair_contact_curriculum import ContactResponse, FirstAscentLipAction
 
     support = lane["support"]
     end = lane["accepted_ticks"]
@@ -91,6 +91,20 @@ def _response_first_collision(lane, names, links, ticks, sensors, surfaces, poin
         raise ValueError("A hard body collision must terminate the same physics tick")
     if outcome in causes:
         expired = (start is not None and end == start + ContactResponse.window_ticks and outcome == first["cause"])
+        if (support["training_contact_profile"] == FirstAscentLipAction.mode and start is not None
+                and outcome == first["cause"] and support["cumulative_escalation_tick"] is not None):
+            from simulation.isaaclab.stair_policy import POLICY_TICKS
+            from simulation.isaaclab.stair_slip import DT
+
+            issued = support["response_policy_action_ticks"]
+            sides = forbidden & ~body & (ticks >= start)
+            z = points[sides, 6].astype(float)
+            horizontal = points[sides, 0] * np.sqrt(np.maximum(0., 1. - z*z))
+            impulse = np.bincount(ticks[sides]-start, weights=horizontal*DT, minlength=end-start+1)
+            crosses = np.flatnonzero(np.cumsum(impulse) >= FirstAscentLipAction.impulse_budget_ns)
+            if not len(crosses) or start + int(crosses[0]) != support["cumulative_escalation_tick"]:
+                raise ValueError("Cumulative first-lip escalation disagrees with accepted lateral impulses")
+            expired |= bool(issued and end == max(issued[0] + POLICY_TICKS, support["cumulative_escalation_tick"]))
         if not expired and (end != latest or outcome != ("body_collision" if last_body else guard["cause"])):
             raise ValueError("Sampled collision has neither a current witness nor an expired response window")
     elif start is None and end != latest:
@@ -119,8 +133,8 @@ def classify_first_contact(lane, names, links, ticks, sensors, surfaces, points,
     end = lane["accepted_ticks"]
     guard = lane["support"].get("forbidden_contact")
     collision = lane["outcome"] in ("foot_side_collision", "body_collision")
-    from simulation.isaaclab.stair_contact_curriculum import ContactResponse, FirstAscentLipResponse
-    if lane["support"].get("training_contact_profile") in (ContactResponse.mode, FirstAscentLipResponse.mode):
+    from simulation.isaaclab.stair_contact_curriculum import ContactResponse, FirstAscentLipResponse, FirstAscentLipAction
+    if lane["support"].get("training_contact_profile") in (ContactResponse.mode, FirstAscentLipResponse.mode, FirstAscentLipAction.mode):
         if policy_mode not in (None, "ppo_sample"):
             raise ValueError("A fixed-policy evaluation may not contain sampled contact-response evidence")
         here = _response_first_collision(lane, names, links, ticks, sensors, surfaces, points)

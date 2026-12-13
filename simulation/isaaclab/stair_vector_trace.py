@@ -197,9 +197,11 @@ class VectorStairTrace:
         self.initial = {name: _numpy(value) for name, value in env.state.items()}
         self.heading_penalty = heading_penalty
         self.reward_names = tuple(WEIGHTS) + (HEADING_TERMS if heading_penalty else ())
-        from simulation.isaaclab.stair_contact_curriculum import ContactResponse
+        from simulation.isaaclab.stair_contact_curriculum import ContactResponse, FirstAscentLipAction
         if any(isinstance(getattr(t, "training_contact", None), ContactResponse) for t in getattr(env, "trackers", ())):
             self.reward_names += ("contact_response_s",)
+        if any(isinstance(getattr(t, "training_contact", None), FirstAscentLipAction) for t in getattr(env, "trackers", ())):
+            self.reward_names += (FirstAscentLipAction.charge_term,)
         if getattr(env, "dense_signal", None) is not None:
             self.reward_names += env.dense_signal.terms
         self.courses = tuple(env.courses)

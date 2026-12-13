@@ -42,7 +42,7 @@ def _value(critic, observation):
 
 def _collect_slot(env, index, course, policy_steps, critic, log_std):
     state = env.reset(course, index)
-    from simulation.isaaclab.stair_contact_curriculum import ContactResponse, install_training_contact, training_contact_mode
+    from simulation.isaaclab.stair_contact_curriculum import ContactResponse, apply_training_response_cost, install_training_contact, training_contact_mode
     install_training_contact(env.tracker, training_contact_mode(), policy_steps * POLICY_TICKS)
     initial_exposure = env.expose(state)
     if initial_exposure is None or initial_exposure["frame_id"] != 0:
@@ -63,6 +63,7 @@ def _collect_slot(env, index, course, policy_steps, critic, log_std):
         terms = defaultdict(float)
         for _ in range(POLICY_TICKS):
             step = env.integrate(state, action)
+            apply_training_response_cost(env.tracker, step["reward_terms"], step["outcome"])
             for name, amount in step["reward_terms"].items():
                 if not math.isfinite(amount):
                     raise RuntimeError(f"Nonfinite reward term {name!r}")
