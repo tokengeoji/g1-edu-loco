@@ -8,10 +8,19 @@ import json
 import numpy as np
 import torch
 
-from simulation.isaaclab.stair_ppo_optimizer import split_official_optimizer
+from simulation.isaaclab.stair_ppo_optimizer import CRITIC_LR, POLICY_LR, PREVIOUS_MODE, WARMUP_ROLLOUTS
 from simulation.isaaclab.stair_train import atomic_write, collected_decisions, file_digest, make_critic, ppo_update, replace_json
 from simulation.isaaclab.stair_verification import actor_digest
 from simulation.policy.training_prep.stair_network import StairMeanPolicy
+
+
+def split_historical_optimizer(optimizer, net, critic, scale, *, fresh):
+    """Reproduce the original two-group experiment under its recorded schedule."""
+    group, = optimizer.param_groups
+    value = dict(group, params=list(critic.parameters()), lr=CRITIC_LR, role="critic")
+    group.update(params=[*net.parameters(), scale], lr=POLICY_LR, role="actor_encoder_scale",
+                 schedule=PREVIOUS_MODE, warmup_remaining=WARMUP_ROLLOUTS if fresh else 0)
+    optimizer.add_param_group(value)
 
 
 def compare(root, training, *, factorial=False):
@@ -64,7 +73,7 @@ def compare(root, training, *, factorial=False):
         optim = torch.optim.Adam([*net.parameters(), *critic.parameters(), scale])
         optim.load_state_dict(deepcopy(origin["optimizer"]))
         if mode != "control":
-            split_official_optimizer(optim, net, critic, scale, fresh=False)
+            split_historical_optimizer(optim, net, critic, scale, fresh=False)
             if mode in ("groups_only", "critic_rate_only"):
                 optim.param_groups[0]["lr"] = parent_rate
             if mode in ("groups_only", "policy_rate_only"):
@@ -155,7 +164,7 @@ def audit_bootstrap(root, capture):
     scale = torch.nn.Parameter(state["log_std"].cuda().clone())
     opt = torch.optim.Adam([*net.parameters(), *critic.parameters(), scale])
     opt.load_state_dict(deepcopy(state["optimizer"]))
-    split_official_optimizer(opt, net, critic, scale, fresh=True)
+    split_historical_optimizer(opt, net, critic, scale, fresh=True)
     generator = torch.Generator(device="cuda").set_state(state["cuda_rng"])
     for part in collected_decisions(batch):
         raw = batch["raw_action"][part]

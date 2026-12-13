@@ -109,18 +109,27 @@ def update_proof(base, candidate, run):
         groups[group] = {key: float((b[key] - value).abs().max()) for key, value in a.items()}
     state = after["optimizer"]["state"]
     steps = [int(v["step"].item()) for v in state.values()]
-    from simulation.isaaclab.stair_ppo_optimizer import MODE as ADAPTIVE, WARMUP_ROLLOUTS
+    from simulation.isaaclab.stair_ppo_optimizer import MODE as ADAPTIVE, PREVIOUS_MODE, WARMUP_ROLLOUTS
     layout = after["optimizer"]["param_groups"]
     critic_names = ["critic." + k for k in after["critic"]]
-    warmup = len(layout) == 2
+    warmup = len(layout) in (2, 3)
     if warmup:
-        policy_group, critic_group = layout
-        if (policy_group.get("schedule") != ADAPTIVE or policy_group.get("role") != "actor_encoder_scale"
-                or critic_group.get("role") != "critic" or policy_group.get("warmup_remaining") != WARMUP_ROLLOUTS-1):
-            raise ValueError("Unexpected optimizer state for the official first warm-up")
+        policy_group, critic_group = layout[:2]
+        if len(layout) == 2:
+            legacy = (policy_group.get("schedule") == PREVIOUS_MODE and policy_group.get("role") == "actor_encoder_scale"
+                      and len(policy_group["params"]) == len(after["mean_policy"]) + 1)
+            if not legacy:
+                raise ValueError("Unexpected two-group first warm-up")
+        else:
+            if (policy_group.get("schedule") != ADAPTIVE or policy_group.get("role") != "actor_encoder"
+                    or layout[2].get("role") != "log_std" or len(layout[2]["params"]) != 1
+                    or len(policy_group["params"]) != len(after["mean_policy"]) or policy_group.get("warmup_total") != WARMUP_ROLLOUTS):
+                raise ValueError("Unexpected three-group first warm-up")
+        ids = [pid for group in layout for pid in group["params"]]
+        if (critic_group.get("role") != "critic" or policy_group.get("warmup_remaining") != WARMUP_ROLLOUTS - 1
+                or len(set(ids)) != len(ids)):
+            raise ValueError("Invalid critic-only warm-up checkpoint")
         parameter_order, param_ids = critic_names, critic_group["params"]
-        if len(policy_group["params"]) != len(after["mean_policy"])+1 or set(policy_group["params"]) & set(param_ids):
-            raise ValueError("First warm-up optimizer has an invalid frozen-parameter group")
     else:
         parameter_order = list(after["mean_policy"]) + critic_names + ["log_std"]
         single, = layout
