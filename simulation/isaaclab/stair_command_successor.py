@@ -45,6 +45,21 @@ def save(path, data):
         os.fsync(stream.fileno())
 
 
+def fixed_phase_cadence(source):
+    """Qualify both newly recorded fork boundaries using the original native nominal scorer."""
+    substitutions = {
+        'first = manifest["material_phase"]["parent_update"]':
+            'first = manifest["command_successor"]["parent_update"]',
+        '(update != first and (update < first or update%step))':
+            '(update < first or (update not in (first, first + 1) and update % step != 0))',
+    }
+    for old, new in substitutions.items():
+        if source.count(old) != 1:
+            raise ValueError("Unsupported parent nominal metrics cadence")
+        source = source.replace(old, new)
+    return source
+
+
 def service_sources(parent, work):
     """Retain the validated parent services with child-local names, paths and phase boundaries."""
     service = {name: (parent / name).read_text() for name in WATCHERS}
@@ -69,6 +84,7 @@ def service_sources(parent, work):
     for suffix in ("history.csv", "latest-conditions.csv"):
         replace("fixed_evaluation_metrics.py", "g1-official-stair-material-v2-fixed-evaluation-" + suffix,
                 NAMESPACE + "-fixed-evaluation-" + suffix)
+    service["fixed_evaluation_metrics.py"] = fixed_phase_cadence(service["fixed_evaluation_metrics.py"])
     # The score protocol remains identical to the original nominal benchmark.
     replace("curriculum_evidence_watch.py", 'if spec["mode"] == "random-speed-entry-v4":',
             'if spec["mode"] in ("random-speed-entry-v4", "random-speed-entry-v5"):')
@@ -118,6 +134,40 @@ def verify(root):
         if sha(root / rel) != expected:
             raise ValueError(f"Successor seal mismatch: {rel}")
     return payload
+
+
+def install_fixed_metrics_supplement(root):
+    """Keep installed/signed services byte-identical; replay off-cadence primaries in their own ledger."""
+    verify(root)
+    original = root / "fixed_evaluation_metrics.py"
+    source = fixed_phase_cadence(original.read_text())
+    substitutions = {
+        "RUN = Path(__file__).resolve().parent": "RUN = Path(__file__).resolve().parents[1]",
+        "OUT = RUN / 'fixed-evaluation-metrics'": "OUT = RUN / 'fixed-evaluation-round1'",
+        "PUBLIC = Path('/mnt/data')": "PUBLIC = OUT / 'tables'",
+        "RUN/'.fixed-evaluation-metrics.lock'": "RUN/'.fixed-evaluation-round1.lock'",
+    }
+    for old, new in substitutions.items():
+        if source.count(old) != 1:
+            raise ValueError("Unsupported nominal ledger paths")
+        source = source.replace(old, new)
+    compile(source, str(original), "exec")
+    folder = root / "fixed-evaluation-round1"
+    folder.mkdir(exist_ok=True)
+    script = folder / "fixed_evaluation_metrics.py"
+    if script.exists() and script.read_text() != source:
+        raise ValueError("A different supplemental scorer is already installed")
+    if not script.exists():
+        with script.open("x") as output:
+            output.write(source)
+    proof = folder / "source-proof.json"
+    if not proof.exists():
+        save(proof, dict(original_service_sha256=sha(original), supplemental_service_sha256=sha(script),
+                         signed_deployment_sha256=sha(root / RECORD), original_ledger=str(root / "fixed-evaluation-metrics"),
+                         source="Signed nominal implementation with fork cadence, separate output and lock paths."))
+    if read(proof)["supplemental_service_sha256"] != sha(script):
+        raise ValueError("Supplemental nominal scorer differs from its receipt")
+    return script
 
 
 def prepare(parent, pin, drive, destination, model, port, *, preflight=False):
@@ -239,6 +289,8 @@ if __name__ == "__main__":
     actions = parser.add_subparsers(dest="action", required=True)
     check = actions.add_parser("verify")
     check.add_argument("root", type=Path)
+    ledger = actions.add_parser("install-fixed-supplement")
+    ledger.add_argument("root", type=Path)
     prep = actions.add_parser("prepare")
     for flag in ("parent", "pin", "drive", "destination", "model"):
         prep.add_argument("--" + flag, type=Path, required=True)
@@ -247,6 +299,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.action == "verify":
         verify(args.root)
+    elif args.action == "install-fixed-supplement":
+        print(install_fixed_metrics_supplement(args.root))
     else:
         print(json.dumps(prepare(args.parent, args.pin, args.drive, args.destination, args.model, args.port,
                                  preflight=args.preflight), indent=2))

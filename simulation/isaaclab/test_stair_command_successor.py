@@ -3,7 +3,9 @@ import subprocess
 
 import pytest
 
-from simulation.isaaclab.stair_command_successor import RECORD, active_diagnostic_phase, due_evaluations, save, sha, signature, verify
+from simulation.isaaclab.stair_command_successor import (
+    RECORD, active_diagnostic_phase, due_evaluations, fixed_phase_cadence, save, sha, signature, verify,
+)
 
 
 def test_phase_baseline_and_first_update_get_both_distinct_panels():
@@ -47,3 +49,13 @@ def test_awaiting_fork_baseline_uses_exact_signed_activation(tmp_path):
     assert active_diagnostic_phase(tmp_path, manifest, dict(session, status="collecting"), prior) == prior
     with pytest.raises(ValueError, match="Inconsistent"):
         active_diagnostic_phase(tmp_path, manifest, dict(session, checkpoint_sequence=319), prior)
+
+
+def test_supplemental_fixed_cadence_includes_only_actual_fork_and_first_child():
+    original = ('def accepts(manifest, update, step):\n'
+                '    first = manifest["material_phase"]["parent_update"]\n'
+                '    return not (update != first and (update < first or update%step))\n')
+    functions = {}
+    exec(fixed_phase_cadence(original), functions)
+    m = {"material_phase": {"parent_update": 285}, "command_successor": {"parent_update": 318}}
+    assert [update for update in range(285, 326) if functions["accepts"](m, update, 5)] == [318, 319, 320, 325]

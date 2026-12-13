@@ -1,0 +1,106 @@
+{
+  "incident": "/workspace/runs/isaac-g1-official-stair-material-round1-v5/health-incidents/140947f2f3269b35e0fc",
+  "original_startup": "9b9379140498c37d644e2ee2bf54885e8b07b75a493367be82608598b2375776",
+  "live_boundary": {
+    "corrected_view": {
+      "scope": {
+        "mode": "random-speed-entry-v5",
+        "parent_update": 318,
+        "parent_sha256": "c3fabb84693f43c9dfef2ed8afba4e9f9b74f64569e4a2618583bbeefc3e3e32",
+        "seed": 31001,
+        "gait_rule_id": "impact-free-balanced-route-slip-material-v4"
+      },
+      "score_kind": "safe-finishes-clear-contacts-first-support-v1",
+      "status": "awaiting_panel",
+      "expected_update": 318,
+      "last_review_update": 318
+    },
+    "raw_incident_preserved": true,
+    "session_status": "resuming",
+    "strict_parent": 318
+  },
+  "live_verified_panel": {
+    "scope": {
+      "mode": "random-speed-entry-v5",
+      "parent_update": 318,
+      "parent_sha256": "c3fabb84693f43c9dfef2ed8afba4e9f9b74f64569e4a2618583bbeefc3e3e32",
+      "seed": 31001,
+      "gait_rule_id": "impact-free-balanced-route-slip-material-v4"
+    },
+    "score_kind": "safe-finishes-clear-contacts-first-support-v1",
+    "update": 318,
+    "sha256": "c3fabb84693f43c9dfef2ed8afba4e9f9b74f64569e4a2618583bbeefc3e3e32",
+    "primary": {
+      "ppo_update": 318,
+      "checkpoint_sha256": "c3fabb84693f43c9dfef2ed8afba4e9f9b74f64569e4a2618583bbeefc3e3e32",
+      "receipt_sha256": "913a778d9a7ccc180f0c8a4a7f1f182718c34c3f36dcab289dfc377bee10bcdf",
+      "dataset_sha256": "8b54e7942a115381a56429d8899d854e0409ee55bf8d898724acbe9e5fcb0313",
+      "score_path": "/workspace/runs/isaac-g1-official-stair-material-round1-v5/training/curriculum-evaluations/random-speed-entry-v5/00000318-c3fabb84693f43c9dfef2ed8afba4e9f9b74f64569e4a2618583bbeefc3e3e32.json",
+      "trials": 75,
+      "safe_complete": 0,
+      "safe_complete_rate": 0.0,
+      "first_stair_contact_observed": 55,
+      "collision_on_first_stair_contact": 19,
+      "first_contact_collision_rate": 0.34545454545454546,
+      "collision_free_first_contacts": 36,
+      "first_stable": 27,
+      "terminal_causes": {
+        "loaded_foot_slip": 20,
+        "entry_reacquisition_failed": 9,
+        "foot_side_collision": 43,
+        "hardware_limit_exceeded": 2,
+        "incomplete_descent": 1
+      }
+    },
+    "score": [
+      0,
+      36,
+      27
+    ],
+    "best": [
+      0,
+      36,
+      27
+    ],
+    "last_improved_update": 318,
+    "status": "verified",
+    "last_review_update": 318
+  },
+  "prior_nominal_exclusion": {
+    "protocol": "official-stair-material-v2-operator-clock-release-mean-75-v1",
+    "phase_baseline": 285,
+    "eval_every": 5,
+    "source": "First qualifying sealed primary per checkpoint SHA and update. Additional primaries listed separately.",
+    "first_contact_score": "Observed positive tread or departure-lip contact, grouped by accepted tick and terminal witness. Ordered first support must include the correct tread and exclude first-surface/lip, initial collisions and skips.",
+    "terminal_first_surface": "Terminal side/body guard on first tread, or on descending upper approach within 0.02m of edge.",
+    "excluded_or_unreadable": [
+      {
+        "run_id": "isaac-g1-official-stair-material-round1-v5/update-00000318-c3fabb84693f-primary",
+        "receipt_sha256": "78d7c6866f82019d5c7c3e0a1f4e3e611dbb1b9ba02bb8780642cf1eeeed9a20",
+        "error": "Unexpected primary name, cadence, or policy"
+      }
+    ],
+    "additional_primaries": [],
+    "eligible_checkpoints": 0
+  },
+  "corrected_nominal_readout": {
+    "protocol": "official-stair-material-v2-operator-clock-release-mean-75-v1",
+    "phase_baseline": 318,
+    "eval_every": 5,
+    "source": "First qualifying sealed primary per checkpoint SHA and update. Additional primaries listed separately.",
+    "first_contact_score": "Observed positive tread or departure-lip contact, grouped by accepted tick and terminal witness. Ordered first support must include the correct tread and exclude first-surface/lip, initial collisions and skips.",
+    "terminal_first_surface": "Terminal side/body guard on first tread, or on descending upper approach within 0.02m of edge.",
+    "excluded_or_unreadable": [],
+    "additional_primaries": [],
+    "eligible_checkpoints": 1
+  },
+  "corrected_scorer": {
+    "original_service_sha256": "8c8cc987f376553e84b9299ab37d1dc981d989e13d03bc64a0e3dedc6fd3f79a",
+    "supplemental_service_sha256": "8917b29ad21d975b05634407f6a19e6f8faf4e904e7c4604e197387c3dde957f",
+    "signed_deployment_sha256": "8b38b37f302eadff8699e41da7ca534ca66faa0fb3d0ec48989cd4c96cf14325",
+    "original_ledger": "/workspace/runs/isaac-g1-official-stair-material-round1-v5/fixed-evaluation-metrics",
+    "source": "Signed nominal implementation with fork cadence, separate output and lock paths."
+  },
+  "corrected_ledger": "/workspace/runs/isaac-g1-official-stair-material-round1-v5/fixed-evaluation-round1",
+  "original_ledger": "/workspace/runs/isaac-g1-official-stair-material-round1-v5/fixed-evaluation-metrics"
+}

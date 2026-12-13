@@ -82,7 +82,7 @@ def check_parent():
                 weights_before_after_and_reload=weights, adam_before_after_and_reload=moments)
 
 
-def fit_in_order(model, batch, ids, orders):
+def fit_in_order(model, batch, ids, orders, on_full_candidate=None):
     attempts = []
     native_fit = train.fit_ppo
 
@@ -95,7 +95,10 @@ def fit_in_order(model, batch, ids, orders):
             sequence.append(array_hash(ids[p]))
             return torch.from_numpy(p)
         with patch.object(torch, "randperm", draw):
-            return native_fit(*args)
+            fitted = native_fit(*args)
+        if on_full_candidate is not None:
+            on_full_candidate()
+        return fitted
 
     with patch.object(train, "fit_ppo", fit_with_native_order):
         stats = train.ppo_update(*model, batch)

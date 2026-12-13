@@ -1,0 +1,496 @@
+{
+  "scope": "Paired CPU optimizer updates on the first native v5 rollout. Exact archived 29-axis actions, lane decisions and target returns are shared. CPU and GPU numerical differences are quantified against the saved native v3 child.",
+  "run": "isaac-g1-official-stair-material-round1-v5/rollout-00000319-primary",
+  "source_commit": "ff417cfb5e72def3da938d9a0857d86cc209b3cc",
+  "verified_run_attestation_sha256": "8b38b37f302eadff8699e41da7ca534ca66faa0fb3d0ec48989cd4c96cf14325",
+  "native_update": 319,
+  "pins": {
+    "parent": {
+      "source": "/workspace/runs/g1-round1-successor-preparation/verified-parent-318.pt",
+      "pin": "/workspace/runs/g1-round1-successor-preparation/paired-319/parent-318.pt",
+      "sha256": "c3fabb84693f43c9dfef2ed8afba4e9f9b74f64569e4a2618583bbeefc3e3e32",
+      "bytes": 18615177
+    },
+    "child": {
+      "source": "/workspace/runs/isaac-g1-official-stair-material-round1-v5/training/rolling/checkpoint-1.pt",
+      "pin": "/workspace/runs/g1-round1-successor-preparation/paired-319/child-319.pt",
+      "sha256": "108718971234470c468de8e6807bff9310e175db95773d4cfd31322341a21082",
+      "bytes": 18615753
+    },
+    "samples": {
+      "source": "/workspace/runs/isaac-g1-official-stair-material-round1-v5/training/rolling/samples.npz",
+      "pin": "/workspace/runs/g1-round1-successor-preparation/paired-319/samples-319.npz",
+      "sha256": "4f245bdecdfcead7f0729ac6d5d1caef716dd00af2c08ee7e488e06c15dc8c30",
+      "bytes": 192687187
+    },
+    "receipt": {
+      "source": "/workspace/runs/isaac-g1-official-stair-material-round1-v5/training/partial-traces/all-rollouts/3bebb9b4cac0bb1bd75c9ee7e01b972f03403b84abf15f77e35b491efea42c26/receipt.json",
+      "pin": "/workspace/runs/g1-round1-successor-preparation/paired-319/receipt.json",
+      "sha256": "3bebb9b4cac0bb1bd75c9ee7e01b972f03403b84abf15f77e35b491efea42c26",
+      "bytes": 812726
+    },
+    "raw": {
+      "source": "/workspace/runs/isaac-g1-official-stair-material-round1-v5/training/partial-traces/all-rollouts/3bebb9b4cac0bb1bd75c9ee7e01b972f03403b84abf15f77e35b491efea42c26/episodes.npz",
+      "pin": "/workspace/runs/g1-round1-successor-preparation/paired-319/episodes.npz",
+      "sha256": "380b279b4dcd1a4e760ac6b856389eeff585314aad2b11badf14bc79804668ba",
+      "bytes": 276707377
+    }
+  },
+  "transitions": 11293,
+  "lanes": 75,
+  "terminal_counts": {
+    "foot_side_collision": 45,
+    "loaded_foot_slip": 22,
+    "complete": 4,
+    "hardware_limit_exceeded": 3,
+    "entry_reacquisition_failed": 1
+  },
+  "sampling_verification": {
+    "actions": 327497,
+    "policy_decisions": 388,
+    "first_collection_offset": 19356728,
+    "verified_minibatch_start_offset": 19358280,
+    "native_action_replay_max_abs": 4.76837158203125e-07,
+    "native_action_replay_rms": 1.6668277305032433e-08
+  },
+  "native_ppo_seed": 31001,
+  "native_end_shuffle_offset": 19414780,
+  "native_minibatch_epoch_hashes": [
+    "e5124f449158d14621711e690ca1f4ec4a11720b9a2ffcb39e212130ed117822",
+    "d20dd93219a7db07cedaa081ac9eb17547636a2e68e7ea77feb79c49703355f7",
+    "6dc3b0475f950a3e12dff8f3d4c5aec9c3e2afad925337956a48c6aef1b1b916",
+    "ccd943883395c8e4373a833fe4953401cfacef3ba0dd98534383c7957de01237",
+    "2e528b033a74297714762665edbaf90df8edb93b2045bd4d11c62f4fa8218568"
+  ],
+  "duplicate_sort_key_islands": [
+    [],
+    [],
+    [],
+    [],
+    []
+  ],
+  "normalized_advantage_sha256": "27c05d5d7df39138fe54ae0231f02d5ab9dfeb20d0d53a988dd9c69c4c20f2d7",
+  "native": {
+    "optimizer": {
+      "optimizer_schedule": "official-split-adaptive-v3",
+      "proposed_policy_lr": 3.0864197530864204e-06,
+      "learning_rate": 3.0864197530864204e-06,
+      "next_learning_rate": 3.0864197530864204e-06,
+      "accepted_log_std_lr": 0.0003,
+      "next_log_std_lr": 0.0003,
+      "rejected_ppo_candidates": [],
+      "post_update_exact_kl": 0.007325576618313789,
+      "mean_shift_kl": 0.006888134258500394,
+      "mean_only_kl": 0.006888021506124074,
+      "scale_only_kl": 0.000437444514366381,
+      "max_log_std_change": 0.006000041961669922,
+      "min_action_std": 0.04996442794799805,
+      "max_action_std": 0.05334115028381348,
+      "mean_action_std": 0.05116284638643265,
+      "critic_lr": 0.0003,
+      "pre_update_log_prob_max_abs_error": 8.392333984375e-05,
+      "max_actor_head_change": 4.5437365770339966e-05
+    },
+    "parent_child_weight_changes": {
+      "actor": {
+        "max_abs": 8.614547550678253e-05,
+        "rms": 1.2424788474060267e-05
+      },
+      "encoder": {
+        "max_abs": 0.00018068775534629822,
+        "rms": 6.4275053656602424e-06
+      },
+      "critic": {
+        "max_abs": 0.016858763992786407,
+        "rms": 0.002260817745019258
+      },
+      "log_std": {
+        "max_abs": 0.006000041961669922,
+        "rms": 0.003886938109464847
+      }
+    },
+    "adam_steps": {
+      "actor": {
+        "tensors": 8,
+        "before": {
+          "6278": 8
+        },
+        "after": {
+          "6298": 8
+        },
+        "deltas": {
+          "20": 8
+        }
+      },
+      "encoder": {
+        "tensors": 8,
+        "before": {
+          "6278": 8
+        },
+        "after": {
+          "6298": 8
+        },
+        "deltas": {
+          "20": 8
+        }
+      },
+      "critic": {
+        "tensors": 6,
+        "before": {
+          "6338": 6
+        },
+        "after": {
+          "6358": 6
+        },
+        "deltas": {
+          "20": 6
+        }
+      },
+      "log_std": {
+        "tensors": 1,
+        "before": {
+          "6278": 1
+        },
+        "after": {
+          "6298": 1
+        },
+        "deltas": {
+          "20": 1
+        }
+      }
+    },
+    "on_native_batch": {
+      "gaussian_kl": {
+        "total": 0.00732557796750711,
+        "mean_shift": 0.0068881321869305465,
+        "scale": 0.0004374457805765634
+      },
+      "action_mean_delta": {
+        "max_abs": 0.009461939334869385,
+        "rms": 0.0011127267787897765
+      },
+      "critic_prediction_delta": {
+        "max_abs": 0.5388493537902832,
+        "rms": 0.15882131370599803
+      },
+      "scale_delta": {
+        "max_abs": 0.00031147152185440063,
+        "rms": 0.0001981875508677929
+      },
+      "critic_target_mse": 0.10047715157270432,
+      "critic_explained_variance": 0.8286027908325195,
+      "std_mean": 0.051162848441765225,
+      "std_min": 0.04996442794799805,
+      "std_max": 0.05334115028381348
+    }
+  },
+  "cpu": {
+    "official-split-adaptive-v2": {
+      "optimizer": {
+        "optimizer_schedule": "official-split-adaptive-v2",
+        "proposed_policy_lr": 3.0864197530864204e-06,
+        "learning_rate": 1.5432098765432102e-06,
+        "next_learning_rate": 2.5720164609053504e-06,
+        "accepted_log_std_lr": 0.0005,
+        "next_log_std_lr": 0.001,
+        "rejected_ppo_candidates": [
+          {
+            "learning_rate": 3.0864197530864204e-06,
+            "log_std_lr": 0.001,
+            "reason": "full_rollout_kl",
+            "exact_kl": 0.010636866092681885,
+            "discarded_minibatches": 20
+          }
+        ],
+        "post_update_exact_kl": 0.008315997198224068,
+        "min_action_std": 0.04957000911235809,
+        "max_action_std": 0.053446948528289795,
+        "mean_action_std": 0.05126045644283295,
+        "critic_lr": 0.0003,
+        "pre_update_log_prob_max_abs_error": 0.0001220703125,
+        "max_actor_head_change": 2.6538968086242676e-05
+      },
+      "full_candidate_kl_in_order": [
+        {
+          "gaussian_kl": {
+            "total": 0.010636866258544597,
+            "mean_shift": 0.006396083468922841,
+            "scale": 0.004240782789621755
+          },
+          "actor_lr": 3.0864197530864204e-06,
+          "log_std_lr": 0.001
+        },
+        {
+          "gaussian_kl": {
+            "total": 0.008315998378969064,
+            "mean_shift": 0.005728551202933531,
+            "scale": 0.0025874471760355335
+          },
+          "actor_lr": 1.5432098765432102e-06,
+          "log_std_lr": 0.0005
+        }
+      ],
+      "adam_steps": {
+        "actor": {
+          "tensors": 8,
+          "before": {
+            "6278": 8
+          },
+          "after": {
+            "6298": 8
+          },
+          "deltas": {
+            "20": 8
+          }
+        },
+        "encoder": {
+          "tensors": 8,
+          "before": {
+            "6278": 8
+          },
+          "after": {
+            "6298": 8
+          },
+          "deltas": {
+            "20": 8
+          }
+        },
+        "critic": {
+          "tensors": 6,
+          "before": {
+            "6338": 6
+          },
+          "after": {
+            "6358": 6
+          },
+          "deltas": {
+            "20": 6
+          }
+        },
+        "log_std": {
+          "tensors": 1,
+          "before": {
+            "6278": 1
+          },
+          "after": {
+            "6298": 1
+          },
+          "deltas": {
+            "20": 1
+          }
+        }
+      },
+      "parent_child_weight_changes": {
+        "actor": {
+          "max_abs": 4.574283957481384e-05,
+          "rms": 7.5916193511825185e-06
+        },
+        "encoder": {
+          "max_abs": 9.10833477973938e-05,
+          "rms": 3.810556398806634e-06
+        },
+        "critic": {
+          "max_abs": 0.016858763992786407,
+          "rms": 0.002260817753581944
+        },
+        "log_std": {
+          "max_abs": 0.02714085578918457,
+          "rms": 0.009481862081412221
+        }
+      },
+      "on_native_batch": {
+        "gaussian_kl": {
+          "total": 0.008315998378969064,
+          "mean_shift": 0.005728551202933531,
+          "scale": 0.0025874471760355335
+        },
+        "action_mean_delta": {
+          "max_abs": 0.011030912399291992,
+          "rms": 0.0010133322119648428
+        },
+        "critic_prediction_delta": {
+          "max_abs": 0.5388493537902832,
+          "rms": 0.1588212969823321
+        },
+        "scale_delta": {
+          "max_abs": 0.0014049597084522247,
+          "rms": 0.00048639594348659065
+        },
+        "critic_target_mse": 0.10047715157270432,
+        "critic_explained_variance": 0.8286027908325195,
+        "std_mean": 0.051260454772875226,
+        "std_min": 0.04957000911235809,
+        "std_max": 0.053446948528289795
+      },
+      "cpu_to_native_child_weight_difference": {
+        "actor": {
+          "max_abs": 5.360692739486694e-05,
+          "rms": 5.462674929346087e-06
+        },
+        "encoder": {
+          "max_abs": 8.960440754890442e-05,
+          "rms": 2.85555964113864e-06
+        },
+        "critic": {
+          "max_abs": 2.2351741790771484e-08,
+          "rms": 1.7516722944031846e-09
+        },
+        "log_std": {
+          "max_abs": 0.02114081382751465,
+          "rms": 0.006094277969934878
+        }
+      },
+      "cpu_to_native_child_joint_predictions": {
+        "max_abs": 0.007574319839477539,
+        "rms": 0.0007455702909588855
+      }
+    },
+    "official-split-adaptive-v3": {
+      "optimizer": {
+        "optimizer_schedule": "official-split-adaptive-v3",
+        "proposed_policy_lr": 3.0864197530864204e-06,
+        "learning_rate": 3.0864197530864204e-06,
+        "next_learning_rate": 3.0864197530864204e-06,
+        "accepted_log_std_lr": 0.0003,
+        "next_log_std_lr": 0.0003,
+        "rejected_ppo_candidates": [],
+        "post_update_exact_kl": 0.007325779180973768,
+        "mean_shift_kl": 0.006888332733806309,
+        "mean_only_kl": 0.006888220331272192,
+        "scale_only_kl": 0.0004374444673542321,
+        "max_log_std_change": 0.006000041961669922,
+        "min_action_std": 0.04996442794799805,
+        "max_action_std": 0.05334115028381348,
+        "mean_action_std": 0.051162850111722946,
+        "critic_lr": 0.0003,
+        "pre_update_log_prob_max_abs_error": 0.0001220703125,
+        "max_actor_head_change": 4.5437365770339966e-05
+      },
+      "full_candidate_kl_in_order": [
+        {
+          "gaussian_kl": {
+            "total": 0.007325778453307375,
+            "mean_shift": 0.006888332779083317,
+            "scale": 0.00043744567422405827
+          },
+          "actor_lr": 3.0864197530864204e-06,
+          "log_std_lr": 0.0003
+        }
+      ],
+      "adam_steps": {
+        "actor": {
+          "tensors": 8,
+          "before": {
+            "6278": 8
+          },
+          "after": {
+            "6298": 8
+          },
+          "deltas": {
+            "20": 8
+          }
+        },
+        "encoder": {
+          "tensors": 8,
+          "before": {
+            "6278": 8
+          },
+          "after": {
+            "6298": 8
+          },
+          "deltas": {
+            "20": 8
+          }
+        },
+        "critic": {
+          "tensors": 6,
+          "before": {
+            "6338": 6
+          },
+          "after": {
+            "6358": 6
+          },
+          "deltas": {
+            "20": 6
+          }
+        },
+        "log_std": {
+          "tensors": 1,
+          "before": {
+            "6278": 1
+          },
+          "after": {
+            "6298": 1
+          },
+          "deltas": {
+            "20": 1
+          }
+        }
+      },
+      "parent_child_weight_changes": {
+        "actor": {
+          "max_abs": 8.614547550678253e-05,
+          "rms": 1.2424798998742451e-05
+        },
+        "encoder": {
+          "max_abs": 0.00018068775534629822,
+          "rms": 6.427559788564653e-06
+        },
+        "critic": {
+          "max_abs": 0.016858763992786407,
+          "rms": 0.002260817753581944
+        },
+        "log_std": {
+          "max_abs": 0.006000041961669922,
+          "rms": 0.0038869378885887647
+        }
+      },
+      "on_native_batch": {
+        "gaussian_kl": {
+          "total": 0.007325778453307375,
+          "mean_shift": 0.006888332779083317,
+          "scale": 0.00043744567422405827
+        },
+        "action_mean_delta": {
+          "max_abs": 0.009462475776672363,
+          "rms": 0.0011127431481294096
+        },
+        "critic_prediction_delta": {
+          "max_abs": 0.5388493537902832,
+          "rms": 0.1588212969823321
+        },
+        "scale_delta": {
+          "max_abs": 0.00031147152185440063,
+          "rms": 0.00019818752623158913
+        },
+        "critic_target_mse": 0.10047715157270432,
+        "critic_explained_variance": 0.8286027908325195,
+        "std_mean": 0.051162849212514946,
+        "std_min": 0.04996442794799805,
+        "std_max": 0.05334115028381348
+      },
+      "cpu_to_native_child_weight_difference": {
+        "actor": {
+          "max_abs": 5.960464477539063e-08,
+          "rms": 1.2653619673613287e-09
+        },
+        "encoder": {
+          "max_abs": 3.650784492492676e-07,
+          "rms": 1.5365016059610658e-09
+        },
+        "critic": {
+          "max_abs": 2.2351741790771484e-08,
+          "rms": 1.7516722944031846e-09
+        },
+        "log_std": {
+          "max_abs": 4.76837158203125e-07,
+          "rms": 1.5336692831580088e-07
+        }
+      },
+      "cpu_to_native_child_joint_predictions": {
+        "max_abs": 4.5299530029296875e-06,
+        "rms": 1.9781199026800248e-07
+      }
+    }
+  }
+}
