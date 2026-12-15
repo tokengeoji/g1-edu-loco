@@ -2,6 +2,7 @@
 """Parallel guarded G1 stair courses in one Isaac Lab simulation scene."""
 from collections import defaultdict
 from dataclasses import asdict
+import re
 
 import numpy as np
 from pxr import PhysxSchema, UsdGeom, UsdPhysics
@@ -89,6 +90,17 @@ class StairVectorEnv:
         # Copy the validated explicit-PD setup: no gain from a hidden drive.
         robot_cfg.actuators = {name: item.replace(stiffness=0., damping=0.)
                                for name, item in robot_cfg.actuators.items()}
+        if self.sequential:
+            # The generic 29-DoF preset groups parallel ankles/waist and arms at
+            # 25 Nm. The Stair release and joint-side contract specify 50 Nm on
+            # the parallel joints, while the EDU knees are limited to 120 Nm.
+            from simulation.isaaclab.stair_policy import _contract_rows
+            contract = _contract_rows()
+            for actuator in robot_cfg.actuators.values():
+                actuator.effort_limit_sim = {
+                    joint: float(row["max_torque_nm"]) for joint, row in contract.items()
+                    if any(re.fullmatch(pattern, joint) for pattern in actuator.joint_names_expr)
+                }
         self.robot = Articulation(robot_cfg)
         isolate_collisions(stage, sim_cfg.physics_prim_path, self.count)
         self.camera = None if camera_factory is None else camera_factory(cfg["scene"]["camera"], self.count, device)
@@ -103,6 +115,11 @@ class StairVectorEnv:
             raise RuntimeError(f"Unexpected PhysX lane ordering: {actual!r}")
         self.indices = torch.arange(self.count, device=self.device, dtype=torch.long)
         self.joints = JointControl(cfg, self.robot, device)
+        if self.sequential:
+            cap = self.joints.torque.new_tensor([float(contract[n]["max_torque_nm"]) for n in self.joints.names])
+            torch.testing.assert_close(self.joints.torque, cap, rtol=0, atol=0)
+            actual = self.view.get_dof_max_forces().to(cap.device)
+            torch.testing.assert_close(actual, cap.expand_as(actual), rtol=0, atol=0)
         self.nominal_armature = self.joints.dynamics["armature"]
         self.training_armature = training_armature_profile()
         if any(torch.count_nonzero(getter()).item() for getter in
