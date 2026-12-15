@@ -1,0 +1,137 @@
+{
+  "stage": 1,
+  "rise_cm": 14,
+  "going_cm": 30,
+  "seed": 31001,
+  "lanes": 288,
+  "long_12_step_lanes": 72,
+  "hardware_target": "Unitree G1 EDU 29-DoF",
+  "physics_hz": 500,
+  "policy_hz": 50,
+  "depth_hz": 30,
+  "capacity_probe": {
+    "lanes": 288,
+    "lane_ticks_per_second": 2153.366987634761,
+    "trials": [
+      {
+        "transitions": 864,
+        "ticks": 30,
+        "seconds": 3.883793033659458
+      },
+      {
+        "transitions": 5760,
+        "ticks": 200,
+        "seconds": 26.748807950876653
+      }
+    ],
+    "device_used_mib": 20964,
+    "device_free_mib": 27573,
+    "full_rollout_input_min_mib": 13553,
+    "fits_full_rollout_inputs": true
+  },
+  "probe_scope": "Initial width selection used the generic actuator grouping. The paired baseline and both full PPO updates below used corrected and verified joint torque limits on all 288 lanes.",
+  "baseline": {
+    "selected": "ppo50",
+    "official": {
+      "mean_return": -34.28944444444452,
+      "outcomes": {
+        "complete": 58,
+        "hardware_limit_exceeded": 179,
+        "fall": 19,
+        "course_exit": 31,
+        "deadline": 1
+      },
+      "destination": 60,
+      "success_terminated": 58
+    },
+    "ppo50": {
+      "mean_return": -28.132500000000032,
+      "outcomes": {
+        "hardware_limit_exceeded": 174,
+        "fall": 21,
+        "course_exit": 29,
+        "complete": 60,
+        "deadline": 4
+      },
+      "destination": 67,
+      "success_terminated": 60
+    }
+  },
+  "updates": [
+    {
+      "update": 1,
+      "transitions": 85508,
+      "seconds": 881.8437327379361,
+      "mean_return": -31.806667203523425,
+      "engine_ticks": 10000,
+      "depth_frames": 600,
+      "success_terminated": 0,
+      "peak_torch_mib": 13945,
+      "post_update_exact_kl": 0.0033624491188675165,
+      "outcomes": {
+        "deadline": 61,
+        "hardware_limit_exceeded": 188,
+        "course_exit": 21,
+        "fall": 18
+      },
+      "reward_sums": {
+        "step": 14400.0,
+        "destination": 2560.0,
+        "standing": 0.0,
+        "failure": -22700.0,
+        "time": -3420.319999999967,
+        "unfinished": 0.0
+      }
+    },
+    {
+      "update": 2,
+      "transitions": 86301,
+      "seconds": 879.6904240949079,
+      "mean_return": -33.30569498597955,
+      "engine_ticks": 10000,
+      "depth_frames": 600,
+      "success_terminated": 0,
+      "peak_torch_mib": 13961,
+      "post_update_exact_kl": 0.004036458674818277,
+      "outcomes": {
+        "deadline": 58,
+        "hardware_limit_exceeded": 178,
+        "fall": 21,
+        "course_exit": 31
+      },
+      "reward_sums": {
+        "step": 14340.0,
+        "destination": 2520.0,
+        "standing": 0.0,
+        "failure": -23000.0,
+        "time": -3452.0399999999713,
+        "unfinished": 0.0
+      }
+    }
+  ],
+  "vram": {
+    "device_used_peak_mib": 40055,
+    "total_mib": 49140,
+    "sample_period_s": 8,
+    "utc": "2026-12-14T13:53:56.750546+00:00",
+    "scope": "whole shared A6000, corrected torque caps; stage initialization through smoke"
+  },
+  "checkpoint_sha256": "78892922cf8a224c744aaf86171830ca5b291465ed8f891a7518d953c3d74bcb",
+  "synthetic_reward_totals": {
+    "complete_0": 105.68,
+    "complete_500": 103.68,
+    "timeout_0": 10.0,
+    "fall_0": -100.04,
+    "arrived_timeout_0": 85.0,
+    "late_fall_0": -37.36
+  },
+  "regression_tests_passed": 14,
+  "run_dir": "/workspace/runs/g1-sequential-stairs",
+  "checkpoint_restore": {
+    "device": "cpu",
+    "actor_sha256": "04261588c18ca86ac499f094bd47750bd9ccea261dad8b25b6bb95b9ac84672c",
+    "actor_digest_matches_checkpoint": true,
+    "critic_and_29_log_std_finite": true,
+    "adam_groups": 3
+  }
+}
