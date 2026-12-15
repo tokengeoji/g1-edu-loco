@@ -17,7 +17,7 @@ PC2에 SSH로 접속해 아래 블록을 실행하면 **공통 이미지 `g1-jsj
   docker run --pull never --rm --name "jsj-base-check-$BASHPID" --runtime=runc --network none "$parent" sh -ec \
     '. /etc/os-release; echo "$PRETTY_NAME / $(dpkg --print-architecture)"; test "$ID:$VERSION_ID:$(dpkg --print-architecture)" = ubuntu:20.04:arm64'
   docker build --pull=false --platform linux/arm64 --build-arg BASE_IMAGE="$parent" \
-    -f docker/base/Dockerfile -t g1-jsj:base 'https://github.com/tokengeoji/g1-edu-loco.git#jsj'
+    -f docker/base/Dockerfile -t g1-jsj:base 'https://github.com/tokengeoji/g1-edu-loco.git#main'
 )
 ```
 

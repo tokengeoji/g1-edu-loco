@@ -1,13 +1,15 @@
 <!-- Author: Codex (IIC) -->
 # G1-EDU PC2 운영 도구
 
+최신 실기체 운영 절차는 [dev의 Real 가이드](https://github.com/tokengeoji/g1-edu-loco/blob/dev/docs/real/README.md)에서 확인할 수 있다. 아래 빌드 명령은 이 브랜치의 운영 도구를 사용한다.
+
 배터리·모터 온도 확인, 키보드 텔레옵, 헤드 RealSense D435i 설정·기록, 계단 치수 계산을 PC2의 **`jsj-g1-tools` 컨테이너 하나**에서 실행한다. 여러 SSH 터미널이 같은 컨테이너와 실험 데이터를 사용한다. 텔레옵은 로봇에 탑재된 Unitree 보행기에 명령을 보낸다. 연구용 보행 정책의 학습·실행과 관절 저수준 제어는 별도 작업이다. [IIC 작업 규칙](AGENTS.md)
 
 <a id="pc2"></a>
 
 ## PC2에서 한 번 준비
 
-G1-EDU의 PC2에 SSH로 접속해 실행한다. PC2 호스트에 프로그램을 설치하거나 Git 저장소를 내려받을 필요가 없다. Docker Engine이 GitHub의 `jsj` 브랜치를 읽어서 **로컬 CPU 이미지**를 빌드한다. 최초 빌드에는 인터넷 연결이 필요하다.
+G1-EDU의 PC2에 SSH로 접속해 실행한다. PC2 호스트에 프로그램을 설치하거나 Git 저장소를 내려받을 필요가 없다. Docker Engine이 GitHub의 `main` 브랜치를 읽어서 **로컬 CPU 이미지**를 빌드한다. 최초 빌드에는 인터넷 연결이 필요하다.
 
 1. `docker image inspect g1-jsj:base`로 공통 이미지가 있는지 확인한다. 없으면 [베이스 빌드 명령](docker/base/README.md)의 첫 코드 블록을 실행한다.
 2. 아래 명령으로 온도·텔레옵·카메라·계단 계산이 들어 있는 통합 이미지를 빌드한다.
@@ -16,7 +18,7 @@ G1-EDU의 PC2에 SSH로 접속해 실행한다. PC2 호스트에 프로그램을
 ```bash
 docker build --pull=false --platform linux/arm64 \
   -f docker/tools/Dockerfile -t jsj-g1-tools:foxy \
-  'https://github.com/tokengeoji/g1-edu-loco.git#jsj'
+  'https://github.com/tokengeoji/g1-edu-loco.git#main'
 ```
 
 ```bash
