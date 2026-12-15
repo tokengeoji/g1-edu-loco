@@ -162,19 +162,19 @@ def evaluate(args, env, courses, actor, policy, capture=False):
         )
     groups = defaultdict(list)
     for row, course in zip(rows, courses, strict=True):
-        groups[(course.rise_m, course.going_m, course.kind, course.steps)].append(row)
+        row["scheduled_steps"] = len(course.up_treads) + len(course.down_treads)
+        groups[(course.rise_m, course.going_m, course.kind)].append(row)
     result = []
-    for (rise, going, kind, steps), group in groups.items():
+    for (rise, going, kind), group in groups.items():
         levels = [row["support"]["max_step_reached"] for row in group]
         result.append(
             {
                 "rise": rise,
                 "going": going,
                 "kind": kind,
-                "steps": steps,
                 "lanes": len(group),
                 "first": np.mean(np.array(levels) > 0),
-                "fraction": np.mean(levels) / (steps * (2 if kind == "continuous" else 1)),
+                "fraction": sum(levels) / sum(row["scheduled_steps"] for row in group),
                 "success": np.mean([row["success"] for row in group]),
             }
         )
@@ -190,11 +190,18 @@ def evaluate(args, env, courses, actor, policy, capture=False):
 def check_24cm(env):
     import numpy as np
 
-    audit = json.loads((ROOT / "docs/experiments/2026-12-14-sequential-stairs/preflight.json").read_text())[
-        "static_24cm"
-    ]
+    record = json.loads((ROOT / "docs/experiments/2026-12-14-sequential-stairs/preflight.json").read_text())
+    audit = record["static_24cm"]
     order = [audit["joints"].index(n) for n in env.joints.names]
     lo, hi, torque = [v.cpu().numpy() for v in (env.joints.lower, env.joints.upper, env.joints.torque)]
+    support = record["single_support_24cm"]
+    if (
+        support["residual_max"] > 1e-6
+        or np.any(np.array(support["lower_q_rad"])[order] < lo)
+        or np.any(np.array(support["upper_q_rad"])[order] > hi)
+        or np.any(np.array(support["max_abs_torque_nm"])[order] > torque)
+    ):
+        raise ValueError("24 cm single-support pose or gravity torque exceeds live limits")
     for case in audit["cases"]:
         q = np.array(case["q_rad"])[order]
         tau = np.array(case["required_motor_torque_nm"])[order]
@@ -282,7 +289,9 @@ def run_stage(args, env, courses, actor, policy):
             raise ValueError("PPO 50 checkpoint differs from its evaluation receipt")
         parent = torch.load(args.ppo50, map_location="cpu", weights_only=True)
         if not baseline.exists():
+            print(f"Evaluating public Stair at 14x30 on {len(courses)} lanes", flush=True)
             public, _ = evaluate(args, env, courses, actor, policy)
+            print(f"Public mean return {public['mean_return']:.3f}. Evaluating PPO 50.", flush=True)
             actor.load_state_dict(parent["mean_policy"])
             ppo, _ = evaluate(args, env, courses, actor, policy)
             winner = "ppo50" if ppo["mean_return"] > public["mean_return"] else "official"
@@ -300,6 +309,7 @@ def run_stage(args, env, courses, actor, policy):
         record = json.loads(baseline.read_text())
         if record["seed"] != args.seed or record["ppo50_sha256"] != ppo_digest:
             raise ValueError("Baseline source or seed changed")
+        print(f"Selected {record['selected']} for stage 1", flush=True)
         if record["selected"] == "ppo50":
             saved = parent
         else:
