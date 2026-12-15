@@ -565,6 +565,9 @@ class StairVectorEnv:
                 for name, values in costs.items():
                     for slot in np.flatnonzero(admitted):
                         terms[slot][name] += float(values[slot])
+            observer = getattr(self, "observe_first_edge", None)
+            if observer is not None:
+                observer(self, admitted, pose, contacts)
             if trace is not None:
                 trace.substep(self, admitted, action_tick, requested, applied, contacts,
                               nonfoot_by_link, states["heading"][:, 0], point_contacts)

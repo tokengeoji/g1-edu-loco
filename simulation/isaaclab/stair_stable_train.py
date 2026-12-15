@@ -17,7 +17,7 @@ KINDS = ("up", "down", "continuous")
 GRACE = (20, 15, 10, 0, 0)  # accepted 2 ms ticks
 
 
-def make_panel(kind, stage, width, block):
+def make_panel(kind, stage, width, block, *, mixed=False, gate_height=None):
     from simulation.isaaclab.stair_course import Course, geometry_batch
 
     if kind == "fixed":
@@ -32,12 +32,18 @@ def make_panel(kind, stage, width, block):
         height = HEIGHTS[stage]
         count = 4
         going = GOINGS[(rep + block) % 5]
-        if kind == "train":
+        if kind == "train" and mixed:
+            from simulation.isaaclab.stair_mixed_run import course_params
+            height, going_index, count = course_params(stage, direction, rep, block)
+            going = GOINGS[going_index]
+        elif kind == "train":
             if stage and (rep + block) % 10 < 3:
                 height = HEIGHTS[(rep + block) % stage]
             if direction != "continuous" and (rep + block) % 4 == 0:
                 count = 12
         elif kind == "promotion":
+            if gate_height is not None:
+                height = HEIGHTS[gate_height]
             going = GOINGS[rep % 5]
         elif kind == "long":
             direction = ("up", "down")[i % 2]
@@ -46,6 +52,9 @@ def make_panel(kind, stage, width, block):
             count = 10
         c = Course(direction, height, steps=count, going_m=going, safe_finish=True, stable_support=True)
         c.grace_ticks = GRACE[stage]
+        if mixed:
+            from simulation.isaaclab.stair_mixed_run import GRACE_TICKS
+            c.grace_ticks = GRACE_TICKS[stage]
         if count >= 10:
             # An externally timed forward segment long enough to traverse the entire flight.
             c.long_forward_ticks = math.ceil((c.truth["finish_x_m"] / c.speed_m_s + 2.) / .002)
@@ -99,7 +108,15 @@ def train(args, courses, env, policy, actor, reference, saved):
     anchor_coef = args.official_anchor_coef
     if HEIGHTS[args.stage] >= .10 and args.high_rise_anchor_coef is not None:
         anchor_coef = args.high_rise_anchor_coef
+    mixed = args.fork_ppo50 is not None
+    if mixed:
+        from simulation.isaaclab.stair_mixed_run import anchor_decision, numerical_stop, recent, stop
+        if opt.param_groups[0]["warmup_remaining"]:
+            raise ValueError("The PPO 50 mixed fork requires a fully warmed parent")
+        history = recent(args.output, args.start)
     for index in range(args.start + 1, args.end + 1):
+        if mixed:
+            anchor_coef, _, _ = anchor_decision(history)
         warm = opt.param_groups[0]["warmup_remaining"] > 0
         actor.requires_grad_(not warm)
         scale.requires_grad_(not warm)
@@ -107,16 +124,25 @@ def train(args, courses, env, policy, actor, reference, saved):
                       log_std=scale.detach().cpu().tolist())
         retries = 0
         while True:
-            batch, reports, meta = collect_vector_rollout(env, courses, None, critic, scale, actor, policy,
-                                                          training_identity=(args.seed, index))
             try:
+                batch, reports, meta = collect_vector_rollout(env, courses, None, critic, scale, actor, policy,
+                                                              training_identity=(args.seed, index))
                 stats = ppo_update(actor, critic, scale, opt, batch, official_reference=reference,
                                    anchor_coef=anchor_coef)
                 break
-            except PPOUpdateRejected:
+            except PPOUpdateRejected as exc:
                 if retries >= 2:
+                    if mixed:
+                        stop(args.output, index, index-1, "consecutive_kl_rollbacks", detail=str(exc))
+                        return
                     raise
                 retries += 1
+            except (RuntimeError, ValueError, FloatingPointError) as exc:
+                message = str(exc).lower()
+                if mixed and any(word in message for word in ("nonfinite", "non-finite", "nan", "infinite")):
+                    stop(args.output, index, index-1, "nonfinite_ppo_update", detail=str(exc))
+                    return
+                raise
         stats["discarded_rollouts"] = retries
         after = dict(actor=actor_digest(actor.state_dict()), critic=actor_digest(critic.state_dict()),
                      log_std=scale.detach().cpu().tolist())
@@ -134,6 +160,9 @@ def train(args, courses, env, policy, actor, reference, saved):
                              first_strict_witness=report["support"].get("strict_first_contact_violation"),
                              deferred_ticks=report["support"].get("response_deferred_ticks", 0)))
         total = float(batch["reward"].double().sum())
+        if mixed and (not math.isfinite(total) or not all(math.isfinite(value) for value in sums.values())):
+            stop(args.output, index, index-1, "nonfinite_rollout_reward")
+            return
         if not math.isclose(total, sum(sums.values()), abs_tol=1e-4):
             raise ValueError("Policy batch and physical reward ledger differ")
         with torch.no_grad():
@@ -141,12 +170,25 @@ def train(args, courses, env, policy, actor, reference, saved):
             residual = target - critic(batch["critic_input"]).flatten()
             explained = float(1-residual.var()/target.var()) if target.var() > 0 else None
         metrics = dict(update=index, stage=args.stage, transitions=len(batch["reward"]), critic_width=meta["critic_feature_width"],
-                       grace_ms=2*GRACE[args.stage], reward_terms=dict(sums), rollout_return=total,
+                       grace_ms=2*courses[0].grace_ticks, reward_terms=dict(sums), rollout_return=total,
                        value_explained_variance=explained, before=before, after=after, lanes=rows, **stats)
         if after["actor"] == before["actor"] and not warm:
             raise RuntimeError("Accepted actor update did not change the actor or encoder")
+        if mixed:
+            reason = numerical_stop(metrics, history)
+            if reason:
+                stop(args.output, index, index-1, reason, observed_ev=str(explained),
+                     prior_ev=[r["value_explained_variance"] for r in history[-12:]])
+                return
+            history = (history + [metrics])[-26:]
+            next_coef, rolling, stop_anchor = anchor_decision(history)
+            metrics.update(anchor_ratio_median_10=rolling, next_anchor_coef=next_coef)
         save_update(checkpoint(args.output, index), actor, critic, scale, opt, metrics)
         replace_json(args.output/f"update-{index:06}.json", metrics)
+        if mixed and stop_anchor:
+            stop(args.output, index, index, "persistent_anchor_ratio_after_decay",
+                 coefficient=anchor_coef, median_10=rolling)
+            return
 
 
 def evaluate(args, courses, env, policy, actor):
@@ -174,6 +216,12 @@ def evaluate(args, courses, env, policy, actor):
                 batches.append(value.copy() if isinstance(value, np.ndarray) else value.detach().cpu().numpy())
 
     fixed = args.job == "fixed"
+    edge = None
+    if fixed and getattr(args, "fork_ppo50", None):
+        from simulation.isaaclab.stair_first_edge import FixedFirstEdge
+        from simulation.isaaclab.stair_sole_geometry import read_sole_shapes
+        edge = FixedFirstEdge(courses, read_sole_shapes(env.stage, env.robot_prim_path))
+        env.observe_first_edge = edge.observe
     reports, _ = evaluate_vector_rollout(env, courses, actor, policy, reset_deltas=deltas,
                                          on_action=capture_inputs if fixed else None)
     if fixed:
@@ -194,6 +242,8 @@ def evaluate(args, courses, env, policy, actor):
                          legacy_levels=s["ascent_levels"]+s["descent_levels"], scheduled=len(c.up_treads+c.down_treads),
                          safe=strict_course_report_valid(s), first_tread=proof.get("surface")=="iic_tread_1",
                          departure_lip=lip, lateral_mae_m=errors[i,0]/r["accepted_ticks"], yaw_mae_deg=errors[i,1]/r["accepted_ticks"]))
+        if edge is not None and i in edge.lanes:
+            rows[-1]["first_edge"] = edge.lanes[i].report(r["outcome"], proof)
     metrics = {}
     for name in sorted({r["course"] for r in rows}):
         group = [r for r in rows if r["course"]==name]
@@ -205,7 +255,8 @@ def evaluate(args, courses, env, policy, actor):
                              first_collision_rate=np.mean([r["first_tread"] or r["departure_lip"] for r in group]),
                              lateral_mae_m=np.mean([r["lateral_mae_m"] for r in group]),
                              yaw_mae_deg=np.mean([r["yaw_mae_deg"] for r in group]))
-    replace_json(args.output/f"{args.job}-{args.start:06}.json",
+    prefix = args.job if args.gate_height is None else f"promotion-h{round(1000*HEIGHTS[args.gate_height]):03}"
+    replace_json(args.output/f"{prefix}-{args.start:06}.json",
                  dict(update=args.start, stage=args.stage, checkpoint_sha256=sha,
                       **({"policy_inputs_sha256": file_digest(sample_path)} if fixed else {}),
                       reset_deltas=deltas, by_course=metrics, lanes=rows))
@@ -227,7 +278,7 @@ def worker(args):
         torch.manual_seed(args.seed)
         torch.set_num_threads(1)
         count = {"train":args.num_envs, "promotion":75, "long":50, "fixed":75}[args.job]
-        courses = make_panel(args.job, args.stage, count, args.start//25)
+        courses = make_panel(args.job, args.stage, count, args.start//25, mixed=args.fork_ppo50 is not None, gate_height=args.gate_height)
         actor = StairMeanPolicy(args.model).to(args.device)
         ref = deepcopy(actor).eval().requires_grad_(False)
         saved = None
@@ -261,6 +312,8 @@ def main():
     p.add_argument("--model", type=Path, default=Path("/workspace/stair-model"))
     p.add_argument("--seed", default=31001, type=int)
     p.add_argument("--resume", action="store_true")
+    p.add_argument("--fork-ppo50", type=Path, help="Parent stable run for the mixed-height continual profile")
+    p.add_argument("--gate-height", type=int, choices=range(5), help=argparse.SUPPRESS)
     p.add_argument("--device", default="cuda:0", choices=["cuda:0"])
     p.add_argument("--headless", action="store_true", required=True)
     p.add_argument("--enable_cameras", action="store_true", required=True)
@@ -273,6 +326,9 @@ def main():
         p.error("Expected Docker, at least 12 lanes, positive updates, nonnegative warm-up and anchor 0 or .005–.02")
     if args.high_rise_anchor_coef is not None and not .005 <= args.high_rise_anchor_coef <= args.official_anchor_coef:
         p.error("The high-rise coefficient must be between .005 and the initial coefficient")
+    if args.fork_ppo50 and (args.num_envs != 75 or args.official_anchor_coef != .005 or args.critic_warmup_updates
+                             or args.high_rise_anchor_coef is not None or args.updates <= 50):
+        p.error("Mixed PPO 50 requires 75 lanes, zero warm-up, anchor .005 and a target above 50")
     if args.job:
         worker(args)
         return
@@ -290,12 +346,16 @@ def main():
     env.update(G1_STAIR_CRITIC_CONTEXT="contact-terrain-v1", G1_STAIR_MATERIAL_PHASE="1", G1_STAIR_SAFE_FINISH="1",
                G1_STAIR_SLIP_ESTIMATOR="material-displacement-v2", G1_STAIR_COMMAND_PROTOCOL="operator-clock-v1")
     env["PYTHONPATH"] = os.pathsep.join([str(Path(__file__).resolve().parents[2]), env.get("PYTHONPATH", "")])
-    def launch(kind, stage, start, end):
+    def launch(kind, stage, start, end, extra=()):
         subprocess.run([sys.executable,"-u","-m","simulation.isaaclab.stair_stable_train",
-                        *sys.argv[1:], "--job",kind,"--stage",str(stage),"--start",str(start),"--end",str(end)],
+                        *sys.argv[1:], "--job",kind,"--stage",str(stage),"--start",str(start),"--end",str(end), *extra],
                        env=env,check=True)
     with (args.output/".writer.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if args.fork_ppo50:
+            from simulation.isaaclab.stair_mixed_run import run
+            run(args, config, launch)
+            return
         path = args.output/"manifest.json"
         if args.resume:
             if json.loads(path.read_text()) != config:
