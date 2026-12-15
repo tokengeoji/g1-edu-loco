@@ -3,6 +3,21 @@
 
 `dev-gpu0`의 기본 학습은 **4단 오르기와 4단 내려가기** 두 조건만 사용한다. 한 단의 높이는 17 cm, 진행 방향 발판 깊이는 33 cm다. 총 높이 차는 68 cm, 발판 네 개의 수평 길이는 132 cm다. 두 코스는 각자 출발 평지와 도착 평지가 있다.
 
+<a id="gpu0-status"></a>
+
+## 2026-12-15 진행 상황
+
+| 호스트 장치 | 역할 | 확인한 상태 |
+| --- | --- | --- |
+| GPU 0 · PCI `19:00.0` | `jsj-g1-stair-a6000-0`에서 4단 상행 144개와 하행 144개를 실행하도록 설정 | 호스트 실행 기록에서 컨테이너 생성·시작과 초기 GPU 검사 통과를 확인했다. Unitree 설치 중 `argcomplete`가 없어 중단됐다. |
+| GPU 1 · PCI `67:00.0` | `jsj-g1-stair-a6000-1`에서 기존 순차 계단 PPO를 실행하고 새 환경에 설치 파일을 제공 | 10:43 UTC에 기존 학습 프로세스가 실행 중이었다. 해당 시점의 최신 기록은 `g1-sequential-vector-continuous/update-000016.json`으로, 1단계 288개 레인에서 120,960개 전이를 수집했다. |
+
+아래 명령의 `gpu1` 변수는 **복사 원본 컨테이너**를 가리킨다. [시작 스크립트](start_gpu0.sh)는 `--gpus device=0`으로 새 컨테이너에 호스트 GPU 0만 할당한다. 각 컨테이너 안에서는 한 장씩 보이므로 둘 다 `cuda:0`이다. 물리 장치는 위 표의 PCI 주소로 구분한다.
+
+**설치 오류와 복구.** [최초 구성](https://github.com/tokengeoji/g1-edu-loco/commit/ae6ca1fca820268c6a0c1fac09b74f916cbe5700)에서 오프라인 설치에 필요한 파일 하나가 빠졌다. [수정 커밋](https://github.com/tokengeoji/g1-edu-loco/commit/0531683a6da407c5c4a8e973986e2353232363ff)에서는 GPU 1의 pip 캐시에서 SHA-256을 확인한 `argcomplete 3.8.0` 설치 파일을 따로 전송한다. 별도 환경에서 같은 오류를 재현한 뒤 의존성 검사를 켠 채 `argcomplete 3.8.0`과 `unitree_rl_lab 0.2.1`의 오프라인 설치를 확인했다. 시작·재시도 관련 테스트 13개가 통과했다.
+
+**다음 확인 항목.** 아래 1절을 다시 실행하면 기존 GPU 0 컨테이너에서 설치를 이어간다. `Ready on` 메시지와 PCI `00000000:19:00.0`이 표시되면 설치와 초기 검사를 마친 상태다. 이 기록 시점에는 GPU 0에서의 복구 완료, PhysX 실행 및 PPO 학습 시작을 확인하지 못했다. 학습은 [별도 명령](#sequential-stair-ppo)으로 시작한다.
+
 ## 1. 학습 서버에서 GPU 0 터미널 열기
 
 **A6000 서버 호스트의 새 SSH 터미널**에서 아래 블록을 실행한다. 기존 GPU 1 컨테이너에 `/workspace/g1-dev-gpu0` 작업본이 있어야 한다. NVIDIA 이미지 이용 조건에 동의한 경우 사용한다. [NVIDIA 컨테이너 사용 조건](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/install_container.html)
@@ -17,7 +32,7 @@ setup=$(docker exec "$gpu1" cat /workspace/g1-dev-gpu0/simulation/isaaclab/start
 
 첫 실행 시 RTX A6000 한 장과 PCI `00000000:19:00.0`을 확인하고 UUID를 고정한다. GPU 1의 주소는 `00000000:67:00.0`이다. 컨테이너 안에서는 각각 할당받은 카드가 `cuda:0`으로 표시된다. 설치가 끝나면 GPU 정책 재생과 단위시험을 거쳐 `Ready on …` 메시지와 함께 `/workspace/g1-edu-loco` 셸이 열린다. 학습은 자동으로 시작되지 않는다. [학습 시작 방법](#sequential-stair-ppo)
 
-설치가 끊어지면 같은 블록을 다시 실행한다. 최초 버전에 이미 복사된 작업본(`ae6ca1f`)도 그대로 사용한다. GPU 1의 pip 캐시에서 SHA-256이 일치하는 `argcomplete 3.8.0` 설치 파일만 따로 전송해 Unitree 설치를 이어간다. 이미지 ID, 원본 리비전 라벨, 장치 할당 또는 격리 설정이 다르면 기존 컨테이너를 보존하고 중단한다. 이미 준비된 셸에 다시 들어가려면 **서버 호스트**에서 다음 명령을 사용한다.
+설치가 끊어지면 같은 블록을 다시 실행한다. 최초 버전에서 복사한 작업본(`ae6ca1f`)도 그대로 사용한다. 이미지 ID, 원본 리비전 라벨, 장치 할당 또는 격리 설정이 다르면 기존 컨테이너를 보존하고 중단한다. 이미 준비된 셸에 다시 들어가려면 **서버 호스트**에서 다음 명령을 사용한다.
 
 ```bash
 docker exec -it -w /workspace/g1-edu-loco jsj-g1-stair-a6000-0 bash -ec 'source simulation/isaaclab/workspace_gpu.sh && exec bash -i'
@@ -158,7 +173,7 @@ g1-train
 g1-train --job parity --num-envs 4 --output /workspace/runs/g1-gpu0-parity
 ```
 
-2026-12-15에 GPU 1 컨테이너에서 GPU 연산을 끄고 Isaac Lab에서 두 코스의 활성 USD 충돌 상자를 읽어 단별 높이 17 cm와 깊이 33 cm를 확인했다. 보상, CLI 전송 및 PPO 50 파일 해시도 확인했다. GPU 0의 실제 Docker 시작과 PhysX 실행 결과는 해당 호스트에서 확인해야 한다.
+2026-12-15에 GPU 1 컨테이너에서 GPU 연산을 끄고 Isaac Lab에서 두 코스의 활성 USD 충돌 상자를 읽어 단별 높이 17 cm와 깊이 33 cm를 확인했다. 보상, CLI 전송 및 PPO 50 파일 해시도 확인했다. GPU 0의 설치 및 실행 상태는 [진행 상황](#gpu0-status)에 기록했다.
 
 ## GPU 1의 과거 실험 기록
 
