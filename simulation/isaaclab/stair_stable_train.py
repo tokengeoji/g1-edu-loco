@@ -21,7 +21,10 @@ def make_panel(kind, stage, width, block):
     from simulation.isaaclab.stair_course import Course, geometry_batch
 
     if kind == "fixed":
-        return geometry_batch(75)
+        cases = geometry_batch(75)
+        for course in cases:
+            course.stable_support = True
+        return cases
     cases = []
     for i in range(width):
         direction = KINDS[i % 3]
@@ -149,7 +152,7 @@ def train(args, courses, env, policy, actor, reference, saved):
 def evaluate(args, courses, env, policy, actor):
     import numpy as np
     from simulation.isaaclab.stair_course import strict_course_report_valid
-    from simulation.isaaclab.stair_train import replace_json
+    from simulation.isaaclab.stair_train import atomic_write, replace_json
     from simulation.isaaclab.stair_vector_collect import evaluate_vector_rollout
     from simulation.isaaclab.stair_verification import file_digest
 
@@ -158,7 +161,27 @@ def evaluate(args, courses, env, policy, actor):
         offsets = (-.08, -.04, 0., .04, .08)
         deltas = [dict(x_m=offsets[i // 15], y_m=0., yaw_rad=0.) for i in range(len(courses))]
     env.measure_route_errors = True
-    reports, _ = evaluate_vector_rollout(env, courses, actor, policy, reset_deltas=deltas)
+    sha = file_digest(checkpoint(args.output, args.start))
+    samples = {name: [] for name in ("slot", "episode_tick", "body_history", "depth_history", "raw_action")}
+
+    def capture_inputs(action):
+        # Preserve the actual policy call at reset and every simulated second.
+        # The first pair also permits a lane-by-lane depth initialization check.
+        select = np.flatnonzero(action["episode_tick"] % 500 == 0)
+        if select.size:
+            for key, batches in samples.items():
+                value = action[key][select]
+                batches.append(value.copy() if isinstance(value, np.ndarray) else value.detach().cpu().numpy())
+
+    fixed = args.job == "fixed"
+    reports, _ = evaluate_vector_rollout(env, courses, actor, policy, reset_deltas=deltas,
+                                         on_action=capture_inputs if fixed else None)
+    if fixed:
+        sample_path = args.output / f"fixed-inputs-{args.start:06}.npz"
+        arrays = {name: np.concatenate(batches) for name, batches in samples.items()}
+        if set(arrays["slot"][arrays["episode_tick"] == 0]) != set(range(len(courses))):
+            raise ValueError("Missing initial policy input on the fixed panel")
+        atomic_write(sample_path, lambda f: np.savez_compressed(f, **arrays, checkpoint_sha256=sha))
     errors = env.route_error_sums
     rows = []
     for i, (c, r) in enumerate(zip(courses, reports, strict=True)):
@@ -167,7 +190,7 @@ def evaluate(args, courses, env, policy, actor):
         lip = (c.kind == "down" and proof.get("surface") == c.approach_name and
                abs(proof["point_w"][0] - c.truth["start_x_m"]) <= .02)
         rows.append(dict(course=c.kind, rise=c.rise_m, going=c.going_m, steps=c.steps, outcome=r["outcome"],
-                         reached=s.get("max_step_reached", s["ascent_levels"]+s["descent_levels"]),
+                         reached=s["max_step_reached"],
                          legacy_levels=s["ascent_levels"]+s["descent_levels"], scheduled=len(c.up_treads+c.down_treads),
                          safe=strict_course_report_valid(s), first_tread=proof.get("surface")=="iic_tread_1",
                          departure_lip=lip, lateral_mae_m=errors[i,0]/r["accepted_ticks"], yaw_mae_deg=errors[i,1]/r["accepted_ticks"]))
@@ -177,11 +200,14 @@ def evaluate(args, courses, env, policy, actor):
         metrics[name] = dict(trials=len(group), first_step_rate=np.mean([r["reached"]>0 for r in group]),
                              fraction_steps=sum(r["reached"] for r in group)/sum(r["scheduled"] for r in group),
                              safe_rate=np.mean([r["safe"] for r in group]), mean_steps=np.mean([r["reached"] for r in group]),
+                             mean_steps_40ms=np.mean([r["legacy_levels"] for r in group]),
+                             mean_steps_150ms=np.mean([r["reached"] for r in group]),
                              first_collision_rate=np.mean([r["first_tread"] or r["departure_lip"] for r in group]),
                              lateral_mae_m=np.mean([r["lateral_mae_m"] for r in group]),
                              yaw_mae_deg=np.mean([r["yaw_mae_deg"] for r in group]))
     replace_json(args.output/f"{args.job}-{args.start:06}.json",
-                 dict(update=args.start, stage=args.stage, checkpoint_sha256=file_digest(checkpoint(args.output,args.start)),
+                 dict(update=args.start, stage=args.stage, checkpoint_sha256=sha,
+                      **({"policy_inputs_sha256": file_digest(sample_path)} if fixed else {}),
                       reset_deltas=deltas, by_course=metrics, lanes=rows))
 
 

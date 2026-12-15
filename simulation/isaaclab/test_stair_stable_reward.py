@@ -78,4 +78,6 @@ class StableSupportTest(unittest.TestCase):
             self.assertEqual({c.kind for c in train if c.steps==12},{"down","up"})
             self.assertEqual(max(c.rise_m for c in train),rise)
             self.assertEqual(len(make_panel("promotion",stage,75,0)),75)
-            self.assertTrue(all(c.steps==4 for c in make_panel("fixed",stage,75,0)))
+            fixed = make_panel("fixed",stage,75,0)
+            self.assertTrue(all(c.steps==4 and c.stable_support for c in fixed))
+            self.assertEqual(len({(c.kind, c.rise_m, c.going_m) for c in fixed}), 75)
