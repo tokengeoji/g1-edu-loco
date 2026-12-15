@@ -273,6 +273,7 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
             break
 
     data = {name: torch.stack(tensors) for name, tensors in rows.items()}
+    rows.clear()  # Release per-decision tensors before compacting valid transitions.
     values = data["value"]
     valid = data.pop("valid")
     bootstrap = torch.zeros_like(values[-1])

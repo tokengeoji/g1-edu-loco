@@ -78,6 +78,7 @@ def worker(args):
                     dict(transitions=len(batch["reward"]), ticks=meta["engine_ticks"], seconds=seconds)
                 )
                 del batch
+            torch.cuda.empty_cache()
             free, total = torch.cuda.mem_get_info()
             r = rows[-1]
             replace_json(
@@ -440,7 +441,15 @@ def supervise(args):
                 if "out of memory" in detail or "erroroutofdevicememory" in detail:
                     return None
                 raise RuntimeError(f"Capacity probe failed. See {log}")
-        return json.loads(path.read_text())
+        measurement = json.loads(path.read_text())
+        # The lockstep collector retains its input rows while stacking the entire
+        # 20 s horizon. Count just the three large float32 observations twice.
+        horizon = 20 * 50
+        required_mib = math.ceil(2 * horizon * width * (768 + 8*18*32 + 792) * 4 / 2**20)
+        measurement["full_rollout_input_min_mib"] = required_mib
+        measurement["fits_full_rollout_inputs"] = required_mib <= measurement["device_free_mib"]
+        replace_json(path,measurement)
+        return measurement if measurement["fits_full_rollout_inputs"] else None
 
     if (root / "capacity.json").exists():
         width = json.loads((root / "capacity.json").read_text())["selected"]
