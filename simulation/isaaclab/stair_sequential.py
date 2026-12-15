@@ -10,6 +10,9 @@ from simulation.isaaclab.stair_course import FLOOR, LANDING, SUPPORT_STEPS, Cour
 
 GEOMETRIES = tuple((h, g) for h in (0.14, 0.19, 0.24) for g in (0.30, 0.29, 0.28))
 TERMS = ("step", "destination", "standing", "failure", "time", "unfinished")
+POSITION_LIMIT_TICKS = 150
+TORQUE_SPEED_LIMIT_TICKS = 50
+POSITION_MARGIN_RAD = 0.05
 
 
 def panel(stage, count):
@@ -160,6 +163,8 @@ def hardware_trip(q, dq, torque, bounds, speed_cap, torque_cap, counts):
     over = torch.stack(((position < lower) | (position > upper),
                         dq.abs() > speed_cap, torque.abs() > torque_cap))
     counts = sustained_excess(counts, over)
-    tripped = counts >= 50
-    tripped[0] |= (position < lower - 0.05) | (position > upper + 0.05)
+    tripped = counts >= TORQUE_SPEED_LIMIT_TICKS
+    tripped[0] = ((counts[0] >= POSITION_LIMIT_TICKS)
+                  | (position < lower - POSITION_MARGIN_RAD)
+                  | (position > upper + POSITION_MARGIN_RAD))
     return counts, tripped

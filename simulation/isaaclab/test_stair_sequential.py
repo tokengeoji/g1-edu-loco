@@ -103,7 +103,7 @@ class SequentialTest(unittest.TestCase):
             counts = sustained_excess(counts, flags)
             self.assertEqual(counts.max() >= 50, i == 99)
 
-    def test_urdf_trip_on_one_joint_for_50_ticks_or_over_margin(self):
+    def test_urdf_position_trip_at_150_ticks_and_speed_torque_at_50(self):
         import torch
         from simulation.isaaclab.stair_sequential import hardware_trip, urdf_position_bounds
         from simulation.isaaclab.stair_policy import _contract_rows
@@ -123,13 +123,13 @@ class SequentialTest(unittest.TestCase):
         v[4, j], t[4, j] = 2, -2
         cap = torch.ones(len(names))
         counts = torch.zeros(3, *q.shape, dtype=torch.int32)
-        for tick in range(1, 52):
-            if tick == 49:
+        for tick in range(1, 152):
+            if tick == 149:
                 q[3, j] = bounds[0, j]
-            if tick == 50:
+            if tick == 150:
                 q[3, j] -= 0.001
             counts, trips = hardware_trip(q, v, t, bounds, cap, cap, counts)
-            self.assertEqual(trips.any(dim=(0, 2)).tolist(), [False, tick >= 50, True, False, tick >= 50])
+            self.assertEqual(trips.any(dim=(0, 2)).tolist(), [False, tick >= 150, True, False, tick >= 50])
         self.assertEqual(trips[:, 4, j].tolist(), [False, True, True])
 
     def test_evaluation_counts_use_actual_triggers_and_disjoint_courses(self):

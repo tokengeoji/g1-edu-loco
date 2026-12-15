@@ -41,7 +41,9 @@ def worker(args):
     from isaaclab.app import AppLauncher
 
     from simulation.isaaclab.stair_policy import load_config
-    from simulation.isaaclab.stair_sequential import SequentialTracker, panel
+    from simulation.isaaclab.stair_sequential import (
+        POSITION_LIMIT_TICKS, POSITION_MARGIN_RAD, TORQUE_SPEED_LIMIT_TICKS, SequentialTracker, panel,
+    )
     from simulation.isaaclab.stair_smoke import USD
     from simulation.isaaclab.stair_train import check_runtime, replace_json
     from simulation.policy.training_prep.stair_network import StairMeanPolicy
@@ -126,8 +128,9 @@ def worker(args):
                     depth_hz=30,
                     action_delay_ms=[0, 20],
                     position_trip_urdf_bounds_rad=env.position_trip_bounds.T.tolist(),
-                    position_trip_immediate_excess_rad=0.05,
-                    sustained_limit_ticks=50,
+                    position_trip_immediate_excess_rad=POSITION_MARGIN_RAD,
+                    position_limit_ticks=POSITION_LIMIT_TICKS,
+                    torque_speed_limit_ticks=TORQUE_SPEED_LIMIT_TICKS,
                     **env.joints.contract(),
                 ),
             )
