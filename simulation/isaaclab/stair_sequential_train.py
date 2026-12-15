@@ -69,7 +69,15 @@ def worker(args):
         )
         env.evaluation_identity = (args.seed, 0)
         env.joints.verify_axes(env.robot, env.sim, env.stage, env.robot_prim_path)
-        if args.job == "probe":
+        if args.job == "parity":
+            from simulation.isaaclab.stair_sequential_parity import compare_physx, verify_live_lane_resets
+            actor.load_state_dict(torch.load(args.ppo50, map_location="cpu", weights_only=True)["mean_policy"])
+            resets = verify_live_lane_resets(env, policy, args.seed)
+            torch.manual_seed(args.seed)
+            report = compare_physx(env, policy, actor, args.seed)
+            report["lane_resets"] = resets
+            replace_json(args.output / "physx-parity.json", report)
+        elif args.job == "probe":
             from simulation.isaaclab.stair_train import make_critic
             from simulation.isaaclab.stair_vector_collect import collect_vector_rollout
 
@@ -275,7 +283,8 @@ def run_stage(args, env, courses, actor, policy):
     import torch
 
     from simulation.isaaclab.stair_ppo_optimizer import restore_ppo_optimizer, split_official_optimizer
-    from simulation.isaaclab.stair_sequential import TERMS
+    from simulation.isaaclab.stair_sequential_collect import SequentialCollector
+    from simulation.isaaclab.stair_sequential_physics import SequentialPhysics
     from simulation.isaaclab.stair_stable_train import checkpoint, save_update
     from simulation.isaaclab.stair_train import (
         INITIAL_STD,
@@ -284,7 +293,6 @@ def run_stage(args, env, courses, actor, policy):
         ppo_update,
         replace_json,
     )
-    from simulation.isaaclab.stair_vector_collect import collect_vector_rollout
     from simulation.isaaclab.stair_verification import actor_digest, file_digest
 
     root = args.output
@@ -356,6 +364,9 @@ def run_stage(args, env, courses, actor, policy):
     coef = 0.005 if args.stage <= 3 else 0.002
     # If export was interrupted, repeat the deterministic evaluation at the saved boundary.
     at_promotion = bool(checkpoints and previous["stage"] == args.stage and streak >= 2)
+    collector = SequentialCollector(SequentialPhysics(env), policy)
+    if not at_promotion:
+        collector.reset(args.seed, 3 * (index + 1))
     while True:
         arrays = None
         if not at_promotion:
@@ -363,20 +374,16 @@ def run_stage(args, env, courses, actor, policy):
             warm = opt.param_groups[0]["warmup_remaining"] > 0
             actor.requires_grad_(not warm)
             scale.requires_grad_(not warm)
+            torch.cuda.synchronize()
+            torch.cuda.reset_peak_memory_stats()
             start = monotonic()
+            batch, meta = collector.collect(critic, scale, actor, steps=420)
+            torch.cuda.synchronize()
+            collection_seconds = monotonic() - start
+            if meta["transitions"] != len(courses) * 420 or meta["engine_ticks"] != 4200:
+                raise RuntimeError("Incomplete fixed-width on-policy batch")
+            then = monotonic()
             for attempt in range(3):
-                identity = (args.seed, index * 3 + attempt)
-                batch, rows, meta = collect_vector_rollout(
-                    env,
-                    courses,
-                    None,
-                    critic,
-                    scale,
-                    actor,
-                    policy,
-                    domain_identity=identity,
-                    training_identity=identity,
-                )
                 try:
                     stats = ppo_update(
                         actor, critic, scale, opt, batch, official_reference=ref, anchor_coef=coef
@@ -385,8 +392,11 @@ def run_stage(args, env, courses, actor, policy):
                 except PPOUpdateRejected:
                     if attempt == 2:
                         raise
-            if any(set(row["reward_terms"]) - set(TERMS) for row in rows):
-                raise ValueError("Unexpected reward in sequential PPO ledger")
+                    # The native rollback restores RNG as well as Adam and weights.
+                    # Give the same sealed transitions a fresh minibatch permutation.
+                    torch.rand((), device=scale.device)
+            torch.cuda.synchronize()
+            ppo_seconds = monotonic() - then
             result = float(batch["reward"].double().sum())
             ratio = stats.get("official_anchor_to_abs_policy_loss")
             ratios = (ratios + [ratio])[-10:] if ratio is not None else []
@@ -408,31 +418,25 @@ def run_stage(args, env, courses, actor, policy):
                 lanes=len(courses),
                 transitions=len(batch["reward"]),
                 seconds=monotonic() - start,
-                mean_return=result / len(courses),
+                collection_seconds=collection_seconds,
+                ppo_seconds=ppo_seconds,
+                ppo_attempts=attempt + 1,
+                reward_per_lane_window=result / len(courses),
                 ratios=ratios,
                 anchor_median10=median,
                 anchor_above_20pct=median is not None and median > 0.20,
                 device_used_mib=(torch.cuda.mem_get_info()[1] - torch.cuda.mem_get_info()[0]) // 2**20,
                 peak_torch_mib=torch.cuda.max_memory_allocated() // 2**20,
-                engine_ticks=meta["engine_ticks"],
-                depth_frames=policy.frame_id + 1,
+                **{k: meta[k] for k in ("engine_ticks", "start_tick", "end_tick", "depth_frames",
+                                         "lane_exposures", "outcomes", "success_terminated",
+                                         "hardware_terminations", "reward_sums")},
                 **stats,
             )
-            if index <= 2:
-                from collections import Counter
-
-                metrics["outcomes"] = dict(Counter(row["outcome"] for row in rows))
-                metrics["success_terminated"] = sum(row["support"]["success_terminated"] for row in rows)
-                metrics["reward_sums"] = {k: sum(r["reward_terms"].get(k, 0.0) for r in rows) for k in TERMS}
-                expected_frames = 1 + (meta["engine_ticks"] - 1) * 30 // 500
-                if metrics["depth_frames"] != expected_frames:
-                    raise RuntimeError("Unexpected ZOH capture count")
-                if not math.isclose(
-                    sum(metrics["reward_sums"].values()), result, abs_tol=1e-4 * len(courses)
-                ):
-                    raise RuntimeError("Rollout reward disagrees with six-term ledger")
-            del batch, rows, meta
-            if index % 50 == 0:
+            metrics["transitions_per_second"] = metrics["transitions"] / metrics["seconds"]
+            if not math.isclose(sum(meta["reward_sums"].values()), result, rel_tol=0., abs_tol=1e-4 * len(courses)):
+                raise RuntimeError("Rollout reward disagrees with six-term ledger")
+            del batch, meta
+            if index % 25 == 0:
                 evaluation, arrays = evaluate(args, env, courses, actor, policy, capture=True)
                 groups = evaluation["groups"]
                 passed = all(
@@ -440,15 +444,22 @@ def run_stage(args, env, courses, actor, policy):
                 )
                 streak = streak + 1 if passed else 0
                 at_promotion = streak >= 2
+                evaluation.update(update=index, stage=args.stage, passed=bool(passed), streak=streak)
                 replace_json(root / f"eval-{index:06}.json", evaluation)
                 print(f"Evaluation {index}: {evaluation['course_counts']} {evaluation['hardware_terminations']}",
                       flush=True)
             metrics["streak"] = streak
-            if index == 2 or index % 50 == 0:
+            if index % 25 == 0 or (args.job == "smoke" and index == 2):
                 metrics["after"] = {"actor": actor_digest(actor.state_dict())}
                 save_update(checkpoint(root, index), actor, critic, scale, opt, metrics)
             replace_json(root / f"update-{index:06}.json", metrics)
-            print(f"stage {args.stage} update {index} mean return {metrics['mean_return']:.2f}", flush=True)
+            print(f"stage {args.stage} update {index} {metrics['transitions']} transitions in "
+                  f"{metrics['seconds']:.1f}s (collect {collection_seconds:.1f}s, PPO {ppo_seconds:.1f}s), "
+                  f"hardware {metrics['hardware_terminations']}", flush=True)
+            if args.job == "smoke" and index == 2:
+                return
+            if index % 25 == 0 and not at_promotion:
+                collector.reset(args.seed, 3 * (index + 1))
         if at_promotion:
             if args.stage == 6:
                 check_24cm(env)
@@ -572,8 +583,8 @@ def main():
         "--ppo50", type=Path, default=Path("/workspace/runs/g1-stable-step-100/update-000050.pt")
     )
     parser.add_argument("--seed", type=int, default=31001)
-    parser.add_argument("--num-envs", type=int)
-    parser.add_argument("--job", choices=["probe", "stage"])
+    parser.add_argument("--num-envs", type=int, default=288)
+    parser.add_argument("--job", choices=["probe", "stage", "parity", "smoke"])
     parser.add_argument("--stage", type=int, default=1)
     args = parser.parse_args()
     setup()

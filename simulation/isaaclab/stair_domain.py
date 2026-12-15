@@ -19,19 +19,23 @@ def domain_profile():
     return canonical_profile(os.environ.get("G1_STAIR_DOMAIN_PROFILE", "off"), "off", PROFILES[1:])
 
 
-def sample(profile, seed, rollout, count, links):
+def sample(profile, seed, rollout, count, links, *, lane_episodes=None):
     """Separate RNG by physical lane and factor, including with a larger cohort."""
     profile = canonical_profile(profile, "off", PROFILES[1:])
     factors = profile.split(",")
     if len(factors) > 1:
         combined = [{} for _ in range(count)]
         for factor in factors:
-            for row, draws in zip(combined, sample(factor, seed, rollout, count, links), strict=True):
+            for row, draws in zip(combined, sample(factor, seed, rollout, count, links, lane_episodes=lane_episodes), strict=True):
                 row.update(draws)
         return combined
     values = []
-    for slot in range(count):
-        rng = np.random.default_rng(np.random.SeedSequence([seed, rollout, slot, PROFILES.index(profile)]))
+    lanes = ((slot, 0) for slot in range(count)) if lane_episodes is None else lane_episodes
+    for slot, episode in lanes:
+        sequence = [seed, rollout, int(slot), PROFILES.index(profile)]
+        if episode:
+            sequence.append(int(episode))
+        rng = np.random.default_rng(np.random.SeedSequence(sequence))
         if profile == "terrain-friction-v1":
             value = {"terrain_mu": float(rng.uniform(.6, 1.2))}
         elif profile == "link-mass-v1":
@@ -100,6 +104,9 @@ class StairDomain:
             self.nominal_mu = self.witness.get_material_properties().clone()
         self.active = False
         self.pushes = {}
+        self.push_start = torch.zeros(env.count, dtype=torch.long, device=env.device)
+        self.push_forces = torch.zeros((env.count, self.mass.shape[1], 3), device=env.device)
+        self.push_y = torch.zeros(env.count, device=env.device)
 
     def reset(self, identity, deltas):
         """Restore nominal physics for evaluation as well as after interrupted collections."""
@@ -110,6 +117,8 @@ class StairDomain:
         balanced = bool(sampled) and "entry-pose-v1" in self.factors and exposure_profile() == MODE
         if balanced:
             balance_entry_pose(sampled, *identity)
+        self.identity = identity
+        self.episodes = np.zeros(self.env.count, dtype=np.int64)
         self.active = bool(sampled)
         self.pushes = {}
         receipt = dict(profile=self.profile if sampled else "nominal", identity=identity, samples=sampled,
@@ -159,6 +168,7 @@ class StairDomain:
             deltas = [dict(x_m=d["x_m"], y_m=d["y_m"]+s["y_m"], yaw_rad=d["yaw_rad"]+s["yaw_rad"])
                       for d, s in zip(source, sampled, strict=True)]
         if "lateral-push-v1" in self.factors:
+            self._push_plan(self.env.indices, sampled)
             for slot, row in enumerate(sampled):
                 if row["start_tick"] is None:
                     continue
@@ -166,6 +176,58 @@ class StairDomain:
                     self.pushes.setdefault(tick, []).append((slot, row["force_y_n"]))
         self.receipt = receipt
         return deltas, receipt
+
+    def _push_plan(self, ids, rows):
+        if not rows:
+            self.push_y[ids] = 0.
+            return
+        self.push_start[ids] = self.push_start.new_tensor([s["start_tick"] or 0 for s in rows])
+        self.push_y[ids] = self.push_y.new_tensor([s["force_y_n"] if s["start_tick"] else 0. for s in rows])
+
+    def reset_lanes(self, slots):
+        """Draw each new episode independently and write PhysX properties only for those rows."""
+        if not self.active:
+            return None
+        self.episodes[slots] += 1
+        rows = sample(self.profile, *self.identity, len(slots), self.mass.shape[1],
+                      lane_episodes=list(zip(slots, self.episodes[slots])))
+        host_ids = self.indices[slots]
+        ids = host_ids.to(self.env.device)
+        if "terrain-friction-v1" in self.factors:
+            for lane, row in zip(slots, rows):
+                mat = self.materials[lane]
+                mat.GetStaticFrictionAttr().Set(row["terrain_mu"])
+                mat.GetDynamicFrictionAttr().Set(row["terrain_mu"])
+            self.env.sim.forward()
+        # These PhysX setters index a full-sized source buffer with host lane IDs.
+        if "link-mass-v1" in self.factors:
+            scales = self.mass.new_tensor([s["link_mass_scale"] for s in rows])
+            mass, inertia = self.mass.clone(), self.inertia.clone()
+            mass[host_ids] *= scales
+            inertia[host_ids] *= scales[..., None]
+            self.view.set_masses(mass, host_ids)
+            self.view.set_inertias(inertia, host_ids)
+            self.env.all_masses[slots] = mass[host_ids].sum(dim=1).cpu().numpy()
+        if "link-com-v1" in self.factors:
+            com = self.com.clone()
+            com[host_ids, :, :3] *= com.new_tensor([s["link_com_offset_scale"] for s in rows])
+            self.view.set_coms(com, host_ids)
+        if "pd-gains-v1" in self.factors:
+            self.env.joints.kp[ids] = self.kp * self.kp.new_tensor([s["kp_scale"] for s in rows])
+            self.env.joints.kd[ids] = self.kd * self.kd.new_tensor([s["kd_scale"] for s in rows])
+        if "lateral-push-v1" in self.factors:
+            self._push_plan(ids, rows)
+        if "entry-pose-v1" in self.factors:
+            return self.kp.new_tensor([[s["y_m"], s["yaw_rad"]] for s in rows])
+        return None
+
+    def push_lanes(self, age_ticks, active):
+        """Apply the existing 50-tick disturbance against each lane's episode clock."""
+        if "lateral-push-v1" in self.factors and self.active:
+            local = age_ticks - self.push_start
+            self.push_forces[:, self.env.torso, 1] = torch.where(active & (local >= 0) & (local < 50),
+                                                                 self.push_y, 0.)
+            self.view.apply_forces_and_torques_at_position(self.push_forces, None, None, self.env.indices, True)
 
     def push(self, tick):
         if tick not in self.pushes:

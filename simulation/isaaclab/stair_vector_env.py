@@ -256,6 +256,8 @@ class StairVectorEnv:
             raise ValueError("A domain sampling identity was supplied to a nominal simulator")
         domain_receipt = None
         if self.sequential:
+            self.entry_offsets = self.lanes_t.new_zeros(self.count, 3) if reset_deltas is None else (
+                self.lanes_t.new_tensor([[d[k] for k in ("x_m", "y_m", "yaw_rad")] for d in reset_deltas]))
             self.excess = torch.zeros((3, self.count, 29), dtype=torch.int32, device=self.device)
             if training_domain is None:
                 training_domain = self.evaluation_identity
@@ -303,6 +305,11 @@ class StairVectorEnv:
         root[:, 2] += height - observed
         self._write_state(root, q, zeros, zeros)
         self.state = self._read_state()
+        if self.sequential:
+            self.reset_root = root.clone()
+            self.reset_joints = q.clone()
+            self.reset_torso_xy = self.state["torso_pose"][:, :2].clone()
+            self.zero_efforts = torch.zeros_like(q)
         baseline = None
         self.reset_roundoff_correction = None
         if reset_deltas is not None:
@@ -338,9 +345,45 @@ class StairVectorEnv:
             self.reset_metadata["reset_roundoff_correction"] = self.reset_roundoff_correction
         if domain_receipt is not None:
             self.reset_metadata["domain_randomization"] = domain_receipt
+        if self.sequential:
+            self.episode_root = self.state["root"].clone()
         self.previous_target = self.state["q"].clone()
         self.engine_start = self.sim.current_time_step_index
         return self.state
+
+    def place_reset_lanes(self, ids):
+        """Move a terminated row out of its terminal state during the remainder of the hold."""
+        q = self.reset_joints[ids]
+        self._write_state(self.episode_root[ids], q, torch.zeros_like(q), self.zero_efforts, ids)
+
+    def reset_lanes(self, ids):
+        """Start only these episodes at the policy boundary, with fresh physics and entry draws."""
+        slots = ids.cpu().numpy()
+        delta = self.entry_offsets[ids].clone()
+        if self.domain is not None:
+            sample = self.domain.reset_lanes(slots)
+            if sample is not None:
+                delta[:, 1:] += sample
+        self.robot.reset(ids)
+        root = self.reset_root[ids].clone()
+        q = self.reset_joints[ids]
+        zeros = torch.zeros_like(q)
+        # Same measured-torso pivot as the full reset. A root yaw alone moves the torso in XY.
+        half = delta[:, 2] / 2
+        zero = torch.zeros_like(half)
+        turn = torch.stack((half.cos(), zero, zero, half.sin()), dim=1)
+        root[:, 3:7] = quat_mul(turn, root[:, 3:7])
+        self._write_state(root, q, zeros, self.zero_efforts, ids)
+        root[:, :2] += self.reset_torso_xy[ids] + delta[:, :2] - self.robot.data.body_link_pose_w[ids, self.torso, :2]
+        self._write_state(root, q, zeros, self.zero_efforts, ids)
+        self.episode_root[ids] = root
+        self.excess[:, ids] = 0
+        self.previous_target[ids] = q
+        self.active_t[ids] = True
+        self.active[slots] = True
+        self.accepted_ticks[slots] = 0
+        self.state = self._read_state()
+        return torch.as_tensor(self.all_masses[slots], device=self.device)
 
     def _reset_pose_delta(self, root, q, zeros, reset_deltas):
         """Apply horizontal pose offsets about the measured release torso."""
@@ -370,18 +413,19 @@ class StairVectorEnv:
                                                      (initial, turned_state, ref_slot, chain, reference))
         return baseline.cpu().tolist()
 
-    def observe(self):
+    def observe(self, command=None):
         if self.tick % POLICY_TICKS:
             raise RuntimeError("Policy observation requested between control boundaries")
         state = self.state
         quat = state["torso_pose"][:, 3:]
         gravity = quat_apply_inverse(quat, quat.new_tensor((0., 0., -1.)).expand(self.count, -1))
         angular = quat_apply_inverse(quat, state["torso_vel"][:, 3:])
-        if self.command_source is None:
-            command = state["q"].new_tensor([tracker.velocity_command(None) if active else (0., 0., 0.)
-                                             for active, tracker in zip(self.active, self.trackers)])
-        else:
-            command = self.command_source.command(self, gravity, angular)
+        if command is None:
+            if self.command_source is None:
+                command = state["q"].new_tensor([tracker.velocity_command(None) if active else (0., 0., 0.)
+                                                 for active, tracker in zip(self.active, self.trackers)])
+            else:
+                command = self.command_source.command(self, gravity, angular)
         q = ((state["q"] - self.joints.q_default) * self.joints.sign)[:, self.joints.inverse_mapping]
         dq = (state["dq"] * self.joints.sign)[:, self.joints.inverse_mapping]
         return dict(angular=angular, gravity=gravity, command=command, q_rel=q, dq=dq)

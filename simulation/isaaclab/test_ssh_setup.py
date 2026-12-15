@@ -102,7 +102,7 @@ class SshSetupTest(unittest.TestCase):
         (sdk / "prepare.sh").write_text('[[ ! -f "$TEST_FOLDER/offline" ]] || exit 19\n'
                                         'echo prepared >> "$TEST_FOLDER/prepare-calls"\n')
         git = ["git", "-C", str(remote)]
-        subprocess.run(git + ["init", "-q", "-b", "jsj"], env=self.env, check=True)
+        subprocess.run(git + ["init", "-q", "-b", "dev"], env=self.env, check=True)
         subprocess.run(git + ["add", "."], env=self.env, check=True)
         commit = ["-c", "user.name=fixture", "-c", "user.email=fixture@invalid", "commit", "-qm"]
         subprocess.run(git + commit + ["initial"], env=self.env, check=True)

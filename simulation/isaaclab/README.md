@@ -171,25 +171,31 @@ G1_STAIR_LANE_LAYOUT=centered /isaac-sim/python.sh -m simulation.isaaclab.stair_
 
 [기준선·캘리브레이션·스모크 결과](../../docs/experiments/2026-12-13-stable-step/README.md) · [75레인 PPO 50·100 결과와 ONNX 내보내기](../../docs/experiments/2026-12-13-stable-100/README.md)
 
+<a id="sequential-stair-ppo"></a>
+
 ## 14·19·24 cm 순차 계단 PPO
 
-**A6000 Isaac Lab 컨테이너 내부**에서 실행한다. 이 컨테이너에 있는 공개 Stair 모델, 기존 PPO 50과 ONNX Runtime을 사용한다.
+**A6000 Isaac Lab 컨테이너 내부**에서 실행한다. 이 컨테이너에 있는 공개 Stair 모델, 기존 PPO 50과 ONNX Runtime을 사용한다. 현재 A6000의 전용 `dev` 작업 디렉터리는 `/workspace/g1-dev`이고, 위 SSH 절차로 새로 복제한 컨테이너에서는 `/workspace/g1-edu-loco`를 사용한다.
 
 ```bash
-cd /workspace/g1-sequential-stairs
+cd /workspace/g1-dev
 export PYTHONPATH="$PWD:/workspace/runs/isaac-g1-official-stair-ft-v1/verification/ort-lib"
 /isaac-sim/python.sh -u -m simulation.isaaclab.stair_sequential_train \
-  --official-init --output /workspace/runs/g1-sequential-stairs
+  --ppo50-init --num-envs 288 --output /workspace/runs/g1-sequential-dev
 ```
 
-기본 실행은 A6000에서 레인 폭을 바꾸며 양안 깊이 렌더링과 PhysX 스텝을 함께 측정한다. 10단계에서 9개 지형을 균등 배치하고 긴 계단 비중 25%를 유지할 수 있도록 36개 단위로 폭을 선택한다. `probe-*.json`은 후보별 실제 시간과 측정 종료 시점의 장치 메모리를, `capacity.json`은 선택된 폭을 기록한다. 처리량은 같은 GPU의 다른 작업에 따라 달라질 수 있다.
+기본 실행은 A6000에서 288레인을 사용한다. 기존 용량 탐색은 새 디렉터리에서 `--num-envs 0`으로 실행한다. 10단계에서 9개 지형을 균등 배치하고 긴 계단 비중 25%를 유지할 수 있도록 36개 단위로 폭을 선택한다. `probe-*.json`은 후보별 실제 시간과 측정 종료 시점의 장치 메모리를, `capacity.json`은 선택된 폭을 기록한다. 처리량은 같은 GPU의 다른 작업에 따라 달라질 수 있다.
 
 1단계의 공개 정책과 PPO 50을 동일한 초기 조건·랜덤 시드에서 한 번씩 평가한다. 레인당 평균 비할인 반환이 높은 정책을 선택하며 동점이면 공개 정책을 사용한다. `baseline.json`에서 결과를 확인한다. 공개 정책으로 시작하면 처음 20회는 Critic만 갱신한다. 앵커 계수는 14 cm에서 0.005, 19 cm부터 0.002이다. `anchor_above_20pct`는 최근 10회 앵커 손실과 절대 정책 손실 비율 중앙값의 점검 표시다.
 
 정책 틱마다 시간 보상 −0.04를 적용한다. 다음 단에서 체중의 35% 이상을 한 발로 40 ms 지지하면 최초 한 번 +15, 전 단 통과 후 마지막 평지 지지 시 +40이다. 양발이 각각 체중의 10% 이상을 지지하고 몸통 속도 ≤0.1 m/s, 요 속도 ≤0.2 rad/s, 몸통 위쪽 축의 수직 성분 ≥0.8이면 안정 정지를 누적한다. 출발·최종 평지 각각 연속 1초에 +5이고, 최종 정지와 같은 물리 틱에 성공 종료한다. 실패는 −100, 기한까지 목적지 미도달은 −20이다. 위치는 Unitree 원본 URDF의 관절별 하한·상한을 기준으로 판정한다. 범위 밖으로 0.05 rad를 초과한 틱 또는 같은 축이 범위 밖에 150틱(300 ms) 연속 머문 틱에 실패로 종료한다. 속도와 적용 토크는 같은 축·항목이 50틱 연속 한계를 초과하면 실패로 종료한다. 하드웨어 한계와 24 cm 양발·한 발 지지 자세 계산은 [사전 검증 기록](../../docs/experiments/2026-12-14-sequential-stairs/preflight.json)에 있다.
 
-50회마다 평균 행동으로 평가하고 체크포인트를 저장한다. 기존 승급 기준인 첫 단 도달률 ≥80%, 전체 단수 대비 통과율 ≥65%, 성공 종료율 ≥40%를 코스별로 연속 두 번 충족하면 승급한다. 24 cm 진입 전에 정적 자세를 현재 PhysX 관절 한계와 다시 대조한다. 승급 및 10단계 완료 시 실제 평가 입력으로 결합형·분리형 ONNX의 29축 최대 절대 오차 ≤1e−5를 확인한다. 결과는 `stage-*-onnx/parity.json`과 `final-onnx/parity.json`에 저장된다.
+25회마다 평균 행동으로 평가하고 체크포인트를 저장한다. 12단은 도달·완주 수를 별도로 표시하고 승급 계산에서는 진행 방향에 따라 상행 또는 하행에 포함한다. 기존 승급 기준인 첫 단 도달률 ≥80%, 전체 단수 대비 통과율 ≥65%, 성공 종료율 ≥40%를 코스별로 연속 두 번 충족하면 승급한다. 24 cm 진입 전에 정적 자세를 현재 PhysX 관절 한계와 다시 대조한다. 승급 및 10단계 완료 시 실제 평가 입력으로 결합형·분리형 ONNX의 29축 최대 절대 오차 ≤1e−5를 확인한다. 결과는 `stage-*-onnx/parity.json`과 `final-onnx/parity.json`에 저장된다.
 
-스모크의 1·2회 업데이트는 본 학습에 포함된다. `update-000002.json`과 `update-000002.pt`가 첫 재개 지점이다. 중단된 실행에 같은 명령을 사용하면 마지막 체크포인트부터 이어간다.
+학습은 288레인에서 정책 행동 420개씩, 업데이트당 120,960개 전이를 수집한다. 중간에 종료한 레인은 해당 2 ms 틱의 보상과 사유를 확정하고 다음 20 ms 경계부터 새 행동을 받는다. 종료와 시간 만료에서는 GAE를 끊고, 수집 경계에서 계속 걷는 레인은 마지막 관측의 Critic 가치로 부트스트랩한다. 해당 레인의 물리 및 카메라 이력은 다음 업데이트까지 이어진다. 공유 장면에서 평가한 직후에는 학습 환경과 관측 버퍼를 함께 초기화한다.
 
-새 출력 디렉터리에서 초기 기준선 PPO 50으로 연속 학습을 시작하려면 `--ppo50-init --num-envs 288`을 사용한다. 50업데이트마다 `eval-*.json`의 `course_counts`에 상행 4단, 하행 4단, 연속 4+4단, 긴 12단별 레인 수·목적지 도달 수·정상 종료 수를 기록한다. `hardware_terminations`는 종료 레인 수와 위치·토크·속도별 해당 레인 수를 기록하며, 같은 틱에 둘 이상의 유형이 발동하면 각 유형에 한 번씩 집계한다.
+원본 CPU 판정과 GPU 판정의 동시 비교는 새 디렉터리에 `--job parity --num-envs 4`로 실행한다. 별도의 새 디렉터리에서 `--ppo50-init --num-envs 288 --job smoke`를 실행하면 업데이트 두 번의 수집·PPO 시간, 실제 노출 수, 처리량, 메모리 및 관절 한계 종료 수가 `update-*.json`에 기록된다. 본 학습은 위 명령으로 새 디렉터리에서 PPO 50부터 시작한다. 이후 같은 디렉터리에서 재실행하면 마지막 체크포인트부터 이어간다.
+
+`eval-*.json`의 `course_counts`는 상행 4단, 하행 4단, 연속 4+4단, 긴 12단별 레인 수·목적지 도달 수·정상 종료 수를 기록한다. `hardware_terminations`는 종료 레인 수와 위치·토크·속도별 해당 레인 수를 기록하며, 같은 틱에 둘 이상의 유형이 발동하면 각 유형에 한 번씩 집계한다.
+
+[288레인 2업데이트 계측 및 실제 PhysX 동등성 검증 결과](../../docs/experiments/2026-12-14-sequential-stairs/vector-smoke.json)

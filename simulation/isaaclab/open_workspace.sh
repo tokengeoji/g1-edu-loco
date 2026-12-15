@@ -16,7 +16,7 @@ fi
 export G1_SOURCE_COMMIT
 G1_SOURCE_COMMIT=$(cat "$pin")
 if [[ "$rev" != "$G1_SOURCE_COMMIT" ]]; then
-    echo "Checkout $rev differs from the initially selected jsj commit $G1_SOURCE_COMMIT" >&2
+    echo "Checkout $rev differs from the initially selected commit $G1_SOURCE_COMMIT" >&2
     exit 2
 fi
 if [[ ! -f "$ready" || $(cat "$ready") != "$rev" ]]; then
