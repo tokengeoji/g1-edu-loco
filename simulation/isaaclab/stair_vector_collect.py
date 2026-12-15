@@ -145,7 +145,17 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
     env.camera.reset()
     from simulation.isaaclab.stair_contact_curriculum import ContactResponse, install_training_contact, training_contact_mode
     contact_mode = training_contact_mode() if training_identity is not None else "strict"
-    if contact_mode != "strict":
+    stable_training = training_identity is not None and getattr(courses[0], "stable_support", False)
+    if stable_training:
+        from simulation.isaaclab.stair_stable_reward import StableContactResponse
+        grace = courses[0].grace_ticks
+        contact_mode = f"stable-support-{2*grace}ms" if grace else "strict"
+        for slot, tracker in enumerate(env.trackers):
+            if grace:
+                guard = StableContactResponse(min(limit * POLICY_TICKS, round(tracker.course.horizon_s/.002)), grace)
+                tracker.training_contact = guard
+                env.response_guards.append((slot, guard))
+    elif contact_mode != "strict":
         for slot, tracker in enumerate(env.trackers):
             install_training_contact(tracker, contact_mode, limit * POLICY_TICKS)
             if isinstance(tracker.training_contact, ContactResponse):
@@ -312,7 +322,7 @@ def _collect_vector(env, courses, policy_steps, critic, log_std, net, policy, vi
 
 @torch.inference_mode(False)
 @torch.no_grad()
-def evaluate_vector_rollout(env, courses, net, policy, *, viewer=None, reset_profile=None, on_action=None, trace=None, command_experiment=None):
+def evaluate_vector_rollout(env, courses, net, policy, *, viewer=None, reset_profile=None, on_action=None, trace=None, command_experiment=None, reset_deltas=None):
     """Run the exact policy mean to each lane's real task terminal.
 
     An optional action observer receives aligned active rows after physics. Its
@@ -333,16 +343,16 @@ def evaluate_vector_rollout(env, courses, net, policy, *, viewer=None, reset_pro
     with torch.random.fork_rng(devices=cuda_devices), (trace if trace is not None else nullcontext()):
         net.eval()
         try:
-            return _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_action, trace, command_experiment)
+            return _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_action, trace, command_experiment, reset_deltas)
         finally:
             net.train(was_training)
 
 
-def _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_action, trace, command_experiment):
+def _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_action, trace, command_experiment, reset_deltas=None):
     count = len(courses)
     horizon = _command_horizon(courses, command_experiment)
     reset_profile = configured_reset_profile(reset_profile)
-    env.reset(reset_profile=reset_profile)
+    env.reset(reset_profile=reset_profile, **({"reset_deltas": reset_deltas} if reset_deltas is not None else {}))
     if command_experiment is not None and command_experiment.get("mode") == ASCENT_SWEEP_EVAL:
         from simulation.isaaclab.stair_entry_sweep_evaluation import FrozenSweepCommands
         env.command_source = FrozenSweepCommands(count, env.cfg["scene"]["camera"], command_experiment)

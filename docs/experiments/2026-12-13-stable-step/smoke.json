@@ -1,0 +1,985 @@
+{
+  "manifest": {
+    "profile": "stable-step-v1",
+    "seed": 31001,
+    "num_envs": 12,
+    "critic_warmup": 1,
+    "official_anchor_coef": 0.02,
+    "official_files": {
+      "exported/actor.onnx": "81b1af17d36ac1191e2654c35fb902d89c1efd96eea612c0a27d77c1edb5b61a",
+      "exported/0-depth_encoder.onnx": "6da9f70e7f1cb3b37f02cac73fa16f6698afd427d9e44d833d345277a33b5b69",
+      "params/env.yaml": "a024428440bbb4d5324e18fb0b24fbcca743e08210f960657d8f82055103c69e"
+    },
+    "promotion_every": 25,
+    "eval_every": 50,
+    "dwell_ms": 150,
+    "speed_mean_ms": 20,
+    "max_path_mm": 5
+  },
+  "run": "/workspace/runs/g1-stable-step-smoke-verified",
+  "resumed_after_update": 1,
+  "updates": [
+    {
+      "update": 1,
+      "stage": 0,
+      "transitions": 1736,
+      "critic_width": 792,
+      "grace_ms": 40,
+      "reward_terms": {
+        "stable_step": 4.0,
+        "finish": 1.25,
+        "stop_tracking": 0.7166249277220704,
+        "approach": 0.9021724199438133,
+        "loaded_slip_m": -0.14865072270553298,
+        "joint_risk_s": -0.010795538663864138,
+        "contact_impulse": 0.0,
+        "failure": -39.0,
+        "unfinished": 0.0
+      },
+      "rollout_return": -32.29064913248794,
+      "value_explained_variance": 0.10436850786209106,
+      "before": {
+        "actor": "8eebb1420a575927ea7f542b8ac55ec81a03f9dd0f039b8724d36fadac0e1d68",
+        "critic": "18bec475f992a117234330ee47662059b1f0c0ab745dc90e0a09bbadbe0ac2fc",
+        "log_std": [
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082
+        ]
+      },
+      "after": {
+        "actor": "8eebb1420a575927ea7f542b8ac55ec81a03f9dd0f039b8724d36fadac0e1d68",
+        "critic": "4aeea9cd233c2ac71c14549b6f26644a21146217dcc06cd663f9bd51a3645579",
+        "log_std": [
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082
+        ]
+      },
+      "lanes": [
+        {
+          "course": "up",
+          "rise": 0.05,
+          "going": 0.25,
+          "steps": 12,
+          "accepted_ticks": 1142,
+          "outcome": "foot_side_collision",
+          "max_step_reached": 0,
+          "reward_terms": {
+            "stable_step": 0.0,
+            "finish": 0.0,
+            "stop_tracking": 0.057208799256046335,
+            "approach": 0.061892810490993315,
+            "loaded_slip_m": -0.0030103034108449945,
+            "joint_risk_s": 0.0,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": {
+            "tick": 1142,
+            "cause": "foot_side_collision"
+          },
+          "deferred_ticks": 0
+        },
+        {
+          "course": "down",
+          "rise": 0.05,
+          "going": 0.25,
+          "steps": 12,
+          "accepted_ticks": 1254,
+          "outcome": "foot_side_collision",
+          "max_step_reached": 0,
+          "reward_terms": {
+            "stable_step": 0.0,
+            "finish": 0.0,
+            "stop_tracking": 0.06187704871443031,
+            "approach": 0.1,
+            "loaded_slip_m": -0.005607737660468152,
+            "joint_risk_s": -0.0008719185113906862,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": {
+            "tick": 1254,
+            "cause": "foot_side_collision"
+          },
+          "deferred_ticks": 0
+        },
+        {
+          "course": "continuous",
+          "rise": 0.05,
+          "going": 0.25,
+          "steps": 4,
+          "accepted_ticks": 1136,
+          "outcome": "foot_side_collision",
+          "max_step_reached": 0,
+          "reward_terms": {
+            "stable_step": 0.0,
+            "finish": 0.0,
+            "stop_tracking": 0.05889512043161336,
+            "approach": 0.06041333924806018,
+            "loaded_slip_m": -0.004628901627236222,
+            "joint_risk_s": 0.0,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": {
+            "tick": 1136,
+            "cause": "foot_side_collision"
+          },
+          "deferred_ticks": 0
+        },
+        {
+          "course": "up",
+          "rise": 0.05,
+          "going": 0.26,
+          "steps": 4,
+          "accepted_ticks": 1137,
+          "outcome": "foot_side_collision",
+          "max_step_reached": 0,
+          "reward_terms": {
+            "stable_step": 0.0,
+            "finish": 0.0,
+            "stop_tracking": 0.0622685487079573,
+            "approach": 0.06321624707641721,
+            "loaded_slip_m": -0.005468297239968543,
+            "joint_risk_s": 0.0,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": {
+            "tick": 1137,
+            "cause": "foot_side_collision"
+          },
+          "deferred_ticks": 0
+        },
+        {
+          "course": "down",
+          "rise": 0.05,
+          "going": 0.26,
+          "steps": 4,
+          "accepted_ticks": 2827,
+          "outcome": "course_exit",
+          "max_step_reached": 4,
+          "reward_terms": {
+            "stable_step": 4.0,
+            "finish": 1.25,
+            "stop_tracking": 0.05841650940339147,
+            "approach": 0.1,
+            "loaded_slip_m": -0.021377340537495154,
+            "joint_risk_s": -0.006633602380752564,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": null,
+          "deferred_ticks": 0
+        },
+        {
+          "course": "continuous",
+          "rise": 0.05,
+          "going": 0.26,
+          "steps": 4,
+          "accepted_ticks": 1134,
+          "outcome": "foot_side_collision",
+          "max_step_reached": 0,
+          "reward_terms": {
+            "stable_step": 0.0,
+            "finish": 0.0,
+            "stop_tracking": 0.050581485833539254,
+            "approach": 0.060296000717653855,
+            "loaded_slip_m": -0.009150465300234854,
+            "joint_risk_s": 0.0,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": {
+            "tick": 1134,
+            "cause": "foot_side_collision"
+          },
+          "deferred_ticks": 0
+        },
+        {
+          "course": "up",
+          "rise": 0.05,
+          "going": 0.275,
+          "steps": 4,
+          "accepted_ticks": 1148,
+          "outcome": "foot_side_collision",
+          "max_step_reached": 0,
+          "reward_terms": {
+            "stable_step": 0.0,
+            "finish": 0.0,
+            "stop_tracking": 0.06001415535784369,
+            "approach": 0.06404441560345073,
+            "loaded_slip_m": -0.009641429232731522,
+            "joint_risk_s": 0.0,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": {
+            "tick": 1148,
+            "cause": "foot_side_collision"
+          },
+          "deferred_ticks": 0
+        },
+        {
+          "course": "down",
+          "rise": 0.05,
+          "going": 0.275,
+          "steps": 4,
+          "accepted_ticks": 1242,
+          "outcome": "foot_side_collision",
+          "max_step_reached": 0,
+          "reward_terms": {
+            "stable_step": 0.0,
+            "finish": 0.0,
+            "stop_tracking": 0.0587340729128551,
+            "approach": 0.1,
+            "loaded_slip_m": -0.013786686420467785,
+            "joint_risk_s": 0.0,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": {
+            "tick": 1242,
+            "cause": "foot_side_collision"
+          },
+          "deferred_ticks": 0
+        },
+        {
+          "course": "continuous",
+          "rise": 0.05,
+          "going": 0.275,
+          "steps": 4,
+          "accepted_ticks": 1150,
+          "outcome": "foot_side_collision",
+          "max_step_reached": 0,
+          "reward_terms": {
+            "stable_step": 0.0,
+            "finish": 0.0,
+            "stop_tracking": 0.07395350825724245,
+            "approach": 0.06712371302705253,
+            "loaded_slip_m": -0.011048268987463266,
+            "joint_risk_s": 0.0,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": {
+            "tick": 1150,
+            "cause": "foot_side_collision"
+          },
+          "deferred_ticks": 0
+        },
+        {
+          "course": "up",
+          "rise": 0.05,
+          "going": 0.29,
+          "steps": 4,
+          "accepted_ticks": 1142,
+          "outcome": "foot_side_collision",
+          "max_step_reached": 0,
+          "reward_terms": {
+            "stable_step": 0.0,
+            "finish": 0.0,
+            "stop_tracking": 0.06196814035509686,
+            "approach": 0.06330106086001155,
+            "loaded_slip_m": -0.01391413428926722,
+            "joint_risk_s": 0.0,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": {
+            "tick": 1142,
+            "cause": "foot_side_collision"
+          },
+          "deferred_ticks": 0
+        },
+        {
+          "course": "down",
+          "rise": 0.05,
+          "going": 0.29,
+          "steps": 4,
+          "accepted_ticks": 2847,
+          "outcome": "course_exit",
+          "max_step_reached": 0,
+          "reward_terms": {
+            "stable_step": 0.0,
+            "finish": 0.0,
+            "stop_tracking": 0.051516264373406895,
+            "approach": 0.1,
+            "loaded_slip_m": -0.03668449890525819,
+            "joint_risk_s": -0.003290017771720887,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": null,
+          "deferred_ticks": 0
+        },
+        {
+          "course": "continuous",
+          "rise": 0.05,
+          "going": 0.29,
+          "steps": 4,
+          "accepted_ticks": 1143,
+          "outcome": "foot_side_collision",
+          "max_step_reached": 0,
+          "reward_terms": {
+            "stable_step": 0.0,
+            "finish": 0.0,
+            "stop_tracking": 0.06119127411864732,
+            "approach": 0.06188483292017388,
+            "loaded_slip_m": -0.014332659094097078,
+            "joint_risk_s": 0.0,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": {
+            "tick": 1143,
+            "cause": "foot_side_collision"
+          },
+          "deferred_ticks": 0
+        }
+      ],
+      "policy_loss": 3.421679139137268e-07,
+      "value_loss": 0.3411086887121201,
+      "entropy": -45.727020263671875,
+      "approx_kl": 5.927851751130752e-11,
+      "ratio_clip_fraction": 0.0,
+      "grad_norm": 0.32918624840676786,
+      "official_anchor_loss": 5.624157078097138e-14,
+      "policy_loss_abs_mean": 0.037603239482268694,
+      "official_anchor_to_policy_abs": 1.495657596401803e-12,
+      "official_anchor_to_abs_policy_loss": 1.6436833640442383e-07,
+      "official_anchor_coef": 0.02,
+      "optimizer_steps": 20,
+      "target_kl_reached": false,
+      "pre_update_log_prob_max_abs_error": 6.103515625e-05,
+      "pre_update_chunk_log_prob_max_abs_error": 6.103515625e-05,
+      "pre_update_log_prob_replay": "batched",
+      "post_update_exact_kl": 0.0,
+      "rejected_ppo_candidates": [],
+      "accepted_log_std_lr": 0.0003,
+      "proposed_log_std_lr": 0.0003,
+      "mean_shift_kl": 0.0,
+      "scale_only_kl": 0.0,
+      "mean_only_kl": 0.0,
+      "mean_std_before": 0.049999998305995476,
+      "mean_std_after": 0.049999998305995476,
+      "max_log_std_change": 0.0,
+      "min_action_std": 0.05000000074505806,
+      "max_action_std": 0.05000000074505806,
+      "next_log_std_lr": 0.0003,
+      "optimizer_schedule": "official-split-adaptive-v3",
+      "proposed_policy_lr": 1e-05,
+      "critic_lr": 0.0003,
+      "critic_only": true,
+      "warmup_rollouts_remaining": 0,
+      "learning_rate": 1e-05,
+      "next_learning_rate": 1e-05,
+      "max_actor_head_change": 0.0,
+      "mean_action_std": 0.05000000074505806,
+      "discarded_rollouts": 0,
+      "checkpoint_sha256": "2a149b93cc66d783b498c03fb727922aec51659c725882e1fc5d7824e9cbebc0",
+      "verified_max_tensor_delta": {
+        "actor": 0.0,
+        "encoder": 0.0
+      }
+    },
+    {
+      "update": 2,
+      "stage": 0,
+      "transitions": 1953,
+      "critic_width": 792,
+      "grace_ms": 40,
+      "reward_terms": {
+        "stable_step": 7.0,
+        "finish": 1.25,
+        "stop_tracking": 0.7151532000573786,
+        "approach": 0.9154229042390236,
+        "loaded_slip_m": -0.15567572999248616,
+        "joint_risk_s": -0.021850066471099855,
+        "contact_impulse": 0.0,
+        "failure": -39.0,
+        "unfinished": 0.0
+      },
+      "rollout_return": -29.296949399061965,
+      "value_explained_variance": 0.21446460485458374,
+      "before": {
+        "actor": "8eebb1420a575927ea7f542b8ac55ec81a03f9dd0f039b8724d36fadac0e1d68",
+        "critic": "4aeea9cd233c2ac71c14549b6f26644a21146217dcc06cd663f9bd51a3645579",
+        "log_std": [
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082,
+          -2.995732307434082
+        ]
+      },
+      "after": {
+        "actor": "0abbf3066f889e07a8afe00ff470cb8cf610feb44d30e5b68bac1218a6a1277f",
+        "critic": "320e10869b74673f6f0690ba55dde02ee0d6360a1a779121c4b2e4351793b48b",
+        "log_std": [
+          -2.9934895038604736,
+          -2.998472213745117,
+          -2.9920263290405273,
+          -2.994600772857666,
+          -2.9958484172821045,
+          -2.996492624282837,
+          -2.991987943649292,
+          -3.000192880630493,
+          -2.9923477172851562,
+          -2.9966652393341064,
+          -2.99395751953125,
+          -2.990959644317627,
+          -2.9977197647094727,
+          -2.994678497314453,
+          -2.9977290630340576,
+          -2.9917373657226562,
+          -2.9985551834106445,
+          -2.9939680099487305,
+          -2.992839813232422,
+          -2.9913203716278076,
+          -2.999115228652954,
+          -2.994049072265625,
+          -2.9953064918518066,
+          -2.9978883266448975,
+          -2.9964542388916016,
+          -2.9964962005615234,
+          -2.9938864707946777,
+          -2.996890068054199,
+          -2.996242046356201
+        ]
+      },
+      "lanes": [
+        {
+          "course": "up",
+          "rise": 0.05,
+          "going": 0.25,
+          "steps": 12,
+          "accepted_ticks": 1150,
+          "outcome": "foot_side_collision",
+          "max_step_reached": 0,
+          "reward_terms": {
+            "stable_step": 0.0,
+            "finish": 0.0,
+            "stop_tracking": 0.06854378970007922,
+            "approach": 0.06530236160044162,
+            "loaded_slip_m": -0.0018538508069879558,
+            "joint_risk_s": 0.0,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": {
+            "tick": 1150,
+            "cause": "foot_side_collision"
+          },
+          "deferred_ticks": 0
+        },
+        {
+          "course": "down",
+          "rise": 0.05,
+          "going": 0.25,
+          "steps": 12,
+          "accepted_ticks": 1782,
+          "outcome": "foot_side_collision",
+          "max_step_reached": 0,
+          "reward_terms": {
+            "stable_step": 0.0,
+            "finish": 0.0,
+            "stop_tracking": 0.05834667878616169,
+            "approach": 0.1,
+            "loaded_slip_m": -0.006862438163687459,
+            "joint_risk_s": -0.00395288827419281,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": {
+            "tick": 1782,
+            "cause": "foot_side_collision"
+          },
+          "deferred_ticks": 0
+        },
+        {
+          "course": "continuous",
+          "rise": 0.05,
+          "going": 0.25,
+          "steps": 4,
+          "accepted_ticks": 1147,
+          "outcome": "foot_side_collision",
+          "max_step_reached": 0,
+          "reward_terms": {
+            "stable_step": 0.0,
+            "finish": 0.0,
+            "stop_tracking": 0.05680086374243171,
+            "approach": 0.06509247452665765,
+            "loaded_slip_m": -0.003952377496699543,
+            "joint_risk_s": 0.0,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": {
+            "tick": 1147,
+            "cause": "foot_side_collision"
+          },
+          "deferred_ticks": 0
+        },
+        {
+          "course": "up",
+          "rise": 0.05,
+          "going": 0.26,
+          "steps": 4,
+          "accepted_ticks": 1153,
+          "outcome": "foot_side_collision",
+          "max_step_reached": 0,
+          "reward_terms": {
+            "stable_step": 0.0,
+            "finish": 0.0,
+            "stop_tracking": 0.06988194145072862,
+            "approach": 0.06356824500178453,
+            "loaded_slip_m": -0.005265770607876692,
+            "joint_risk_s": 0.0,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": {
+            "tick": 1153,
+            "cause": "foot_side_collision"
+          },
+          "deferred_ticks": 0
+        },
+        {
+          "course": "down",
+          "rise": 0.05,
+          "going": 0.26,
+          "steps": 4,
+          "accepted_ticks": 2822,
+          "outcome": "course_exit",
+          "max_step_reached": 3,
+          "reward_terms": {
+            "stable_step": 3.0,
+            "finish": 0.0,
+            "stop_tracking": 0.059514509451443126,
+            "approach": 0.1,
+            "loaded_slip_m": -0.02067248782409402,
+            "joint_risk_s": -0.007612669301033021,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": null,
+          "deferred_ticks": 0
+        },
+        {
+          "course": "continuous",
+          "rise": 0.05,
+          "going": 0.26,
+          "steps": 4,
+          "accepted_ticks": 1134,
+          "outcome": "foot_side_collision",
+          "max_step_reached": 0,
+          "reward_terms": {
+            "stable_step": 0.0,
+            "finish": 0.0,
+            "stop_tracking": 0.06486903026831906,
+            "approach": 0.06305456804481671,
+            "loaded_slip_m": -0.009138367506528328,
+            "joint_risk_s": 0.0,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": {
+            "tick": 1134,
+            "cause": "foot_side_collision"
+          },
+          "deferred_ticks": 0
+        },
+        {
+          "course": "up",
+          "rise": 0.05,
+          "going": 0.275,
+          "steps": 4,
+          "accepted_ticks": 1143,
+          "outcome": "foot_side_collision",
+          "max_step_reached": 0,
+          "reward_terms": {
+            "stable_step": 0.0,
+            "finish": 0.0,
+            "stop_tracking": 0.057125274808241346,
+            "approach": 0.06347331991300156,
+            "loaded_slip_m": -0.009302803301059578,
+            "joint_risk_s": 0.0,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": {
+            "tick": 1143,
+            "cause": "foot_side_collision"
+          },
+          "deferred_ticks": 0
+        },
+        {
+          "course": "down",
+          "rise": 0.05,
+          "going": 0.275,
+          "steps": 4,
+          "accepted_ticks": 2845,
+          "outcome": "course_exit",
+          "max_step_reached": 4,
+          "reward_terms": {
+            "stable_step": 4.0,
+            "finish": 1.25,
+            "stop_tracking": 0.059824481083143255,
+            "approach": 0.1,
+            "loaded_slip_m": -0.02376796826703947,
+            "joint_risk_s": -0.0072295644521713255,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": null,
+          "deferred_ticks": 0
+        },
+        {
+          "course": "continuous",
+          "rise": 0.05,
+          "going": 0.275,
+          "steps": 4,
+          "accepted_ticks": 1151,
+          "outcome": "foot_side_collision",
+          "max_step_reached": 0,
+          "reward_terms": {
+            "stable_step": 0.0,
+            "finish": 0.0,
+            "stop_tracking": 0.044493830023407926,
+            "approach": 0.06385934077340787,
+            "loaded_slip_m": -0.012377203777783338,
+            "joint_risk_s": 0.0,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": {
+            "tick": 1151,
+            "cause": "foot_side_collision"
+          },
+          "deferred_ticks": 0
+        },
+        {
+          "course": "up",
+          "rise": 0.05,
+          "going": 0.29,
+          "steps": 4,
+          "accepted_ticks": 1133,
+          "outcome": "foot_side_collision",
+          "max_step_reached": 0,
+          "reward_terms": {
+            "stable_step": 0.0,
+            "finish": 0.0,
+            "stop_tracking": 0.044810556358934044,
+            "approach": 0.06453207529997168,
+            "loaded_slip_m": -0.013230503055391628,
+            "joint_risk_s": 0.0,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": {
+            "tick": 1133,
+            "cause": "foot_side_collision"
+          },
+          "deferred_ticks": 0
+        },
+        {
+          "course": "down",
+          "rise": 0.05,
+          "going": 0.29,
+          "steps": 4,
+          "accepted_ticks": 2842,
+          "outcome": "course_exit",
+          "max_step_reached": 0,
+          "reward_terms": {
+            "stable_step": 0.0,
+            "finish": 0.0,
+            "stop_tracking": 0.0757196414920126,
+            "approach": 0.1,
+            "loaded_slip_m": -0.03514748771519678,
+            "joint_risk_s": -0.0030549444437026974,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": null,
+          "deferred_ticks": 0
+        },
+        {
+          "course": "continuous",
+          "rise": 0.05,
+          "going": 0.29,
+          "steps": 4,
+          "accepted_ticks": 1154,
+          "outcome": "foot_side_collision",
+          "max_step_reached": 0,
+          "reward_terms": {
+            "stable_step": 0.0,
+            "finish": 0.0,
+            "stop_tracking": 0.05522260289247598,
+            "approach": 0.06654051907894226,
+            "loaded_slip_m": -0.014104471470141341,
+            "joint_risk_s": 0.0,
+            "contact_impulse": 0.0,
+            "failure": -3.25,
+            "unfinished": 0.0
+          },
+          "first_strict_witness": {
+            "tick": 1154,
+            "cause": "foot_side_collision"
+          },
+          "deferred_ticks": 0
+        }
+      ],
+      "policy_loss": -0.015937830600887538,
+      "value_loss": 0.2832405596971512,
+      "entropy": -45.71913566589355,
+      "approx_kl": 0.004885143351971228,
+      "ratio_clip_fraction": 0.052232095459476116,
+      "grad_norm": 85.09904613494874,
+      "official_anchor_loss": 3.182883802127326e-06,
+      "policy_loss_abs_mean": 0.03389671928484395,
+      "official_anchor_to_policy_abs": 9.389946488274075e-05,
+      "official_anchor_to_abs_policy_loss": 0.000199706213589074,
+      "official_anchor_coef": 0.02,
+      "optimizer_steps": 20,
+      "target_kl_reached": false,
+      "pre_update_log_prob_max_abs_error": 9.1552734375e-05,
+      "pre_update_chunk_log_prob_max_abs_error": 9.1552734375e-05,
+      "pre_update_log_prob_replay": "batched",
+      "post_update_exact_kl": 0.00887920893728733,
+      "rejected_ppo_candidates": [
+        {
+          "learning_rate": 1e-05,
+          "log_std_lr": 0.0003,
+          "reason": "minibatch_kl",
+          "exact_kl": null,
+          "minibatch_kl": 0.06575959175825119,
+          "discarded_minibatches": 1,
+          "mean_shift_kl": 0.07131899393128005,
+          "scale_only_kl": 2.6088461422012535e-06,
+          "mean_only_kl": 0.07133109933842163,
+          "mean_std_before": 0.049999998305995476,
+          "mean_std_after": 0.049998449189953206,
+          "max_log_std_change": 0.0002999305725097656,
+          "backtrack_groups": [
+            "actor_encoder"
+          ]
+        },
+        {
+          "learning_rate": 5e-06,
+          "log_std_lr": 0.0003,
+          "reason": "minibatch_kl",
+          "exact_kl": null,
+          "minibatch_kl": 0.031509872525930405,
+          "discarded_minibatches": 3,
+          "mean_shift_kl": 0.02903820722440542,
+          "scale_only_kl": 9.482705994271712e-06,
+          "mean_only_kl": 0.029052286177997523,
+          "mean_std_before": 0.049999998305995476,
+          "mean_std_after": 0.05000484555831353,
+          "max_log_std_change": 0.0008993148803710938,
+          "backtrack_groups": [
+            "actor_encoder"
+          ]
+        },
+        {
+          "learning_rate": 2.5e-06,
+          "log_std_lr": 0.0003,
+          "reason": "full_rollout_kl",
+          "exact_kl": 0.01699339598417282,
+          "discarded_minibatches": 20,
+          "mean_shift_kl": 0.01683895470256163,
+          "scale_only_kl": 0.00015444381447128077,
+          "mean_only_kl": 0.016859330060365326,
+          "mean_std_before": 0.049999998305995476,
+          "mean_std_after": 0.050027364822344315,
+          "max_log_std_change": 0.004666566848754883,
+          "backtrack_groups": [
+            "actor_encoder"
+          ]
+        },
+        {
+          "learning_rate": 1.25e-06,
+          "log_std_lr": 0.0003,
+          "reason": "full_rollout_kl",
+          "exact_kl": 0.011686988174915314,
+          "discarded_minibatches": 20,
+          "mean_shift_kl": 0.011505851640960931,
+          "scale_only_kl": 0.00018113944005212888,
+          "mean_only_kl": 0.011525306090428726,
+          "mean_std_before": 0.049999998305995476,
+          "mean_std_after": 0.050027074240728275,
+          "max_log_std_change": 0.004698991775512695,
+          "backtrack_groups": [
+            "actor_encoder"
+          ]
+        }
+      ],
+      "accepted_log_std_lr": 0.0003,
+      "proposed_log_std_lr": 0.0003,
+      "mean_shift_kl": 0.008689926823451192,
+      "scale_only_kl": 0.00018928087898222972,
+      "mean_only_kl": 0.008704267918023225,
+      "mean_std_before": 0.049999998305995476,
+      "mean_std_after": 0.05002485117960399,
+      "max_log_std_change": 0.004772663116455078,
+      "min_action_std": 0.04977746680378914,
+      "max_action_std": 0.0502392016351223,
+      "next_log_std_lr": 0.0003,
+      "optimizer_schedule": "official-split-adaptive-v3",
+      "proposed_policy_lr": 1e-05,
+      "critic_lr": 0.0003,
+      "critic_only": false,
+      "warmup_rollouts_remaining": 0,
+      "learning_rate": 6.25e-07,
+      "next_learning_rate": 6.25e-07,
+      "max_actor_head_change": 1.1270632967352867e-05,
+      "mean_action_std": 0.0500248558819294,
+      "discarded_rollouts": 0,
+      "checkpoint_sha256": "1e6a9ffedd153bde4533c399018f65aab9a4dd185635e0f70bd7d1bd58007d1f",
+      "verified_max_tensor_delta": {
+        "actor": 1.2168893590569496e-05,
+        "encoder": 1.1824071407318115e-05
+      }
+    }
+  ],
+  "post_smoke_strict_panel": {
+    "applied_to_promotion": false,
+    "step_height_m": 0.05,
+    "update": 2,
+    "metrics": {
+      "continuous": {
+        "trials": 25,
+        "first_step_rate": 0.0,
+        "fraction_steps": 0.0,
+        "safe_rate": 0.0,
+        "mean_steps": 0.0,
+        "first_collision_rate": 1.0,
+        "lateral_mae_m": 0.010021595051867947,
+        "yaw_mae_deg": 1.3042064432828409
+      },
+      "down": {
+        "trials": 25,
+        "first_step_rate": 0.36,
+        "fraction_steps": 0.17,
+        "safe_rate": 0.0,
+        "mean_steps": 0.68,
+        "first_collision_rate": 0.36,
+        "lateral_mae_m": 0.01753212528211562,
+        "yaw_mae_deg": 1.48167983946122
+      },
+      "up": {
+        "trials": 25,
+        "first_step_rate": 0.0,
+        "fraction_steps": 0.0,
+        "safe_rate": 0.0,
+        "mean_steps": 0.0,
+        "first_collision_rate": 1.0,
+        "lateral_mae_m": 0.010118105224067466,
+        "yaw_mae_deg": 1.3108542766705353
+      }
+    },
+    "per_lane_file": "/workspace/runs/g1-stable-step-smoke-verified/promotion-000002.json"
+  }
+}

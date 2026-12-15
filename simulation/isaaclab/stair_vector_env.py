@@ -238,6 +238,8 @@ class StairVectorEnv:
         self.active_t = torch.ones(self.count, dtype=torch.bool, device=self.device)
         self.accepted_ticks = np.zeros(self.count, dtype=np.int64)
         self.terminations = [None] * self.count
+        if getattr(self, "measure_route_errors", False):
+            self.route_error_sums = np.zeros((self.count, 2), dtype=float)
         self.trackers = [self.tracker_factory(course, mass, self.ankles)
                          for course, mass in zip(self.courses, self.all_masses)]
         self.view.set_disable_gravities(self.gravity_flags, self.gravity_indices)
@@ -358,11 +360,11 @@ class StairVectorEnv:
         upright = 1. - 2. * quat[:, 1:3].square().sum(dim=1, keepdim=True)
         state_fields = dict(
             invalid=self._invalid(candidate)[:, None], torso_xyz=candidate["torso_pose"][:, :3],
-            torso_vel=candidate["torso_vel"][:, :3], foot_pose=candidate["foot_pose"].flatten(1), foot_vel=candidate["foot_vel"].flatten(1),
+            yaw_rate=candidate["torso_vel"][:, 5:6], torso_vel=candidate["torso_vel"][:, :3], foot_pose=candidate["foot_pose"].flatten(1), foot_vel=candidate["foot_vel"].flatten(1),
             upright=upright, risk=risk, heading=torso_forward_projection(quat)[:, None],
             prior_foot_pose=before["foot_pose"].flatten(1), prior_foot_vel=before["foot_vel"].flatten(1),
         )
-        if self.dense_signal is not None and "forward-speed-v1" in self.dense_signal.terms:
+        if getattr(self, "measure_route_errors", False) or (self.dense_signal is not None and "forward-speed-v1" in self.dense_signal.terms):
             state_fields["torso_quat"] = quat
         chunks = [torch.cat(tuple(state_fields.values()), dim=1).flatten()]
         group_info = []
@@ -434,7 +436,7 @@ class StairVectorEnv:
                             continue
                         raise RuntimeError(f"Nonfinite foot contact in active lane {lane}")
                     is_top = bool(row[6] >= MIN_TOP_NORMAL_Z)
-                    details = (row[1:4].tolist(), row[4:7].tolist(), float(row[7])) if failed[lane] or not is_top else ()
+                    details = (row[1:4].tolist(), row[4:7].tolist(), float(row[7])) if failed[lane] or not is_top or getattr(self.courses[lane], "stable_support", False) else ()
                     result[lane].append(Contact(surfaces[surface], body, float(row[0]), float(speed),
                                                 is_top, *details))
         return result, nonfoot_by_link, impacts
@@ -521,6 +523,11 @@ class StairVectorEnv:
                 mask = admitted_t.reshape((self.count,) + (1,) * (observed.ndim - 1))
                 self.state[key] = torch.where(mask, observed, before[key])
             self.accepted_ticks += admitted
+            if getattr(self, "measure_route_errors", False):
+                w, x, y, z = states["torso_quat"][admitted].T
+                yaw = np.arctan2(2*(w*z+x*y), 1-2*(y*y+z*z))
+                self.route_error_sums[admitted, 0] += abs(xyz[admitted, 1])
+                self.route_error_sums[admitted, 1] += np.degrees(abs(yaw))
             for index in np.flatnonzero(admitted):
                 loads = nonfoot_by_link[index]
                 reward, reason = self.trackers[index].step(
@@ -528,7 +535,7 @@ class StairVectorEnv:
                     states["risk"][index], clips[index], commands[index], foot_xyz=foot_xyz[index],
                     heading_forward_x=float(states["heading"][index, 0]),
                     nonfoot_upward_load_n=sum(loads.values()), nonfoot_support_by_link=loads,
-                    nonfoot_impact=impacts[index],
+                    nonfoot_impact=impacts[index], yaw_rate=float(states["yaw_rate"][index, 0]),
                 )
                 gate = getattr(self.command_source, "gate", None)
                 aborts = getattr(gate, "aborted", None)

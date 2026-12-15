@@ -102,15 +102,17 @@ def parameter_layout(groups, net, critic, log_std):
     policy = groups[0]
     roles = [g.get("role") for g in groups]
     remaining = policy.get("warmup_remaining")
-    if (type(remaining) is not int or not 0 <= remaining <= WARMUP_ROLLOUTS
+    total = policy.get("configured_warmup_updates", WARMUP_ROLLOUTS)
+    if (type(total) is not int or total < 0 or type(remaining) is not int or not 0 <= remaining <= total
             or not POLICY_LR_MIN <= policy["lr"] <= POLICY_LR_MAX or len(groups) < 2
             or not 0 < groups[1]["lr"] <= CRITIC_LR_MAX):
         raise ValueError("Invalid adaptive PPO learning rate or warm-up countdown")
     mode = policy.get("schedule")
     if mode == PREVIOUS_MODE and roles == ["actor_encoder_scale", "critic"]:
         return [[*actor, log_std], value]
+    allowed_totals = (total,) if "configured_warmup_updates" in policy else (MIGRATION_WARMUP, WARMUP_ROLLOUTS)
     if (mode in (PREVIOUS_SPLIT_MODE, MODE, SYMMETRY_MODE) and roles == ["actor_encoder", "critic", "log_std"]
-            and policy.get("warmup_total") in (MIGRATION_WARMUP, WARMUP_ROLLOUTS)
+            and policy.get("warmup_total") in allowed_totals
             and remaining <= policy["warmup_total"]):
         rate = groups[2]["lr"]
         valid_rate = (0 < rate <= PREVIOUS_SCALE_LR if mode == PREVIOUS_SPLIT_MODE
@@ -122,7 +124,7 @@ def parameter_layout(groups, net, critic, log_std):
     raise ValueError("Unrecognized adaptive PPO checkpoint layout")
 
 
-def split_official_optimizer(optimizer, net, critic, log_std, *, fresh, mode=MODE, symmetry_profile="off"):
+def split_official_optimizer(optimizer, net, critic, log_std, *, fresh, mode=MODE, symmetry_profile="off", warmup_updates=None):
     """Activate the current schedule once, retaining all existing Adam tensors."""
     scale_cap, _ = limits_for(mode)
     if symmetry_profile not in ("off", "mirror-v1") or symmetry_profile != "off" and mode != SYMMETRY_MODE:
@@ -133,6 +135,8 @@ def split_official_optimizer(optimizer, net, critic, log_std, *, fresh, mode=MOD
         raise ValueError("Unexpected live PPO parameter order")
     bound_log_std(log_std)
     stored = groups[0].get("schedule")
+    if warmup_updates is not None and (type(warmup_updates) is not int or warmup_updates < 0 or not fresh):
+        raise ValueError("Configure the critic-only duration at the start of a new run")
     if stored == mode:
         if groups[0].get("symmetry_profile", "off") != symmetry_profile:
             raise ValueError("Cannot change a checkpoint's symmetry profile in place")
@@ -149,12 +153,16 @@ def split_official_optimizer(optimizer, net, critic, log_std, *, fresh, mode=MOD
     policy = groups[0]
     value = groups[-1]
     warmup = WARMUP_ROLLOUTS if fresh else MIGRATION_WARMUP
+    if warmup_updates is not None:
+        warmup = warmup_updates
     value_lr = value["lr"] if len(groups) == 2 else CRITIC_LR
     options = {k:v for k,v in policy.items() if k not in {"params","lr","role","schedule","warmup_remaining","warmup_total"}}
     groups[:] = [dict(options, params=list(net.parameters()), lr=POLICY_LR, role="actor_encoder",
                       schedule=mode, warmup_total=warmup, warmup_remaining=warmup),
                  dict(value, params=list(critic.parameters()), lr=value_lr, role="critic"),
                  dict(options, params=[log_std], lr=scale_cap, role="log_std")]
+    if warmup_updates is not None:
+        groups[0]["configured_warmup_updates"] = warmup_updates
     if mode == SYMMETRY_MODE:
         groups[0]["symmetry_profile"] = symmetry_profile
 

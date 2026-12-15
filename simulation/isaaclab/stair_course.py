@@ -88,7 +88,7 @@ class Course:
     """Named MuJoCo-comparable boxes with full standalone and continuous routes."""
 
     def __init__(self, kind, rise_m, *, steps=4, going_m=.35, approach_m=.85, speed_m_s=.5,
-                 command_start_s=1., safe_finish=SAFE_FINISH):
+                 command_start_s=1., safe_finish=SAFE_FINISH, stable_support=False):
         if kind not in KINDS:
             raise ValueError(f"unknown course: {kind}")
         if (not isinstance(steps, int) or steps < 1
@@ -96,6 +96,7 @@ class Course:
             raise ValueError("course dimensions, number of steps and speed must be positive")
         if not math.isfinite(command_start_s) or command_start_s < 0:
             raise ValueError("course command start time must be finite and nonnegative")
+        self.stable_support = stable_support
         self.kind = kind
         if type(safe_finish) is not bool:
             raise ValueError("safe_finish requires a boolean")
@@ -149,6 +150,11 @@ class Course:
 
     def velocity_command(self, root_xyz, *, accepted_tick=None):
         """Geometry-conditioned task command, passed to the Actor as (vx, vy, yaw rate)."""
+        if hasattr(self, "long_forward_ticks"):
+            if accepted_tick is None:
+                raise ValueError("Long courses require the accepted physics clock")
+            moving = 500 <= accepted_tick < 500 + self.long_forward_ticks
+            return [self.speed_m_s if moving else 0., 0., 0.]
         if self.command_protocol == OPERATOR_CLOCK_PROTOCOL:
             if accepted_tick is None:
                 raise ValueError("External operator command requires an explicit clock")
@@ -182,6 +188,15 @@ class Course:
             "finish_body_check_hz": PHYSICS_DT ** -1, "finish_min_bodyweight_fraction_per_foot": .1,
             "finish_max_root_speed_m_s": .1, "legacy_finish_sample_hz": POLICY_DT ** -1,
             "gamma": ppo_discount(), "gae_lambda": .95,
+            **(dict(reward_profile="stable-step-v1", stable_dwell_s=.15, speed_average_s=.02,
+                    stable_max_tangent_m_s=.06, stable_slip_path_m=.005, interior_margin_m=.015,
+                    stable_load_bw=.35, transfer_min_share=.5, transfer_min_s=.04,
+                    reward_weights=dict(stable_step=1., finish=1.25, stop_tracking_per_s=.15, approach=.10,
+                                        loaded_slip_m=-.5, joint_risk_s=-.2, contact_impulse_per_ns=-1.25,
+                                        fall_or_hardware=-4., other_hazard=-3.25, unfinished=-.25))
+               if self.stable_support else {}),
+            **(dict(command_protocol="long-flight-clock-v1", long_forward_ticks=self.long_forward_ticks)
+               if hasattr(self, "long_forward_ticks") else {}),
         }
 
 
@@ -326,6 +341,10 @@ class CourseTracker:
         self.down = OrderedSupports(course.steps) if course.down_treads else None
         self.surfaces = {name: i for i, name in enumerate(course.surface_names)}
         self.treads = set(course.up_treads + course.down_treads)
+        self.stable = None
+        if getattr(course, "stable_support", False):
+            from simulation.isaaclab.stair_stable_reward import StableProgress
+            self.stable = StableProgress(course, self.weight)
         self.training_contact = None
         self.value_load = np.zeros(2)
         self.value_slip_speed = np.zeros(2)
@@ -370,6 +389,8 @@ class CourseTracker:
 
     def velocity_command(self, root_xyz):
         """Use the benchmark's 1 s standing start and latched final-arrival stop."""
+        if hasattr(self.course, "long_forward_ticks"):
+            return self.course.velocity_command(root_xyz, accepted_tick=self.tick)
         if self.course.command_protocol == OPERATOR_CLOCK_PROTOCOL:
             return operator_clock_command(self.tick)
         permitted = self.elapsed_s >= self.course.command_start_s and self.landing_first_reached_s is None
@@ -542,7 +563,7 @@ class CourseTracker:
 
     def step(self, root_xyz, root_linear_velocity, upright, contacts, joint_risk,
              clip_fraction, velocity_command, *, foot_xyz, heading_forward_x,
-             nonfoot_upward_load_n, nonfoot_impact, nonfoot_support_by_link=None):
+             nonfoot_upward_load_n, nonfoot_impact, nonfoot_support_by_link=None, yaw_rate=0.):
         """Consume one accepted 2 ms interval. No candidate rejection may call this method."""
         if self.outcome is not None:
             raise RuntimeError("episode has already terminated")
@@ -652,8 +673,12 @@ class CourseTracker:
         if self.training_contact is not None and self.training_contact.strict_witness:
             if reason in ("complete", "deadline", "incomplete_ascent", "incomplete_descent", "incomplete_upper_crossing"):
                 reason = None if deferred else self.training_contact.strict_witness["cause"]
-        terms = {name: float(raw_terms.get(name, 0.)) * weight for name, weight in self.course.reward_weights.items()}
-        if deferred:
+        if self.stable is not None:
+            terms = self.stable.rewards(self, contacts, raw_terms, reason, deferred, root_xyz, root_linear_velocity,
+                                        velocity_command, yaw_rate, force[self.surfaces[LANDING]])
+        else:
+            terms = {name: float(raw_terms.get(name, 0.)) * weight for name, weight in self.course.reward_weights.items()}
+        if deferred and self.stable is None:
             for name in ("approach", "support", "platform"):
                 terms[name] = 0.
             terms["contact_response_s"] = -response.cost_per_s * PHYSICS_DT
@@ -669,6 +694,8 @@ class CourseTracker:
         if reason == "complete" and self.training_contact is not None and self.training_contact.strict_witness:
             reason = self.training_contact.strict_witness["cause"]
         self.outcome = reason
+        if self.stable is not None:
+            return self.stable.terminal(reason, HAZARDS)
         terms = terminal_reward(reason, self.elapsed_s, self.course.horizon_s)
         if reason in ("deadline", "entry_reacquisition_failed") and "deadline-v1" in self.reward_factors:
             terms["hazard"] = WEIGHTS["hazard"]
@@ -679,6 +706,7 @@ class CourseTracker:
             return [[int(t) * PHYSICS_DT if t else None for t in level] for level in ticks]
 
         return {
+            **({"max_step_reached": self.stable.level} if self.stable is not None else {}),
             "outcome": self.outcome, "accepted_steps": self.tick, "accepted_time_s": self.elapsed_s,
             "gait_rule_id": self.course.gait_rule_id, "gait_checked_ticks": self.tick, "gait_violation": self.gait_violation,
             **(self.slip.report() if self.slip else {}),

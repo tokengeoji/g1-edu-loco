@@ -49,6 +49,19 @@ class AdaptivePPO(TestCase):
     def setUp(self):
         torch.manual_seed(137)
 
+    def test_twenty_update_warmup_resumes_with_frozen_public_anchor(self):
+        actor, critic, scale, opt = fixture()
+        reference = deepcopy(actor).requires_grad_(False)
+        split_official_optimizer(opt, actor, critic, scale, fresh=True, warmup_updates=20)
+        stats = ppo_update(actor, critic, scale, opt, batch_for(actor, critic, scale),
+                           official_reference=reference, anchor_coef=.02)
+        self.assertTrue(stats["critic_only"])
+        self.assertLess(stats["official_anchor_loss"], 1e-10)
+        n, c, s, recovered = fixture()
+        restore_ppo_optimizer(recovered, deepcopy(opt.state_dict()), n, c, s)
+        self.assertEqual(recovered.param_groups[0]["warmup_remaining"], 19)
+        self.assertEqual(recovered.param_groups[0]["warmup_total"], 20)
+
     def test_warmup_fits_only_critic_despite_nonzero_policy_gradient(self):
         net, critic, scale, opt = fixture()
         split_official_optimizer(opt, net, critic, scale, fresh=True)

@@ -140,6 +140,7 @@ def fit_ppo(net, critic, log_std, optimizer, batch, indices, advantages, teacher
     group = optimizer.param_groups[0]
     profile = group.get("symmetry_profile", "off")
     mirror = stair_mirror(log_std.device, log_std.dtype) if profile == MIRROR and not warmup else None
+    anchor_metrics = []
     mirror_metrics = []
     max_log_std_change = limits_for(group["schedule"])[1] if split else None
     metrics = []
@@ -166,6 +167,11 @@ def fit_ppo(net, critic, log_std, optimizer, batch, indices, advantages, teacher
             policy_loss = -torch.minimum(ratio * adv, ratio.clamp(1. - CLIP, 1. + CLIP) * adv).mean()
             entropy = policy.entropy().mean()
             loss = policy_loss + value_loss - ENTROPY_COEFFICIENT * entropy
+            if "official_mean" in batch:
+                delta = (policy.mean - batch["official_mean"][part]) / INITIAL_STD
+                anchor = .5 * batch["anchor_coef"] * delta.square().mean()
+                loss = loss + anchor
+                anchor_metrics.append((len(part), anchor.detach().item(), abs(policy_loss.detach().item())))
             if mirror is not None:
                 normalized_mse, raw_mse = mirror.mean_loss(net, batch["body_history"][part], batch["depth_history"][part],
                                                            policy.mean, batch["rollout_log_std"])
@@ -209,6 +215,14 @@ def fit_ppo(net, critic, log_std, optimizer, batch, indices, advantages, teacher
 
     labels = ("policy_loss", "value_loss", "entropy", "approx_kl", "ratio_clip_fraction", "grad_norm")
     stats = dict(zip(labels, np.mean(metrics, axis=0).tolist()))
+    if anchor_metrics:
+        count = sum(n for n, _, _ in anchor_metrics)
+        weighted = sum(n * a for n, a, _ in anchor_metrics) / count
+        magnitude = sum(n * p for n, _, p in anchor_metrics) / count
+        stats.update(official_anchor_loss=weighted, policy_loss_abs_mean=magnitude,
+                     official_anchor_to_policy_abs=weighted / magnitude if magnitude else None,
+                     official_anchor_to_abs_policy_loss=weighted / abs(stats["policy_loss"]) if stats["policy_loss"] else None,
+                     official_anchor_coef=batch["anchor_coef"])
     if group.get("schedule") == SYMMETRY_MODE:
         samples = sum(n for n, _, _ in mirror_metrics)
         stats.update(symmetry_profile=profile, symmetry_evaluated_rows=samples,
@@ -219,7 +233,7 @@ def fit_ppo(net, critic, log_std, optimizer, batch, indices, advantages, teacher
     return stats
 
 
-def ppo_update(net, critic, log_std, optimizer, batch, *, teacher=None):
+def ppo_update(net, critic, log_std, optimizer, batch, *, teacher=None, official_reference=None, anchor_coef=0.):
     """Commit a PPO update only after checking its KL on the complete sealed rollout."""
     count = len(batch["raw_action"])
     if count < MINIBATCHES:
@@ -228,6 +242,9 @@ def ppo_update(net, critic, log_std, optimizer, batch, *, teacher=None):
     indices = torch.arange(count, device=device)
     parts = indices.split(512)
     with torch.no_grad():
+        if official_reference is not None:
+            target = torch.cat([official_reference(batch["body_history"][p], batch["depth_history"][p]) for p in parts])
+            batch = dict(batch, official_mean=target, anchor_coef=anchor_coef)
         previous = [distribution(net, log_std, batch, part) for part in parts]
         logp = torch.cat([policy.log_prob(batch["raw_action"][part])
                           for policy, part in zip(previous, parts)])
@@ -2125,4 +2142,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if "--stable-step" in sys.argv:
+        from simulation.isaaclab.stair_stable_train import main as stable_main
+        stable_main()
+    else:
+        main()

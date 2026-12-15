@@ -144,3 +144,29 @@ docker inspect --format 'image={{.Config.Image}} gpu={{json .HostConfig.DeviceRe
 G1_STAIR_LANE_LAYOUT=centered /isaac-sim/python.sh -m simulation.isaaclab.stair_layout_readback /tmp/stair-75-reset.json
 G1_STAIR_LANE_LAYOUT=centered /isaac-sim/python.sh -m simulation.isaaclab.stair_layout_readback --render-probe /tmp/stair-render-copies.json
 ```
+
+## 안정 지지 보상으로 공개 Stair 정책 추가학습
+
+**Isaac Lab 컨테이너 내부.** 저장소 루트에서 실행한다. `--updates`는 해당 실행의 누적 목표다. 기본 설정은 공개 ONNX, 792차원 Critic 전용 20업데이트, 행동 앵커 계수 0.02다. 10 cm 단계부터 계수를 줄일 때는 시작 시 `--high-rise-anchor-coef 0.005`를 추가한다. 동일 설정과 출력 경로에 `--resume`을 주면 마지막 원자적 체크포인트부터 재개한다.
+
+```bash
+/isaac-sim/python.sh simulation/isaaclab/stair_train.py --stable-step --official-init \
+  --headless --enable_cameras --num-envs 75 --updates 100 \
+  --output /workspace/runs/g1-stable-step-100
+```
+
+동일 발·디딤판에서 150 ms 동안 수직 하중이 체중의 35% 이상이고 압력 중심이 모든 모서리에서 15 mm 이상 안쪽이어야 한다. 그 구간의 모든 20 ms 평균 접선속도가 0.06 m/s 이하이고 이동거리 적분이 5 mm 이하여야 한다. 마지막 40 ms에는 해당 발이 양발 상면 수직 하중의 절반 이상을 받아야 한다. 진행 순서와 교대 지지를 만족한 단에 최초 한 번 +1.0을 지급한다. 완주 보너스는 마지막 평지 도달 시 +1.25이며 정지 지령 추종은 별도 항목이다.
+
+학습 레인은 상행·하행·연속을 균등 배분하고 단방향 레인 약 1/4을 12단으로 구성한다. 25업데이트마다 별도 장면에서 현재 높이의 세 코스 × 다섯 디딤면 깊이 × 다섯 출발 위치를 평가한다. 코스 유형별 첫 단 안정 통과율 80%, 예정 단수 대비 통과율 65%, 엄격 완주율 40%를 연속 두 번 달성하면 5 → 6.5 → 10 → 15 → 20 cm 순서로 승급한다. 높이별 경미한 접촉 유예는 40·30·20·0·0 ms이다. 매 50업데이트에 기존 고정 75조건과 별도의 10단 상·하행 패널도 기록한다.
+
+`update-*.json`에 레인별 보상과 종료 원인, 실제 transition 수, 평균 정책과 Critic의 해시, 앵커 손실 및 PPO 손실 대비 비율을 저장한다. `official_anchor_to_abs_policy_loss`의 분모는 보고된 평균 `policy_loss`의 절댓값이다. 미니배치 간 부호 상쇄를 확인할 때는 각 미니배치의 손실 절댓값을 표본 수로 가중 평균한 분모를 쓰는 `official_anchor_to_policy_abs`도 함께 본다. Critic 전용 기간에는 앵커 손실을 관측값으로 기록한다.
+
+**Isaac Lab 컨테이너 내부.** 동결과 해제를 두 업데이트 안에 검증하는 스모크 명령이다.
+
+```bash
+/isaac-sim/python.sh simulation/isaaclab/stair_train.py --stable-step --official-init \
+  --headless --enable_cameras --num-envs 12 --updates 2 --critic-warmup-updates 1 \
+  --output /workspace/runs/g1-stable-step-new-smoke
+```
+
+[기준선·캘리브레이션·스모크 결과](../../docs/experiments/2026-12-13-stable-step/README.md)

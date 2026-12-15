@@ -234,15 +234,15 @@ def test_strict_parent_can_resume_only_the_checked_course_hash(monkeypatch):
     from hashlib import sha256
     from pathlib import Path
     from simulation.isaaclab import stair_course
-    from simulation.isaaclab.stair_resume_contract import (INTEGRATED, PRE_INTEGRATION, ROUND1,
+    from simulation.isaaclab.stair_resume_contract import (INTEGRATED, PRE_INTEGRATION, ROUND1, STABLE_SUPPORT_OPT_IN,
                                                             compatible_resume_course)
     from simulation.isaaclab.stair_slip import MATERIAL_GAIT_RULE_ID
     monkeypatch.setenv("G1_STAIR_TRAIN_CONTACT", "strict")
     monkeypatch.setenv("G1_STAIR_REWARD_PROFILE", "legacy")
     monkeypatch.setenv("G1_STAIR_DISCOUNT", "1")
     checked = sha256(Path(stair_course.__file__).read_bytes()).hexdigest()
-    assert checked == ROUND1
-    for parent in (PRE_INTEGRATION, INTEGRATED):
+    assert checked == STABLE_SUPPORT_OPT_IN
+    for parent in (PRE_INTEGRATION, INTEGRATED, ROUND1):
         assert compatible_resume_course(parent, checked, MATERIAL_GAIT_RULE_ID)
         assert not compatible_resume_course(parent, "f" * 64, MATERIAL_GAIT_RULE_ID)
     monkeypatch.setenv("G1_STAIR_TRAIN_CONTACT", "bounded-contact-v2")
