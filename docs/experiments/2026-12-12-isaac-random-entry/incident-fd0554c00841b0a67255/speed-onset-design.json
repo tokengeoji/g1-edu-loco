@@ -1,0 +1,28 @@
+{
+  "utc": "2026-12-12T06:03:55.260697+00:00",
+  "checkpoint_sha256": "458da1a64ebcb6500e86d83e3daf01c5a669b1d8ba482720095626b89ecfde4c",
+  "ppo_update": 233,
+  "seed": 31001,
+  "schedule_rollout": 0,
+  "arms": [
+    "random-speed-entry-v3",
+    "first-forward-ramp-eval"
+  ],
+  "episodes_per_arm": 75,
+  "gait_rule": "impact-free-balanced-route-slip-v3",
+  "change": "Only from 1.000 s until 1.500 s, multiply the otherwise delivered forward channel by smoothstep((tick-500)/250), after the normal readiness checks. No change to random draws, stop timing, gate, lateral/yaw or later bursts.",
+  "motivation": "In 233 criterion-seed validation 14 of 17 pre-encounter slip terminals occurred 1.442\u20131.638 s after reset.",
+  "endpoints": [
+    "pre-encounter loaded-foot slip / 75",
+    "first-encounter reached / 75",
+    "collision on first contact / reached",
+    "stable first support / 75",
+    "safe completion / 75",
+    "all terminal causes and per-course counts"
+  ],
+  "decision": "Only consider for further training validation if precontact slip declines, count reaching does not decrease, reached-conditioned first collision rate does not increase, and safe completions do not decrease. No production switch on a single panel.",
+  "source_base_commit": "67e116b46a1d4b1a9991e8035aae914b1f48663f",
+  "patch_sha256": "48f59e462bfdfec7d18c892fddd4073779708624518efcf1e0ec6e755374d86f",
+  "isolated_source": "/workspace/g1-fd0554-soft-start",
+  "run_root": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/fd0554c00841b0a67255/investigation/speed-onset"
+}

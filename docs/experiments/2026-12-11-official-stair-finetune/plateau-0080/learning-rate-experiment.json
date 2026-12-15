@@ -1,0 +1,407 @@
+{
+  "preregistration": {
+    "utc": "2026-12-11T18:42:38.386380+00:00",
+    "change": "One isolated PPO learning-rate comparison after the ordinary KL backtrack at update 65. Restore a single bounded next-rate adjustment already used by another PPO path, computed from the actual parent calibration. Causal role of the lower rate is a hypothesis.",
+    "parent": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/e40e439da6364fc17db3/investigation/ab/parent-0080.pt",
+    "parent_sha256": "6f56455d1046e022ab3e237ab6e2db64c300551afddb66d3b597b2b19bbfd187",
+    "training_rollout": 81,
+    "training_minibatch_seed": 73001,
+    "physics_seed": 31001,
+    "frozen_seed": 31001,
+    "matched_steps": 20,
+    "required_lanes": 75,
+    "control_lr": 4.6875e-07,
+    "treatment_lr": 6.295478866157421e-07,
+    "scale": 1.3430354914469163,
+    "reference_kl": 0.004158017225563526,
+    "kl_limit": 0.01,
+    "post_update_comparison": "If either arm is rejected, uses internal backtracking, or fails to complete 20 steps, restart both from original weights and moments at proportionately reduced base rates. Preserve the LR ratio; report the tested rates and all retries.",
+    "endpoints": [
+      "safe completions / 75",
+      "first tread or downhill departure lip collisions / 75",
+      "first ever stair contact",
+      "failure categories",
+      "per-course and condition counts",
+      "mean unmodified return"
+    ],
+    "promotion": "One update/preliminary 75-lane panel alone cannot establish reliable safe completion. Preserve the live run. Record any shifts in other failures.",
+    "history": [
+      {
+        "ppo_updates": 56,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.0074005224741995335,
+        "learning_rate": 1.875e-06,
+        "next_learning_rate": 1.875e-06,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 57,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.009029144421219826,
+        "learning_rate": 1.875e-06,
+        "next_learning_rate": 1.875e-06,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 58,
+        "optimizer_steps_this_update": 13,
+        "post_update_exact_kl": 0.009609325788915157,
+        "learning_rate": 1.875e-06,
+        "next_learning_rate": 1.875e-06,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 59,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.007599594071507454,
+        "learning_rate": 1.875e-06,
+        "next_learning_rate": 1.875e-06,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 60,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.007028707303106785,
+        "learning_rate": 1.875e-06,
+        "next_learning_rate": 1.875e-06,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 61,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.007470919284969568,
+        "learning_rate": 1.875e-06,
+        "next_learning_rate": 1.875e-06,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 62,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.007498567923903465,
+        "learning_rate": 1.875e-06,
+        "next_learning_rate": 1.875e-06,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 63,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.00694859167560935,
+        "learning_rate": 1.875e-06,
+        "next_learning_rate": 1.875e-06,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 64,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.008023558184504509,
+        "learning_rate": 1.875e-06,
+        "next_learning_rate": 1.875e-06,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 65,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.004014272708445787,
+        "learning_rate": 4.6875e-07,
+        "next_learning_rate": 4.6875e-07,
+        "rejected_ppo_candidates": [
+          {
+            "exact_kl": 0.01031700149178505,
+            "learning_rate": 1.875e-06
+          }
+        ]
+      },
+      {
+        "ppo_updates": 66,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.00410078652203083,
+        "learning_rate": 4.6875e-07,
+        "next_learning_rate": 4.6875e-07,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 67,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.005269466433674097,
+        "learning_rate": 4.6875e-07,
+        "next_learning_rate": 4.6875e-07,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 68,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.005356792360544205,
+        "learning_rate": 4.6875e-07,
+        "next_learning_rate": 4.6875e-07,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 69,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.00442406814545393,
+        "learning_rate": 4.6875e-07,
+        "next_learning_rate": 4.6875e-07,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 70,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.004664137028157711,
+        "learning_rate": 4.6875e-07,
+        "next_learning_rate": 4.6875e-07,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 71,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.0031360501889139414,
+        "learning_rate": 4.6875e-07,
+        "next_learning_rate": 4.6875e-07,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 72,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.003722861874848604,
+        "learning_rate": 4.6875e-07,
+        "next_learning_rate": 4.6875e-07,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 73,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.004039498046040535,
+        "learning_rate": 4.6875e-07,
+        "next_learning_rate": 4.6875e-07,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 74,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.00361303286626935,
+        "learning_rate": 4.6875e-07,
+        "next_learning_rate": 4.6875e-07,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 75,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.004610649310052395,
+        "learning_rate": 4.6875e-07,
+        "next_learning_rate": 4.6875e-07,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 76,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.003855017712339759,
+        "learning_rate": 4.6875e-07,
+        "next_learning_rate": 4.6875e-07,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 77,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.003613277804106474,
+        "learning_rate": 4.6875e-07,
+        "next_learning_rate": 4.6875e-07,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 78,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.004624394699931145,
+        "learning_rate": 4.6875e-07,
+        "next_learning_rate": 4.6875e-07,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 79,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.0040909661911427975,
+        "learning_rate": 4.6875e-07,
+        "next_learning_rate": 4.6875e-07,
+        "rejected_ppo_candidates": []
+      },
+      {
+        "ppo_updates": 80,
+        "optimizer_steps_this_update": 20,
+        "post_update_exact_kl": 0.004158017225563526,
+        "learning_rate": 4.6875e-07,
+        "next_learning_rate": 4.6875e-07,
+        "rejected_ppo_candidates": []
+      }
+    ]
+  },
+  "preregistration_sha256": "7be230e62b8acd9802cc3716cacf000b89ecdc03591fc23e3fcf4685319e0304",
+  "generalization_protocol": {
+    "utc": "2026-12-11T18:43:46.323385+00:00",
+    "block": "heldout20",
+    "checkpoint_arms": [
+      "control",
+      "treatment"
+    ],
+    "asset": "same warm 80 checkpoint and same measured rollout, distinct learning rate",
+    "objective": "Compare away from nominal changes using untrained 26.5/28.5 cm going, start offsets, friction, delay and matched vision controls. Report mode and course denominators and other early terminations. Do not pool mixed interventions into the primary score. Record numeric initial state differences."
+  },
+  "source_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/e40e439da6364fc17db3/investigation/ab/capture.json",
+  "captured": {
+    "initialization_provenance_sha256": "5a5ac3e9342ef4077d984ebc91cec8100c3db4832f9ba55573adfdcfb44e22ae",
+    "provenance_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/checkpoint-0000.provenance.json",
+    "parent_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/e40e439da6364fc17db3/investigation/ab/parent-0080.pt",
+    "parent_sha256": "6f56455d1046e022ab3e237ab6e2db64c300551afddb66d3b597b2b19bbfd187",
+    "sample_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/e40e439da6364fc17db3/investigation/ab/rollout-0081.npz",
+    "sample_sha256": "07108abf76b8d33c29a143f8ba4dd8e9cdd0b9effad0b66dac0004efc756e415",
+    "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/16a6aa329d50170523852e4005f02f4ffd0524cad18cc7711b2653afd7abe2c0/receipt.json",
+    "receipt_sha256": "16a6aa329d50170523852e4005f02f4ffd0524cad18cc7711b2653afd7abe2c0",
+    "dataset_sha256": "55d841490c253e2b8659cb93aed3f984816210298ed8596546a1e228c8c7c103",
+    "rollout": 81,
+    "parent_ppo_updates": 80,
+    "parent_optimizer_steps": 1578,
+    "landmark_checkpoint_sha256": "268040a94d8fdb031802bf235dc4fa7cd4a007f2f18b06439e8ab083eb15d10e",
+    "transitions": 10939,
+    "lanes": 75,
+    "physics_seed": 31001,
+    "behavior_policy_sha256": "f48d9f79c22940c1905347c40fd528f0735696bac8e1382ff2cc51f4d57819f3",
+    "verified_columns": [
+      "slot",
+      "episode_tick",
+      "accepted_tick",
+      "raw_action",
+      "body_history",
+      "depth_history"
+    ],
+    "outcomes": {
+      "foot_side_collision": 52,
+      "loaded_foot_slip": 14,
+      "body_collision": 1,
+      "course_exit": 6,
+      "hardware_limit_exceeded": 2
+    }
+  },
+  "matched_training": {
+    "parent_sha256": "6f56455d1046e022ab3e237ab6e2db64c300551afddb66d3b597b2b19bbfd187",
+    "sample_sha256": "07108abf76b8d33c29a143f8ba4dd8e9cdd0b9effad0b66dac0004efc756e415",
+    "receipt_sha256": "16a6aa329d50170523852e4005f02f4ffd0524cad18cc7711b2653afd7abe2c0",
+    "treatment_lr_scale": 1.3430354914469163,
+    "transitions": 10939,
+    "lanes": 75,
+    "teacher": false,
+    "minibatch_seed": 73001,
+    "optimizer_device": "cpu",
+    "shared_accepted_lr": null,
+    "parent_optimizer_steps": 1578,
+    "matched_steps": 20,
+    "feature": "learning_rate",
+    "total_reward_delta": 0.0,
+    "nonzero_events": 0,
+    "attempts": [
+      {
+        "attempt": 0,
+        "initial_rate": 4.6875e-07,
+        "arms": {
+          "control": {
+            "steps": 20,
+            "kl": 0.004639166872948408,
+            "rate": 4.6875e-07,
+            "backtracks": 0
+          },
+          "treatment": {
+            "steps": 20,
+            "kl": 0.005397679749876261,
+            "rate": 6.295478866157421e-07,
+            "backtracks": 0
+          }
+        }
+      }
+    ],
+    "children": {
+      "control": {
+        "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/e40e439da6364fc17db3/investigation/ab/control.pt",
+        "checkpoint_sha256": "ed8860badc401497e247ba2212c6f45579e56adcc9692507edb8df3085e5327e",
+        "actor_sha256": "0773a8d22d6a12c9c81ce3048749f81da2a6e1f378300f0407632b09b3112fd0",
+        "stats": {
+          "policy_loss": -0.0032845087262103334,
+          "value_loss": 0.2506642319262028,
+          "entropy": -45.70862865447998,
+          "approx_kl": 0.0015370444812575859,
+          "ratio_clip_fraction": 0.009507541987113654,
+          "grad_norm": 49.116102027893064,
+          "optimizer_steps": 20,
+          "target_kl_reached": false,
+          "pre_update_log_prob_max_abs_error": 0.000148773193359375,
+          "pre_update_chunk_log_prob_max_abs_error": 0.000148773193359375,
+          "pre_update_log_prob_replay": "batched",
+          "post_update_exact_kl": 0.004639166872948408,
+          "rejected_ppo_candidates": [],
+          "learning_rate": 4.6875e-07,
+          "next_learning_rate": 4.6875e-07,
+          "max_actor_head_change": 1.1907890439033508e-05,
+          "mean_action_std": 0.05003177747130394
+        }
+      },
+      "treatment": {
+        "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/e40e439da6364fc17db3/investigation/ab/treatment.pt",
+        "checkpoint_sha256": "f5f922e10c841c419a22ab210382279f469440fbc789e5fd5719c16d085ddb6a",
+        "actor_sha256": "622d2df2067b1b077f5f5794309ec8993f8d42e671fc5d3442d8b9f274a89b43",
+        "stats": {
+          "policy_loss": -0.004054317463305779,
+          "value_loss": 0.25039639994502066,
+          "entropy": -45.708614921569826,
+          "approx_kl": 0.0021774357335304063,
+          "ratio_clip_fraction": 0.01707688012975268,
+          "grad_norm": 49.41049976348877,
+          "optimizer_steps": 20,
+          "target_kl_reached": false,
+          "pre_update_log_prob_max_abs_error": 0.000148773193359375,
+          "pre_update_chunk_log_prob_max_abs_error": 0.000148773193359375,
+          "pre_update_log_prob_replay": "batched",
+          "post_update_exact_kl": 0.005397679749876261,
+          "rejected_ppo_candidates": [],
+          "learning_rate": 6.295478866157421e-07,
+          "next_learning_rate": 6.295478866157421e-07,
+          "max_actor_head_change": 1.592375338077545e-05,
+          "mean_action_std": 0.050031810998916626
+        }
+      }
+    }
+  },
+  "tensor_differences": {
+    "parent_to_control": {
+      "actor.": {
+        "tensors": 8,
+        "changed": 8,
+        "max_absolute_weight_change": 1.5962868928909302e-05
+      },
+      "encoder.": {
+        "tensors": 8,
+        "changed": 8,
+        "max_absolute_weight_change": 3.577768802642822e-05
+      }
+    },
+    "parent_to_treatment": {
+      "actor.": {
+        "tensors": 8,
+        "changed": 8,
+        "max_absolute_weight_change": 2.164393663406372e-05
+      },
+      "encoder.": {
+        "tensors": 8,
+        "changed": 8,
+        "max_absolute_weight_change": 4.7400593757629395e-05
+      }
+    },
+    "control_to_treatment": {
+      "actor.": {
+        "tensors": 8,
+        "changed": 8,
+        "max_absolute_weight_change": 5.681067705154419e-06
+      },
+      "encoder.": {
+        "tensors": 8,
+        "changed": 8,
+        "max_absolute_weight_change": 1.1622905731201172e-05
+      }
+    }
+  }
+}

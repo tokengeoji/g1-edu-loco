@@ -1,0 +1,15 @@
+#!/bin/sh
+# Author: Codex (IIC)
+set -eu
+
+# Hold the lock through the Python process, including viewer shutdown.
+exec 9>/tmp/g1-mujoco-viewer.lock
+if ! flock --nonblock 9; then
+    echo 'A MuJoCo viewer is already running in this container.' >&2
+    exit 1
+fi
+
+if [ "$#" -eq 0 ]; then
+    set -- g1.yaml
+fi
+exec python /usr/local/bin/run_viewer.py /opt/unitree_rl_gym/deploy/deploy_mujoco/deploy_mujoco.py "$@"

@@ -1,0 +1,154 @@
+{
+  "prepared_directory": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-compact-286",
+  "prepared": {
+    "layout": {
+      "schema": 1,
+      "from_layout": "legacy",
+      "to_layout": "compact-yz-v1",
+      "parent_update": 286,
+      "parent_sequence": 286,
+      "parent_sha256": "d955d232b5ef3ea21b59ad4a7bb93997b12d06c86c368d5bdcb3977430012bd2"
+    },
+    "parent_checkpoint": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/rolling/checkpoint-0.pt",
+    "parent_manifest": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/manifest.json",
+    "parent_manifest_sha256": "a915c3d61fb2649b2ac271b31fc50f3b405a2c7a9a9e68373cbe8fae3f86e1c5",
+    "child_manifest_sha256": "7da0a7fe077645bf420ca367ea8b336631033057658808e06243ddb76c52fbeb",
+    "code_inventory_sha256": "4c90da603070570f86541c37c639e142d79480e27032d8254ce3c8c8e2f02fd0",
+    "delta_sha256": "1c4786e363298bfe6adfa8f1d366290c5e18eb8a5957aade678bcfce8291d8fb",
+    "source_commit": "5da275e0c32e6fe034f1859527ee3c4e91bb6268",
+    "raw_geometry_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/precision/compact-panel/partial-traces/all-rollouts/d5c7f0513c83bce298b8bc5c4c1d039c12d9f4db739fb96075277ce6209b5397/receipt.json",
+    "raw_geometry_sha256": "d5c7f0513c83bce298b8bc5c4c1d039c12d9f4db739fb96075277ce6209b5397",
+    "raw_geometry_checkpoint": "2bc813365c80c228294d1d16eae10284886c39da77021e4d19f83118fe71f6f8",
+    "protocol": {
+      "training-command-curriculum.json": "2dfd0d3630da22ea56abd34e6e12cce61f81c3bb7e339293560552d49de79926",
+      "training-heading-reward.json": "29a244a04d37768a03ee273b3d5434a1109faf9a5e2b8bf85475f15713eff308",
+      "training-approach.json": "86003756d7e77d98a89acce0d08889e506b50599bf4229c527df8cd08559c9ef"
+    },
+    "env": {
+      "G1_STAIR_SAFE_FINISH": "1",
+      "G1_STAIR_MATERIAL_PHASE": "1",
+      "G1_STAIR_SLIP_ESTIMATOR": "material-displacement-v2",
+      "G1_STAIR_COMMAND_PROTOCOL": "operator-clock-v1",
+      "G1_STAIR_LANE_LAYOUT": "compact-yz-v1"
+    },
+    "optimizer_steps": 5698,
+    "transitions": 3255779,
+    "rollouts_attempted": 286,
+    "command": [
+      "/isaac-sim/python.sh",
+      "-u",
+      "simulation/isaaclab/stair_train.py",
+      "--headless",
+      "--enable_cameras",
+      "--device",
+      "cuda:0",
+      "--until-complete",
+      "--eval-every",
+      "5",
+      "--vary-training-approach",
+      "--interleave-partial-checks",
+      "--model",
+      "/workspace/stair-model",
+      "--seed",
+      "31001",
+      "--output",
+      "/workspace/runs/isaac-g1-official-stair-ft-v1-material-compact-286/training",
+      "--num-envs",
+      "75",
+      "--resume"
+    ]
+  },
+  "bounded_directory": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-compact-286-one-update",
+  "bounded": {
+    "layout": {
+      "schema": 1,
+      "from_layout": "legacy",
+      "to_layout": "compact-yz-v1",
+      "parent_update": 286,
+      "parent_sequence": 286,
+      "parent_sha256": "d955d232b5ef3ea21b59ad4a7bb93997b12d06c86c368d5bdcb3977430012bd2"
+    },
+    "parent_checkpoint": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/rolling/checkpoint-0.pt",
+    "parent_manifest": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/manifest.json",
+    "parent_manifest_sha256": "a915c3d61fb2649b2ac271b31fc50f3b405a2c7a9a9e68373cbe8fae3f86e1c5",
+    "child_manifest_sha256": "a83c22a70bcf0cfc3c05591535967a6557bdc700ec017cfd3b430d7d05dbc3e6",
+    "code_inventory_sha256": "ebe00afcb86061a1e53d501a3555dce72b56e7ba89ea8a12f0befe6d653f1a59",
+    "delta_sha256": "1c4786e363298bfe6adfa8f1d366290c5e18eb8a5957aade678bcfce8291d8fb",
+    "source_commit": "5da275e0c32e6fe034f1859527ee3c4e91bb6268",
+    "raw_geometry_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/precision/compact-panel/partial-traces/all-rollouts/d5c7f0513c83bce298b8bc5c4c1d039c12d9f4db739fb96075277ce6209b5397/receipt.json",
+    "raw_geometry_sha256": "d5c7f0513c83bce298b8bc5c4c1d039c12d9f4db739fb96075277ce6209b5397",
+    "raw_geometry_checkpoint": "2bc813365c80c228294d1d16eae10284886c39da77021e4d19f83118fe71f6f8",
+    "protocol": {
+      "training-command-curriculum.json": "2dfd0d3630da22ea56abd34e6e12cce61f81c3bb7e339293560552d49de79926",
+      "training-heading-reward.json": "29a244a04d37768a03ee273b3d5434a1109faf9a5e2b8bf85475f15713eff308",
+      "training-approach.json": "86003756d7e77d98a89acce0d08889e506b50599bf4229c527df8cd08559c9ef"
+    },
+    "env": {
+      "G1_STAIR_SAFE_FINISH": "1",
+      "G1_STAIR_MATERIAL_PHASE": "1",
+      "G1_STAIR_SLIP_ESTIMATOR": "material-displacement-v2",
+      "G1_STAIR_COMMAND_PROTOCOL": "operator-clock-v1",
+      "G1_STAIR_LANE_LAYOUT": "compact-yz-v1"
+    },
+    "optimizer_steps": 5698,
+    "transitions": 3255779,
+    "rollouts_attempted": 286,
+    "command": [
+      "/isaac-sim/python.sh",
+      "-u",
+      "simulation/isaaclab/stair_train.py",
+      "--headless",
+      "--enable_cameras",
+      "--device",
+      "cuda:0",
+      "--until-complete",
+      "--eval-every",
+      "5",
+      "--vary-training-approach",
+      "--interleave-partial-checks",
+      "--model",
+      "/workspace/stair-model",
+      "--seed",
+      "31001",
+      "--output",
+      "/workspace/runs/isaac-g1-official-stair-ft-v1-material-compact-286-one-update/training",
+      "--num-envs",
+      "75",
+      "--resume"
+    ],
+    "bounded_patch_sha256": "659d48aee9a33bebd5e9ea7f20c0a6862c87c51459d1672a2fb46f1415befd92",
+    "unbounded_training_source_sha256": "33220b1212bc1cf66bcb64ed3101aa90887454b49e2d707b4da66d7e7743937a",
+    "bounded_training_source_sha256": "e37879710fd685955c626654fafd22de87afe76a4ad4035b23b75db6e42d4889",
+    "unbounded_manifest_sha256": "7da0a7fe077645bf420ca367ea8b336631033057658808e06243ddb76c52fbeb",
+    "bounded": {
+      "parent_sha256": "d955d232b5ef3ea21b59ad4a7bb93997b12d06c86c368d5bdcb3977430012bd2",
+      "target_update": 287,
+      "starting_rollout": 286,
+      "allowed_attempts": 3,
+      "completion": "one accepted update plus local checkpoint pin and two frozen panels"
+    }
+  },
+  "native_gpu_restore": {
+    "device": "NVIDIA RTX A6000",
+    "checkpoint_sha256": "d955d232b5ef3ea21b59ad4a7bb93997b12d06c86c368d5bdcb3977430012bd2",
+    "actor_encoder_tensors": 16,
+    "critic_tensors": 6,
+    "optimizer_state_entries": 23,
+    "optimizer_steps_executed": 0,
+    "cpu_and_cuda_rng_equal": true,
+    "all_state_equal": true
+  },
+  "unit_tests": ".......                                                                  [100%]\n7 passed in 0.03s",
+  "pinned_source_physics_check": {
+    "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/precision/compact-continuation-scene.json",
+    "sha256": "7f7bb6333744983922772695356e212409868130fe974f7806bcec6d8a7c4dff",
+    "first_filtered_loaded_tick": [
+      72,
+      72,
+      71
+    ],
+    "all_pixels_within_1cm": 2929,
+    "pixel_count": 2929,
+    "max_approach_top_z_delta_m": 3.8743019104003906e-07
+  }
+}

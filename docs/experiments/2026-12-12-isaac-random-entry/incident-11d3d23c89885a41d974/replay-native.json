@@ -1,0 +1,53 @@
+{
+  "verified_utc": "2026-12-12T11:21:11.855630+00:00",
+  "root_run": "rollout-00000235",
+  "repeated_run": "rollout-00000235-pass-001",
+  "observed_receipt_sha256": "2063c384c3a8b9bd2bf10a71d0930aedcc209e19d80f69d8330eabac737e59e4",
+  "confirmation_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/condition-milestones/impact-free-balanced-route-slip-v3/sampled/rollout-00000235-pass-001-f7b396fdd94558f4080117fe75f99478656def4f981f942d2c24180a9fec5762/confirmation.json",
+  "confirmation_sha256": "bafe38b623c323c8dce09b230bdefdbd87e886c7599c187bba55ecac9c4f5d88",
+  "pinned_checkpoint_sha256": "f7b396fdd94558f4080117fe75f99478656def4f981f942d2c24180a9fec5762",
+  "command": {
+    "mode": "random-speed-entry-v3",
+    "seed": 31001,
+    "rollout": 235
+  },
+  "matched_speed_targets": 750,
+  "matched_reset_offsets": 75,
+  "native_archives": [
+    {
+      "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/f91333fa438732c0babe4ed0acf8ff2dbafeb29cc995711871bdb6296a846ab0/receipt.json",
+      "receipt_sha256": "f91333fa438732c0babe4ed0acf8ff2dbafeb29cc995711871bdb6296a846ab0",
+      "dataset_sha256": "10270797aa1af221f96eb0b57db3a07bc6fa767d833073890e650a6c6ff87142",
+      "policy_mode": "ppo_sample",
+      "seed": 593673154309835216,
+      "cohort": 75,
+      "terminal_causes": {
+        "foot_side_collision": 38,
+        "loaded_foot_slip": 27,
+        "complete": 3,
+        "course_exit": 1,
+        "hardware_limit_exceeded": 6
+      },
+      "behavior_policy_sha256": "a8b04b284c58d927942ff39736f4a493efd4cf0a37386d22296127a249e88dd9"
+    },
+    {
+      "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/8a37bfe0b0b845350fb55fcfcec51685a6238d03c4c8c973ad2113588fd772d6/receipt.json",
+      "receipt_sha256": "8a37bfe0b0b845350fb55fcfcec51685a6238d03c4c8c973ad2113588fd772d6",
+      "dataset_sha256": "149d7d958b65e0fa81bb95a2db33e1f50b919413bc1ae9f8c2dba0c2a99bf2a2",
+      "policy_mode": "ppo_sample",
+      "seed": 629274203776440484,
+      "cohort": 75,
+      "terminal_causes": {
+        "loaded_foot_slip": 30,
+        "complete": 4,
+        "foot_side_collision": 37,
+        "incomplete_descent": 1,
+        "deadline": 1,
+        "hardware_limit_exceeded": 2
+      },
+      "behavior_policy_sha256": "a8b04b284c58d927942ff39736f4a493efd4cf0a37386d22296127a249e88dd9"
+    }
+  ],
+  "confirmed_conditions": 1,
+  "purpose": "Independent sampled milestone replay, excluded from fixed-model evaluation."
+}

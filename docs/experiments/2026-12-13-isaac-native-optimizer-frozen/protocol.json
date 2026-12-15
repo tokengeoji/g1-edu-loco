@@ -1,0 +1,14 @@
+{
+ "parent_git": "de4d014e502048f32251be392e0a823913a1fde6",
+ "parent_sha256": "4be5dd4497146400c4e69d8a6cd3299f115b48344fe0825f089d2db045c4fc8f",
+ "primary_seed": 31001, "second_seed": 71173,
+ "ordered_arms": ["parent311", "adaptive315", "legacy315"], "total_starts_if_both_seeds": 450,
+ "command": "random-speed-entry-v3 with rollout=0 for all three arms",
+ "reset": "release at geometry_batch(75) fixed starts; seed varies only randomized external forward requests",
+ "initial_stereo": "fresh parent RTX exposure at tick 0, keyed by seed and accepted identical per-eye poses/intrinsics; compare live raw eyes and record any replacements. All subsequent exposures and readiness decisions are native to each trajectory.",
+ "training": "fresh on-policy rollouts from common material 311 parent for both arms; training depth/actions not assumed to be paired",
+ "safety": "strict impact-free-balanced-route-slip-material-v4 criteria, per-foot slip plus ordered support and full bilateral one-second stop",
+ "primary_measures": ["first collision / all 75", "first collision / first reaches", "first stable / all 75", "strict finish / all 75"],
+ "strata": ["seed", "course", "rise", "going", "slot"], "also_record": ["reached", "terminal causes", "second qualified support", "four ordered levels", "lane outcome transitions", "all frozen CPU forward checks", "input equivalence", "per-body encoder / actor change"],
+ "gpu_concurrency": "at most one frozen evaluation process; reserve primary and control headroom and do not change any training process"
+}

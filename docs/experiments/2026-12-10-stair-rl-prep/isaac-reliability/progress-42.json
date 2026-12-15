@@ -1,0 +1,2765 @@
+{
+  "snapshot_utc": "2026-12-10T12:59:29.094977+00:00",
+  "worktree": "/workspace/g1-stair-isaac",
+  "worktree_head": "3f1cb5136a7f8998f3efef844d6513def68ce425",
+  "worktree_file_sha256": {
+    "simulation/isaaclab/stair_train.py": "7f123dd0fa27cc204f0fd7fcd8bf8a0bb5df2eeaa00f651879587ef430948c62",
+    "simulation/isaaclab/stair_course.py": "4eb1c8ef46f59f10e513eab3e92438b20da64100f39698383a50a4ab406662c8",
+    "simulation/isaaclab/stair_vector_env.py": "e4a1c9f1f545020187c6fad7e7be68a0ec28a07552acd5fb01034994172f6a74",
+    "simulation/isaaclab/stair_vector_collect.py": "c8b1224c882be90b175fb4985995a02cf3e777b6e95ccb8d803c2bfb8b973e15",
+    "simulation/isaaclab/stair_vector_trace.py": "a9b3f11d76162461e8148e076e88252d384d032ff069c214dcca07450d032fe9",
+    "simulation/isaaclab/stair_episode_archive.py": "16b2dad595f3dfe8a270ab850050d141fd92de0af670dce5fddbb129e7d565bd",
+    "simulation/isaaclab/stair_verification.py": "3b68e2e6ae129ebe58073386f63adf5d77a06fc473d838fab30ad67c6bae7277",
+    "simulation/isaaclab/stair_robustness.py": "8b0a3cbe65465b2eb0c5f249ece4d8e9988e06ee2daabfaf7fbde91a1bfbe9e2",
+    "simulation/isaaclab/stair_episode_analysis.py": "9131cac800e9fe2972d829302561c1e767228a7bbc69f5326442976b6a77c701"
+  },
+  "supervisor_sha256": "fa65a997abadd8fbe18caef4c4df6609b7c5368d54a508651603bb99cda48dea",
+  "training_session": {
+    "status": "training",
+    "ppo_updates": 42,
+    "optimizer_steps": 840,
+    "transitions": 108141,
+    "rollouts_attempted": 42,
+    "rollout_retries": 0,
+    "checkpoint_sequence": 47,
+    "recovery_attempts": 5,
+    "recovery_promotions": 3,
+    "challenger_evaluated": true,
+    "last_recovery_update": 40,
+    "prior_gait_rule_id": "legacy-unchecked-gait",
+    "gait_rule_id": "foot-support-forward-v1",
+    "last_recovery_gait_rule_id": "foot-support-forward-v1"
+  },
+  "gait_rule_id": "foot-support-forward-v1",
+  "best_conditions": [
+    {
+      "course": "up",
+      "rise_mm": 50,
+      "modes": {
+        "sampled": {
+          "ascent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 4,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/behavior.pt",
+              "checkpoint_sha256": "cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/observed.json",
+              "slot": 0,
+              "episode_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 52456133,
+              "observation_sha256": "48a2da8bcde84299b11c0caeb6cdd27a3d95dc01bb354b2e0583da9431ccd689",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 2311,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/rollout-00000031-primary"
+            },
+            "confirmed": {
+              "value": 4,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/behavior.pt",
+              "checkpoint_sha256": "cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/observed.json",
+              "slot": 0,
+              "episode_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/confirmation.json",
+              "repeated_slot": 0,
+              "repeated_episode_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 52456133,
+              "observation_sha256": "48a2da8bcde84299b11c0caeb6cdd27a3d95dc01bb354b2e0583da9431ccd689",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 2311,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/rollout-00000031-primary",
+              "confirmation_sha256": "97309196ac3a619406979b65c56a81db643b1c57d5c3a441ec72acf93cd09254",
+              "repeated_outcome": "course_exit",
+              "repeated_accepted_ticks": 2380,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000031-cc700bd0d067-confirmation"
+            }
+          },
+          "upper_platform_support": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        },
+        "deterministic": {
+          "ascent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 4,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98/behavior.pt",
+              "checkpoint_sha256": "12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98/observed.json",
+              "slot": 12,
+              "episode_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965259,
+              "observation_sha256": "89c435f4318cbc426d43e7455337d4ec8b0c08323355459ca5bb9623739908fe",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 2266,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/update-00000030-12c06171e98f-primary"
+            },
+            "confirmed": {
+              "value": 4,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000035-81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5/behavior.pt",
+              "checkpoint_sha256": "81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000035-81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5/observed.json",
+              "slot": 12,
+              "episode_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000035-81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5/confirmation.json",
+              "repeated_slot": 0,
+              "repeated_episode_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965387,
+              "observation_sha256": "d3a5dfd50d1095c10fac3c732c2b4c0617f82ac6ec756d1aea6eaa4baff5b6cd",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 2998,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/update-00000035-81a647158eff-primary",
+              "confirmation_sha256": "e6c8e5a405da0b0fda4e8c08b35af0205ad0c49421a5878857bd92848d3bcf7b",
+              "repeated_outcome": "course_exit",
+              "repeated_accepted_ticks": 2455,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/update-00000035-81a647158eff-confirmation"
+            }
+          },
+          "upper_platform_support": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        }
+      }
+    },
+    {
+      "course": "up",
+      "rise_mm": 65,
+      "modes": {
+        "sampled": {
+          "ascent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 4,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000032-4d6453b3687239642890203fcd9ba68c85a0a87de88db78c9a1bd436237a185a/behavior.pt",
+              "checkpoint_sha256": "4d6453b3687239642890203fcd9ba68c85a0a87de88db78c9a1bd436237a185a",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000032-4d6453b3687239642890203fcd9ba68c85a0a87de88db78c9a1bd436237a185a/observed.json",
+              "slot": 3,
+              "episode_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 1
+              },
+              "checkpoint_bytes": 62965707,
+              "observation_sha256": "a2720bc85493a3c7b1391430a95a1175d88b664bbd7ec0925870418d8209b0c7",
+              "primary_outcome": "complete",
+              "primary_accepted_ticks": 4111,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/rollout-00000032-primary"
+            },
+            "confirmed": {
+              "value": 3,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-pass-002-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/behavior.pt",
+              "checkpoint_sha256": "cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-pass-002-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/observed.json",
+              "slot": 3,
+              "episode_progress": {
+                "ascent_levels": 3,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 3,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-pass-002-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/confirmation.json",
+              "repeated_slot": 3,
+              "repeated_episode_progress": {
+                "ascent_levels": 3,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 52456133,
+              "observation_sha256": "ec5b53dd3f7a3f0f103436d011c7d215d498d9b7b6fa7e3d403e54230a53baf1",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 2151,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000031-pass-001-cc700bd0d067-confirmation",
+              "confirmation_sha256": "c80ed0d2f7a8fa23747881196ff210e19dd07214d1a26f26545b01ea6aba3715",
+              "repeated_outcome": "hardware_limit_exceeded",
+              "repeated_accepted_ticks": 2106,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000031-pass-002-cc700bd0d067-confirmation"
+            }
+          },
+          "upper_platform_support": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "complete": {
+            "applicable": true,
+            "observed": {
+              "value": 1,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000032-4d6453b3687239642890203fcd9ba68c85a0a87de88db78c9a1bd436237a185a/behavior.pt",
+              "checkpoint_sha256": "4d6453b3687239642890203fcd9ba68c85a0a87de88db78c9a1bd436237a185a",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000032-4d6453b3687239642890203fcd9ba68c85a0a87de88db78c9a1bd436237a185a/observed.json",
+              "slot": 3,
+              "episode_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 1
+              },
+              "checkpoint_bytes": 62965707,
+              "observation_sha256": "a2720bc85493a3c7b1391430a95a1175d88b664bbd7ec0925870418d8209b0c7",
+              "primary_outcome": "complete",
+              "primary_accepted_ticks": 4111,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/rollout-00000032-primary"
+            },
+            "confirmed": null
+          }
+        },
+        "deterministic": {
+          "ascent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 4,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000035-pass-001-81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5/behavior.pt",
+              "checkpoint_sha256": "81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000035-pass-001-81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5/observed.json",
+              "slot": 3,
+              "episode_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965387,
+              "observation_sha256": "2f0df2cccf41fc92bad4f0898c5fd13b207e705533c4f9e07546eaab53ab2403",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 2340,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/update-00000035-81a647158eff-confirmation"
+            },
+            "confirmed": {
+              "value": 3,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000035-pass-001-81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5/behavior.pt",
+              "checkpoint_sha256": "81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000035-pass-001-81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5/observed.json",
+              "slot": 3,
+              "episode_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 3,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000035-pass-001-81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5/confirmation.json",
+              "repeated_slot": 3,
+              "repeated_episode_progress": {
+                "ascent_levels": 3,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965387,
+              "observation_sha256": "2f0df2cccf41fc92bad4f0898c5fd13b207e705533c4f9e07546eaab53ab2403",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 2340,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/update-00000035-81a647158eff-confirmation",
+              "confirmation_sha256": "320f955dab86d83313bf0bc89bc5a5ab40dcfd34d8ce355d974e1c0456bb306c",
+              "repeated_outcome": "hardware_limit_exceeded",
+              "repeated_accepted_ticks": 2075,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/update-00000035-81a647158eff-confirmation-002"
+            }
+          },
+          "upper_platform_support": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        }
+      }
+    },
+    {
+      "course": "up",
+      "rise_mm": 100,
+      "modes": {
+        "sampled": {
+          "ascent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 3,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000040-d53b288c1a37407a6c949b85762e279c2f871c05f742013a8e88d34b64aea2fc/behavior.pt",
+              "checkpoint_sha256": "d53b288c1a37407a6c949b85762e279c2f871c05f742013a8e88d34b64aea2fc",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000040-d53b288c1a37407a6c949b85762e279c2f871c05f742013a8e88d34b64aea2fc/observed.json",
+              "slot": 6,
+              "episode_progress": {
+                "ascent_levels": 3,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965707,
+              "observation_sha256": "2b152f0802025595991cb5a84f949dc0fd0bf1884c1fe11f09a53c21cef9df35",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 2223,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/rollout-00000040-primary"
+            },
+            "confirmed": {
+              "value": 2,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/behavior.pt",
+              "checkpoint_sha256": "cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/observed.json",
+              "slot": 16,
+              "episode_progress": {
+                "ascent_levels": 2,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 2,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/confirmation.json",
+              "repeated_slot": 6,
+              "repeated_episode_progress": {
+                "ascent_levels": 2,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 52456133,
+              "observation_sha256": "48a2da8bcde84299b11c0caeb6cdd27a3d95dc01bb354b2e0583da9431ccd689",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 2180,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/rollout-00000031-primary",
+              "confirmation_sha256": "97309196ac3a619406979b65c56a81db643b1c57d5c3a441ec72acf93cd09254",
+              "repeated_outcome": "course_exit",
+              "repeated_accepted_ticks": 2110,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000031-cc700bd0d067-confirmation"
+            }
+          },
+          "upper_platform_support": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        },
+        "deterministic": {
+          "ascent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 3,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-pass-001-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/behavior.pt",
+              "checkpoint_sha256": "cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-pass-001-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/observed.json",
+              "slot": 6,
+              "episode_progress": {
+                "ascent_levels": 3,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 52456133,
+              "observation_sha256": "e92a149fa657830a137bc227c6c222dec8ace0e9d8c9e31a79d77e79f657b703",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 1955,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/update-00000030-cc700bd0d067-confirmation"
+            },
+            "confirmed": {
+              "value": 3,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-pass-001-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/behavior.pt",
+              "checkpoint_sha256": "cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-pass-001-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/observed.json",
+              "slot": 6,
+              "episode_progress": {
+                "ascent_levels": 3,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 3,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-pass-001-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/confirmation.json",
+              "repeated_slot": 6,
+              "repeated_episode_progress": {
+                "ascent_levels": 3,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 52456133,
+              "observation_sha256": "e92a149fa657830a137bc227c6c222dec8ace0e9d8c9e31a79d77e79f657b703",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 1955,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/update-00000030-cc700bd0d067-confirmation",
+              "confirmation_sha256": "9137af8905cf2fd96630b3b3c6dc837f49134a24c707288e03e2038f10554e7b",
+              "repeated_outcome": "hardware_limit_exceeded",
+              "repeated_accepted_ticks": 1971,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/deterministic-update-00000030-pass-001-cc700bd0d067-confirmation"
+            }
+          },
+          "upper_platform_support": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        }
+      }
+    },
+    {
+      "course": "up",
+      "rise_mm": 150,
+      "modes": {
+        "sampled": {
+          "ascent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 2,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/behavior.pt",
+              "checkpoint_sha256": "cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/observed.json",
+              "slot": 9,
+              "episode_progress": {
+                "ascent_levels": 2,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 52456133,
+              "observation_sha256": "48a2da8bcde84299b11c0caeb6cdd27a3d95dc01bb354b2e0583da9431ccd689",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 2140,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/rollout-00000031-primary"
+            },
+            "confirmed": {
+              "value": 2,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000040-d53b288c1a37407a6c949b85762e279c2f871c05f742013a8e88d34b64aea2fc/behavior.pt",
+              "checkpoint_sha256": "d53b288c1a37407a6c949b85762e279c2f871c05f742013a8e88d34b64aea2fc",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000040-d53b288c1a37407a6c949b85762e279c2f871c05f742013a8e88d34b64aea2fc/observed.json",
+              "slot": 18,
+              "episode_progress": {
+                "ascent_levels": 2,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 2,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000040-d53b288c1a37407a6c949b85762e279c2f871c05f742013a8e88d34b64aea2fc/confirmation.json",
+              "repeated_slot": 18,
+              "repeated_episode_progress": {
+                "ascent_levels": 2,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965707,
+              "observation_sha256": "2b152f0802025595991cb5a84f949dc0fd0bf1884c1fe11f09a53c21cef9df35",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 2161,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/rollout-00000040-primary",
+              "confirmation_sha256": "27e43bbc8f9e1c3b199b220d5e75738591505ca1b9c5616a5c45a8a92fef525b",
+              "repeated_outcome": "course_exit",
+              "repeated_accepted_ticks": 2059,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000040-d53b288c1a37-confirmation"
+            }
+          },
+          "upper_platform_support": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        },
+        "deterministic": {
+          "ascent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 2,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-pass-001-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/behavior.pt",
+              "checkpoint_sha256": "cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-pass-001-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/observed.json",
+              "slot": 18,
+              "episode_progress": {
+                "ascent_levels": 2,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 52456133,
+              "observation_sha256": "e92a149fa657830a137bc227c6c222dec8ace0e9d8c9e31a79d77e79f657b703",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 1880,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/update-00000030-cc700bd0d067-confirmation"
+            },
+            "confirmed": null
+          },
+          "upper_platform_support": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        }
+      }
+    },
+    {
+      "course": "down",
+      "rise_mm": 50,
+      "modes": {
+        "sampled": {
+          "ascent_levels": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_platform_support": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 4,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-pass-001-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/behavior.pt",
+              "checkpoint_sha256": "cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-pass-001-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/observed.json",
+              "slot": 13,
+              "episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 4,
+                "complete": 0
+              },
+              "checkpoint_bytes": 52456133,
+              "observation_sha256": "324ec122ef61dee9f8868058b5a2554bf2ad1c02ad49665ba2273bef9e1d6126",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 2493,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000031-cc700bd0d067-confirmation"
+            },
+            "confirmed": {
+              "value": 2,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000035-8e0b719d4b4fd46766863a325846a5f9c23eeb2d4ae8e3a375a9d54df0f5aa52/behavior.pt",
+              "checkpoint_sha256": "8e0b719d4b4fd46766863a325846a5f9c23eeb2d4ae8e3a375a9d54df0f5aa52",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000035-8e0b719d4b4fd46766863a325846a5f9c23eeb2d4ae8e3a375a9d54df0f5aa52/observed.json",
+              "slot": 1,
+              "episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 2,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 2,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000035-8e0b719d4b4fd46766863a325846a5f9c23eeb2d4ae8e3a375a9d54df0f5aa52/confirmation.json",
+              "repeated_slot": 13,
+              "repeated_episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 3,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965707,
+              "observation_sha256": "27035f1bec750e36c96b65e15b1085690021cf3790190563651618cf8ffd5e7b",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 2028,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/rollout-00000035-primary",
+              "confirmation_sha256": "0ec6c79b7208554415731b19b98781bd4cfb9a9722554051ec46ddf30a3b1024",
+              "repeated_outcome": "hardware_limit_exceeded",
+              "repeated_accepted_ticks": 2014,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000035-8e0b719d4b4f-confirmation"
+            }
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        },
+        "deterministic": {
+          "ascent_levels": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_platform_support": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 4,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-pass-001-12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98/behavior.pt",
+              "checkpoint_sha256": "12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-pass-001-12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98/observed.json",
+              "slot": 13,
+              "episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 4,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965259,
+              "observation_sha256": "aeb65977f41ae0efe156625322a23596a5072138c57728d823543104c1ae93c3",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 3237,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/update-00000030-12c06171e98f-confirmation"
+            },
+            "confirmed": {
+              "value": 1,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98/behavior.pt",
+              "checkpoint_sha256": "12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98/observed.json",
+              "slot": 1,
+              "episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 1,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 1,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98/confirmation.json",
+              "repeated_slot": 1,
+              "repeated_episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 1,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965259,
+              "observation_sha256": "89c435f4318cbc426d43e7455337d4ec8b0c08323355459ca5bb9623739908fe",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 1604,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/update-00000030-12c06171e98f-primary",
+              "confirmation_sha256": "be6854e9a88b7cac34dec58813759c342ae5221728d386ad40ebc872b0883a05",
+              "repeated_outcome": "hardware_limit_exceeded",
+              "repeated_accepted_ticks": 1632,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/update-00000030-12c06171e98f-confirmation"
+            }
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        }
+      }
+    },
+    {
+      "course": "down",
+      "rise_mm": 65,
+      "modes": {
+        "sampled": {
+          "ascent_levels": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_platform_support": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 3,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000032-pass-001-4d6453b3687239642890203fcd9ba68c85a0a87de88db78c9a1bd436237a185a/behavior.pt",
+              "checkpoint_sha256": "4d6453b3687239642890203fcd9ba68c85a0a87de88db78c9a1bd436237a185a",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000032-pass-001-4d6453b3687239642890203fcd9ba68c85a0a87de88db78c9a1bd436237a185a/observed.json",
+              "slot": 4,
+              "episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 3,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965707,
+              "observation_sha256": "4274ac1e4244be54782f34a6af0a3dcde95eb78b1a3a96b1d3d9cd837aff58ca",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 1952,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000032-4d6453b36872-confirmation"
+            },
+            "confirmed": {
+              "value": 1,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/behavior.pt",
+              "checkpoint_sha256": "cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/observed.json",
+              "slot": 4,
+              "episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 2,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 1,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/confirmation.json",
+              "repeated_slot": 4,
+              "repeated_episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 1,
+                "complete": 0
+              },
+              "checkpoint_bytes": 52456133,
+              "observation_sha256": "48a2da8bcde84299b11c0caeb6cdd27a3d95dc01bb354b2e0583da9431ccd689",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 1536,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/rollout-00000031-primary",
+              "confirmation_sha256": "97309196ac3a619406979b65c56a81db643b1c57d5c3a441ec72acf93cd09254",
+              "repeated_outcome": "hardware_limit_exceeded",
+              "repeated_accepted_ticks": 1479,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000031-cc700bd0d067-confirmation"
+            }
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        },
+        "deterministic": {
+          "ascent_levels": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_platform_support": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 2,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98/behavior.pt",
+              "checkpoint_sha256": "12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98/observed.json",
+              "slot": 4,
+              "episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 2,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965259,
+              "observation_sha256": "89c435f4318cbc426d43e7455337d4ec8b0c08323355459ca5bb9623739908fe",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 1982,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/update-00000030-12c06171e98f-primary"
+            },
+            "confirmed": {
+              "value": 2,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98/behavior.pt",
+              "checkpoint_sha256": "12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98/observed.json",
+              "slot": 4,
+              "episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 2,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 2,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98/confirmation.json",
+              "repeated_slot": 15,
+              "repeated_episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 2,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965259,
+              "observation_sha256": "89c435f4318cbc426d43e7455337d4ec8b0c08323355459ca5bb9623739908fe",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 1982,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/update-00000030-12c06171e98f-primary",
+              "confirmation_sha256": "be6854e9a88b7cac34dec58813759c342ae5221728d386ad40ebc872b0883a05",
+              "repeated_outcome": "hardware_limit_exceeded",
+              "repeated_accepted_ticks": 1798,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/update-00000030-12c06171e98f-confirmation"
+            }
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        }
+      }
+    },
+    {
+      "course": "down",
+      "rise_mm": 100,
+      "modes": {
+        "sampled": {
+          "ascent_levels": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_platform_support": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 3,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000032-pass-003-4d6453b3687239642890203fcd9ba68c85a0a87de88db78c9a1bd436237a185a/behavior.pt",
+              "checkpoint_sha256": "4d6453b3687239642890203fcd9ba68c85a0a87de88db78c9a1bd436237a185a",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000032-pass-003-4d6453b3687239642890203fcd9ba68c85a0a87de88db78c9a1bd436237a185a/observed.json",
+              "slot": 7,
+              "episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 3,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965707,
+              "observation_sha256": "df2cf83d67f88acdfe52e49245a659e4f0cc688aa216579e9ef24ee8b9ea5a42",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 1917,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000032-pass-002-4d6453b36872-confirmation"
+            },
+            "confirmed": {
+              "value": 1,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/behavior.pt",
+              "checkpoint_sha256": "cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/observed.json",
+              "slot": 7,
+              "episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 1,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 1,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/confirmation.json",
+              "repeated_slot": 7,
+              "repeated_episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 1,
+                "complete": 0
+              },
+              "checkpoint_bytes": 52456133,
+              "observation_sha256": "48a2da8bcde84299b11c0caeb6cdd27a3d95dc01bb354b2e0583da9431ccd689",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 1566,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/rollout-00000031-primary",
+              "confirmation_sha256": "97309196ac3a619406979b65c56a81db643b1c57d5c3a441ec72acf93cd09254",
+              "repeated_outcome": "hardware_limit_exceeded",
+              "repeated_accepted_ticks": 1514,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000031-cc700bd0d067-confirmation"
+            }
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        },
+        "deterministic": {
+          "ascent_levels": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_platform_support": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 3,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000035-81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5/behavior.pt",
+              "checkpoint_sha256": "81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000035-81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5/observed.json",
+              "slot": 7,
+              "episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 3,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965387,
+              "observation_sha256": "d3a5dfd50d1095c10fac3c732c2b4c0617f82ac6ec756d1aea6eaa4baff5b6cd",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 1806,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/update-00000035-81a647158eff-primary"
+            },
+            "confirmed": {
+              "value": 1,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/behavior.pt",
+              "checkpoint_sha256": "cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/observed.json",
+              "slot": 7,
+              "episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 1,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 1,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/confirmation.json",
+              "repeated_slot": 7,
+              "repeated_episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 1,
+                "complete": 0
+              },
+              "checkpoint_bytes": 52456133,
+              "observation_sha256": "ee14d4ffc532eea7b7051326e8fe7b22eb94c0249207c313dfd55c0a4ad6d05f",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 1514,
+              "primary_run_id": null,
+              "confirmation_sha256": "b6cd6c4661bdc1edc6d612d7b9bc09447dc77053ad3c8d9a107a4aa3fa48fee2",
+              "repeated_outcome": "hardware_limit_exceeded",
+              "repeated_accepted_ticks": 1526,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/update-00000030-cc700bd0d067-confirmation"
+            }
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        }
+      }
+    },
+    {
+      "course": "down",
+      "rise_mm": 150,
+      "modes": {
+        "sampled": {
+          "ascent_levels": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_platform_support": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 3,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-pass-002-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/behavior.pt",
+              "checkpoint_sha256": "cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-pass-002-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/observed.json",
+              "slot": 19,
+              "episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 3,
+                "complete": 0
+              },
+              "checkpoint_bytes": 52456133,
+              "observation_sha256": "ec5b53dd3f7a3f0f103436d011c7d215d498d9b7b6fa7e3d403e54230a53baf1",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 2072,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000031-pass-001-cc700bd0d067-confirmation"
+            },
+            "confirmed": {
+              "value": 3,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000039-d9542ed0ce02d5c4956aee3bc29b9101bbfc0961566a5db2d0dc3f2aaf1bc88a/behavior.pt",
+              "checkpoint_sha256": "d9542ed0ce02d5c4956aee3bc29b9101bbfc0961566a5db2d0dc3f2aaf1bc88a",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000039-d9542ed0ce02d5c4956aee3bc29b9101bbfc0961566a5db2d0dc3f2aaf1bc88a/observed.json",
+              "slot": 10,
+              "episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 3,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 3,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000039-d9542ed0ce02d5c4956aee3bc29b9101bbfc0961566a5db2d0dc3f2aaf1bc88a/confirmation.json",
+              "repeated_slot": 19,
+              "repeated_episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 3,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965451,
+              "observation_sha256": "8bc3d0bc51a5d9e1e1625b1999f1cfd6e4e76f692d93ff9181a368ce0b10fbde",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 1949,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/rollout-00000039-primary",
+              "confirmation_sha256": "b640b2888d510f0ac2c6c22b21918f222fef003d1971385043f46094a10e170f",
+              "repeated_outcome": "hardware_limit_exceeded",
+              "repeated_accepted_ticks": 1801,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000039-d9542ed0ce02-confirmation"
+            }
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        },
+        "deterministic": {
+          "ascent_levels": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_platform_support": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": false,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 3,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000040-c365cea11bdd06aca4e2aaa3aeb7bd2c36045533257ec0455b9642c4e4794473/behavior.pt",
+              "checkpoint_sha256": "c365cea11bdd06aca4e2aaa3aeb7bd2c36045533257ec0455b9642c4e4794473",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000040-c365cea11bdd06aca4e2aaa3aeb7bd2c36045533257ec0455b9642c4e4794473/observed.json",
+              "slot": 10,
+              "episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 3,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965707,
+              "observation_sha256": "5fae74974bf86597a4d460d34c7e416965c03a732ce03b88714a9008c6e0a553",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 1942,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/update-00000040-c365cea11bdd-primary"
+            },
+            "confirmed": {
+              "value": 1,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/behavior.pt",
+              "checkpoint_sha256": "cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/observed.json",
+              "slot": 10,
+              "episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 1,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 1,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/confirmation.json",
+              "repeated_slot": 19,
+              "repeated_episode_progress": {
+                "ascent_levels": 0,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 2,
+                "complete": 0
+              },
+              "checkpoint_bytes": 52456133,
+              "observation_sha256": "ee14d4ffc532eea7b7051326e8fe7b22eb94c0249207c313dfd55c0a4ad6d05f",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 1590,
+              "primary_run_id": null,
+              "confirmation_sha256": "b6cd6c4661bdc1edc6d612d7b9bc09447dc77053ad3c8d9a107a4aa3fa48fee2",
+              "repeated_outcome": "hardware_limit_exceeded",
+              "repeated_accepted_ticks": 1636,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/update-00000030-cc700bd0d067-confirmation"
+            }
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        }
+      }
+    },
+    {
+      "course": "continuous",
+      "rise_mm": 50,
+      "modes": {
+        "sampled": {
+          "ascent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 4,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-pass-002-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/behavior.pt",
+              "checkpoint_sha256": "cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-pass-002-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/observed.json",
+              "slot": 2,
+              "episode_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 1,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 52456133,
+              "observation_sha256": "ec5b53dd3f7a3f0f103436d011c7d215d498d9b7b6fa7e3d403e54230a53baf1",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 2512,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000031-pass-001-cc700bd0d067-confirmation"
+            },
+            "confirmed": {
+              "value": 3,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-pass-002-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/behavior.pt",
+              "checkpoint_sha256": "cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-pass-002-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/observed.json",
+              "slot": 2,
+              "episode_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 1,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 3,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-pass-002-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/confirmation.json",
+              "repeated_slot": 2,
+              "repeated_episode_progress": {
+                "ascent_levels": 3,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 52456133,
+              "observation_sha256": "ec5b53dd3f7a3f0f103436d011c7d215d498d9b7b6fa7e3d403e54230a53baf1",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 2512,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000031-pass-001-cc700bd0d067-confirmation",
+              "confirmation_sha256": "c80ed0d2f7a8fa23747881196ff210e19dd07214d1a26f26545b01ea6aba3715",
+              "repeated_outcome": "hardware_limit_exceeded",
+              "repeated_accepted_ticks": 2351,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000031-pass-002-cc700bd0d067-confirmation"
+            }
+          },
+          "upper_platform_support": {
+            "applicable": true,
+            "observed": {
+              "value": 1,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-pass-002-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/behavior.pt",
+              "checkpoint_sha256": "cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-pass-002-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/observed.json",
+              "slot": 2,
+              "episode_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 1,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 52456133,
+              "observation_sha256": "ec5b53dd3f7a3f0f103436d011c7d215d498d9b7b6fa7e3d403e54230a53baf1",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 2512,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000031-pass-001-cc700bd0d067-confirmation"
+            },
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        },
+        "deterministic": {
+          "ascent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 4,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-pass-001-12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98/behavior.pt",
+              "checkpoint_sha256": "12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-pass-001-12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98/observed.json",
+              "slot": 2,
+              "episode_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 1,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965259,
+              "observation_sha256": "aeb65977f41ae0efe156625322a23596a5072138c57728d823543104c1ae93c3",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 2351,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/update-00000030-12c06171e98f-confirmation"
+            },
+            "confirmed": {
+              "value": 4,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000035-81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5/behavior.pt",
+              "checkpoint_sha256": "81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000035-81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5/observed.json",
+              "slot": 2,
+              "episode_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 1,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 1,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000035-81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5/confirmation.json",
+              "repeated_slot": 2,
+              "repeated_episode_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 1,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965387,
+              "observation_sha256": "d3a5dfd50d1095c10fac3c732c2b4c0617f82ac6ec756d1aea6eaa4baff5b6cd",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 2766,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/update-00000035-81a647158eff-primary",
+              "confirmation_sha256": "e6c8e5a405da0b0fda4e8c08b35af0205ad0c49421a5878857bd92848d3bcf7b",
+              "repeated_outcome": "course_exit",
+              "repeated_accepted_ticks": 2626,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/update-00000035-81a647158eff-confirmation"
+            }
+          },
+          "upper_platform_support": {
+            "applicable": true,
+            "observed": {
+              "value": 1,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-pass-001-12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98/behavior.pt",
+              "checkpoint_sha256": "12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-pass-001-12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98/observed.json",
+              "slot": 2,
+              "episode_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 1,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965259,
+              "observation_sha256": "aeb65977f41ae0efe156625322a23596a5072138c57728d823543104c1ae93c3",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 2351,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/update-00000030-12c06171e98f-confirmation"
+            },
+            "confirmed": {
+              "value": 1,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000035-81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5/behavior.pt",
+              "checkpoint_sha256": "81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000035-81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5/observed.json",
+              "slot": 2,
+              "episode_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 1,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 1,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000035-81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5/confirmation.json",
+              "repeated_slot": 2,
+              "repeated_episode_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 1,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965387,
+              "observation_sha256": "d3a5dfd50d1095c10fac3c732c2b4c0617f82ac6ec756d1aea6eaa4baff5b6cd",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 2766,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/update-00000035-81a647158eff-primary",
+              "confirmation_sha256": "e6c8e5a405da0b0fda4e8c08b35af0205ad0c49421a5878857bd92848d3bcf7b",
+              "repeated_outcome": "course_exit",
+              "repeated_accepted_ticks": 2626,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/update-00000035-81a647158eff-confirmation"
+            }
+          },
+          "upper_crossing": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        }
+      }
+    },
+    {
+      "course": "continuous",
+      "rise_mm": 65,
+      "modes": {
+        "sampled": {
+          "ascent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 4,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000039-d9542ed0ce02d5c4956aee3bc29b9101bbfc0961566a5db2d0dc3f2aaf1bc88a/behavior.pt",
+              "checkpoint_sha256": "d9542ed0ce02d5c4956aee3bc29b9101bbfc0961566a5db2d0dc3f2aaf1bc88a",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000039-d9542ed0ce02d5c4956aee3bc29b9101bbfc0961566a5db2d0dc3f2aaf1bc88a/observed.json",
+              "slot": 5,
+              "episode_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 1,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965451,
+              "observation_sha256": "8bc3d0bc51a5d9e1e1625b1999f1cfd6e4e76f692d93ff9181a368ce0b10fbde",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 2365,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/rollout-00000039-primary"
+            },
+            "confirmed": {
+              "value": 3,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-pass-001-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/behavior.pt",
+              "checkpoint_sha256": "cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-pass-001-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/observed.json",
+              "slot": 5,
+              "episode_progress": {
+                "ascent_levels": 3,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 3,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-pass-001-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/confirmation.json",
+              "repeated_slot": 5,
+              "repeated_episode_progress": {
+                "ascent_levels": 3,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 52456133,
+              "observation_sha256": "324ec122ef61dee9f8868058b5a2554bf2ad1c02ad49665ba2273bef9e1d6126",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 2213,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000031-cc700bd0d067-confirmation",
+              "confirmation_sha256": "8667a8d04b60c0ce8fb4f7f5a5c190e15ecbc13e8c250499c34a4bbeac755f09",
+              "repeated_outcome": "course_exit",
+              "repeated_accepted_ticks": 2108,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000031-pass-001-cc700bd0d067-confirmation"
+            }
+          },
+          "upper_platform_support": {
+            "applicable": true,
+            "observed": {
+              "value": 1,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000039-d9542ed0ce02d5c4956aee3bc29b9101bbfc0961566a5db2d0dc3f2aaf1bc88a/behavior.pt",
+              "checkpoint_sha256": "d9542ed0ce02d5c4956aee3bc29b9101bbfc0961566a5db2d0dc3f2aaf1bc88a",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000039-d9542ed0ce02d5c4956aee3bc29b9101bbfc0961566a5db2d0dc3f2aaf1bc88a/observed.json",
+              "slot": 5,
+              "episode_progress": {
+                "ascent_levels": 4,
+                "upper_platform_support": 1,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965451,
+              "observation_sha256": "8bc3d0bc51a5d9e1e1625b1999f1cfd6e4e76f692d93ff9181a368ce0b10fbde",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 2365,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/rollout-00000039-primary"
+            },
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        },
+        "deterministic": {
+          "ascent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 3,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-pass-001-12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98/behavior.pt",
+              "checkpoint_sha256": "12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-pass-001-12c06171e98f3fee833b2083d94b39d522b59859b6700b94deb405861ff8be98/observed.json",
+              "slot": 5,
+              "episode_progress": {
+                "ascent_levels": 3,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965259,
+              "observation_sha256": "aeb65977f41ae0efe156625322a23596a5072138c57728d823543104c1ae93c3",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 2180,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/update-00000030-12c06171e98f-confirmation"
+            },
+            "confirmed": {
+              "value": 3,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000040-c365cea11bdd06aca4e2aaa3aeb7bd2c36045533257ec0455b9642c4e4794473/behavior.pt",
+              "checkpoint_sha256": "c365cea11bdd06aca4e2aaa3aeb7bd2c36045533257ec0455b9642c4e4794473",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000040-c365cea11bdd06aca4e2aaa3aeb7bd2c36045533257ec0455b9642c4e4794473/observed.json",
+              "slot": 5,
+              "episode_progress": {
+                "ascent_levels": 3,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 3,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000040-c365cea11bdd06aca4e2aaa3aeb7bd2c36045533257ec0455b9642c4e4794473/confirmation.json",
+              "repeated_slot": 5,
+              "repeated_episode_progress": {
+                "ascent_levels": 3,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965707,
+              "observation_sha256": "5fae74974bf86597a4d460d34c7e416965c03a732ce03b88714a9008c6e0a553",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 2066,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/update-00000040-c365cea11bdd-primary",
+              "confirmation_sha256": "49d7c4e5474c04e0533ac59fd4da0bf00d9fdea4d107e42af8a1ad5b755499ca",
+              "repeated_outcome": "course_exit",
+              "repeated_accepted_ticks": 2314,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/update-00000040-c365cea11bdd-confirmation"
+            }
+          },
+          "upper_platform_support": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        }
+      }
+    },
+    {
+      "course": "continuous",
+      "rise_mm": 100,
+      "modes": {
+        "sampled": {
+          "ascent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 3,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000032-pass-002-4d6453b3687239642890203fcd9ba68c85a0a87de88db78c9a1bd436237a185a/behavior.pt",
+              "checkpoint_sha256": "4d6453b3687239642890203fcd9ba68c85a0a87de88db78c9a1bd436237a185a",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000032-pass-002-4d6453b3687239642890203fcd9ba68c85a0a87de88db78c9a1bd436237a185a/observed.json",
+              "slot": 8,
+              "episode_progress": {
+                "ascent_levels": 3,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965707,
+              "observation_sha256": "041e2b8a23c608c6159b52b10151a191c4a241687327380ba72812a6455a51a7",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 2263,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000032-pass-001-4d6453b36872-confirmation"
+            },
+            "confirmed": {
+              "value": 2,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-pass-002-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/behavior.pt",
+              "checkpoint_sha256": "cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-pass-002-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/observed.json",
+              "slot": 8,
+              "episode_progress": {
+                "ascent_levels": 2,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 2,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-pass-002-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/confirmation.json",
+              "repeated_slot": 8,
+              "repeated_episode_progress": {
+                "ascent_levels": 2,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 52456133,
+              "observation_sha256": "ec5b53dd3f7a3f0f103436d011c7d215d498d9b7b6fa7e3d403e54230a53baf1",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 1774,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000031-pass-001-cc700bd0d067-confirmation",
+              "confirmation_sha256": "c80ed0d2f7a8fa23747881196ff210e19dd07214d1a26f26545b01ea6aba3715",
+              "repeated_outcome": "hardware_limit_exceeded",
+              "repeated_accepted_ticks": 1720,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000031-pass-002-cc700bd0d067-confirmation"
+            }
+          },
+          "upper_platform_support": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        },
+        "deterministic": {
+          "ascent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 3,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-pass-002-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/behavior.pt",
+              "checkpoint_sha256": "cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-pass-002-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/observed.json",
+              "slot": 8,
+              "episode_progress": {
+                "ascent_levels": 3,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 52456133,
+              "observation_sha256": "df90a74b4a86ea68c5e688c7854db38f798526e644ea227330d79a77339d6f8b",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 2188,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/deterministic-update-00000030-pass-001-cc700bd0d067-confirmation"
+            },
+            "confirmed": {
+              "value": 2,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/behavior.pt",
+              "checkpoint_sha256": "cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/observed.json",
+              "slot": 8,
+              "episode_progress": {
+                "ascent_levels": 2,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 2,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000030-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/confirmation.json",
+              "repeated_slot": 8,
+              "repeated_episode_progress": {
+                "ascent_levels": 2,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 52456133,
+              "observation_sha256": "ee14d4ffc532eea7b7051326e8fe7b22eb94c0249207c313dfd55c0a4ad6d05f",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 1969,
+              "primary_run_id": null,
+              "confirmation_sha256": "b6cd6c4661bdc1edc6d612d7b9bc09447dc77053ad3c8d9a107a4aa3fa48fee2",
+              "repeated_outcome": "hardware_limit_exceeded",
+              "repeated_accepted_ticks": 1801,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/update-00000030-cc700bd0d067-confirmation"
+            }
+          },
+          "upper_platform_support": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        }
+      }
+    },
+    {
+      "course": "continuous",
+      "rise_mm": 150,
+      "modes": {
+        "sampled": {
+          "ascent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 3,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000035-8e0b719d4b4fd46766863a325846a5f9c23eeb2d4ae8e3a375a9d54df0f5aa52/behavior.pt",
+              "checkpoint_sha256": "8e0b719d4b4fd46766863a325846a5f9c23eeb2d4ae8e3a375a9d54df0f5aa52",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000035-8e0b719d4b4fd46766863a325846a5f9c23eeb2d4ae8e3a375a9d54df0f5aa52/observed.json",
+              "slot": 11,
+              "episode_progress": {
+                "ascent_levels": 3,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965707,
+              "observation_sha256": "27035f1bec750e36c96b65e15b1085690021cf3790190563651618cf8ffd5e7b",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 2087,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/rollout-00000035-primary"
+            },
+            "confirmed": {
+              "value": 2,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/behavior.pt",
+              "checkpoint_sha256": "cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/observed.json",
+              "slot": 11,
+              "episode_progress": {
+                "ascent_levels": 2,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 2,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/sampled/rollout-00000031-cc700bd0d067d706896f8f19680ae798a90ef290a50f78cd50e3f3ff810cc436/confirmation.json",
+              "repeated_slot": 11,
+              "repeated_episode_progress": {
+                "ascent_levels": 2,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 52456133,
+              "observation_sha256": "48a2da8bcde84299b11c0caeb6cdd27a3d95dc01bb354b2e0583da9431ccd689",
+              "primary_outcome": "course_exit",
+              "primary_accepted_ticks": 1946,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/rollout-00000031-primary",
+              "confirmation_sha256": "97309196ac3a619406979b65c56a81db643b1c57d5c3a441ec72acf93cd09254",
+              "repeated_outcome": "hardware_limit_exceeded",
+              "repeated_accepted_ticks": 1901,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000031-cc700bd0d067-confirmation"
+            }
+          },
+          "upper_platform_support": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        },
+        "deterministic": {
+          "ascent_levels": {
+            "applicable": true,
+            "observed": {
+              "value": 2,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000035-pass-001-81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5/behavior.pt",
+              "checkpoint_sha256": "81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000035-pass-001-81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5/observed.json",
+              "slot": 11,
+              "episode_progress": {
+                "ascent_levels": 2,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965387,
+              "observation_sha256": "2f0df2cccf41fc92bad4f0898c5fd13b207e705533c4f9e07546eaab53ab2403",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 2077,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/update-00000035-81a647158eff-confirmation"
+            },
+            "confirmed": {
+              "value": 1,
+              "checkpoint": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000035-pass-001-81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5/behavior.pt",
+              "checkpoint_sha256": "81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5",
+              "observation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000035-pass-001-81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5/observed.json",
+              "slot": 11,
+              "episode_progress": {
+                "ascent_levels": 2,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "common_progress": {
+                "ascent_levels": 1,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "confirmation": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-milestones/foot-support-forward-v1/deterministic/update-00000035-pass-001-81a647158effd4d52c6c856a1df64330a291ddb25ea011d049ceb0b8c46564d5/confirmation.json",
+              "repeated_slot": 11,
+              "repeated_episode_progress": {
+                "ascent_levels": 1,
+                "upper_platform_support": 0,
+                "upper_crossing": 0,
+                "descent_levels": 0,
+                "complete": 0
+              },
+              "checkpoint_bytes": 62965387,
+              "observation_sha256": "2f0df2cccf41fc92bad4f0898c5fd13b207e705533c4f9e07546eaab53ab2403",
+              "primary_outcome": "hardware_limit_exceeded",
+              "primary_accepted_ticks": 2077,
+              "primary_run_id": "isaac-stair-continue.pcz7boeB/update-00000035-81a647158eff-confirmation",
+              "confirmation_sha256": "320f955dab86d83313bf0bc89bc5a5ab40dcfd34d8ce355d974e1c0456bb306c",
+              "repeated_outcome": "hardware_limit_exceeded",
+              "repeated_accepted_ticks": 1511,
+              "repeated_run_id": "isaac-stair-continue.pcz7boeB/update-00000035-81a647158eff-confirmation-002"
+            }
+          },
+          "upper_platform_support": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          },
+          "upper_crossing": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          },
+          "descent_levels": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          },
+          "complete": {
+            "applicable": true,
+            "observed": null,
+            "confirmed": null
+          }
+        }
+      }
+    }
+  ],
+  "completion": {
+    "per_mode_conditions": {
+      "sampled": {
+        "observed": 1,
+        "confirmed": 0
+      },
+      "deterministic": {
+        "observed": 0,
+        "confirmed": 0
+      }
+    },
+    "nominal_latest": {
+      "ppo_updates": 40,
+      "checkpoint_sha256": "d373e3ab9752c394857419547e79cdcc528e26b652096bcf102baed21100073b",
+      "covered": [],
+      "required": [
+        [
+          "continuous",
+          0.05
+        ],
+        [
+          "continuous",
+          0.065
+        ],
+        [
+          "continuous",
+          0.1
+        ],
+        [
+          "continuous",
+          0.15
+        ],
+        [
+          "down",
+          0.05
+        ],
+        [
+          "down",
+          0.065
+        ],
+        [
+          "down",
+          0.1
+        ],
+        [
+          "down",
+          0.15
+        ],
+        [
+          "up",
+          0.05
+        ],
+        [
+          "up",
+          0.065
+        ],
+        [
+          "up",
+          0.1
+        ],
+        [
+          "up",
+          0.15
+        ]
+      ],
+      "confirmed": false
+    },
+    "robust_verified_receipts": []
+  },
+  "condition_index_source": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/condition-progress.json",
+  "condition_index_sha256": "03583611c8e8266ab5ba72e99eb5b2316078d81007667895cf8a15ce36914a1e",
+  "source_note": "Current on-disk working-tree contents at snapshot include changes outside HEAD",
+  "post_reload": {
+    "resumed_ppo": 38,
+    "resumed_optimizer_steps": 760,
+    "first_committed_update": {
+      "status": "training",
+      "ppo_updates": 39,
+      "optimizer_steps": 780,
+      "transitions": 97456,
+      "rollouts_attempted": 39,
+      "rollout_retries": 0,
+      "checkpoint_sequence": 43,
+      "recovery_attempts": 4,
+      "recovery_promotions": 3,
+      "challenger_evaluated": true,
+      "last_recovery_update": 35,
+      "prior_gait_rule_id": "legacy-unchecked-gait",
+      "gait_rule_id": "foot-support-forward-v1",
+      "last_recovery_gait_rule_id": "foot-support-forward-v1",
+      "policy_loss": -0.00031655810889787974,
+      "value_loss": 1.4683077812194825,
+      "entropy": -74.8505859375,
+      "approx_kl": 0.0028951889725942924,
+      "ratio_clip_fraction": 0.02671840339899063,
+      "grad_norm": 908.4403625488281,
+      "target_kl_reached": false,
+      "pre_update_log_prob_max_abs_error": 0.00017547607421875,
+      "post_update_exact_kl": 0.00911320187151432,
+      "rejected_ppo_candidates": [],
+      "teacher_approach_rows": 2801,
+      "teacher_approach_rmse_before": 0.11897624284029007,
+      "teacher_approach_rmse_after": 0.11884380131959915,
+      "learning_rate": 5.131320119506592e-08,
+      "next_learning_rate": 4.65504887870872e-08,
+      "max_actor_head_change": 1.51805579662323e-06,
+      "mean_action_std": 0.018315758556127548,
+      "physical_envs": 20,
+      "collection_wall_s": 103.51516664680094,
+      "transitions_per_second": 34.854795841759895,
+      "engine_ticks": 2591,
+      "cameras_at_start": [
+        {
+          "tick": 0,
+          "valid_pixels": [
+            1597,
+            1398,
+            1597,
+            1611,
+            1349,
+            1611,
+            1614,
+            1235,
+            1614,
+            1635,
+            1082,
+            1635,
+            1597,
+            1398,
+            1611,
+            1349,
+            1614,
+            1235,
+            1635,
+            1082
+          ]
+        },
+        {
+          "tick": 17,
+          "valid_pixels": [
+            1600,
+            1402,
+            1600,
+            1609,
+            1349,
+            1612,
+            1622,
+            1242,
+            1616,
+            1637,
+            1089,
+            1638,
+            1597,
+            1396,
+            1612,
+            1348,
+            1619,
+            1240,
+            1635,
+            1089
+          ]
+        },
+        {
+          "tick": 34,
+          "valid_pixels": [
+            1607,
+            1410,
+            1609,
+            1608,
+            1362,
+            1619,
+            1624,
+            1253,
+            1624,
+            1637,
+            1089,
+            1637,
+            1614,
+            1403,
+            1616,
+            1354,
+            1624,
+            1246,
+            1643,
+            1092
+          ]
+        }
+      ],
+      "partial_traces": [],
+      "episode_archive": {
+        "receipt_path": "all-rollouts/b3407b575713904d5a6bb6a3851ab0ecac485b8e04c697b38eb67e5dfdd88718/receipt.json",
+        "receipt_sha256": "b3407b575713904d5a6bb6a3851ab0ecac485b8e04c697b38eb67e5dfdd88718",
+        "dataset_sha256": "d7d929351fc2a69a4c12a4edd217aed3453ffa51b67136de5a608c88e2d4185d",
+        "run_id": "isaac-stair-continue.pcz7boeB/rollout-00000039-primary",
+        "policy_mode": "ppo_sample",
+        "checkpoint_sha256": "d9542ed0ce02d5c4956aee3bc29b9101bbfc0961566a5db2d0dc3f2aaf1bc88a",
+        "behavior_policy_sha256": "ab63050263f31171ea57e3227821a3b2c0fbbda37bf91b9653b7745ccfd1e8b0",
+        "started_slots": 20,
+        "outcomes": {
+          "course_exit": 4,
+          "hardware_limit_exceeded": 15,
+          "nonfoot_support": 1
+        },
+        "status": "recorded"
+      },
+      "event": "ppo_update",
+      "elapsed_wall_s": 108.337829769589,
+      "optimizer_steps_this_update": 20,
+      "episode_outcomes": {
+        "course_exit": 4,
+        "hardware_limit_exceeded": 15,
+        "nonfoot_support": 1
+      },
+      "mean_slot_return": -2.9676307678222655
+    },
+    "wrapper_pid": 36099,
+    "wrapper_argv": [
+      "/bin/bash",
+      "/isaac-sim/python.sh",
+      "-u",
+      "simulation/isaaclab/stair_train.py",
+      "--headless",
+      "--enable_cameras",
+      "--device",
+      "cuda:0",
+      "--num-envs",
+      "20",
+      "--until-complete",
+      "--eval-every",
+      "5",
+      "--approach-teacher",
+      "--live-port",
+      "8765",
+      "--output",
+      "/workspace/runs/isaac-stair-continue.pcz7boeB/training",
+      "--resume",
+      "--recovery-demos",
+      "/workspace/runs/isaac-stair-continue.pcz7boeB/gait-rule/teacher-demos/recovery-manifest-measured.json",
+      "--challenger",
+      "/workspace/runs/isaac-stair-continue.pcz7boeB/dagger/checkpoint-dagger.pt"
+    ]
+  },
+  "storage": {
+    "available_bytes": 857432576000,
+    "available_inodes": 60371830,
+    "archives": [
+      {
+        "path": "/workspace/runs/isaac-stair-continue.pcz7boeB/gait-rule/ascent065-robustness/block-00/traces/all-rollouts/2cafd62a568821a26c569060e9c4ca6a53d5a86ac2c76fdae7001654ea7351fd/episodes.npz",
+        "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/gait-rule/ascent065-robustness/block-00/traces/all-rollouts/2cafd62a568821a26c569060e9c4ca6a53d5a86ac2c76fdae7001654ea7351fd/receipt.json",
+        "byte_size": 99999307,
+        "status": "recorded",
+        "policy_mode": "mixed_robustness",
+        "run_id": "ascent065-robustness/block-00",
+        "lanes": 20,
+        "checkpoint_sha256": "4d6453b3687239642890203fcd9ba68c85a0a87de88db78c9a1bd436237a185a"
+      },
+      {
+        "path": "/workspace/runs/isaac-stair-continue.pcz7boeB/gait-rule/ascent065-robustness/block-01/traces/all-rollouts/b21b8c1785dae44f87dbbb718ce8d782fd1893d3076ed91d017add027234fda2/episodes.npz",
+        "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/gait-rule/ascent065-robustness/block-01/traces/all-rollouts/b21b8c1785dae44f87dbbb718ce8d782fd1893d3076ed91d017add027234fda2/receipt.json",
+        "byte_size": 95153683,
+        "status": "recorded",
+        "policy_mode": "mixed_robustness",
+        "run_id": "ascent065-robustness/block-01",
+        "lanes": 20,
+        "checkpoint_sha256": "4d6453b3687239642890203fcd9ba68c85a0a87de88db78c9a1bd436237a185a"
+      },
+      {
+        "path": "/workspace/runs/isaac-stair-continue.pcz7boeB/gait-rule/ascent065-robustness/block-02/traces/all-rollouts/c2073e4859de58ab01f4fca8e5f6700f3d2dcae112801fe26c327af96aa55025/episodes.npz",
+        "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/gait-rule/ascent065-robustness/block-02/traces/all-rollouts/c2073e4859de58ab01f4fca8e5f6700f3d2dcae112801fe26c327af96aa55025/receipt.json",
+        "byte_size": 96866094,
+        "status": "recorded",
+        "policy_mode": "mixed_robustness",
+        "run_id": "ascent065-robustness/block-02",
+        "lanes": 20,
+        "checkpoint_sha256": "4d6453b3687239642890203fcd9ba68c85a0a87de88db78c9a1bd436237a185a"
+      },
+      {
+        "path": "/workspace/runs/isaac-stair-continue.pcz7boeB/gait-rule/ascent065-robustness/block-03/traces/all-rollouts/0dd8d3dfab66e192e84872ba934f4552ea79cd4440ffd9c47aef0acd12cdb21c/episodes.npz",
+        "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/gait-rule/ascent065-robustness/block-03/traces/all-rollouts/0dd8d3dfab66e192e84872ba934f4552ea79cd4440ffd9c47aef0acd12cdb21c/receipt.json",
+        "byte_size": 98719940,
+        "status": "recorded",
+        "policy_mode": "mixed_robustness",
+        "run_id": "ascent065-robustness/block-03",
+        "lanes": 20,
+        "checkpoint_sha256": "4d6453b3687239642890203fcd9ba68c85a0a87de88db78c9a1bd436237a185a"
+      },
+      {
+        "path": "/workspace/runs/isaac-stair-continue.pcz7boeB/gait-rule/descent100-robustness/block-00/traces/all-rollouts/52131f7b460ca02a17ea7d9901d5ffeb06b5cfa53b0dba850078660556d69e51/episodes.npz",
+        "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/gait-rule/descent100-robustness/block-00/traces/all-rollouts/52131f7b460ca02a17ea7d9901d5ffeb06b5cfa53b0dba850078660556d69e51/receipt.json",
+        "byte_size": 83207210,
+        "status": "recorded",
+        "policy_mode": "mixed_robustness",
+        "run_id": "descent100-robustness/block-00",
+        "lanes": 20,
+        "checkpoint_sha256": "0b438691a2707b0a78fb76a1076a69566d00cdbfc146421c0ded8782cfdc1547"
+      },
+      {
+        "path": "/workspace/runs/isaac-stair-continue.pcz7boeB/gait-rule/descent100-robustness/block-01/traces/all-rollouts/bb7d67b1babff27d889e8f2e7159a3b4f6e2c663b16205d203bc261b2be2650a/episodes.npz",
+        "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/gait-rule/descent100-robustness/block-01/traces/all-rollouts/bb7d67b1babff27d889e8f2e7159a3b4f6e2c663b16205d203bc261b2be2650a/receipt.json",
+        "byte_size": 80501109,
+        "status": "recorded",
+        "policy_mode": "mixed_robustness",
+        "run_id": "descent100-robustness/block-01",
+        "lanes": 20,
+        "checkpoint_sha256": "0b438691a2707b0a78fb76a1076a69566d00cdbfc146421c0ded8782cfdc1547"
+      },
+      {
+        "path": "/workspace/runs/isaac-stair-continue.pcz7boeB/gait-rule/descent100-robustness/block-02/traces/all-rollouts/8e35d9981bc1c1cd8065d229b76e4ce29aca20aa9b636aa8117f259e503d0a76/episodes.npz",
+        "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/gait-rule/descent100-robustness/block-02/traces/all-rollouts/8e35d9981bc1c1cd8065d229b76e4ce29aca20aa9b636aa8117f259e503d0a76/receipt.json",
+        "byte_size": 81979772,
+        "status": "recorded",
+        "policy_mode": "mixed_robustness",
+        "run_id": "descent100-robustness/block-02",
+        "lanes": 20,
+        "checkpoint_sha256": "0b438691a2707b0a78fb76a1076a69566d00cdbfc146421c0ded8782cfdc1547"
+      },
+      {
+        "path": "/workspace/runs/isaac-stair-continue.pcz7boeB/gait-rule/descent100-robustness/block-03/traces/all-rollouts/168d7fb7d3aa6d370c49e6a5a4b39c4abdf65e160d1ede2e307fa8d2b2eac860/episodes.npz",
+        "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/gait-rule/descent100-robustness/block-03/traces/all-rollouts/168d7fb7d3aa6d370c49e6a5a4b39c4abdf65e160d1ede2e307fa8d2b2eac860/receipt.json",
+        "byte_size": 79740831,
+        "status": "recorded",
+        "policy_mode": "mixed_robustness",
+        "run_id": "descent100-robustness/block-03",
+        "lanes": 20,
+        "checkpoint_sha256": "0b438691a2707b0a78fb76a1076a69566d00cdbfc146421c0ded8782cfdc1547"
+      },
+      {
+        "path": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/1978ddc1f5c67ec56dedac73f9f4b5d919c3719b3074faeb50614442ca4e29c5/episodes.npz",
+        "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/1978ddc1f5c67ec56dedac73f9f4b5d919c3719b3074faeb50614442ca4e29c5/receipt.json",
+        "byte_size": 86447662,
+        "status": "recorded",
+        "policy_mode": "ppo_sample",
+        "run_id": "isaac-stair-continue.pcz7boeB/rollout-00000042-primary",
+        "lanes": 20,
+        "checkpoint_sha256": "8d4ee413b8937929a060dae7e111f4a2999c5d67e32bde5a208b25e951a0c7c7"
+      },
+      {
+        "path": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/8244d4c28de881f5b4373c9626fe500d1c748fcb0be783d60ddc0e1b228d21db/episodes.npz",
+        "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/8244d4c28de881f5b4373c9626fe500d1c748fcb0be783d60ddc0e1b228d21db/receipt.json",
+        "byte_size": 91364658,
+        "status": "recorded",
+        "policy_mode": "ppo_sample",
+        "run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000040-d53b288c1a37-confirmation",
+        "lanes": 20,
+        "checkpoint_sha256": "d53b288c1a37407a6c949b85762e279c2f871c05f742013a8e88d34b64aea2fc"
+      },
+      {
+        "path": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/8c16b932028d1ce8e98db012eebfae07b6dde0c3d27894103714c43ef5ef01a8/episodes.npz",
+        "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/8c16b932028d1ce8e98db012eebfae07b6dde0c3d27894103714c43ef5ef01a8/receipt.json",
+        "byte_size": 86784956,
+        "status": "recorded",
+        "policy_mode": "student_mean",
+        "run_id": "isaac-stair-continue.pcz7boeB/update-00000040-c365cea11bdd-confirmation",
+        "lanes": 20,
+        "checkpoint_sha256": "c365cea11bdd06aca4e2aaa3aeb7bd2c36045533257ec0455b9642c4e4794473"
+      },
+      {
+        "path": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/8f8f3dfcd69eccd50da669fed2f65676f43e7344f4b03794eba96e73a99e0842/episodes.npz",
+        "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/8f8f3dfcd69eccd50da669fed2f65676f43e7344f4b03794eba96e73a99e0842/receipt.json",
+        "byte_size": 87479641,
+        "status": "recorded",
+        "policy_mode": "ppo_sample",
+        "run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000039-d9542ed0ce02-confirmation",
+        "lanes": 20,
+        "checkpoint_sha256": "d9542ed0ce02d5c4956aee3bc29b9101bbfc0961566a5db2d0dc3f2aaf1bc88a"
+      },
+      {
+        "path": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/a7987062101a3eab6107cca50b043cba477de2a18498327baa5b1b10db58092c/episodes.npz",
+        "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/a7987062101a3eab6107cca50b043cba477de2a18498327baa5b1b10db58092c/receipt.json",
+        "byte_size": 94309860,
+        "status": "recorded",
+        "policy_mode": "recovery_candidate_mean",
+        "run_id": "isaac-stair-continue.pcz7boeB/stair_recovery-00000040-3980916b889e-pass-001",
+        "lanes": 20,
+        "checkpoint_sha256": "3980916b889e0c8ac0eaea4fa436894fb99e2ec24a0b538832a57e045f772f7b"
+      },
+      {
+        "path": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/ad64441bf8628c949a497bc0bf688fce32efb759f0ec691ebeaca618fbbd1adf/episodes.npz",
+        "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/ad64441bf8628c949a497bc0bf688fce32efb759f0ec691ebeaca618fbbd1adf/receipt.json",
+        "byte_size": 91376323,
+        "status": "recorded",
+        "policy_mode": "ppo_sample",
+        "run_id": "isaac-stair-continue.pcz7boeB/rollout-00000040-primary",
+        "lanes": 20,
+        "checkpoint_sha256": "d53b288c1a37407a6c949b85762e279c2f871c05f742013a8e88d34b64aea2fc"
+      },
+      {
+        "path": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/b0fdd0695f120055ca2671cf699e69d3444b1810f5f865b6a2817716d184d417/episodes.npz",
+        "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/b0fdd0695f120055ca2671cf699e69d3444b1810f5f865b6a2817716d184d417/receipt.json",
+        "byte_size": 84371335,
+        "status": "recorded",
+        "policy_mode": "student_mean",
+        "run_id": "isaac-stair-continue.pcz7boeB/update-00000040-c365cea11bdd-primary",
+        "lanes": 20,
+        "checkpoint_sha256": "c365cea11bdd06aca4e2aaa3aeb7bd2c36045533257ec0455b9642c4e4794473"
+      },
+      {
+        "path": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/b3407b575713904d5a6bb6a3851ab0ecac485b8e04c697b38eb67e5dfdd88718/episodes.npz",
+        "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/b3407b575713904d5a6bb6a3851ab0ecac485b8e04c697b38eb67e5dfdd88718/receipt.json",
+        "byte_size": 89085396,
+        "status": "recorded",
+        "policy_mode": "ppo_sample",
+        "run_id": "isaac-stair-continue.pcz7boeB/rollout-00000039-primary",
+        "lanes": 20,
+        "checkpoint_sha256": "d9542ed0ce02d5c4956aee3bc29b9101bbfc0961566a5db2d0dc3f2aaf1bc88a"
+      },
+      {
+        "path": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/e0177425840e7ef6f7633de6c4fc95eee177e3c28b5936543514e7dbd4168ef4/episodes.npz",
+        "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/e0177425840e7ef6f7633de6c4fc95eee177e3c28b5936543514e7dbd4168ef4/receipt.json",
+        "byte_size": 85185987,
+        "status": "recorded",
+        "policy_mode": "ppo_sample",
+        "run_id": "isaac-stair-continue.pcz7boeB/rollout-00000041-primary",
+        "lanes": 20,
+        "checkpoint_sha256": "d373e3ab9752c394857419547e79cdcc528e26b652096bcf102baed21100073b"
+      }
+    ],
+    "possible_unsealed_journals": [
+      {
+        "path": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/.recording-0wer15dq",
+        "bytes": 90412644,
+        "last_modified_utc": "2026-12-10T12:47:05.827521+00:00"
+      },
+      {
+        "path": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/.recording-9b79c8tw",
+        "bytes": 30977962,
+        "last_modified_utc": "2026-12-10T12:19:48.804955+00:00"
+      },
+      {
+        "path": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/.recording-_bi2i71e",
+        "bytes": 47877288,
+        "last_modified_utc": "2026-12-10T12:59:31.310686+00:00"
+      }
+    ]
+  },
+  "comparison_to_ppo_39": {
+    "baseline": "/workspace/runs/isaac-stair-continue.pcz7boeB/reliability/condition-high-water-20261210T125129Z-ppo0039.json",
+    "baseline_sha256": "576e6d58d03f1040d4f3a3ad8041d086a77c85c46b1809f5a4167faa4249bc03",
+    "same_completion_counts": true,
+    "changes": [
+      {
+        "course": "up",
+        "rise_mm": 100,
+        "mode": "sampled",
+        "feature": "ascent_levels",
+        "stage": "observed",
+        "previous_value": 2,
+        "current_value": 3,
+        "checkpoint_sha256": "d53b288c1a37407a6c949b85762e279c2f871c05f742013a8e88d34b64aea2fc",
+        "evidence": [
+          {
+            "run_id": "isaac-stair-continue.pcz7boeB/rollout-00000040-primary",
+            "slot": 6,
+            "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/ad64441bf8628c949a497bc0bf688fce32efb759f0ec691ebeaca618fbbd1adf/receipt.json",
+            "receipt_sha256": "ad64441bf8628c949a497bc0bf688fce32efb759f0ec691ebeaca618fbbd1adf",
+            "dataset": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/ad64441bf8628c949a497bc0bf688fce32efb759f0ec691ebeaca618fbbd1adf/episodes.npz",
+            "dataset_sha256": "36f57b2f71ec4edc108ac3c60d7fbb6aac8d5798fe6da2526b1098363ade5e38",
+            "checkpoint_path": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/trace-checkpoints/d53b288c1a37407a6c949b85762e279c2f871c05f742013a8e88d34b64aea2fc.pt",
+            "outcome": "hardware_limit_exceeded",
+            "observed_progress": {
+              "ascent_levels": 3,
+              "upper_platform_support": 0,
+              "upper_crossing": 0,
+              "descent_levels": 0,
+              "complete": 0
+            }
+          }
+        ]
+      },
+      {
+        "course": "up",
+        "rise_mm": 150,
+        "mode": "sampled",
+        "feature": "ascent_levels",
+        "stage": "confirmed",
+        "previous_value": 1,
+        "current_value": 2,
+        "checkpoint_sha256": "d53b288c1a37407a6c949b85762e279c2f871c05f742013a8e88d34b64aea2fc",
+        "evidence": [
+          {
+            "run_id": "isaac-stair-continue.pcz7boeB/rollout-00000040-primary",
+            "slot": 18,
+            "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/ad64441bf8628c949a497bc0bf688fce32efb759f0ec691ebeaca618fbbd1adf/receipt.json",
+            "receipt_sha256": "ad64441bf8628c949a497bc0bf688fce32efb759f0ec691ebeaca618fbbd1adf",
+            "dataset": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/ad64441bf8628c949a497bc0bf688fce32efb759f0ec691ebeaca618fbbd1adf/episodes.npz",
+            "dataset_sha256": "36f57b2f71ec4edc108ac3c60d7fbb6aac8d5798fe6da2526b1098363ade5e38",
+            "checkpoint_path": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/trace-checkpoints/d53b288c1a37407a6c949b85762e279c2f871c05f742013a8e88d34b64aea2fc.pt",
+            "outcome": "course_exit",
+            "observed_progress": {
+              "ascent_levels": 2,
+              "upper_platform_support": 0,
+              "upper_crossing": 0,
+              "descent_levels": 0,
+              "complete": 0
+            }
+          },
+          {
+            "run_id": "isaac-stair-continue.pcz7boeB/sampled-rollout-00000040-d53b288c1a37-confirmation",
+            "slot": 18,
+            "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/8244d4c28de881f5b4373c9626fe500d1c748fcb0be783d60ddc0e1b228d21db/receipt.json",
+            "receipt_sha256": "8244d4c28de881f5b4373c9626fe500d1c748fcb0be783d60ddc0e1b228d21db",
+            "dataset": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/8244d4c28de881f5b4373c9626fe500d1c748fcb0be783d60ddc0e1b228d21db/episodes.npz",
+            "dataset_sha256": "5875f474bc43510a2e8e36154adad8838f034463c7dcdd3f828c1d126ad0cfd0",
+            "checkpoint_path": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/trace-checkpoints/d53b288c1a37407a6c949b85762e279c2f871c05f742013a8e88d34b64aea2fc.pt",
+            "outcome": "course_exit",
+            "observed_progress": {
+              "ascent_levels": 2,
+              "upper_platform_support": 0,
+              "upper_crossing": 0,
+              "descent_levels": 0,
+              "complete": 0
+            }
+          }
+        ]
+      },
+      {
+        "course": "down",
+        "rise_mm": 150,
+        "mode": "deterministic",
+        "feature": "descent_levels",
+        "stage": "observed",
+        "previous_value": 2,
+        "current_value": 3,
+        "checkpoint_sha256": "c365cea11bdd06aca4e2aaa3aeb7bd2c36045533257ec0455b9642c4e4794473",
+        "evidence": [
+          {
+            "run_id": "isaac-stair-continue.pcz7boeB/update-00000040-c365cea11bdd-primary",
+            "slot": 10,
+            "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/b0fdd0695f120055ca2671cf699e69d3444b1810f5f865b6a2817716d184d417/receipt.json",
+            "receipt_sha256": "b0fdd0695f120055ca2671cf699e69d3444b1810f5f865b6a2817716d184d417",
+            "dataset": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/b0fdd0695f120055ca2671cf699e69d3444b1810f5f865b6a2817716d184d417/episodes.npz",
+            "dataset_sha256": "2b0d1ce388985fe79fb2314943a6a686a610d565c534bb7945fb8e466120000c",
+            "checkpoint_path": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/trace-checkpoints/c365cea11bdd06aca4e2aaa3aeb7bd2c36045533257ec0455b9642c4e4794473.pt",
+            "outcome": "hardware_limit_exceeded",
+            "observed_progress": {
+              "ascent_levels": 0,
+              "upper_platform_support": 0,
+              "upper_crossing": 0,
+              "descent_levels": 3,
+              "complete": 0
+            }
+          }
+        ]
+      },
+      {
+        "course": "continuous",
+        "rise_mm": 65,
+        "mode": "deterministic",
+        "feature": "ascent_levels",
+        "stage": "confirmed",
+        "previous_value": 2,
+        "current_value": 3,
+        "checkpoint_sha256": "c365cea11bdd06aca4e2aaa3aeb7bd2c36045533257ec0455b9642c4e4794473",
+        "evidence": [
+          {
+            "run_id": "isaac-stair-continue.pcz7boeB/update-00000040-c365cea11bdd-primary",
+            "slot": 5,
+            "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/b0fdd0695f120055ca2671cf699e69d3444b1810f5f865b6a2817716d184d417/receipt.json",
+            "receipt_sha256": "b0fdd0695f120055ca2671cf699e69d3444b1810f5f865b6a2817716d184d417",
+            "dataset": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/b0fdd0695f120055ca2671cf699e69d3444b1810f5f865b6a2817716d184d417/episodes.npz",
+            "dataset_sha256": "2b0d1ce388985fe79fb2314943a6a686a610d565c534bb7945fb8e466120000c",
+            "checkpoint_path": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/trace-checkpoints/c365cea11bdd06aca4e2aaa3aeb7bd2c36045533257ec0455b9642c4e4794473.pt",
+            "outcome": "hardware_limit_exceeded",
+            "observed_progress": {
+              "ascent_levels": 3,
+              "upper_platform_support": 0,
+              "upper_crossing": 0,
+              "descent_levels": 0,
+              "complete": 0
+            }
+          },
+          {
+            "run_id": "isaac-stair-continue.pcz7boeB/update-00000040-c365cea11bdd-confirmation",
+            "slot": 5,
+            "receipt": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/8c16b932028d1ce8e98db012eebfae07b6dde0c3d27894103714c43ef5ef01a8/receipt.json",
+            "receipt_sha256": "8c16b932028d1ce8e98db012eebfae07b6dde0c3d27894103714c43ef5ef01a8",
+            "dataset": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/partial-traces/all-rollouts/8c16b932028d1ce8e98db012eebfae07b6dde0c3d27894103714c43ef5ef01a8/episodes.npz",
+            "dataset_sha256": "f2e500a4e59eb327aef9e3cf6d97e41397a99ea8cd80c3c66895bd4fdb3d5149",
+            "checkpoint_path": "/workspace/runs/isaac-stair-continue.pcz7boeB/training/trace-checkpoints/c365cea11bdd06aca4e2aaa3aeb7bd2c36045533257ec0455b9642c4e4794473.pt",
+            "outcome": "course_exit",
+            "observed_progress": {
+              "ascent_levels": 3,
+              "upper_platform_support": 0,
+              "upper_crossing": 0,
+              "descent_levels": 0,
+              "complete": 0
+            }
+          }
+        ]
+      }
+    ],
+    "full_receipt_and_dataset_sha_verified": true
+  }
+}

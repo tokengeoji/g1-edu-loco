@@ -1,0 +1,64 @@
+{
+  "python": "3.8.10",
+  "machine": "x86_64",
+  "numpy": "1.24.4",
+  "mujoco": "3.2.3",
+  "onnxruntime": "1.17.3",
+  "providers": [
+    "CPUExecutionProvider"
+  ],
+  "model_sha256": {
+    "exported/actor.onnx": "81b1af17d36ac1191e2654c35fb902d89c1efd96eea612c0a27d77c1edb5b61a",
+    "exported/0-depth_encoder.onnx": "6da9f70e7f1cb3b37f02cac73fa16f6698afd427d9e44d833d345277a33b5b69",
+    "params/env.yaml": "a024428440bbb4d5324e18fb0b24fbcca743e08210f960657d8f82055103c69e"
+  },
+  "xml": "/opt/unitree_mujoco/unitree_robots/g1/g1_29dof.xml",
+  "xml_sha256": "423e28bd718b19f7a65cda539b6f794ddbb268b4b9bdbd85f4bd982b30729617",
+  "urdf_sha256": "f055210bb33df3513a639573c6886ebd18f52fc70b507ef18930b51efb82cf2e",
+  "source_commit": "d780f750703718fd7f133812bf0cddb47ae23197",
+  "code_sha256": {
+    "rollout.py": "bc29363821752221755c6d18c3d93a89a099b7bb2893cada2c516614b2d51559",
+    "episode_trace.py": "126f18894459a75121e285a3a111f4571e9a6a7c3338737832a893d2893e2826",
+    "physics_trace.py": "965f234d96057d94dc73002bfdbcb362df009123f96afaa1323d04ab6126ef97",
+    "stair_depth.py": "9c915067112257b216825aa0451a423452c46819aa1aaf2773c459c8fd7c27e1",
+    "descent.py": "530ec3f2ba9a4703f2dd21fdf194494e950f8324deccc94fbb3e4bb5cc38d877",
+    "g1_hardware.py": "600996a6f9723426900b01236710aefb7bfd2154a9adc9e02efad083af2018e4",
+    "g1_model_check.py": "8a1753f055be4e12564d4ac0122078501f36c8a0a10276146402533aa287a447",
+    "depth_profile.py": "08fb5d72404571c6030c6647d1f1ef323b179dc98dc5fe8901b9a2c6cc0abec0",
+    "terrain_scene.py": "812435325501a83b3648b3d7611be4e7fdae3544bd662758aa9de8a7a1808a3b"
+  },
+  "physics_dt_s": 0.002,
+  "policy_dt_s": 0.02,
+  "gravity_m_s2": [
+    0.0,
+    0.0,
+    -9.81
+  ],
+  "solver": 2,
+  "integrator": 0,
+  "iterations": 100,
+  "raw_root": "/home/jsj/g1-hiking-verification/runs/stair-descent-expanded-1210",
+  "container": "jsj-hiking-20261209-lab",
+  "image": "sha256:cb4decd603231f252a0c325b4408cd879fc264bfe007125a4a3398763daf6511",
+  "network": "none",
+  "privileged": false,
+  "bind_mounts": 0,
+  "source_directory": "/tmp/hiking/expanded-source-1210",
+  "workers": 14,
+  "command": "python docs/experiments/2026-12-10-stair-descent/expanded/matrix.py run /tmp/hiking/runs/stair-descent-1210 --output /tmp/hiking/runs/stair-descent-expanded-1210 --checkpoint /tmp/hiking/simulation/vendor/hiking_stair --workers 14",
+  "trial_commands": "stair-descent-expanded-1210/expanded/_records/*.json",
+  "registered_utc": "2026-12-10T08:23:22.045832+00:00",
+  "plan_sha256": "d62841dd9e5213bc922066935a4c09fe30c6254ec4872d8a79397703ef093ffa",
+  "driver_sha256": "4b0e4f48c18fef7b4cc822c6ff5c5b0db727357f2fbab41b68bc1a6e952c5537",
+  "source_zip_sha256": "3d9717dd320f7ef3d4f3e433cb3fa37acdffb5cdaf45a0bde5e46c85c41c24f6",
+  "baseline_dataset": "stair-descent-1210",
+  "analysis_dependencies_sha256": {
+    "docs/experiments/2026-12-10-stair-descent/expanded/analyze.py": "b738a7c812f195149370acab36bf32c4f921557888c49d874d03eeb8f36139c1",
+    "docs/experiments/2026-12-10-stair-descent/physics/analyze.py": "a0e0cdc4cddd2cf3e1166a2977e9177aa47a53eb937de5af21ed6e193fd67db1",
+    "docs/experiments/2026-12-10-stair-rl-prep/lead-foot/analyze.py": "d9da6bd224aab443d7b0e663a5f02144622d46a333f604fdade2a53e4f265621",
+    "docs/experiments/2026-12-10-stair-rl-prep/reward/replay.py": "b1e9a3dd0696c80068f3cf0ac948c9acd74ded09804edb2310f4d9ef7c3080d2",
+    "docs/experiments/2026-12-09-hiking-reproduction/hardware-model.json": "976364e4c53a82c5796a996ed635a69eade18be071155c304a23b1a33cdeae96"
+  },
+  "first_opened_utc": "2026-12-10T08:23:29.314574+00:00",
+  "last_opened_utc": "2026-12-10T08:24:22.050758+00:00"
+}

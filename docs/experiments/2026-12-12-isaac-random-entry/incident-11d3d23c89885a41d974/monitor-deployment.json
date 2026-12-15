@@ -1,0 +1,93 @@
+{
+  "deployed_utc": "2026-12-12T11:13:34.048088+00:00",
+  "checkpoint_at_switch": {
+    "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/rolling/checkpoint-0.pt",
+    "sha256": "d902ccafb704258501cd2f458d5a57e4925868c40c7e57a80007b8237cb9d075",
+    "size": 18612809,
+    "checkpoint_sequence": 262,
+    "ppo_updates": 262,
+    "optimizer_steps": 5218,
+    "transitions": 2910322
+  },
+  "old_watcher": {
+    "pid": 526858,
+    "start_ticks": 457694648,
+    "args": [
+      "/isaac-sim/kit/python/bin/python3",
+      "-u",
+      "/workspace/runs/isaac-g1-official-stair-ft-v1/health_watch.py"
+    ]
+  },
+  "new_watcher": {
+    "pid": 613085,
+    "start_ticks": 459547918,
+    "args": [
+      "/isaac-sim/kit/python/bin/python3",
+      "-u",
+      "/workspace/runs/isaac-g1-official-stair-ft-v1/health_watch.py"
+    ]
+  },
+  "before": {
+    "utc": "2026-12-12T11:13:25.019031+00:00",
+    "session": "training",
+    "ppo_updates": 262,
+    "checkpoint_sequence": 262,
+    "health_pid": 526858,
+    "health_utc": "2026-12-12T11:13:23Z",
+    "health_status": "training",
+    "trainer_active": true,
+    "trainer_pid": 610322,
+    "trainer_start_ticks": 459490666,
+    "stop_marker": false,
+    "last_failed": 261,
+    "supervisor": true,
+    "writer": true
+  },
+  "after": {
+    "utc": "2026-12-12T11:13:34.037953+00:00",
+    "session": "training",
+    "ppo_updates": 262,
+    "checkpoint_sequence": 262,
+    "health_pid": 613085,
+    "health_utc": "2026-12-12T11:13:25Z",
+    "health_status": "training",
+    "trainer_active": true,
+    "trainer_pid": 610322,
+    "trainer_start_ticks": 459490666,
+    "stop_marker": false,
+    "last_failed": 261,
+    "supervisor": true,
+    "writer": true
+  },
+  "old_source_sha256": "8ebee7b2b8ca953125d519961a0a437af4f72bfeaf4a1590b90e7defb542610d",
+  "new_source_sha256": "d7bc7f80e96438f3c2ea02edc6ba82dc1a3823af2f5a8d0ff1ee14a22b8133ad",
+  "new_watcher_lock_owner": true,
+  "failed_exit_streak": {
+    "count": 0
+  },
+  "before_jobs": [
+    {
+      "pid": 413405,
+      "start_ticks": 453640009,
+      "script": "fixed_evaluation_metrics.py"
+    },
+    {
+      "pid": 610322,
+      "start_ticks": 459490666,
+      "script": "stair_train.py"
+    }
+  ],
+  "after_jobs": [
+    {
+      "pid": 413405,
+      "start_ticks": 453640009,
+      "script": "fixed_evaluation_metrics.py"
+    },
+    {
+      "pid": 610322,
+      "start_ticks": 459490666,
+      "script": "stair_train.py"
+    }
+  ],
+  "same_trainer_start_and_pid": true
+}

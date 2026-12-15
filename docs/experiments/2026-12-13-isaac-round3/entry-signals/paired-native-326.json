@@ -1,0 +1,3550 @@
+{
+  "trial_seed": 31001,
+  "parent_sha256": "b5027015fe7695da63834869e0ea3a1c38bdc0e716dd2b933e35e1ccde8705b1",
+  "behavior_policy_sha256": "3e15b31c5b89aa4502b60625edf0bf0e94d427d9d9f70fc909ad093b39482007",
+  "source_receipts": [
+    "/workspace/runs/isaac-g1-official-stair-material-round2-v5/training/partial-traces/all-rollouts/0768361e13764e134d40dfd943f92e06592845cdeae88996eb35d35ab11d6b0a/receipt.json",
+    "/workspace/runs/isaac-g1-official-stair-material-round3-ascent/training/partial-traces/all-rollouts/cc171f007c24ef49179ce446554db163357a5c51e3d7fe4fa4e77535f391e9d2/receipt.json"
+  ],
+  "receipt_sha256": [
+    "0768361e13764e134d40dfd943f92e06592845cdeae88996eb35d35ab11d6b0a",
+    "cc171f007c24ef49179ce446554db163357a5c51e3d7fe4fa4e77535f391e9d2"
+  ],
+  "dataset_sha256": [
+    "c5fc44554b5e866794137a9aa4c14a6df5ea639c170fc4500a65e1ee5cf01c77",
+    "8650016b58cb5eb5af1c4efcc92e5fb86d6404c3e0f4525b6505477968057474"
+  ],
+  "identical_initial_state_lanes": 75,
+  "control_candidate_actions": [
+    11193,
+    11186
+  ],
+  "same_returned_outcome": 75,
+  "trial_count": 75,
+  "first_different_active_batch": {
+    "tick": 1560,
+    "slots_only_in_control": [],
+    "slots_only_in_candidate": [
+      20
+    ]
+  },
+  "action_differences": [
+    {
+      "slot": 20,
+      "steps": [
+        156,
+        157
+      ],
+      "difference": 1,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "response_start_tick": 1559
+    },
+    {
+      "slot": 35,
+      "steps": [
+        163,
+        164
+      ],
+      "difference": 1,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "response_start_tick": 1629
+    },
+    {
+      "slot": 44,
+      "steps": [
+        211,
+        210
+      ],
+      "difference": -1,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "response_start_tick": null
+    },
+    {
+      "slot": 57,
+      "steps": [
+        199,
+        198
+      ],
+      "difference": -1,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "response_start_tick": null
+    },
+    {
+      "slot": 65,
+      "steps": [
+        243,
+        245
+      ],
+      "difference": 2,
+      "outcomes": [
+        "entry_reacquisition_failed",
+        "entry_reacquisition_failed"
+      ],
+      "response_start_tick": null
+    },
+    {
+      "slot": 71,
+      "steps": [
+        199,
+        189
+      ],
+      "difference": -10,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "response_start_tick": 1884
+    },
+    {
+      "slot": 72,
+      "steps": [
+        197,
+        198
+      ],
+      "difference": 1,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "response_start_tick": null
+    }
+  ],
+  "earliest_by_field": {
+    "action_noise_first_unequal_tick_2e_6": [
+      [
+        1560,
+        22
+      ]
+    ],
+    "action_requested_command_first_unequal_tick": [],
+    "action_command_first_unequal_tick": [
+      [
+        1570,
+        5
+      ],
+      [
+        1670,
+        1
+      ],
+      [
+        2270,
+        1
+      ]
+    ],
+    "action_body_history_first_unequal_tick": [
+      [
+        1570,
+        20
+      ],
+      [
+        1600,
+        1
+      ],
+      [
+        1990,
+        2
+      ]
+    ],
+    "action_behavior_mean_first_unequal_tick": [
+      [
+        1570,
+        20
+      ],
+      [
+        1600,
+        1
+      ],
+      [
+        1980,
+        2
+      ]
+    ],
+    "action_depth_history_sha256_first_unequal_tick": [
+      [
+        1570,
+        20
+      ],
+      [
+        1600,
+        1
+      ],
+      [
+        2000,
+        2
+      ]
+    ],
+    "action_raw_action_first_unequal_tick": [
+      [
+        1560,
+        22
+      ],
+      [
+        1600,
+        1
+      ],
+      [
+        1980,
+        2
+      ]
+    ],
+    "action_applied_target_first_unequal_tick": [
+      [
+        1560,
+        22
+      ],
+      [
+        1600,
+        1
+      ],
+      [
+        1980,
+        2
+      ]
+    ],
+    "physics_foot_surface_load_first_unequal_tick": [
+      [
+        69,
+        1
+      ],
+      [
+        70,
+        8
+      ],
+      [
+        71,
+        11
+      ],
+      [
+        72,
+        13
+      ],
+      [
+        73,
+        6
+      ],
+      [
+        74,
+        9
+      ]
+    ],
+    "physics_q_first_unequal_tick": [
+      [
+        1561,
+        22
+      ],
+      [
+        1596,
+        1
+      ],
+      [
+        1981,
+        2
+      ]
+    ],
+    "physics_dq_first_unequal_tick": [
+      [
+        1561,
+        22
+      ],
+      [
+        1596,
+        1
+      ],
+      [
+        1981,
+        2
+      ]
+    ],
+    "physics_torso_pose_first_unequal_tick": [
+      [
+        1561,
+        22
+      ],
+      [
+        1596,
+        1
+      ],
+      [
+        1985,
+        1
+      ],
+      [
+        1988,
+        1
+      ]
+    ],
+    "physics_applied_torque_first_unequal_tick": [
+      [
+        1561,
+        22
+      ],
+      [
+        1597,
+        1
+      ],
+      [
+        1981,
+        2
+      ]
+    ],
+    "physics_foot_pose_first_unequal_tick": [
+      [
+        1561,
+        22
+      ],
+      [
+        1596,
+        1
+      ],
+      [
+        1984,
+        1
+      ],
+      [
+        1988,
+        1
+      ]
+    ],
+    "depth_processed_first_unequal_tick": [
+      [
+        1567,
+        20
+      ],
+      [
+        1600,
+        1
+      ],
+      [
+        2000,
+        2
+      ]
+    ],
+    "contact_points_first_unequal_tick": [
+      [
+        64,
+        2
+      ],
+      [
+        65,
+        12
+      ],
+      [
+        66,
+        3
+      ],
+      [
+        67,
+        6
+      ],
+      [
+        68,
+        9
+      ],
+      [
+        69,
+        9
+      ]
+    ],
+    "sorted_contact_points_first_unequal_tick": [
+      [
+        1561,
+        21
+      ],
+      [
+        1562,
+        1
+      ],
+      [
+        1596,
+        1
+      ],
+      [
+        1981,
+        2
+      ]
+    ]
+  },
+  "identical_common_prefix_count": {
+    "action_noise_first_unequal_tick_2e_6": 53,
+    "action_requested_command_first_unequal_tick": 75,
+    "action_command_first_unequal_tick": 68,
+    "action_body_history_first_unequal_tick": 52,
+    "action_behavior_mean_first_unequal_tick": 52,
+    "action_depth_history_sha256_first_unequal_tick": 52,
+    "action_raw_action_first_unequal_tick": 50,
+    "action_applied_target_first_unequal_tick": 50,
+    "physics_foot_surface_load_first_unequal_tick": 0,
+    "physics_q_first_unequal_tick": 50,
+    "physics_dq_first_unequal_tick": 50,
+    "physics_torso_pose_first_unequal_tick": 50,
+    "physics_applied_torque_first_unequal_tick": 50,
+    "physics_foot_pose_first_unequal_tick": 50,
+    "depth_processed_first_unequal_tick": 52,
+    "contact_points_first_unequal_tick": 0,
+    "sorted_contact_points_first_unequal_tick": 50
+  },
+  "lanes": [
+    {
+      "slot": 0,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.25,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1510,
+        1510
+      ],
+      "policy_steps": [
+        151,
+        151
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 75,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 70,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 1,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.25,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1171,
+        1171
+      ],
+      "policy_steps": [
+        118,
+        118
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 94,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 65,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 2,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.25,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1449,
+        1449
+      ],
+      "policy_steps": [
+        145,
+        145
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 75,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 65,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 3,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "initial_states_equal": true,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ],
+      "accepted_ticks": [
+        1204,
+        1204
+      ],
+      "policy_steps": [
+        121,
+        121
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 70,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 70,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 4,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1285,
+        1285
+      ],
+      "policy_steps": [
+        129,
+        129
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 75,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 65,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 5,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1317,
+        1317
+      ],
+      "policy_steps": [
+        132,
+        132
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 72,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 71,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 6,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.25,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1663,
+        1663
+      ],
+      "policy_steps": [
+        167,
+        167
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 72,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 69,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 7,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.25,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1517,
+        1517
+      ],
+      "policy_steps": [
+        152,
+        152
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 73,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 65,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 8,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.25,
+      "initial_states_equal": true,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ],
+      "accepted_ticks": [
+        1265,
+        1265
+      ],
+      "policy_steps": [
+        127,
+        127
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 70,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 69,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 9,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.25,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1280,
+        1280
+      ],
+      "policy_steps": [
+        128,
+        128
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 73,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 68,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 10,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.25,
+      "initial_states_equal": true,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ],
+      "accepted_ticks": [
+        1928,
+        1928
+      ],
+      "policy_steps": [
+        193,
+        193
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 80,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 67,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 11,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.25,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1613,
+        1613
+      ],
+      "policy_steps": [
+        162,
+        162
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 74,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 67,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 12,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1915,
+        1915
+      ],
+      "policy_steps": [
+        192,
+        192
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": 1600,
+      "action_behavior_mean_first_unequal_tick": 1600,
+      "action_depth_history_sha256_first_unequal_tick": 1600,
+      "action_raw_action_first_unequal_tick": 1600,
+      "action_applied_target_first_unequal_tick": 1600,
+      "physics_foot_surface_load_first_unequal_tick": 72,
+      "physics_q_first_unequal_tick": 1596,
+      "physics_dq_first_unequal_tick": 1596,
+      "physics_torso_pose_first_unequal_tick": 1596,
+      "physics_applied_torque_first_unequal_tick": 1597,
+      "physics_foot_pose_first_unequal_tick": 1596,
+      "depth_processed_first_unequal_tick": 1600,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        118.46177673339844,
+        0.17376041412353516,
+        0.059814453125,
+        0.0,
+        0.0,
+        0.0,
+        5.960464477539063e-08,
+        0.0007790178060531616
+      ],
+      "contact_points_first_unequal_tick": 69,
+      "sorted_contact_points_first_unequal_tick": 1596
+    },
+    {
+      "slot": 13,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1222,
+        1222
+      ],
+      "policy_steps": [
+        123,
+        123
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 132,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 66,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 14,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1674,
+        1674
+      ],
+      "policy_steps": [
+        168,
+        168
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 77,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 67,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 15,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1274,
+        1274
+      ],
+      "policy_steps": [
+        128,
+        128
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 74,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 71,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 16,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "initial_states_equal": true,
+      "outcomes": [
+        "complete",
+        "complete"
+      ],
+      "accepted_ticks": [
+        3229,
+        3226
+      ],
+      "policy_steps": [
+        323,
+        323
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": 2270,
+      "action_body_history_first_unequal_tick": 1990,
+      "action_behavior_mean_first_unequal_tick": 1980,
+      "action_depth_history_sha256_first_unequal_tick": 2000,
+      "action_raw_action_first_unequal_tick": 1980,
+      "action_applied_target_first_unequal_tick": 1980,
+      "physics_foot_surface_load_first_unequal_tick": 82,
+      "physics_q_first_unequal_tick": 1981,
+      "physics_dq_first_unequal_tick": 1981,
+      "physics_torso_pose_first_unequal_tick": 1985,
+      "physics_applied_torque_first_unequal_tick": 1981,
+      "physics_foot_pose_first_unequal_tick": 1984,
+      "depth_processed_first_unequal_tick": 2000,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        6.103515625e-05,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "contact_points_first_unequal_tick": 71,
+      "sorted_contact_points_first_unequal_tick": 1981
+    },
+    {
+      "slot": 17,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1184,
+        1184
+      ],
+      "policy_steps": [
+        119,
+        119
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 70,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 70,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 18,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1442,
+        1442
+      ],
+      "policy_steps": [
+        145,
+        145
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 72,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 72,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 19,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "initial_states_equal": true,
+      "outcomes": [
+        "course_exit",
+        "course_exit"
+      ],
+      "accepted_ticks": [
+        2868,
+        2861
+      ],
+      "policy_steps": [
+        287,
+        287
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": 1990,
+      "action_behavior_mean_first_unequal_tick": 1980,
+      "action_depth_history_sha256_first_unequal_tick": 2000,
+      "action_raw_action_first_unequal_tick": 1980,
+      "action_applied_target_first_unequal_tick": 1980,
+      "physics_foot_surface_load_first_unequal_tick": 75,
+      "physics_q_first_unequal_tick": 1981,
+      "physics_dq_first_unequal_tick": 1981,
+      "physics_torso_pose_first_unequal_tick": 1988,
+      "physics_applied_torque_first_unequal_tick": 1981,
+      "physics_foot_pose_first_unequal_tick": 1988,
+      "depth_processed_first_unequal_tick": 2000,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        6.103515625e-05,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "contact_points_first_unequal_tick": 71,
+      "sorted_contact_points_first_unequal_tick": 1981
+    },
+    {
+      "slot": 20,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1559,
+        1561
+      ],
+      "policy_steps": [
+        156,
+        157
+      ],
+      "response_start_tick": 1559,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 82,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 72,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 21,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "initial_states_equal": true,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ],
+      "accepted_ticks": [
+        1577,
+        1580
+      ],
+      "policy_steps": [
+        158,
+        158
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": 1560,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": 1570,
+      "action_body_history_first_unequal_tick": 1570,
+      "action_behavior_mean_first_unequal_tick": 1570,
+      "action_depth_history_sha256_first_unequal_tick": 1570,
+      "action_raw_action_first_unequal_tick": 1560,
+      "action_applied_target_first_unequal_tick": 1560,
+      "physics_foot_surface_load_first_unequal_tick": 75,
+      "physics_q_first_unequal_tick": 1561,
+      "physics_dq_first_unequal_tick": 1561,
+      "physics_torso_pose_first_unequal_tick": 1561,
+      "physics_applied_torque_first_unequal_tick": 1561,
+      "physics_foot_pose_first_unequal_tick": 1561,
+      "depth_processed_first_unequal_tick": 1567,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        12.733963012695312,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "contact_points_first_unequal_tick": 67,
+      "sorted_contact_points_first_unequal_tick": 1561
+    },
+    {
+      "slot": 22,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "initial_states_equal": true,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ],
+      "accepted_ticks": [
+        1334,
+        1334
+      ],
+      "policy_steps": [
+        134,
+        134
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 75,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 71,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 23,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1666,
+        1668
+      ],
+      "policy_steps": [
+        167,
+        167
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": 1560,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": 1570,
+      "action_behavior_mean_first_unequal_tick": 1570,
+      "action_depth_history_sha256_first_unequal_tick": 1570,
+      "action_raw_action_first_unequal_tick": 1560,
+      "action_applied_target_first_unequal_tick": 1560,
+      "physics_foot_surface_load_first_unequal_tick": 71,
+      "physics_q_first_unequal_tick": 1561,
+      "physics_dq_first_unequal_tick": 1561,
+      "physics_torso_pose_first_unequal_tick": 1561,
+      "physics_applied_torque_first_unequal_tick": 1561,
+      "physics_foot_pose_first_unequal_tick": 1561,
+      "depth_processed_first_unequal_tick": 1567,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        16.376007080078125,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "contact_points_first_unequal_tick": 67,
+      "sorted_contact_points_first_unequal_tick": 1561
+    },
+    {
+      "slot": 24,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "initial_states_equal": true,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ],
+      "accepted_ticks": [
+        669,
+        669
+      ],
+      "policy_steps": [
+        67,
+        67
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 70,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 67,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 25,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1281,
+        1281
+      ],
+      "policy_steps": [
+        129,
+        129
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 72,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 65,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 26,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1563,
+        1563
+      ],
+      "policy_steps": [
+        157,
+        157
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": 1560,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": 1560,
+      "action_applied_target_first_unequal_tick": 1560,
+      "physics_foot_surface_load_first_unequal_tick": 71,
+      "physics_q_first_unequal_tick": 1561,
+      "physics_dq_first_unequal_tick": 1561,
+      "physics_torso_pose_first_unequal_tick": 1561,
+      "physics_applied_torque_first_unequal_tick": 1561,
+      "physics_foot_pose_first_unequal_tick": 1561,
+      "depth_processed_first_unequal_tick": null,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        3.1581268310546875,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "contact_points_first_unequal_tick": 70,
+      "sorted_contact_points_first_unequal_tick": 1561
+    },
+    {
+      "slot": 27,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "initial_states_equal": true,
+      "outcomes": [
+        "hardware_limit_exceeded",
+        "hardware_limit_exceeded"
+      ],
+      "accepted_ticks": [
+        1312,
+        1312
+      ],
+      "policy_steps": [
+        132,
+        132
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 72,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 70,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 28,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1553,
+        1553
+      ],
+      "policy_steps": [
+        156,
+        156
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 69,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 64,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 29,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1750,
+        1748
+      ],
+      "policy_steps": [
+        175,
+        175
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": 1560,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": 1570,
+      "action_behavior_mean_first_unequal_tick": 1570,
+      "action_depth_history_sha256_first_unequal_tick": 1570,
+      "action_raw_action_first_unequal_tick": 1560,
+      "action_applied_target_first_unequal_tick": 1560,
+      "physics_foot_surface_load_first_unequal_tick": 71,
+      "physics_q_first_unequal_tick": 1561,
+      "physics_dq_first_unequal_tick": 1561,
+      "physics_torso_pose_first_unequal_tick": 1561,
+      "physics_applied_torque_first_unequal_tick": 1561,
+      "physics_foot_pose_first_unequal_tick": 1561,
+      "depth_processed_first_unequal_tick": 1567,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        0.0,
+        2.4437904357910156e-06,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        5.960464477539063e-08,
+        3.3979304134845734e-06
+      ],
+      "contact_points_first_unequal_tick": 68,
+      "sorted_contact_points_first_unequal_tick": 1562
+    },
+    {
+      "slot": 30,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1307,
+        1307
+      ],
+      "policy_steps": [
+        131,
+        131
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 70,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 70,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 31,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "initial_states_equal": true,
+      "outcomes": [
+        "course_exit",
+        "course_exit"
+      ],
+      "accepted_ticks": [
+        2273,
+        2276
+      ],
+      "policy_steps": [
+        228,
+        228
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": 1560,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": 1570,
+      "action_behavior_mean_first_unequal_tick": 1570,
+      "action_depth_history_sha256_first_unequal_tick": 1570,
+      "action_raw_action_first_unequal_tick": 1560,
+      "action_applied_target_first_unequal_tick": 1560,
+      "physics_foot_surface_load_first_unequal_tick": 72,
+      "physics_q_first_unequal_tick": 1561,
+      "physics_dq_first_unequal_tick": 1561,
+      "physics_torso_pose_first_unequal_tick": 1561,
+      "physics_applied_torque_first_unequal_tick": 1561,
+      "physics_foot_pose_first_unequal_tick": 1561,
+      "depth_processed_first_unequal_tick": 1567,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        18.460693359375,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "contact_points_first_unequal_tick": 65,
+      "sorted_contact_points_first_unequal_tick": 1561
+    },
+    {
+      "slot": 32,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "initial_states_equal": true,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ],
+      "accepted_ticks": [
+        701,
+        701
+      ],
+      "policy_steps": [
+        71,
+        71
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 72,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 68,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 33,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1610,
+        1609
+      ],
+      "policy_steps": [
+        161,
+        161
+      ],
+      "response_start_tick": 1607,
+      "action_noise_first_unequal_tick_2e_6": 1560,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": 1570,
+      "action_behavior_mean_first_unequal_tick": 1570,
+      "action_depth_history_sha256_first_unequal_tick": 1570,
+      "action_raw_action_first_unequal_tick": 1560,
+      "action_applied_target_first_unequal_tick": 1560,
+      "physics_foot_surface_load_first_unequal_tick": 76,
+      "physics_q_first_unequal_tick": 1561,
+      "physics_dq_first_unequal_tick": 1561,
+      "physics_torso_pose_first_unequal_tick": 1561,
+      "physics_applied_torque_first_unequal_tick": 1561,
+      "physics_foot_pose_first_unequal_tick": 1561,
+      "depth_processed_first_unequal_tick": 1567,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        8.558822631835938,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "contact_points_first_unequal_tick": 69,
+      "sorted_contact_points_first_unequal_tick": 1561
+    },
+    {
+      "slot": 34,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "initial_states_equal": true,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ],
+      "accepted_ticks": [
+        732,
+        732
+      ],
+      "policy_steps": [
+        74,
+        74
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 85,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 72,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 35,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1630,
+        1631
+      ],
+      "policy_steps": [
+        163,
+        164
+      ],
+      "response_start_tick": 1629,
+      "action_noise_first_unequal_tick_2e_6": 1560,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": 1570,
+      "action_body_history_first_unequal_tick": 1570,
+      "action_behavior_mean_first_unequal_tick": 1570,
+      "action_depth_history_sha256_first_unequal_tick": 1570,
+      "action_raw_action_first_unequal_tick": 1560,
+      "action_applied_target_first_unequal_tick": 1560,
+      "physics_foot_surface_load_first_unequal_tick": 88,
+      "physics_q_first_unequal_tick": 1561,
+      "physics_dq_first_unequal_tick": 1561,
+      "physics_torso_pose_first_unequal_tick": 1561,
+      "physics_applied_torque_first_unequal_tick": 1561,
+      "physics_foot_pose_first_unequal_tick": 1561,
+      "depth_processed_first_unequal_tick": 1567,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        10.542449951171875,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "contact_points_first_unequal_tick": 71,
+      "sorted_contact_points_first_unequal_tick": 1561
+    },
+    {
+      "slot": 36,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "initial_states_equal": true,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ],
+      "accepted_ticks": [
+        784,
+        784
+      ],
+      "policy_steps": [
+        79,
+        79
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 70,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 70,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 37,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1333,
+        1333
+      ],
+      "policy_steps": [
+        134,
+        134
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 73,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 65,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 38,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "initial_states_equal": true,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ],
+      "accepted_ticks": [
+        810,
+        810
+      ],
+      "policy_steps": [
+        81,
+        81
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 71,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 71,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 39,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1629,
+        1627
+      ],
+      "policy_steps": [
+        163,
+        163
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": 1560,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": 1570,
+      "action_behavior_mean_first_unequal_tick": 1570,
+      "action_depth_history_sha256_first_unequal_tick": 1570,
+      "action_raw_action_first_unequal_tick": 1560,
+      "action_applied_target_first_unequal_tick": 1560,
+      "physics_foot_surface_load_first_unequal_tick": 72,
+      "physics_q_first_unequal_tick": 1561,
+      "physics_dq_first_unequal_tick": 1561,
+      "physics_torso_pose_first_unequal_tick": 1561,
+      "physics_applied_torque_first_unequal_tick": 1561,
+      "physics_foot_pose_first_unequal_tick": 1561,
+      "depth_processed_first_unequal_tick": 1567,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        15.35943603515625,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "contact_points_first_unequal_tick": 72,
+      "sorted_contact_points_first_unequal_tick": 1561
+    },
+    {
+      "slot": 40,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1361,
+        1361
+      ],
+      "policy_steps": [
+        137,
+        137
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 81,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 66,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 41,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "initial_states_equal": true,
+      "outcomes": [
+        "entry_reacquisition_failed",
+        "entry_reacquisition_failed"
+      ],
+      "accepted_ticks": [
+        1751,
+        1751
+      ],
+      "policy_steps": [
+        176,
+        176
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": 1560,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": 1570,
+      "action_body_history_first_unequal_tick": 1570,
+      "action_behavior_mean_first_unequal_tick": 1570,
+      "action_depth_history_sha256_first_unequal_tick": 1570,
+      "action_raw_action_first_unequal_tick": 1560,
+      "action_applied_target_first_unequal_tick": 1560,
+      "physics_foot_surface_load_first_unequal_tick": 76,
+      "physics_q_first_unequal_tick": 1561,
+      "physics_dq_first_unequal_tick": 1561,
+      "physics_torso_pose_first_unequal_tick": 1561,
+      "physics_applied_torque_first_unequal_tick": 1561,
+      "physics_foot_pose_first_unequal_tick": 1561,
+      "depth_processed_first_unequal_tick": 1567,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        20.402454137802124,
+        0.17005354166030884,
+        0.05999755859375,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        2.2798776626586914e-06
+      ],
+      "contact_points_first_unequal_tick": 73,
+      "sorted_contact_points_first_unequal_tick": 1561
+    },
+    {
+      "slot": 42,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1647,
+        1646
+      ],
+      "policy_steps": [
+        165,
+        165
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": 1560,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": 1570,
+      "action_behavior_mean_first_unequal_tick": 1570,
+      "action_depth_history_sha256_first_unequal_tick": 1570,
+      "action_raw_action_first_unequal_tick": 1560,
+      "action_applied_target_first_unequal_tick": 1560,
+      "physics_foot_surface_load_first_unequal_tick": 74,
+      "physics_q_first_unequal_tick": 1561,
+      "physics_dq_first_unequal_tick": 1561,
+      "physics_torso_pose_first_unequal_tick": 1561,
+      "physics_applied_torque_first_unequal_tick": 1561,
+      "physics_foot_pose_first_unequal_tick": 1561,
+      "depth_processed_first_unequal_tick": 1567,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        41.89719486236572,
+        0.1826636791229248,
+        0.083953857421875,
+        0.0,
+        0.0,
+        0.0,
+        5.960464477539063e-08,
+        0.002003207802772522
+      ],
+      "contact_points_first_unequal_tick": 70,
+      "sorted_contact_points_first_unequal_tick": 1561
+    },
+    {
+      "slot": 43,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1526,
+        1526
+      ],
+      "policy_steps": [
+        153,
+        153
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 71,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 65,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 44,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        2104,
+        2097
+      ],
+      "policy_steps": [
+        211,
+        210
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": 1560,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": 1570,
+      "action_behavior_mean_first_unequal_tick": 1570,
+      "action_depth_history_sha256_first_unequal_tick": 1570,
+      "action_raw_action_first_unequal_tick": 1560,
+      "action_applied_target_first_unequal_tick": 1560,
+      "physics_foot_surface_load_first_unequal_tick": 82,
+      "physics_q_first_unequal_tick": 1561,
+      "physics_dq_first_unequal_tick": 1561,
+      "physics_torso_pose_first_unequal_tick": 1561,
+      "physics_applied_torque_first_unequal_tick": 1561,
+      "physics_foot_pose_first_unequal_tick": 1561,
+      "depth_processed_first_unequal_tick": 1567,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        15.591754913330078,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "contact_points_first_unequal_tick": 72,
+      "sorted_contact_points_first_unequal_tick": 1561
+    },
+    {
+      "slot": 45,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1184,
+        1184
+      ],
+      "policy_steps": [
+        119,
+        119
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 77,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 68,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 46,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "initial_states_equal": true,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ],
+      "accepted_ticks": [
+        776,
+        776
+      ],
+      "policy_steps": [
+        78,
+        78
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 78,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 69,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 47,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1354,
+        1354
+      ],
+      "policy_steps": [
+        136,
+        136
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 88,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 70,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 48,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1458,
+        1458
+      ],
+      "policy_steps": [
+        146,
+        146
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 74,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 71,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 49,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "initial_states_equal": true,
+      "outcomes": [
+        "entry_reacquisition_failed",
+        "entry_reacquisition_failed"
+      ],
+      "accepted_ticks": [
+        1771,
+        1771
+      ],
+      "policy_steps": [
+        178,
+        178
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": 1560,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": 1670,
+      "action_body_history_first_unequal_tick": 1570,
+      "action_behavior_mean_first_unequal_tick": 1570,
+      "action_depth_history_sha256_first_unequal_tick": 1570,
+      "action_raw_action_first_unequal_tick": 1560,
+      "action_applied_target_first_unequal_tick": 1560,
+      "physics_foot_surface_load_first_unequal_tick": 71,
+      "physics_q_first_unequal_tick": 1561,
+      "physics_dq_first_unequal_tick": 1561,
+      "physics_torso_pose_first_unequal_tick": 1561,
+      "physics_applied_torque_first_unequal_tick": 1561,
+      "physics_foot_pose_first_unequal_tick": 1561,
+      "depth_processed_first_unequal_tick": 1567,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        24.781387329101562,
+        0.021117210388183594,
+        0.02923583984375,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0020017921924591064
+      ],
+      "contact_points_first_unequal_tick": 69,
+      "sorted_contact_points_first_unequal_tick": 1561
+    },
+    {
+      "slot": 50,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "initial_states_equal": true,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ],
+      "accepted_ticks": [
+        793,
+        793
+      ],
+      "policy_steps": [
+        80,
+        80
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 74,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 71,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 51,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1467,
+        1467
+      ],
+      "policy_steps": [
+        147,
+        147
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 73,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 68,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 52,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "initial_states_equal": true,
+      "outcomes": [
+        "course_exit",
+        "course_exit"
+      ],
+      "accepted_ticks": [
+        2033,
+        2033
+      ],
+      "policy_steps": [
+        204,
+        204
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": 1560,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": 1570,
+      "action_behavior_mean_first_unequal_tick": 1570,
+      "action_depth_history_sha256_first_unequal_tick": 1570,
+      "action_raw_action_first_unequal_tick": 1560,
+      "action_applied_target_first_unequal_tick": 1560,
+      "physics_foot_surface_load_first_unequal_tick": 70,
+      "physics_q_first_unequal_tick": 1561,
+      "physics_dq_first_unequal_tick": 1561,
+      "physics_torso_pose_first_unequal_tick": 1561,
+      "physics_applied_torque_first_unequal_tick": 1561,
+      "physics_foot_pose_first_unequal_tick": 1561,
+      "depth_processed_first_unequal_tick": 1567,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        8.343109130859375,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "contact_points_first_unequal_tick": 68,
+      "sorted_contact_points_first_unequal_tick": 1561
+    },
+    {
+      "slot": 53,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1962,
+        1968
+      ],
+      "policy_steps": [
+        197,
+        197
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": 1560,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": 1570,
+      "action_behavior_mean_first_unequal_tick": 1570,
+      "action_depth_history_sha256_first_unequal_tick": 1570,
+      "action_raw_action_first_unequal_tick": 1560,
+      "action_applied_target_first_unequal_tick": 1560,
+      "physics_foot_surface_load_first_unequal_tick": 75,
+      "physics_q_first_unequal_tick": 1561,
+      "physics_dq_first_unequal_tick": 1561,
+      "physics_torso_pose_first_unequal_tick": 1561,
+      "physics_applied_torque_first_unequal_tick": 1561,
+      "physics_foot_pose_first_unequal_tick": 1561,
+      "depth_processed_first_unequal_tick": 1567,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        16.94183349609375,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "contact_points_first_unequal_tick": 71,
+      "sorted_contact_points_first_unequal_tick": 1561
+    },
+    {
+      "slot": 54,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1561,
+        1561
+      ],
+      "policy_steps": [
+        157,
+        157
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": 1560,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": 1560,
+      "action_applied_target_first_unequal_tick": 1560,
+      "physics_foot_surface_load_first_unequal_tick": 72,
+      "physics_q_first_unequal_tick": 1561,
+      "physics_dq_first_unequal_tick": 1561,
+      "physics_torso_pose_first_unequal_tick": 1561,
+      "physics_applied_torque_first_unequal_tick": 1561,
+      "physics_foot_pose_first_unequal_tick": 1561,
+      "depth_processed_first_unequal_tick": null,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        12.03173828125,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "contact_points_first_unequal_tick": 68,
+      "sorted_contact_points_first_unequal_tick": 1561
+    },
+    {
+      "slot": 55,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "initial_states_equal": true,
+      "outcomes": [
+        "hardware_limit_exceeded",
+        "hardware_limit_exceeded"
+      ],
+      "accepted_ticks": [
+        1258,
+        1258
+      ],
+      "policy_steps": [
+        126,
+        126
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 81,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 66,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 56,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1686,
+        1687
+      ],
+      "policy_steps": [
+        169,
+        169
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": 1560,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": 1570,
+      "action_behavior_mean_first_unequal_tick": 1570,
+      "action_depth_history_sha256_first_unequal_tick": 1570,
+      "action_raw_action_first_unequal_tick": 1560,
+      "action_applied_target_first_unequal_tick": 1560,
+      "physics_foot_surface_load_first_unequal_tick": 74,
+      "physics_q_first_unequal_tick": 1561,
+      "physics_dq_first_unequal_tick": 1561,
+      "physics_torso_pose_first_unequal_tick": 1561,
+      "physics_applied_torque_first_unequal_tick": 1561,
+      "physics_foot_pose_first_unequal_tick": 1561,
+      "depth_processed_first_unequal_tick": 1567,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        5.145660400390625,
+        0.1784268617630005,
+        0.009429931640625,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        4.470348358154297e-07
+      ],
+      "contact_points_first_unequal_tick": 73,
+      "sorted_contact_points_first_unequal_tick": 1561
+    },
+    {
+      "slot": 57,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1983,
+        1974
+      ],
+      "policy_steps": [
+        199,
+        198
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": 1560,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": 1570,
+      "action_body_history_first_unequal_tick": 1570,
+      "action_behavior_mean_first_unequal_tick": 1570,
+      "action_depth_history_sha256_first_unequal_tick": 1570,
+      "action_raw_action_first_unequal_tick": 1560,
+      "action_applied_target_first_unequal_tick": 1560,
+      "physics_foot_surface_load_first_unequal_tick": 71,
+      "physics_q_first_unequal_tick": 1561,
+      "physics_dq_first_unequal_tick": 1561,
+      "physics_torso_pose_first_unequal_tick": 1561,
+      "physics_applied_torque_first_unequal_tick": 1561,
+      "physics_foot_pose_first_unequal_tick": 1561,
+      "depth_processed_first_unequal_tick": 1567,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        20.522750854492188,
+        0.0008790493011474609,
+        0.04998779296875,
+        0.0,
+        0.0,
+        0.0,
+        5.960464477539063e-08,
+        1.9418075680732727e-07
+      ],
+      "contact_points_first_unequal_tick": 70,
+      "sorted_contact_points_first_unequal_tick": 1561
+    },
+    {
+      "slot": 58,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1308,
+        1308
+      ],
+      "policy_steps": [
+        131,
+        131
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 95,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 64,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 59,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "initial_states_equal": true,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ],
+      "accepted_ticks": [
+        710,
+        710
+      ],
+      "policy_steps": [
+        71,
+        71
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 74,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 70,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 60,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "initial_states_equal": true,
+      "outcomes": [
+        "entry_reacquisition_failed",
+        "entry_reacquisition_failed"
+      ],
+      "accepted_ticks": [
+        2161,
+        2161
+      ],
+      "policy_steps": [
+        217,
+        217
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": 1560,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": 1570,
+      "action_behavior_mean_first_unequal_tick": 1570,
+      "action_depth_history_sha256_first_unequal_tick": 1570,
+      "action_raw_action_first_unequal_tick": 1560,
+      "action_applied_target_first_unequal_tick": 1560,
+      "physics_foot_surface_load_first_unequal_tick": 72,
+      "physics_q_first_unequal_tick": 1561,
+      "physics_dq_first_unequal_tick": 1561,
+      "physics_torso_pose_first_unequal_tick": 1561,
+      "physics_applied_torque_first_unequal_tick": 1561,
+      "physics_foot_pose_first_unequal_tick": 1561,
+      "depth_processed_first_unequal_tick": 1567,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        16.254135131835938,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "contact_points_first_unequal_tick": 70,
+      "sorted_contact_points_first_unequal_tick": 1561
+    },
+    {
+      "slot": 61,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "initial_states_equal": true,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ],
+      "accepted_ticks": [
+        792,
+        792
+      ],
+      "policy_steps": [
+        80,
+        80
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 74,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 65,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 62,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "initial_states_equal": true,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ],
+      "accepted_ticks": [
+        1214,
+        1214
+      ],
+      "policy_steps": [
+        122,
+        122
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 73,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 69,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 63,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1535,
+        1535
+      ],
+      "policy_steps": [
+        154,
+        154
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 72,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 72,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 64,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "initial_states_equal": true,
+      "outcomes": [
+        "course_exit",
+        "course_exit"
+      ],
+      "accepted_ticks": [
+        3070,
+        3062
+      ],
+      "policy_steps": [
+        307,
+        307
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": 1560,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": 1570,
+      "action_behavior_mean_first_unequal_tick": 1570,
+      "action_depth_history_sha256_first_unequal_tick": 1570,
+      "action_raw_action_first_unequal_tick": 1560,
+      "action_applied_target_first_unequal_tick": 1560,
+      "physics_foot_surface_load_first_unequal_tick": 78,
+      "physics_q_first_unequal_tick": 1561,
+      "physics_dq_first_unequal_tick": 1561,
+      "physics_torso_pose_first_unequal_tick": 1561,
+      "physics_applied_torque_first_unequal_tick": 1561,
+      "physics_foot_pose_first_unequal_tick": 1561,
+      "depth_processed_first_unequal_tick": 1567,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        10.785659790039062,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "contact_points_first_unequal_tick": 72,
+      "sorted_contact_points_first_unequal_tick": 1561
+    },
+    {
+      "slot": 65,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "initial_states_equal": true,
+      "outcomes": [
+        "entry_reacquisition_failed",
+        "entry_reacquisition_failed"
+      ],
+      "accepted_ticks": [
+        2421,
+        2441
+      ],
+      "policy_steps": [
+        243,
+        245
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": 1560,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": 1570,
+      "action_body_history_first_unequal_tick": 1570,
+      "action_behavior_mean_first_unequal_tick": 1570,
+      "action_depth_history_sha256_first_unequal_tick": 1570,
+      "action_raw_action_first_unequal_tick": 1560,
+      "action_applied_target_first_unequal_tick": 1560,
+      "physics_foot_surface_load_first_unequal_tick": 74,
+      "physics_q_first_unequal_tick": 1561,
+      "physics_dq_first_unequal_tick": 1561,
+      "physics_torso_pose_first_unequal_tick": 1561,
+      "physics_applied_torque_first_unequal_tick": 1561,
+      "physics_foot_pose_first_unequal_tick": 1561,
+      "depth_processed_first_unequal_tick": 1567,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        22.3916015625,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "contact_points_first_unequal_tick": 71,
+      "sorted_contact_points_first_unequal_tick": 1561
+    },
+    {
+      "slot": 66,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.3,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1199,
+        1199
+      ],
+      "policy_steps": [
+        120,
+        120
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 72,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 69,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 67,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.3,
+      "initial_states_equal": true,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ],
+      "accepted_ticks": [
+        1176,
+        1176
+      ],
+      "policy_steps": [
+        118,
+        118
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 83,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 65,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 68,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.3,
+      "initial_states_equal": true,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ],
+      "accepted_ticks": [
+        547,
+        547
+      ],
+      "policy_steps": [
+        55,
+        55
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 71,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 68,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 69,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "initial_states_equal": true,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ],
+      "accepted_ticks": [
+        1507,
+        1507
+      ],
+      "policy_steps": [
+        151,
+        151
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 71,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 68,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 70,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "initial_states_equal": true,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ],
+      "accepted_ticks": [
+        812,
+        812
+      ],
+      "policy_steps": [
+        82,
+        82
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 70,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 65,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 71,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1989,
+        1885
+      ],
+      "policy_steps": [
+        199,
+        189
+      ],
+      "response_start_tick": 1884,
+      "action_noise_first_unequal_tick_2e_6": 1560,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": 1570,
+      "action_behavior_mean_first_unequal_tick": 1570,
+      "action_depth_history_sha256_first_unequal_tick": 1570,
+      "action_raw_action_first_unequal_tick": 1560,
+      "action_applied_target_first_unequal_tick": 1560,
+      "physics_foot_surface_load_first_unequal_tick": 76,
+      "physics_q_first_unequal_tick": 1561,
+      "physics_dq_first_unequal_tick": 1561,
+      "physics_torso_pose_first_unequal_tick": 1561,
+      "physics_applied_torque_first_unequal_tick": 1561,
+      "physics_foot_pose_first_unequal_tick": 1561,
+      "depth_processed_first_unequal_tick": 1567,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        4.970298767089844,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "contact_points_first_unequal_tick": 70,
+      "sorted_contact_points_first_unequal_tick": 1561
+    },
+    {
+      "slot": 72,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1969,
+        1971
+      ],
+      "policy_steps": [
+        197,
+        198
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": 1560,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": 1570,
+      "action_behavior_mean_first_unequal_tick": 1570,
+      "action_depth_history_sha256_first_unequal_tick": 1570,
+      "action_raw_action_first_unequal_tick": 1560,
+      "action_applied_target_first_unequal_tick": 1560,
+      "physics_foot_surface_load_first_unequal_tick": 71,
+      "physics_q_first_unequal_tick": 1561,
+      "physics_dq_first_unequal_tick": 1561,
+      "physics_torso_pose_first_unequal_tick": 1561,
+      "physics_applied_torque_first_unequal_tick": 1561,
+      "physics_foot_pose_first_unequal_tick": 1561,
+      "depth_processed_first_unequal_tick": 1567,
+      "point_rows_first_content_max_abs_per_column": [
+        0.0,
+        0.0,
+        6.492485046386719,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "contact_points_first_unequal_tick": 71,
+      "sorted_contact_points_first_unequal_tick": 1561
+    },
+    {
+      "slot": 73,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "initial_states_equal": true,
+      "outcomes": [
+        "foot_side_collision",
+        "foot_side_collision"
+      ],
+      "accepted_ticks": [
+        1278,
+        1278
+      ],
+      "policy_steps": [
+        128,
+        128
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 73,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 65,
+      "sorted_contact_points_first_unequal_tick": null
+    },
+    {
+      "slot": 74,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "initial_states_equal": true,
+      "outcomes": [
+        "loaded_foot_slip",
+        "loaded_foot_slip"
+      ],
+      "accepted_ticks": [
+        1137,
+        1137
+      ],
+      "policy_steps": [
+        114,
+        114
+      ],
+      "response_start_tick": null,
+      "action_noise_first_unequal_tick_2e_6": null,
+      "initial_raw_sample_max_abs_difference": 0.0,
+      "action_requested_command_first_unequal_tick": null,
+      "action_command_first_unequal_tick": null,
+      "action_body_history_first_unequal_tick": null,
+      "action_behavior_mean_first_unequal_tick": null,
+      "action_depth_history_sha256_first_unequal_tick": null,
+      "action_raw_action_first_unequal_tick": null,
+      "action_applied_target_first_unequal_tick": null,
+      "physics_foot_surface_load_first_unequal_tick": 71,
+      "physics_q_first_unequal_tick": null,
+      "physics_dq_first_unequal_tick": null,
+      "physics_torso_pose_first_unequal_tick": null,
+      "physics_applied_torque_first_unequal_tick": null,
+      "physics_foot_pose_first_unequal_tick": null,
+      "depth_processed_first_unequal_tick": null,
+      "contact_points_first_unequal_tick": 69,
+      "sorted_contact_points_first_unequal_tick": null
+    }
+  ]
+}

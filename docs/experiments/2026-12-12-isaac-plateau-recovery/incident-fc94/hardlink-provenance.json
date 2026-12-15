@@ -1,0 +1,21 @@
+{
+  "checkpoint": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/material-parent.pt",
+  "checkpoint_sha256": "2bc813365c80c228294d1d16eae10284886c39da77021e4d19f83118fe71f6f8",
+  "snapshot_utc": "2026-12-12T19:04:51.508954+00:00",
+  "link_count": 7,
+  "observed_run_links": [
+    "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/precision/compact-panel/trace-checkpoints/2bc813365c80c228294d1d16eae10284886c39da77021e4d19f83118fe71f6f8.pt",
+    "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/condition-milestones/impact-free-balanced-route-slip-material-v4/deterministic/update-00000285-2bc813365c80c228294d1d16eae10284886c39da77021e4d19f83118fe71f6f8/behavior.pt",
+    "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/condition-milestones/impact-free-balanced-route-slip-material-v4/deterministic/update-00000285-pass-001-2bc813365c80c228294d1d16eae10284886c39da77021e4d19f83118fe71f6f8/behavior.pt",
+    "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/condition-milestones/impact-free-balanced-route-slip-material-v4/sampled/rollout-00000286-2bc813365c80c228294d1d16eae10284886c39da77021e4d19f83118fe71f6f8/behavior.pt",
+    "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/condition-milestones/impact-free-balanced-route-slip-material-v4/sampled/rollout-00000286-pass-001-2bc813365c80c228294d1d16eae10284886c39da77021e4d19f83118fe71f6f8/behavior.pt",
+    "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/material-parent.pt",
+    "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/trace-checkpoints/2bc813365c80c228294d1d16eae10284886c39da77021e4d19f83118fe71f6f8.pt"
+  ],
+  "all_samefile": true,
+  "source_notes": [
+    "Missing 286 score was not evidence of corruption: its fixed panel was still running.",
+    "The 285 checkpoint inode has seven hard links in the run tree; all four other extant 285 artifacts had ctime before the incident. Normal milestone/trace pinning changes checkpoint ctime without altering bytes.",
+    "The alarm records no path-specific stat, hardlink event, or writer PID at 18:25:50. These observations support a checkpoint metadata race as a cause; they do not establish which historical syscall triggered the alarm."
+  ]
+}

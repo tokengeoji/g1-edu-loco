@@ -1,0 +1,127 @@
+{
+  "by_outcome": {
+    "complete": {
+      "episode_fraction": 0.013333333333333334,
+      "episodes": 1,
+      "transition_fraction": 0.02483554839575782,
+      "transitions": 370
+    },
+    "deadline": {
+      "episode_fraction": 0.05333333333333334,
+      "episodes": 4,
+      "transition_fraction": 0.16109544905356424,
+      "transitions": 2400
+    },
+    "foot_side_collision": {
+      "episode_fraction": 0.56,
+      "episodes": 42,
+      "transition_fraction": 0.555443683715935,
+      "transitions": 8275
+    },
+    "hardware_limit_exceeded": {
+      "episode_fraction": 0.02666666666666667,
+      "episodes": 2,
+      "transition_fraction": 0.019197207678883072,
+      "transitions": 286
+    },
+    "incomplete_descent": {
+      "episode_fraction": 0.02666666666666667,
+      "episodes": 2,
+      "transition_fraction": 0.05121492817827896,
+      "transitions": 763
+    },
+    "loaded_foot_slip": {
+      "episode_fraction": 0.32,
+      "episodes": 24,
+      "transition_fraction": 0.18821318297758088,
+      "transitions": 2804
+    }
+  },
+  "cpu_control_vs_native_cuda_child": {
+    "max_abs_raw_joint_mean_change": 0.00154915452003479,
+    "mean_gaussian_kl": 0.00029698797152377665,
+    "rms_raw_joint_mean_change": 0.0002265598304802552
+  },
+  "cpu_minibatch_seed": 310,
+  "experiment": "Per-transition weight 1 or N/(75*lane_length) applied to normalized advantages only. Native critic, entropy, shared gradient clipping, optimizer moments and schedule held fixed.",
+  "fit_source_sha256": "c5dc68b59b8e871412deaf555f0940440e7020fc5955016ed6bf1b601c64c3ac",
+  "fits": {
+    "equal_episode_actor": {
+      "approx_kl": 0.0010906376422042119,
+      "checkpoint": {
+        "file": "equal_episode_actor-310.pt",
+        "optimizer_parameter_states": 23,
+        "sha256": "16d816fbedc117cf689092a9fb02bd1df62cbc97458bcae9ea7fb222ff813525",
+        "size_bytes": 18613001,
+        "verified_restore": true
+      },
+      "entropy": -45.69479351043701,
+      "grad_norm": 77.63542594909669,
+      "lr": 4.6875e-07,
+      "optimizer_steps": 20,
+      "policy_loss": 0.26719698384404184,
+      "ratio_clip_fraction": 0.003235504892654717,
+      "target_kl_reached": false,
+      "value_loss": 0.10179109163582326,
+      "versus_parent": {
+        "max_abs_raw_joint_mean_change": 0.0074770450592041016,
+        "mean_gaussian_kl": 0.0037308225873857737,
+        "rms_raw_joint_mean_change": 0.0008029082673601806
+      }
+    },
+    "uniform_transition": {
+      "approx_kl": 0.001434332344427941,
+      "checkpoint": {
+        "file": "uniform_transition-310.pt",
+        "optimizer_parameter_states": 23,
+        "sha256": "c553d5755ffc5da4a1205a54595c8e7cfa2872b1aad7a6a8b1c4c59f44740a0f",
+        "size_bytes": 18613001,
+        "verified_restore": true
+      },
+      "entropy": -45.69478015899658,
+      "grad_norm": 27.821602630615235,
+      "lr": 4.6875e-07,
+      "optimizer_steps": 20,
+      "policy_loss": -0.0031199340941384436,
+      "ratio_clip_fraction": 0.006068235011480283,
+      "target_kl_reached": false,
+      "value_loss": 0.10163404643535615,
+      "versus_parent": {
+        "max_abs_raw_joint_mean_change": 0.008514203131198883,
+        "mean_gaussian_kl": 0.0048793163150548935,
+        "rms_raw_joint_mean_change": 0.0009182653739117086
+      }
+    }
+  },
+  "max_cpu_replay_logprob_abs_error": 0.000133514404296875,
+  "max_episode_transitions": 626,
+  "max_equal_episode_row_weight": 28.37714195251465,
+  "min_episode_transitions": 7,
+  "min_equal_episode_row_weight": 0.31731629371643066,
+  "n_rows": 14898,
+  "native_child_comparison": "Historical CUDA minibatch order differs from the shared CPU seed. Both offline arms retain recorded old log probabilities.",
+  "native_cuda_child_vs_parent": {
+    "max_abs_raw_joint_mean_change": 0.007298305630683899,
+    "mean_gaussian_kl": 0.003443315625190735,
+    "rms_raw_joint_mean_change": 0.0007713849190622568
+  },
+  "normalization": "one global population z-score of original advantage for both arms, before applying weights; weights average one over batch. No later normalization.",
+  "outcome_scope": "Training collection outcomes are used only to describe batch composition. This is a fixed-batch candidate comparison; no closed-loop results were inferred.",
+  "row_ess_equal_episode": 8696.7822265625,
+  "sample_weight_clipping": false,
+  "schema": "g1-cpu-ppo310-actor-weighting-v1",
+  "source_files": {
+    "child-310.pt": "c91a49f12794b3df4305e25a29b53dc2f9428faefd825f53c85ba6a5cacaecdb",
+    "parent-309.pt": "0e927bebf561b39c4be9d4a8149b498f7c4a33af6aa707b7c6dbcff765c8aeb0",
+    "rollout-310.npz": "63099a15b2399c6718ae1f062ebb7e81b2af876ad3b36e430aa4336a23d588e2",
+    "slots-310.json": "52cee5cd4a87204cc52cb6c0417067a614079f578625f244739a60027eba243e"
+  },
+  "top10_episode_transitions": 5482,
+  "torch_threads": 2,
+  "torch_version": "2.7.0+cu128",
+  "treatment_vs_control": {
+    "max_abs_raw_joint_mean_change": 0.005365282297134399,
+    "mean_gaussian_kl": 0.003655697451904416,
+    "rms_raw_joint_mean_change": 0.0007947941194288433
+  }
+}

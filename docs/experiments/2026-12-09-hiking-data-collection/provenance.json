@@ -1,0 +1,64 @@
+{
+  "front": {
+    "container": "jsj-g1-mujoco-official",
+    "image": "sha256:cb4decd603231f252a0c325b4408cd879fc264bfe007125a4a3398763daf6511",
+    "network_mode": "none",
+    "working_dir": "/tmp/hiking-front-1209",
+    "argv": [
+      "python",
+      "docs/experiments/2026-12-09-hiking-data-collection/collect_front.py",
+      "matrix-1209",
+      "front-collection-1209",
+      "--workers",
+      "4"
+    ],
+    "env": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    },
+    "versions": {
+      "python": "3.8.10",
+      "arch": "x86_64",
+      "mujoco": "3.2.3",
+      "numpy": "1.24.4"
+    },
+    "executed_file_sha256_verified_against_checkout": {
+      "docs/experiments/2026-12-09-hiking-data-collection/collect_front.py": "194db2f211a78752cacb60c3deeff0f61984776fbfeefeb559ceff2a8df24ff3",
+      "docs/experiments/2026-12-09-hiking-reproduction/measure_front.py": "e49a3e7eddd9d3e964516895bd2b9909bbae37e2b9c1a4b8fbae10c1ab8f3473",
+      "simulation/mujoco/official/g1_sensors.py": "44805ca5be8346534633e2b0d446311178dd81420002ba3b1bb7b50550c8e4f7",
+      "simulation/mujoco/official/prepare_g1_edu.py": "c99c70c62078cb02360c9e213e39465ea388bc682ce492d225747e11049630ec",
+      "src/g1stairs/geometry/surfaces.py": "2419d931e8c304f4e107db473b535ae1f8d5b185f2baea23873daebd08a33f00"
+    },
+    "output_local": "runs/front-collection-1209"
+  },
+  "timing": {
+    "container": "jsj-hiking-20261209-lab",
+    "image": "sha256:cb4decd603231f252a0c325b4408cd879fc264bfe007125a4a3398763daf6511",
+    "network_mode": "none",
+    "working_dir": "/tmp/hiking",
+    "argv": [
+      "python",
+      "docs/experiments/2026-12-09-hiking-data-collection/collect_timing.py",
+      "runs/matrix-1209",
+      "runs/timing-collection-1209"
+    ],
+    "env": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    },
+    "versions": {
+      "python": "3.8.10",
+      "arch": "x86_64",
+      "onnxruntime": "1.17.3",
+      "numpy": "1.24.4"
+    },
+    "executed_file_sha256_verified_against_checkout": {
+      "docs/experiments/2026-12-09-hiking-data-collection/collect_timing.py": "9e419e019b8b566097bd9a622c76c7d81e173b82b9aff1195163d1c39e3fd9fd",
+      "simulation/policy/rollout.py": "da37e3a56fee3514e08d5ef48755815008145e0ddcc72ac2d0ccd4280895cb97",
+      "simulation/policy/prepare.py": "851ef25c5b41d234eafc6d345f9a313baf3840829beb04e183ce6e92cb6eb817"
+    },
+    "output_local": "runs/timing-collection-1209"
+  },
+  "lab_rollout_code_commit": "8a12a1c888da77665f4ca657b90c8d6d0d8a3a02",
+  "native_runtime_in_archive": "native-collection-1210/source/runtime.json"
+}

@@ -10,7 +10,7 @@ import numpy as np
 
 from g1stairs.session import create_part, dump_line, read_json, read_jsonl, run_path, write_json
 
-from . import inspection, realsense, ros_depth
+from . import inspection, publish, realsense, ros_depth
 
 
 def _metadata(source, clock):
@@ -34,6 +34,11 @@ def _record(args):
     calibration = read_json(args.calibration) if args.calibration else None
     ros_stream = args.command == "record-ros"
     metadata = _metadata("realsense_ros2" if ros_stream else "realsense", "host_monotonic_ns")
+    if ros_stream and getattr(args, "simulated_ros", False):
+        metadata["source"] = "mujoco_ros2"
+        if (args.depth_topic == f"{publish.CAMERA_ROOT}/depth/{publish.IMAGE_NAMES['depth']}"
+                and args.depth_scale_m != 0.001):
+            raise ValueError("the MuJoCo head depth publisher uses 0.001 m per 16UC1 unit")
     with create_part(args.runs_dir, args.run, "depth", metadata) as path:
         if calibration is not None:
             write_json(path / "calibration.json", calibration)
@@ -122,7 +127,7 @@ def _replay(args):
         "min_depth_m": None if minimum is None else minimum * scale,
         "max_depth_m": None if maximum is None else maximum * scale,
         "empty_polls": metadata.get("empty_polls", 0) if device_sequence else None,
-        "calibration_available": (path / "calibration.json").is_file(),
+        "calibration_available": metadata.get("calibration_scope") == "per_frame" or (path / "calibration.json").is_file(),
     }
 
 
@@ -142,16 +147,30 @@ def _positive(raw):
     return value
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, simulated_ros=False):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["remote"]:
+        from . import remote
+        return remote.main(argv[1:])
+    parser = argparse.ArgumentParser(prog="g1 camera", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("remote", help="stream ROS camera images over an SSH tunnel or view them on a development PC")
+    start = commands.add_parser("start", help="start the stock USB D435i and publish live ROS images and CameraInfo")
+    start.add_argument("--stream", choices=("both", "color", "depth"), default="both")
+    start.add_argument("--timeout-s", type=_positive, default=5.0,
+                       help="stop with a diagnostic if a selected stream sends no fresh frames")
+    start.set_defaults(action=publish.start)
     probe = commands.add_parser("probe", help="check for the G1's D435i and list its Z16 profiles")
     record = commands.add_parser("record", help="record D435i depth; G1 guide default: 640x480 at 60 Hz Z16")
     ros_record = commands.add_parser("record-ros", help="subscribe to existing D435i Depth and CameraInfo")
     discover = commands.add_parser("discover", help="inspect live ROS images and enumerate DDS publication topic/type pairs")
     tty_dds = commands.add_parser("tty-dds", help="read an advertised DDS writer and print sample metadata")
     tty_usb = commands.add_parser("tty-usb", help="open a selected D435i directly and print bounded Z16 frame statistics")
-    for command in (discover, tty_dds, tty_usb):
+    check = commands.add_parser("check", help="check live ROS images, Unitree front video payloads and D435i depth")
+    check.add_argument("--depth-preview", type=Path, metavar="NEW_FILE.png",
+                       help="save the first USB frame with valid depth as a grayscale PNG preview")
+    check.set_defaults(action=inspection.check)
+    for command in (discover, tty_dds, tty_usb, check):
         command.add_argument("--seconds", type=_positive, default=5.0)
     tty_dds.add_argument("--topic", required=True, help="exact DDS writer topic from discover")
     tty_dds.add_argument("--type", required=True, help="exact advertised DDS type name from discover")
@@ -167,11 +186,11 @@ def main(argv=None):
     for command in (probe, record):
         command.add_argument("--source", choices=("realsense",), default="realsense")
     width, height, fps = realsense.G1_DEPTH_PROFILE
-    for command in (record, tty_usb):
+    for command in (start, record, tty_usb, check):
         command.add_argument("--device-index", type=_int_at_least(0))
         command.add_argument("--width", type=_int_at_least(1), default=width)
         command.add_argument("--height", type=_int_at_least(1), default=height)
-        command.add_argument("--fps", type=_int_at_least(1), default=fps)
+        command.add_argument("--fps", type=_int_at_least(1), default=30 if command is start else fps)
     for command in (record, ros_record):
         command.add_argument("--seconds", type=_positive, default=10.0)
         command.add_argument("--calibration", type=Path)
@@ -186,8 +205,19 @@ def main(argv=None):
     ros_record.set_defaults(action=_record)
     replay.set_defaults(action=_replay)
     args = parser.parse_args(argv)
+    args.simulated_ros = simulated_ros
     try:
-        print(json.dumps(args.action(args), ensure_ascii=False, indent=2, allow_nan=False))
+        result = args.action(args)
+        if result is not None:
+            print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+        if args.command == "check":
+            usb = result["usb_depth"]
+            if args.depth_preview is not None and "depth_preview" not in usb:
+                return 1
+            if not (result["ros"].get("status") == "ROS_IMAGE_RECEIVED"
+                    or result["front_video_dds"].get("samples_with_video_bytes")
+                    or usb.get("frames_with_valid_depth")):
+                return 1
     except ImportError as exc:
         print(json.dumps({"status": "DEPENDENCY_MISSING", "detail": str(exc)}), file=sys.stderr)
         return 1

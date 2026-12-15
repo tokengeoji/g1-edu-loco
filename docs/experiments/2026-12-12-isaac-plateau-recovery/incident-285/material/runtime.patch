@@ -1,0 +1,412 @@
+diff --git a/simulation/isaaclab/stair_curriculum_health.py b/simulation/isaaclab/stair_curriculum_health.py
+index b0c430c..abb4adf 100644
+--- a/simulation/isaaclab/stair_curriculum_health.py
++++ b/simulation/isaaclab/stair_curriculum_health.py
+@@ -91,6 +91,13 @@ def _panel(training, path, manifest, scope, update):
+                  and bool(contact) == (tick is not None) and (not contact or 1 <= tick <= lane["accepted_ticks"]),
+                  "Inconsistent first-contact tick")
+         support = lane["support"]
++        if manifest.get("material_phase"):
++            rule = manifest["material_phase"]["slip_rule_id"]
++            _require(support["slip_rule_id"] == rule == geometry["loaded_slip_criteria"]["rule_id"]
++                     and support["slip_checked_ticks"] == lane["accepted_ticks"], "Material slip coverage mismatch")
++            if lane["success"]:
++                from simulation.isaaclab.stair_slip import slip_report_valid
++                _require(slip_report_valid(support, lane["accepted_ticks"]), "Invalid material slip finish")
+         if hit:
+             guard = support["forbidden_contact"]
+             _require(lane["outcome"] in ("body_collision", "foot_side_collision") and guard
+@@ -126,6 +133,10 @@ def curriculum_progress(training, session, prior, review_interval=25):
+         mode, parent, digest = phase["mode"], phase["parent_update"], _sha(phase["parent_sha256"])
+         _require(phase.get("schema") == 1 and isinstance(mode, str) and re.fullmatch(r"[a-z][a-z0-9-]*", mode)
+                  and type(parent) is int and 0 <= parent <= session["ppo_updates"], "Invalid active curriculum")
++        material_phase = manifest.get("material_phase")
++        if material_phase:
++            _require(material_phase == session.get("material_phase"), "Mismatched checkpoint safety phase")
++            parent, digest = material_phase["parent_update"], _sha(manifest["material_bootstrap_sha256"])
+         scope = dict(mode=mode, parent_update=parent, parent_sha256=digest, seed=manifest["seed"],
+                      gait_rule_id=manifest["gait_rule_id"])
+         argv = manifest["argv"]
+diff --git a/simulation/isaaclab/stair_material_phase.py b/simulation/isaaclab/stair_material_phase.py
+new file mode 100644
+index 0000000..0fb63f7
+--- /dev/null
++++ b/simulation/isaaclab/stair_material_phase.py
+@@ -0,0 +1,160 @@
++# Author: Codex (IIC)
++"""Prepare an isolated strict-material successor from an immutable official PPO checkpoint."""
++import argparse
++from datetime import datetime, timezone
++from hashlib import file_digest
++import json
++import os
++from pathlib import Path
++import shutil
++import subprocess
++import tempfile
++
++import torch
++
++from simulation.isaaclab import stair_official
++from simulation.isaaclab.stair_contact_motion import MATERIAL, RULE_IDS, configured_estimator
++from simulation.isaaclab.stair_course import GAIT_RULE_ID, geometry_batch
++from simulation.isaaclab.stair_slip import LEGACY_SAFE_GAIT_RULE_ID, MATERIAL_GAIT_RULE_ID
++
++ROOT = Path(__file__).resolve().parents[2]
++
++
++def digest(path):
++    with path.open('rb') as stream:
++        return file_digest(stream, 'sha256').hexdigest()
++
++
++def read(path):
++    return json.loads(path.read_bytes())
++
++
++def write(path, value):
++    path.parent.mkdir(parents=True, exist_ok=True)
++    with path.open('x') as stream:
++        json.dump(value, stream, indent=2, allow_nan=False)
++        stream.write('\n')
++        stream.flush()
++        os.fsync(stream.fileno())
++
++
++def verify_state(source, saved):
++    """Check all model tensors, Adam scalars/moments, and exploration RNG after serialization."""
++    def same(a, b):
++        if type(a) is not type(b):
++            return False
++        if torch.is_tensor(a):
++            return a.dtype == b.dtype and torch.equal(a, b)
++        if isinstance(a, dict):
++            return a.keys() == b.keys() and all(same(a[k], b[k]) for k in a)
++        if isinstance(a, (tuple, list)):
++            return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))
++        return a == b
++    keys = ('mean_policy', 'critic', 'log_std', 'optimizer', 'torch_rng', 'cuda_rng')
++    if not all(same(source[k], saved[k]) for k in keys):
++        raise ValueError('Policy, critic, variance, Adam or RNG failed the continuation round-trip')
++
++
++def prepare(source_run, checkpoint, expected_sha, destination, model):
++    if GAIT_RULE_ID != MATERIAL_GAIT_RULE_ID or configured_estimator() != MATERIAL:
++        raise ValueError('Prepare with both material phase and estimator enabled and G1_STAIR_SAFE_FINISH=1')
++    source_run, checkpoint, destination = (p.resolve() for p in (source_run, checkpoint, destination))
++    if destination.exists() or destination.is_relative_to(source_run):
++        raise ValueError('Use a fresh successor output outside the original training directory')
++    mfile = source_run/'manifest.json'
++    manifest = read(mfile)
++    origin = stair_official.provenance(model, GAIT_RULE_ID)
++    if manifest['official_initialization'] != origin or manifest['gait_rule_id'] != LEGACY_SAFE_GAIT_RULE_ID:
++        raise ValueError('Source is not the original official Stair training contract')
++    with checkpoint.open('rb') as f:
++        if file_digest(f, 'sha256').hexdigest() != expected_sha:
++            raise ValueError('Material phase parent SHA mismatch')
++        f.seek(0)
++        parent = torch.load(f, map_location='cpu', weights_only=True)
++    progress = parent['progress']
++    n = progress['ppo_updates']
++    if (progress['initialization_mode'] != origin['mode'] or progress['gait_rule_id'] != LEGACY_SAFE_GAIT_RULE_ID
++            or progress['command_protocol'] != origin['command_protocol'] or progress['physical_envs'] != 75
++            or progress['nominal_eval_envs'] != 75 or n <= 1 or progress['status'] in ('interrupted','completed')
++            or manifest['continual']['num_envs'] != 75 or manifest['continual']['nominal_envs'] != 75):
++        raise ValueError('Unexpected parent initial policy, width, lifecycle or command/gait contract')
++    phase = dict(schema=1, parent_update=n, parent_sha256=expected_sha, prior_gait=LEGACY_SAFE_GAIT_RULE_ID,
++                 gait_rule_id=GAIT_RULE_ID, slip_rule_id=RULE_IDS[MATERIAL])
++    profile = read(source_run/'training-command-curriculum.json')
++    heading = read(source_run/'training-heading-reward.json')
++    if (profile['mode'] != 'random-speed-entry-v3' or progress['training_command_curriculum'] != profile
++            or progress['training_heading_reward'] != heading):
++        raise ValueError('Command or heading phase disagrees with the official parent')
++    destination.parent.mkdir(parents=True, exist_ok=True)
++    staging = Path(tempfile.mkdtemp(prefix='.preparing-material-', dir=destination.parent))
++    try:
++        proofs = staging/'initialization-evidence'
++        proofs.mkdir()
++        for idx, name in enumerate((stair_official.BASELINE, stair_official.CANDIDATE)):
++            record = read(source_run/name)
++            if record['gait_rule_id'] != LEGACY_SAFE_GAIT_RULE_ID:
++                raise ValueError('Unexpected initialization evidence rule')
++            for rel in (Path(name), Path(record['checkpoint_path']), Path('partial-traces')/record['archive']['receipt_path']):
++                if rel.is_absolute() or '..' in rel.parts:
++                    raise ValueError('Invalid relative provenance path')
++                (proofs/rel).parent.mkdir(parents=True, exist_ok=True)
++                shutil.copyfile(source_run/rel, proofs/rel)
++            stair_official.verify_prior_boundary(proofs, idx, 75, expected_gait=LEGACY_SAFE_GAIT_RULE_ID)
++        shutil.copyfile(source_run/'checkpoint-0000.provenance.json', proofs/'checkpoint-0000.provenance.json')
++        shutil.copyfile(mfile, proofs/'parent-manifest.json')
++        for name in ('training-command-curriculum.json','training-heading-reward.json','training-approach.json'):
++            shutil.copyfile(source_run/name, staging/name)
++        child = {k:v for k,v in parent.items() if k not in ('recovery_decision','recovery_state')}
++        child['progress'] = dict(progress, status='prepared', gait_rule_id=GAIT_RULE_ID, material_phase=phase)
++        child['official_initialization'] = origin
++        (staging/'rolling').mkdir()
++        boot = staging/'material-parent.pt'
++        with boot.open('xb') as f:
++            torch.save(child, f)
++            f.flush()
++            os.fsync(f.fileno())
++        reloaded = torch.load(boot,map_location='cpu',weights_only=True)
++        verify_state(parent,reloaded)
++        bootstrap_sha = digest(boot)
++        os.link(boot,staging/'rolling'/f"checkpoint-{progress['checkpoint_sequence']%2}.pt")
++        write(staging/'session.json',child['progress'])
++        courses=json.loads(json.dumps([c.metadata() for c in geometry_batch(75)]))
++        for old,new in zip(manifest['courses'],courses,strict=True):
++            # The parent stores measured USD collider geometry after scene creation.
++            new['collider_geometry'] = old['collider_geometry']
++            if any(new[k] != v for k,v in old.items() if k not in ('gait_rule_id','loaded_slip_criteria')):
++                raise ValueError('Successor geometry, command or reward contract differs')
++        argv=['simulation/isaaclab/stair_train.py','--headless','--enable_cameras','--device','cuda:0',
++              '--until-complete','--eval-every','5','--vary-training-approach','--interleave-partial-checks',
++              '--model',str(model.resolve()),'--seed',str(manifest['seed']),'--output',str(destination),
++              '--num-envs','75','--resume']
++        sources = [*Path(__file__).parent.glob('stair_*.py'),ROOT/'simulation/policy/training_prep/stair_network.py',
++                   ROOT/'simulation/policy/training_prep/ppo_rollout.py']
++        source_hashes = {str(p.relative_to(ROOT)):digest(p) for p in sources}
++        manifest.update(argv=argv, started_utc=datetime.now(timezone.utc).isoformat(),
++                        gait_rule_id=GAIT_RULE_ID,courses=courses,live_url=None,
++                        material_phase=phase, material_bootstrap_sha256=bootstrap_sha,
++                        source_commit=subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip(),
++                        source_sha256=source_hashes)
++        write(staging/'manifest.json',manifest)
++        lineage=dict(parent_checkpoint=str(checkpoint), parent_manifest_sha256=digest(mfile),
++                     bootstrap_sha256=bootstrap_sha, parent=phase, weights_adam_cpu_cuda_rng_exact=True,
++                     inherited={k:progress[k] for k in ('ppo_updates','optimizer_steps','transitions','rollouts_attempted','checkpoint_sequence')},
++                     archival_rules=LEGACY_SAFE_GAIT_RULE_ID, startup_command=argv)
++        write(staging/'material-provenance.json',lineage)
++        staging.rename(destination)
++        return lineage
++    finally:
++        if staging.exists():
++            shutil.rmtree(staging)
++
++
++if __name__ == '__main__':
++    cli=argparse.ArgumentParser(description=__doc__)
++    cli.add_argument('--source-training',type=Path,required=True)
++    cli.add_argument('--checkpoint',type=Path,required=True)
++    cli.add_argument('--sha256',required=True)
++    cli.add_argument('--output',type=Path,required=True)
++    cli.add_argument('--model',type=Path,required=True)
++    args=cli.parse_args()
++    print(json.dumps(prepare(args.source_training,args.checkpoint,args.sha256,args.output,args.model),indent=2))
+diff --git a/simulation/isaaclab/stair_official.py b/simulation/isaaclab/stair_official.py
+index 34499a5..8598d09 100644
+--- a/simulation/isaaclab/stair_official.py
++++ b/simulation/isaaclab/stair_official.py
+@@ -10,7 +10,7 @@ import torch
+ 
+ from simulation.isaaclab.stair_command import OPERATOR_CLOCK_PROTOCOL, command_protocol
+ from simulation.isaaclab.stair_episode_archive import file_sha256
+-from simulation.isaaclab.stair_slip import SAFE_GAIT_RULE_ID
++from simulation.isaaclab.stair_slip import LEGACY_SAFE_GAIT_RULE_ID, SAFE_GAIT_RULE_ID
+ from simulation.isaaclab.stair_verification import actor_digest
+ from simulation.policy.prepare import FILES, ZIP_HASH, URL, verify
+ 
+@@ -28,7 +28,7 @@ def provenance(model, gait_rule):
+         data = verify((model / name).read_bytes(), expected)
+         files[name] = dict(path=name, sha256=sha256(data).hexdigest())
+     return dict(mode=MODE, archive_sha256=ZIP_HASH, release_url=URL, files=files,
+-                command_protocol=OPERATOR_CLOCK_PROTOCOL, gait_rule_id=gait_rule,
++                command_protocol=OPERATOR_CLOCK_PROTOCOL, gait_rule_id=LEGACY_SAFE_GAIT_RULE_ID,
+                 trainable=["actor", "encoder", "critic", "log_std"], teacher=False,
+                 fresh_critic=True, fresh_adam=True, initial_learning_rate=INITIAL_LR)
+ 
+@@ -85,7 +85,7 @@ def seal_boundary(output, checkpoint, index, actor_sha, nominal_width, replace_j
+         replace_json(name, record)
+ 
+ 
+-def verify_prior_boundary(output, index, nominal_width):
++def verify_prior_boundary(output, index, nominal_width, expected_gait=SAFE_GAIT_RULE_ID):
+     name = output / (BASELINE if index == 0 else CANDIDATE)
+     rec = json.loads(name.read_text())
+     archive = rec["archive"]
+@@ -93,7 +93,7 @@ def verify_prior_boundary(output, index, nominal_width):
+     if (rec["ppo_updates"] != index or rec["checkpoint_path"] != pin.name
+             or rec["checkpoint_sha256"] != file_sha256(pin)
+             or rec["command_protocol"] != OPERATOR_CLOCK_PROTOCOL or rec["nominal_lanes"] != nominal_width
+-            or rec["gait_rule_id"] != SAFE_GAIT_RULE_ID or archive["checkpoint_sha256"] != rec["checkpoint_sha256"]
++            or rec["gait_rule_id"] != expected_gait or archive["checkpoint_sha256"] != rec["checkpoint_sha256"]
+             or file_sha256(output / "partial-traces" / archive["receipt_path"]) != archive["receipt_sha256"]):
+         raise ValueError("Invalid preceding official evaluation boundary")
+ 
+diff --git a/simulation/isaaclab/stair_slip.py b/simulation/isaaclab/stair_slip.py
+index 4b3ab0d..56abcc3 100644
+--- a/simulation/isaaclab/stair_slip.py
++++ b/simulation/isaaclab/stair_slip.py
+@@ -2,13 +2,19 @@
+ """Physics-tick evidence for loaded foot slip; external contact points on stationary terrain."""
+ from collections import deque
+ import math
++import os
+ 
+ 
+-from simulation.isaaclab.stair_contact_motion import LEGACY, RULE_IDS, configured_estimator
++from simulation.isaaclab.stair_contact_motion import LEGACY, MATERIAL, RULE_IDS, configured_estimator
+ 
+ 
+-SAFE_GAIT_RULE_ID = "impact-free-balanced-route-slip-v3"
+-SLIP_RULE_ID = RULE_IDS[LEGACY]
++LEGACY_SAFE_GAIT_RULE_ID = "impact-free-balanced-route-slip-v3"
++MATERIAL_GAIT_RULE_ID = "impact-free-balanced-route-slip-material-v4"
++MATERIAL_PHASE = os.environ.get("G1_STAIR_MATERIAL_PHASE", "0")
++if MATERIAL_PHASE not in ("0", "1") or (MATERIAL_PHASE == "1" and configured_estimator() != MATERIAL):
++    raise ValueError("The material safety phase requires material-displacement-v2")
++SAFE_GAIT_RULE_ID = MATERIAL_GAIT_RULE_ID if MATERIAL_PHASE == "1" else LEGACY_SAFE_GAIT_RULE_ID
++SLIP_RULE_ID = RULE_IDS[MATERIAL if MATERIAL_PHASE == "1" else LEGACY]
+ DT = .002
+ WINDOW_TICKS = 500
+ SPEED_FLOOR_M_S = .06
+@@ -100,6 +106,8 @@ def slip_report_valid(report, ticks):
+             or type(report.get("slip_checked_ticks")) is not int or report["slip_checked_ticks"] != ticks
+             or "slip_violation" not in report or report["slip_violation"] is not None):
+         return False
++    if report.get("gait_rule_id") == MATERIAL_GAIT_RULE_ID and report["slip_rule_id"] != RULE_IDS[MATERIAL]:
++        return False
+     loaded = report.get("slip_loaded_ticks")
+     if (not isinstance(loaded, list) or len(loaded) != 2
+             or not all(type(x) is int and 0 < x <= ticks for x in loaded)):
+diff --git a/simulation/isaaclab/stair_train.py b/simulation/isaaclab/stair_train.py
+index 56690da..82a94e2 100644
+--- a/simulation/isaaclab/stair_train.py
++++ b/simulation/isaaclab/stair_train.py
+@@ -1091,6 +1091,10 @@ def main():
+         parser.error("Resume an existing continual run without an external initial checkpoint")
+     output = args.output.resolve()
+     recorded_manifest = json.loads((output / "manifest.json").read_text()) if args.resume else None
++    from simulation.isaaclab.stair_slip import LEGACY_SAFE_GAIT_RULE_ID, MATERIAL_GAIT_RULE_ID
++    material_phase = (recorded_manifest or {}).get("material_phase")
++    if bool(material_phase) != (GAIT_RULE_ID == MATERIAL_GAIT_RULE_ID):
++        parser.error("Start the prepared material phase with its matching gait and estimator")
+     saved_official = (recorded_manifest or {}).get("official_initialization")
+     if args.resume and args.official_init and not saved_official:
+         parser.error("This resume target was initialized with a different policy")
+@@ -1189,11 +1193,16 @@ def main():
+                 # existed. Only this exact refactor is compatible, and only in legacy motion mode.
+                 if (GAIT_RULE_ID == SAFE_GAIT_RULE_ID and configured_estimator() == LEGACY
+                         and stored.get("slip_source_sha256") == "ee8143a0719cf160f7bf7f1bee4968de5050450a8bbb0b2ebbab023f28785377"
+-                        and gait_record["slip_source_sha256"] == "9ccfffa727e166993a5a60a7b0fb7d76902a938c42ac5137f5276ec6fea0ff89"
++                        and gait_record["slip_source_sha256"] == "235752ad03298b346721fd518788422ef330d8ab8f693e9e8cdb2c241a0fa6e6"
+                         and gait_record["contact_motion_sha256"] == "6b66161939cad7721e22e9d669b1c2c0b05eca321778cd4bc860efa6bc8cc504"
+                         and "slip_rule_id" not in stored and "contact_motion_sha256" not in stored):
+                     for key in ("slip_source_sha256", "slip_rule_id", "contact_motion_sha256"):
+                         stored[key] = gait_record[key]
++                if (GAIT_RULE_ID != MATERIAL_GAIT_RULE_ID and configured_estimator() == LEGACY
++                        and stored.get("slip_source_sha256") == "9ccfffa727e166993a5a60a7b0fb7d76902a938c42ac5137f5276ec6fea0ff89"
++                        and stored.get("slip_rule_id") == RULE_IDS[LEGACY]
++                        and gait_record.get("slip_source_sha256") == "235752ad03298b346721fd518788422ef330d8ab8f693e9e8cdb2c241a0fa6e6"):
++                    stored["slip_source_sha256"] = gait_record["slip_source_sha256"]
+                 if stored != gait_record:
+                     raise ValueError("The current gait rule differs from this continual run's committed rule")
+             if not gait_config.is_file():
+@@ -1251,6 +1260,8 @@ def main():
+                         stair_official.MODE, origin["command_protocol"]):
+                     raise ValueError("Rolling official provenance or command protocol differs")
+                 check_phase_lineage(progress, recorded_manifest)
++                if progress.get("material_phase") != material_phase or (material_phase and progress.get("gait_rule_id") != GAIT_RULE_ID):
++                    raise ValueError("Checkpoint safety phase differs from this successor")
+                 saved_rule = progress.get("gait_rule_id", LEGACY_GAIT_RULE_ID)
+                 new_gait_after_resume = saved_rule != GAIT_RULE_ID
+                 if new_gait_after_resume:
+@@ -1546,7 +1557,8 @@ def main():
+ 
+         def evaluate_if_due(checkpoint, *, force=False):
+             index = progress["ppo_updates"]
+-            if curriculum and (index in (curriculum["parent_update"], curriculum["parent_update"] + 1)
++            first_update = material_phase["parent_update"] if material_phase else curriculum["parent_update"] if curriculum else None
++            if curriculum and (index in (first_update, first_update + 1)
+                                or index % args.eval_every == 0):
+                 evaluate_curriculum(checkpoint)
+             if not args.until_complete or (not force and (index == 0 or index % args.eval_every)):
+@@ -1642,7 +1654,11 @@ def main():
+         def official_boundary(checkpoint):
+             index = progress["ppo_updates"]
+             for prior in range(min(index, 2)):
+-                stair_official.verify_prior_boundary(output, prior, eval_count)
++                if material_phase:
++                    stair_official.verify_prior_boundary(output / "initialization-evidence", prior, eval_count,
++                                                         expected_gait=LEGACY_SAFE_GAIT_RULE_ID)
++                else:
++                    stair_official.verify_prior_boundary(output, prior, eval_count)
+             if index > 1:
+                 return
+             live_digest = actor_digest(net.state_dict())
+@@ -1677,7 +1693,8 @@ def main():
+         if (args.resume or phase_parent is not None) and not (official and progress["ppo_updates"] <= 1):
+             # A migrated policy gets a fresh nominal baseline even between normal
+             # evaluation boundaries. A restart can finish the same baseline.
+-            is_phase_baseline = progress.get("phase_start_ppo_updates") == progress["ppo_updates"]
++            is_phase_baseline = (progress.get("phase_start_ppo_updates") == progress["ppo_updates"]
++                                 or (material_phase and material_phase["parent_update"] == progress["ppo_updates"]))
+             if is_phase_baseline:
+                 progress["status"] = "evaluating_phase_baseline"
+                 replace_json(output / "session.json", progress)
+diff --git a/simulation/isaaclab/test_stair_material_phase.py b/simulation/isaaclab/test_stair_material_phase.py
+new file mode 100644
+index 0000000..81cd848
+--- /dev/null
++++ b/simulation/isaaclab/test_stair_material_phase.py
+@@ -0,0 +1,60 @@
++# Author: Codex (IIC)
++import copy
++import json
++import os
++from pathlib import Path
++import subprocess
++import sys
++
++import pytest
++import torch
++
++from simulation.isaaclab.stair_contact_motion import LEGACY, MATERIAL, RULE_IDS
++from simulation.isaaclab.stair_curriculum_health import curriculum_progress
++from simulation.isaaclab.stair_material_phase import verify_state
++from simulation.isaaclab.stair_slip import LoadedFootSlip, MATERIAL_GAIT_RULE_ID, slip_report_valid
++from simulation.isaaclab.test_stair_curriculum_health import setup_run, write
++
++
++def test_material_finish_rejects_legacy_velocity_witness():
++    for estimator in (MATERIAL, LEGACY):
++        monitor = LoadedFootSlip(estimator)
++        assert monitor.observe(1, [100,100], [0,0], 10) is None
++        report = dict(monitor.report(), gait_rule_id=MATERIAL_GAIT_RULE_ID)
++        assert slip_report_valid(report, 1) is (estimator == MATERIAL)
++
++
++def test_motion_rule_requires_an_explicit_new_scope_and_correct_estimator():
++    for phase, estimator, expected in [('1', MATERIAL, MATERIAL_GAIT_RULE_ID),
++                                       ('1', LEGACY, None), ('0', MATERIAL, 'impact-free-balanced-route-slip-v3')]:
++        env = dict(os.environ, G1_STAIR_MATERIAL_PHASE=phase, G1_STAIR_SLIP_ESTIMATOR=estimator)
++        p = subprocess.run([sys.executable, '-c', 'from simulation.isaaclab.stair_slip import SAFE_GAIT_RULE_ID; print(SAFE_GAIT_RULE_ID)'],
++                           env=env, capture_output=True, text=True, check=False)
++        if expected:
++            assert p.returncode == 0 and p.stdout.strip() == expected
++        else:
++            assert p.returncode and 'requires material-displacement-v2' in p.stderr
++
++
++def test_changed_adam_moment_cannot_be_reported_as_an_exact_fork():
++    original = {k:torch.tensor([1.]) for k in ('mean_policy','critic','log_std','torch_rng','cuda_rng')}
++    original['optimizer'] = {'state':{0:{'exp_avg':torch.tensor([0.1]), 'step':torch.tensor(10)}}}
++    child = copy.deepcopy(original)
++    verify_state(original, child)
++    child['optimizer']['state'][0]['exp_avg'].add_(0.01)
++    with pytest.raises(ValueError, match='continuation round-trip'):
++        verify_state(original, child)
++
++
++def test_health_starts_at_material_parent_and_rejects_legacy_mixed_scope(tmp_path):
++    manifest, session = setup_run(tmp_path)
++    phase = dict(parent_update=52, parent_sha256='1'*64, slip_rule_id=RULE_IDS[MATERIAL])
++    manifest.update(material_phase=phase, material_bootstrap_sha256='2'*64, gait_rule_id=MATERIAL_GAIT_RULE_ID)
++    session.update(material_phase=phase, ppo_updates=52, gait_rule_id=MATERIAL_GAIT_RULE_ID)
++    write(tmp_path/'manifest.json', manifest)
++    state, alert = curriculum_progress(tmp_path, session, {'last_review_update':99, 'best':[75]*3})
++    assert not alert and state['expected_update'] == 52 and state['scope']['parent_sha256'] == '2'*64
++    assert state['scope']['gait_rule_id'] == MATERIAL_GAIT_RULE_ID and 'best' not in state
++    session['material_phase'] = dict(phase, parent_update=51)
++    state, alert = curriculum_progress(tmp_path, session, {})
++    assert not alert and state['status'] == 'invalid_evaluation_evidence'

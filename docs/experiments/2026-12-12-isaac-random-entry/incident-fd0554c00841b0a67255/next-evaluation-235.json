@@ -1,0 +1,835 @@
+{
+  "utc": "2026-12-12T06:35:44+00:00",
+  "health_poll_utc": "2026-12-12T06:35:35Z",
+  "health_watcher_pid": 526858,
+  "scope": {
+    "mode": "random-speed-entry-v3",
+    "parent_update": 232,
+    "parent_sha256": "e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294",
+    "seed": 31001,
+    "gait_rule_id": "impact-free-balanced-route-slip-v3"
+  },
+  "score_kind": "safe-finishes-clear-contacts-first-support-v1",
+  "score": [
+    3,
+    27,
+    17
+  ],
+  "best": [
+    4,
+    28,
+    24
+  ],
+  "last_improved": 232,
+  "current_ppo_update": 235,
+  "checkpoint_sha256": "a14046c2a5be68eb624757530c93cc729fb7cac93be801c8219234cfd23258f4",
+  "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/dd00cccca1ceefc4fd406b835e81cc645d4f99427d1e66c143c40fa95dbc8a1e/receipt.json",
+  "receipt_sha256": "dd00cccca1ceefc4fd406b835e81cc645d4f99427d1e66c143c40fa95dbc8a1e",
+  "dataset_sha256": "a51f537dd85a0ac56e24b24dc994dfb41543e542637c3d4c501e29eb8d73c779",
+  "fixed_policy": true,
+  "overall": {
+    "attempts": 75,
+    "reached": 49,
+    "first_collisions": 22,
+    "safe": 3,
+    "first_stable": 17,
+    "terminal_causes": {
+      "loaded_foot_slip": 26,
+      "foot_side_collision": 37,
+      "complete": 3,
+      "hardware_limit_exceeded": 4,
+      "deadline": 5
+    }
+  },
+  "by_course": {
+    "up": {
+      "attempts": 25,
+      "reached": 20,
+      "first_collisions": 8,
+      "safe": 0,
+      "first_stable": 7,
+      "terminal_causes": {
+        "loaded_foot_slip": 8,
+        "foot_side_collision": 16,
+        "deadline": 1
+      }
+    },
+    "down": {
+      "attempts": 25,
+      "reached": 12,
+      "first_collisions": 5,
+      "safe": 3,
+      "first_stable": 5,
+      "terminal_causes": {
+        "loaded_foot_slip": 10,
+        "complete": 3,
+        "foot_side_collision": 8,
+        "hardware_limit_exceeded": 4
+      }
+    },
+    "continuous": {
+      "attempts": 25,
+      "reached": 17,
+      "first_collisions": 9,
+      "safe": 0,
+      "first_stable": 5,
+      "terminal_causes": {
+        "loaded_foot_slip": 8,
+        "foot_side_collision": 13,
+        "deadline": 4
+      }
+    }
+  },
+  "cells": [
+    {
+      "slot": 0,
+      "rise_m": 0.05,
+      "going_m": 0.25,
+      "course": "up",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 1,
+      "rise_m": 0.05,
+      "going_m": 0.25,
+      "course": "down",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 2,
+      "rise_m": 0.05,
+      "going_m": 0.25,
+      "course": "continuous",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 3,
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "course": "up",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 4,
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "course": "down",
+      "outcome": "complete",
+      "first_stable": true,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 5,
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "course": "continuous",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 6,
+      "rise_m": 0.1,
+      "going_m": 0.25,
+      "course": "up",
+      "outcome": "foot_side_collision",
+      "first_stable": true,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 7,
+      "rise_m": 0.1,
+      "going_m": 0.25,
+      "course": "down",
+      "outcome": "foot_side_collision",
+      "first_stable": true,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 8,
+      "rise_m": 0.1,
+      "going_m": 0.25,
+      "course": "continuous",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 9,
+      "rise_m": 0.15,
+      "going_m": 0.25,
+      "course": "up",
+      "outcome": "foot_side_collision",
+      "first_stable": true,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 10,
+      "rise_m": 0.15,
+      "going_m": 0.25,
+      "course": "down",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 1
+    },
+    {
+      "slot": 11,
+      "rise_m": 0.15,
+      "going_m": 0.25,
+      "course": "continuous",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 1
+    },
+    {
+      "slot": 12,
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "course": "up",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 13,
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "course": "down",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 14,
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "course": "continuous",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 1
+    },
+    {
+      "slot": 15,
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "course": "up",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 1
+    },
+    {
+      "slot": 16,
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "course": "down",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 17,
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "course": "continuous",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 1
+    },
+    {
+      "slot": 18,
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "course": "up",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 1
+    },
+    {
+      "slot": 19,
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "course": "down",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 20,
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "course": "continuous",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 21,
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "course": "up",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 1
+    },
+    {
+      "slot": 22,
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "course": "down",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 23,
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "course": "continuous",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 24,
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "course": "up",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 1
+    },
+    {
+      "slot": 25,
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "course": "down",
+      "outcome": "hardware_limit_exceeded",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 26,
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "course": "continuous",
+      "outcome": "loaded_foot_slip",
+      "first_stable": true,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 27,
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "course": "up",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 28,
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "course": "down",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 1
+    },
+    {
+      "slot": 29,
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "course": "continuous",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 30,
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "course": "up",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 1
+    },
+    {
+      "slot": 31,
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "course": "down",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 32,
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "course": "continuous",
+      "outcome": "deadline",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 33,
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "course": "up",
+      "outcome": "loaded_foot_slip",
+      "first_stable": true,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 34,
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "course": "down",
+      "outcome": "complete",
+      "first_stable": true,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 35,
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "course": "continuous",
+      "outcome": "deadline",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 36,
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "course": "up",
+      "outcome": "foot_side_collision",
+      "first_stable": true,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 37,
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "course": "down",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 38,
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "course": "continuous",
+      "outcome": "foot_side_collision",
+      "first_stable": true,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 39,
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "course": "up",
+      "outcome": "foot_side_collision",
+      "first_stable": true,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 40,
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "course": "down",
+      "outcome": "hardware_limit_exceeded",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 41,
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "course": "continuous",
+      "outcome": "foot_side_collision",
+      "first_stable": true,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 42,
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "course": "up",
+      "outcome": "foot_side_collision",
+      "first_stable": true,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 43,
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "course": "down",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 1
+    },
+    {
+      "slot": 44,
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "course": "continuous",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 1
+    },
+    {
+      "slot": 45,
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "course": "up",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 1
+    },
+    {
+      "slot": 46,
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "course": "down",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 47,
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "course": "continuous",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 1
+    },
+    {
+      "slot": 48,
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "course": "up",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 1
+    },
+    {
+      "slot": 49,
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "course": "down",
+      "outcome": "loaded_foot_slip",
+      "first_stable": true,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 50,
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "course": "continuous",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 51,
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "course": "up",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 52,
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "course": "down",
+      "outcome": "hardware_limit_exceeded",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 53,
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "course": "continuous",
+      "outcome": "foot_side_collision",
+      "first_stable": true,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 54,
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "course": "up",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 55,
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "course": "down",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 56,
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "course": "continuous",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 1
+    },
+    {
+      "slot": 57,
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "course": "up",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 1
+    },
+    {
+      "slot": 58,
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "course": "down",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 59,
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "course": "continuous",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 1
+    },
+    {
+      "slot": 60,
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "course": "up",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 61,
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "course": "down",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 62,
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "course": "continuous",
+      "outcome": "deadline",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 63,
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "course": "up",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 64,
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "course": "down",
+      "outcome": "complete",
+      "first_stable": true,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 65,
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "course": "continuous",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 1
+    },
+    {
+      "slot": 66,
+      "rise_m": 0.1,
+      "going_m": 0.3,
+      "course": "up",
+      "outcome": "loaded_foot_slip",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 67,
+      "rise_m": 0.1,
+      "going_m": 0.3,
+      "course": "down",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 1
+    },
+    {
+      "slot": 68,
+      "rise_m": 0.1,
+      "going_m": 0.3,
+      "course": "continuous",
+      "outcome": "foot_side_collision",
+      "first_stable": true,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 69,
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "course": "up",
+      "outcome": "foot_side_collision",
+      "first_stable": true,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 70,
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "course": "down",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 1
+    },
+    {
+      "slot": 71,
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "course": "continuous",
+      "outcome": "foot_side_collision",
+      "first_stable": false,
+      "first_stair_contact_observed": 1,
+      "collision_on_first_stair_contact": 1
+    },
+    {
+      "slot": 72,
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "course": "up",
+      "outcome": "deadline",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 73,
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "course": "down",
+      "outcome": "hardware_limit_exceeded",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    },
+    {
+      "slot": 74,
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "course": "continuous",
+      "outcome": "deadline",
+      "first_stable": false,
+      "first_stair_contact_observed": 0,
+      "collision_on_first_stair_contact": 0
+    }
+  ]
+}

@@ -1,0 +1,462 @@
+[
+  {
+    "run": "exp-approach60-h150-s1000",
+    "outcome": "landing_stabilized",
+    "source_opened": "2026-12-10T08:24:11.920141+00:00",
+    "repeat_opened": "2026-12-10T08:26:24.145580+00:00",
+    "original_camera_manifest_frames": 0,
+    "final_camera_manifest_frames": 208,
+    "verified_settings": {
+      "physics_dt_s": 0.002,
+      "policy_dt_s": 0.02,
+      "integrator": 0,
+      "solver": 2,
+      "iterations": 100,
+      "gravity_m_s2": [
+        0.0,
+        0.0,
+        -9.81
+      ],
+      "python": "3.8.10",
+      "numpy": "1.24.4",
+      "onnxruntime": "1.17.3",
+      "mujoco": "3.2.3",
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "xml_sha256": "423e28bd718b19f7a65cda539b6f794ddbb268b4b9bdbd85f4bd982b30729617",
+      "urdf_sha256": "f055210bb33df3513a639573c6886ebd18f52fc70b507ef18930b51efb82cf2e",
+      "model_sha256": {
+        "exported/actor.onnx": "81b1af17d36ac1191e2654c35fb902d89c1efd96eea612c0a27d77c1edb5b61a",
+        "exported/0-depth_encoder.onnx": "6da9f70e7f1cb3b37f02cac73fa16f6698afd427d9e44d833d345277a33b5b69",
+        "params/env.yaml": "a024428440bbb4d5324e18fb0b24fbcca743e08210f960657d8f82055103c69e"
+      },
+      "frames": 208,
+      "inferences": 345,
+      "candidate_steps": 3450,
+      "accepted_steps": 3450,
+      "result_sim_time_s": 6.9,
+      "outcome": "landing_stabilized"
+    },
+    "recorder_sha256": "f66927a499a2e0a9a58f311ac799fea677b43b962bd11ac9ba01d3c6d138fe97",
+    "compared_npz": {
+      "depth_frames": {
+        "fields": [
+          "exposure_s",
+          "frame_id",
+          "invalid_mask",
+          "origin_xyz_m",
+          "processed",
+          "raw_axial_m",
+          "rotation_to_world",
+          "run_id",
+          "visible_geom_id"
+        ],
+        "source_sha256": "643436bf12daf2958879a5a96678d0b8c557cde56249ebc35d2814008c534dff",
+        "repeat_sha256": "643436bf12daf2958879a5a96678d0b8c557cde56249ebc35d2814008c534dff"
+      },
+      "policy_steps": {
+        "fields": [
+          "action",
+          "actor_input",
+          "body_history",
+          "embedding",
+          "encoder_input",
+          "exposure_s",
+          "frame_age_s",
+          "frame_id",
+          "inference_id",
+          "normalized_body",
+          "previous_action",
+          "raw_body",
+          "run_id",
+          "time_s"
+        ],
+        "source_sha256": "5f9d6c67c65a1c362d436ed6e14fd63276256e7e8a9024872cf98f104da83849",
+        "repeat_sha256": "5f9d6c67c65a1c362d436ed6e14fd63276256e7e8a9024872cf98f104da83849"
+      },
+      "commands": {
+        "fields": [
+          "action_scale",
+          "applied_target_rad",
+          "inference_id",
+          "joint_names",
+          "kd",
+          "kp",
+          "lower_rad",
+          "mapped_target_rad",
+          "max_dq_rad_s",
+          "max_torque_nm",
+          "position_clip_mask",
+          "position_clipped_rad",
+          "previous_target_rad",
+          "q_default_policy_rad",
+          "rate_clip_mask",
+          "raw_policy_target_rad",
+          "run_id",
+          "signs",
+          "time_s",
+          "upper_rad",
+          "velocity_command"
+        ],
+        "source_sha256": "0f5fcd1ec3c0722624ccb4e310b93e466eb1d58a29acd50ac6d977c0772b060e",
+        "repeat_sha256": "0f5fcd1ec3c0722624ccb4e310b93e466eb1d58a29acd50ac6d977c0772b060e"
+      },
+      "physics_steps": {
+        "fields": [
+          "accepted",
+          "body_names",
+          "body_quat_wxyz",
+          "body_twist_world",
+          "body_xyz_m",
+          "contact_dist_m",
+          "contact_foot",
+          "contact_frame_world",
+          "contact_geom",
+          "contact_id",
+          "contact_pos_m",
+          "contact_slip_speed_m_s",
+          "contact_step",
+          "contact_terrain_geom",
+          "contact_top",
+          "contact_wrench_local",
+          "dq_post_rad_s",
+          "dq_pre_rad_s",
+          "episode_id",
+          "foot_clearance_m",
+          "foot_contact",
+          "foot_loaded_top",
+          "geom_names",
+          "inference_id",
+          "joint_names",
+          "physics_step",
+          "position_margin_rad",
+          "q_post_rad",
+          "q_pre_rad",
+          "time_post_s",
+          "time_pre_s",
+          "torque_actual_nm",
+          "torque_applied_nm",
+          "torque_margin_nm",
+          "torque_requested_nm",
+          "velocity_margin_rad_s"
+        ],
+        "source_sha256": "71782e0a44e6c9edeb151f0b6904bbb48f94de424536f38620db542026b4c652",
+        "repeat_sha256": "71782e0a44e6c9edeb151f0b6904bbb48f94de424536f38620db542026b4c652"
+      }
+    },
+    "equal_field_count": 80,
+    "identical_artifacts": {
+      "trajectory.csv": "aea590e723aff320d26de68676f0446675bdb616f35971d07118977efe7777d7",
+      "contacts.csv": "2e202a83e4fad84a75cb5689a1bd25053c7fbc2f906ad7b76f05f03f9ffc8819"
+    },
+    "all_result_fields_except_open_time_identical": true
+  },
+  {
+    "run": "exp-going25-h100-s1000",
+    "outcome": "hardware_limit_exceeded",
+    "source_opened": "2026-12-10T08:23:51.802558+00:00",
+    "repeat_opened": "2026-12-10T08:26:24.131074+00:00",
+    "original_camera_manifest_frames": 0,
+    "final_camera_manifest_frames": 74,
+    "verified_settings": {
+      "physics_dt_s": 0.002,
+      "policy_dt_s": 0.02,
+      "integrator": 0,
+      "solver": 2,
+      "iterations": 100,
+      "gravity_m_s2": [
+        0.0,
+        0.0,
+        -9.81
+      ],
+      "python": "3.8.10",
+      "numpy": "1.24.4",
+      "onnxruntime": "1.17.3",
+      "mujoco": "3.2.3",
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "xml_sha256": "423e28bd718b19f7a65cda539b6f794ddbb268b4b9bdbd85f4bd982b30729617",
+      "urdf_sha256": "f055210bb33df3513a639573c6886ebd18f52fc70b507ef18930b51efb82cf2e",
+      "model_sha256": {
+        "exported/actor.onnx": "81b1af17d36ac1191e2654c35fb902d89c1efd96eea612c0a27d77c1edb5b61a",
+        "exported/0-depth_encoder.onnx": "6da9f70e7f1cb3b37f02cac73fa16f6698afd427d9e44d833d345277a33b5b69",
+        "params/env.yaml": "a024428440bbb4d5324e18fb0b24fbcca743e08210f960657d8f82055103c69e"
+      },
+      "frames": 74,
+      "inferences": 123,
+      "candidate_steps": 1224,
+      "accepted_steps": 1223,
+      "result_sim_time_s": 2.446,
+      "outcome": "hardware_limit_exceeded"
+    },
+    "recorder_sha256": "f66927a499a2e0a9a58f311ac799fea677b43b962bd11ac9ba01d3c6d138fe97",
+    "compared_npz": {
+      "depth_frames": {
+        "fields": [
+          "exposure_s",
+          "frame_id",
+          "invalid_mask",
+          "origin_xyz_m",
+          "processed",
+          "raw_axial_m",
+          "rotation_to_world",
+          "run_id",
+          "visible_geom_id"
+        ],
+        "source_sha256": "0c4bc17b9cc40b349acb030ffd6e2b5ac51b3b5de8f0e1e57701cd9214db7eb5",
+        "repeat_sha256": "0c4bc17b9cc40b349acb030ffd6e2b5ac51b3b5de8f0e1e57701cd9214db7eb5"
+      },
+      "policy_steps": {
+        "fields": [
+          "action",
+          "actor_input",
+          "body_history",
+          "embedding",
+          "encoder_input",
+          "exposure_s",
+          "frame_age_s",
+          "frame_id",
+          "inference_id",
+          "normalized_body",
+          "previous_action",
+          "raw_body",
+          "run_id",
+          "time_s"
+        ],
+        "source_sha256": "0de7422c0053e333a4440ddc3b8c962081262e8b94b791cece6dcf40fc2f92d8",
+        "repeat_sha256": "0de7422c0053e333a4440ddc3b8c962081262e8b94b791cece6dcf40fc2f92d8"
+      },
+      "commands": {
+        "fields": [
+          "action_scale",
+          "applied_target_rad",
+          "inference_id",
+          "joint_names",
+          "kd",
+          "kp",
+          "lower_rad",
+          "mapped_target_rad",
+          "max_dq_rad_s",
+          "max_torque_nm",
+          "position_clip_mask",
+          "position_clipped_rad",
+          "previous_target_rad",
+          "q_default_policy_rad",
+          "rate_clip_mask",
+          "raw_policy_target_rad",
+          "run_id",
+          "signs",
+          "time_s",
+          "upper_rad",
+          "velocity_command"
+        ],
+        "source_sha256": "13cd25874679259e11d125deaebc175af9c21dd066f4b72689d86ae93ab575b8",
+        "repeat_sha256": "13cd25874679259e11d125deaebc175af9c21dd066f4b72689d86ae93ab575b8"
+      },
+      "physics_steps": {
+        "fields": [
+          "accepted",
+          "body_names",
+          "body_quat_wxyz",
+          "body_twist_world",
+          "body_xyz_m",
+          "contact_dist_m",
+          "contact_foot",
+          "contact_frame_world",
+          "contact_geom",
+          "contact_id",
+          "contact_pos_m",
+          "contact_slip_speed_m_s",
+          "contact_step",
+          "contact_terrain_geom",
+          "contact_top",
+          "contact_wrench_local",
+          "dq_post_rad_s",
+          "dq_pre_rad_s",
+          "episode_id",
+          "foot_clearance_m",
+          "foot_contact",
+          "foot_loaded_top",
+          "geom_names",
+          "inference_id",
+          "joint_names",
+          "physics_step",
+          "position_margin_rad",
+          "q_post_rad",
+          "q_pre_rad",
+          "time_post_s",
+          "time_pre_s",
+          "torque_actual_nm",
+          "torque_applied_nm",
+          "torque_margin_nm",
+          "torque_requested_nm",
+          "velocity_margin_rad_s"
+        ],
+        "source_sha256": "b6561b3a0917aed2a673ace3f0a6a33621604f82849e39fa2827937b3c0d8cf1",
+        "repeat_sha256": "b6561b3a0917aed2a673ace3f0a6a33621604f82849e39fa2827937b3c0d8cf1"
+      }
+    },
+    "equal_field_count": 80,
+    "identical_artifacts": {
+      "trajectory.csv": "6b8c73b385969b0dcf194e2e3f223befb2d87a73881fbe842239bc87c2db8183",
+      "contacts.csv": "f1211a4cfc1719de0caf37522fd6143b87384e9244a7c1a3619c117f938d25a4",
+      "rejected_step.json": "bb826af1c117fc8fd45e0e72b8f891b7405cc90282397b57fa80dbd08af708f7"
+    },
+    "all_result_fields_except_open_time_identical": true
+  },
+  {
+    "run": "exp-steps6-h050-s1001",
+    "outcome": "course_exit",
+    "source_opened": "2026-12-10T08:23:49.758674+00:00",
+    "repeat_opened": "2026-12-10T08:26:24.141445+00:00",
+    "original_camera_manifest_frames": 0,
+    "final_camera_manifest_frames": 166,
+    "verified_settings": {
+      "physics_dt_s": 0.002,
+      "policy_dt_s": 0.02,
+      "integrator": 0,
+      "solver": 2,
+      "iterations": 100,
+      "gravity_m_s2": [
+        0.0,
+        0.0,
+        -9.81
+      ],
+      "python": "3.8.10",
+      "numpy": "1.24.4",
+      "onnxruntime": "1.17.3",
+      "mujoco": "3.2.3",
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "xml_sha256": "423e28bd718b19f7a65cda539b6f794ddbb268b4b9bdbd85f4bd982b30729617",
+      "urdf_sha256": "f055210bb33df3513a639573c6886ebd18f52fc70b507ef18930b51efb82cf2e",
+      "model_sha256": {
+        "exported/actor.onnx": "81b1af17d36ac1191e2654c35fb902d89c1efd96eea612c0a27d77c1edb5b61a",
+        "exported/0-depth_encoder.onnx": "6da9f70e7f1cb3b37f02cac73fa16f6698afd427d9e44d833d345277a33b5b69",
+        "params/env.yaml": "a024428440bbb4d5324e18fb0b24fbcca743e08210f960657d8f82055103c69e"
+      },
+      "frames": 166,
+      "inferences": 276,
+      "candidate_steps": 2754,
+      "accepted_steps": 2754,
+      "result_sim_time_s": 5.508,
+      "outcome": "course_exit"
+    },
+    "recorder_sha256": "f66927a499a2e0a9a58f311ac799fea677b43b962bd11ac9ba01d3c6d138fe97",
+    "compared_npz": {
+      "depth_frames": {
+        "fields": [
+          "exposure_s",
+          "frame_id",
+          "invalid_mask",
+          "origin_xyz_m",
+          "processed",
+          "raw_axial_m",
+          "rotation_to_world",
+          "run_id",
+          "visible_geom_id"
+        ],
+        "source_sha256": "8c5048f31759c71636654e704b441f2079d66a61bce8e64546f50a9a901764a9",
+        "repeat_sha256": "8c5048f31759c71636654e704b441f2079d66a61bce8e64546f50a9a901764a9"
+      },
+      "policy_steps": {
+        "fields": [
+          "action",
+          "actor_input",
+          "body_history",
+          "embedding",
+          "encoder_input",
+          "exposure_s",
+          "frame_age_s",
+          "frame_id",
+          "inference_id",
+          "normalized_body",
+          "previous_action",
+          "raw_body",
+          "run_id",
+          "time_s"
+        ],
+        "source_sha256": "3c883e3d5a29a19aec583bebbb314f5e663439c08a1ec3a3c73ba4139504bbe5",
+        "repeat_sha256": "3c883e3d5a29a19aec583bebbb314f5e663439c08a1ec3a3c73ba4139504bbe5"
+      },
+      "commands": {
+        "fields": [
+          "action_scale",
+          "applied_target_rad",
+          "inference_id",
+          "joint_names",
+          "kd",
+          "kp",
+          "lower_rad",
+          "mapped_target_rad",
+          "max_dq_rad_s",
+          "max_torque_nm",
+          "position_clip_mask",
+          "position_clipped_rad",
+          "previous_target_rad",
+          "q_default_policy_rad",
+          "rate_clip_mask",
+          "raw_policy_target_rad",
+          "run_id",
+          "signs",
+          "time_s",
+          "upper_rad",
+          "velocity_command"
+        ],
+        "source_sha256": "aa7441e590bfba32129adda1bee4d84072140dda425eb38ba89e27fad48f9ff2",
+        "repeat_sha256": "aa7441e590bfba32129adda1bee4d84072140dda425eb38ba89e27fad48f9ff2"
+      },
+      "physics_steps": {
+        "fields": [
+          "accepted",
+          "body_names",
+          "body_quat_wxyz",
+          "body_twist_world",
+          "body_xyz_m",
+          "contact_dist_m",
+          "contact_foot",
+          "contact_frame_world",
+          "contact_geom",
+          "contact_id",
+          "contact_pos_m",
+          "contact_slip_speed_m_s",
+          "contact_step",
+          "contact_terrain_geom",
+          "contact_top",
+          "contact_wrench_local",
+          "dq_post_rad_s",
+          "dq_pre_rad_s",
+          "episode_id",
+          "foot_clearance_m",
+          "foot_contact",
+          "foot_loaded_top",
+          "geom_names",
+          "inference_id",
+          "joint_names",
+          "physics_step",
+          "position_margin_rad",
+          "q_post_rad",
+          "q_pre_rad",
+          "time_post_s",
+          "time_pre_s",
+          "torque_actual_nm",
+          "torque_applied_nm",
+          "torque_margin_nm",
+          "torque_requested_nm",
+          "velocity_margin_rad_s"
+        ],
+        "source_sha256": "83aa6ed76234b45271b84bfb98c61247a3dbe6cda708d09b7aabc6c6f81e453f",
+        "repeat_sha256": "83aa6ed76234b45271b84bfb98c61247a3dbe6cda708d09b7aabc6c6f81e453f"
+      }
+    },
+    "equal_field_count": 80,
+    "identical_artifacts": {
+      "trajectory.csv": "fc8cf719eed2f1cfe95c5430d35e12325814b218718d917dc10172e93f829f1f",
+      "contacts.csv": "be977b249278ea9eb3ed1e6f1b4c6b269995d7618fa175ac21d7cd7f4025deb9"
+    },
+    "all_result_fields_except_open_time_identical": true
+  }
+]

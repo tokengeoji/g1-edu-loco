@@ -1,0 +1,164 @@
+{
+  "evidence_class": "A6000 exploratory, collected before workstation restriction, not a designated Sim PC validation",
+  "source_run": "/workspace/runs/mujoco-entry-ppo210/nominal",
+  "metadata": {
+    "checkpoint": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/367ff94fb5a176505141/investigation/main-0210.pt",
+    "sha256": "e22a5a5ffeb27dc5cc035cc9c8eda13eef654bdc642530eaa5f3ca6db29f1426",
+    "config": {
+      "checkpoint": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/367ff94fb5a176505141/investigation/main-0210.pt",
+      "config": "/workspace/stair-model",
+      "unitree": "/workspace/unitree_rl_lab",
+      "xml": "/workspace/g1-official-finetune/simulation/vendor/unitree_mujoco/unitree_robots/g1/g1_29dof.xml",
+      "output": "/workspace/runs/mujoco-entry-ppo210/nominal",
+      "courses": [
+        "up",
+        "down",
+        "continuous"
+      ],
+      "heights": [
+        0.05,
+        0.065,
+        0.1,
+        0.15,
+        0.2
+      ],
+      "depths": [
+        0.275
+      ],
+      "modes": [
+        "none",
+        "yaw",
+        "position",
+        "both",
+        "stair_only"
+      ],
+      "yaw": 10.0,
+      "y": 0.15,
+      "distance": 0.42,
+      "approach": 0.85,
+      "approach_timeout": 12.0,
+      "stair_timeout": 16.0,
+      "workers": 6
+    },
+    "unitree_policy_sha256": "610c27e463a8f666aa50a06346678c00b4df3859f10b54bcc1f817c28251406f",
+    "unitree_config_sha256": "64b04c0596a7010f39f8ac6e9ec46dc750141063cdcf2d42c83ecc444e57bc63",
+    "mujoco": "3.2.3",
+    "start_epoch_s": 1797045471.1331735,
+    "cases": 75
+  },
+  "endpoint_notes": [
+    "All 60 Unitree approach runs had disqualifying loaded-foot slip before handoff. Only strict_* fields and safe describe successes/failures under the requested rules.",
+    "For diagnosis this exploratory version continued past slip until a stair impact, hardware rejection or timeout. It did not stop for later loss of balance or route exit. All later transfers, supports, and contacts are exploratory; the current runner defaults to stopping on slip and has a separate secondary tracker when --diagnostic-after-slip is explicitly selected.",
+    "The matched Stair-only comparison uses the common deliberately offset start. It is separate from the centered, original Stair spawn. No designated Sim PC run is included.",
+    "The archived version shadowed the flat command during approach. The shipping runner gives the Stair shadow a zero stand command to prevent oracle command history from leaking into Stair inputs. Results must be repeated with the new runner."
+  ],
+  "by_mode": {
+    "both": {
+      "n": 15,
+      "observed": 15,
+      "collision": 2,
+      "support": 10,
+      "safe": 0,
+      "strict_collision": 0,
+      "strict_observed": 0,
+      "strict_support": 0,
+      "strict": {
+        "loaded_foot_slip": 15
+      },
+      "termination_phase": {
+        "unitree": 15
+      },
+      "switched": 15,
+      "switch_y_m_median_abs": 0.01766193804481298,
+      "switch_yaw_deg_median_abs": 0.6857130434809491,
+      "first_y_m_median_abs": 0.027130294016924947,
+      "first_yaw_deg_median_abs": 0.9332779769622863
+    },
+    "none": {
+      "n": 15,
+      "observed": 14,
+      "collision": 6,
+      "support": 8,
+      "safe": 0,
+      "strict_collision": 0,
+      "strict_observed": 0,
+      "strict_support": 0,
+      "strict": {
+        "loaded_foot_slip": 15
+      },
+      "termination_phase": {
+        "unitree": 15
+      },
+      "switched": 15,
+      "switch_y_m_median_abs": 0.21427532453995948,
+      "switch_yaw_deg_median_abs": 8.70322685462615,
+      "first_y_m_median_abs": 0.3020081758312502,
+      "first_yaw_deg_median_abs": 10.815960200531704
+    },
+    "position": {
+      "n": 15,
+      "observed": 15,
+      "collision": 1,
+      "support": 14,
+      "safe": 0,
+      "strict_collision": 0,
+      "strict_observed": 0,
+      "strict_support": 0,
+      "strict": {
+        "loaded_foot_slip": 15
+      },
+      "termination_phase": {
+        "unitree": 15
+      },
+      "switched": 15,
+      "switch_y_m_median_abs": 0.010726306416416028,
+      "switch_yaw_deg_median_abs": 8.393639041571928,
+      "first_y_m_median_abs": 0.09163712895356285,
+      "first_yaw_deg_median_abs": 7.409175116165081
+    },
+    "stair_only": {
+      "n": 15,
+      "observed": 12,
+      "collision": 4,
+      "support": 5,
+      "safe": 0,
+      "strict_collision": 3,
+      "strict_observed": 9,
+      "strict_support": 0,
+      "strict": {
+        "foot_side_collision": 4,
+        "loaded_foot_slip": 10,
+        "course_exit": 1
+      },
+      "termination_phase": {
+        "stair": 15
+      },
+      "switched": 0,
+      "switch_y_m_median_abs": null,
+      "switch_yaw_deg_median_abs": null,
+      "first_y_m_median_abs": 0.4424325393945929,
+      "first_yaw_deg_median_abs": 20.905707596499497
+    },
+    "yaw": {
+      "n": 15,
+      "observed": 14,
+      "collision": 6,
+      "support": 8,
+      "safe": 0,
+      "strict_collision": 0,
+      "strict_observed": 0,
+      "strict_support": 0,
+      "strict": {
+        "loaded_foot_slip": 15
+      },
+      "termination_phase": {
+        "unitree": 15
+      },
+      "switched": 15,
+      "switch_y_m_median_abs": 0.1648823555719384,
+      "switch_yaw_deg_median_abs": 1.0242693664548972,
+      "first_y_m_median_abs": 0.1962629198349164,
+      "first_yaw_deg_median_abs": 3.6561548142084646
+    }
+  }
+}

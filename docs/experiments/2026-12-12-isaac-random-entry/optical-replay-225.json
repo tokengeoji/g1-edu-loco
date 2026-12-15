@@ -1,0 +1,3326 @@
+{
+  "receipt": "/workspace/runs/isaac-g1-random-entry-0225/fixed/partial-traces/all-rollouts/9fd871207cf650e5e09ef3601c27a5873026ecd46af852929b33c603c84854d9/receipt.json",
+  "receipt_sha256": "9fd871207cf650e5e09ef3601c27a5873026ecd46af852929b33c603c84854d9",
+  "dataset_sha256": "02fc5ff4b4b5e978295273c0b096f60fab3f889f2b98a7c3e9a82da3366c0b76",
+  "model_sha256": "e6536b062a775929147fca5c50a9c9b6e6919dd2d9c21ee2dea32f9a6ed47b1f",
+  "filter": "0.40 to 1.10 m true longitudinal torso-to-edge distance and camera exposure at or after tick 490. Ground truth used only to score.",
+  "error_columns": [
+    "forward_m",
+    "yaw_rad",
+    "center_m",
+    "signed_rise_m"
+  ],
+  "summary": {
+    "up": {
+      "lanes": 25,
+      "frames": 790,
+      "edge": 781,
+      "both_sides": 761,
+      "median": [
+        0.00722980942256457,
+        0.007611008217450026,
+        0.006592798761914764,
+        3.3611221763651944e-05
+      ],
+      "p95": [
+        0.01596033068490288,
+        0.040224088193187464,
+        0.03332236853026416,
+        5.024175126616681e-05
+      ],
+      "release": 25,
+      "transfer_proxy": 0,
+      "physical_qualified": 5,
+      "proxy_and_physical": 0,
+      "release_true_distance_range": [
+        0.5613870680332184,
+        0.5886772632598877
+      ],
+      "reasons": {
+        "operator_stop": 1250,
+        "observed_approach": 792,
+        "unobserved_entry": 18,
+        "align_or_settle": 50,
+        "aligned_stance": 25,
+        "waiting_for_liftoff": 290,
+        "swing_monitor": 777,
+        "low_toe_at_lip": 8,
+        "settle_first_foot": 5
+      }
+    },
+    "down": {
+      "lanes": 25,
+      "frames": 743,
+      "edge": 742,
+      "both_sides": 742,
+      "median": [
+        0.0016287589309934014,
+        0.010964479023963455,
+        0.010318629148827085,
+        2.3197596288930533e-05
+      ],
+      "p95": [
+        0.01423705770109806,
+        0.05123628905587215,
+        0.052555917398785824,
+        3.736527111716791e-05
+      ],
+      "release": 22,
+      "transfer_proxy": 3,
+      "physical_qualified": 7,
+      "proxy_and_physical": 3,
+      "release_true_distance_range": [
+        0.5498443007469177,
+        0.5802592992782593
+      ],
+      "reasons": {
+        "operator_stop": 1250,
+        "observed_approach": 780,
+        "align_or_settle": 186,
+        "aligned_stance": 22,
+        "waiting_for_liftoff": 263,
+        "swing_monitor": 1193,
+        "settle_first_foot": 226,
+        "first_transfer_observed": 106,
+        "unobserved_entry": 1
+      }
+    },
+    "continuous": {
+      "lanes": 25,
+      "frames": 790,
+      "edge": 781,
+      "both_sides": 762,
+      "median": [
+        0.007241246300996096,
+        0.008176203170773,
+        0.007260664994788613,
+        3.340600925669235e-05
+      ],
+      "p95": [
+        0.016053549715559057,
+        0.03854875774862182,
+        0.0335407143529819,
+        5.044555277605722e-05
+      ],
+      "release": 25,
+      "transfer_proxy": 0,
+      "physical_qualified": 5,
+      "proxy_and_physical": 0,
+      "release_true_distance_range": [
+        0.5624700248241424,
+        0.5903765618801117
+      ],
+      "reasons": {
+        "operator_stop": 1250,
+        "observed_approach": 788,
+        "unobserved_entry": 18,
+        "align_or_settle": 50,
+        "aligned_stance": 25,
+        "waiting_for_liftoff": 294,
+        "swing_monitor": 732,
+        "low_toe_at_lip": 7,
+        "settle_first_foot": 3
+      }
+    },
+    "all": {
+      "lanes": 75,
+      "frames": 2323,
+      "edge": 2304,
+      "both_sides": 2265,
+      "median": [
+        0.006222173038846979,
+        0.008882489095731,
+        0.007814573824020954,
+        3.0116023850675078e-05
+      ],
+      "p95": [
+        0.015797715935969413,
+        0.04333245552554995,
+        0.04106847327890646,
+        4.729993712631192e-05
+      ],
+      "release": 72,
+      "transfer_proxy": 3,
+      "physical_qualified": 17,
+      "proxy_and_physical": 3,
+      "release_true_distance_range": [
+        0.5498443007469177,
+        0.5903765618801117
+      ],
+      "reasons": {
+        "operator_stop": 3750,
+        "observed_approach": 2360,
+        "unobserved_entry": 37,
+        "align_or_settle": 286,
+        "aligned_stance": 72,
+        "waiting_for_liftoff": 847,
+        "swing_monitor": 2702,
+        "settle_first_foot": 234,
+        "first_transfer_observed": 106,
+        "low_toe_at_lip": 15
+      }
+    }
+  },
+  "lanes": [
+    {
+      "slot": 0,
+      "course": "up",
+      "rise": 0.05,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "unobserved_entry": 2,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 21
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5840563871861818,
+          "measured_center_m": -0.042891099754060746,
+          "truth_edge_m": 0.5819390177726745
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5095397028599152,
+        "center_offset_m": -0.13733960413639384,
+        "yaw_error_rad": -0.14290613799246796,
+        "rise_m": 0.049982603596923414,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.04473408980004856,
+        "heel_clearance_m": null,
+        "stable_support_proxy": true
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 1,
+      "course": "down",
+      "rise": 0.05,
+      "phases": [
+        "align",
+        "approach",
+        "step",
+        "traverse"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 11,
+        "swing_monitor": 99,
+        "settle_first_foot": 32,
+        "first_transfer_observed": 54
+      },
+      "released": [
+        {
+          "tick": 820,
+          "measured_edge_m": 0.563830058893059,
+          "measured_center_m": -0.043383737908079756,
+          "truth_edge_m": 0.5570490419864654
+        }
+      ],
+      "transfer_tick": 2240,
+      "last": {
+        "phase": "traverse",
+        "reason": "first_transfer_observed",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": null,
+        "center_offset_m": null,
+        "yaw_error_rad": null,
+        "rise_m": null,
+        "swing_foot": 0,
+        "toe_clearance_m": null,
+        "heel_clearance_m": null,
+        "stable_support_proxy": true
+      },
+      "physical_support": true
+    },
+    {
+      "slot": 2,
+      "course": "continuous",
+      "rise": 0.05,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "unobserved_entry": 2,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 21
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.582890535842661,
+          "measured_center_m": -0.047298479704246554,
+          "truth_edge_m": 0.5820205271244049
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.509424326660142,
+        "center_offset_m": -0.13902573353622832,
+        "yaw_error_rad": -0.13910832386555994,
+        "rise_m": 0.04998241919785151,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.04469529698748809,
+        "heel_clearance_m": null,
+        "stable_support_proxy": true
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 3,
+      "course": "up",
+      "rise": 0.065,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 34,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 10,
+        "swing_monitor": 22
+      },
+      "released": [
+        {
+          "tick": 860,
+          "measured_edge_m": 0.5665281944733472,
+          "measured_center_m": -0.0481864812503322,
+          "truth_edge_m": 0.5628676772117615
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5167135281755408,
+        "center_offset_m": -0.13191062476839654,
+        "yaw_error_rad": -0.13941060114632425,
+        "rise_m": 0.06498027975369547,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.05994726181425025,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 4,
+      "course": "down",
+      "rise": 0.065,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 30
+      },
+      "released": [
+        {
+          "tick": 820,
+          "measured_edge_m": 0.5634497068093086,
+          "measured_center_m": -0.05614177600962067,
+          "truth_edge_m": 0.56502086520195
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5929417041424503,
+        "center_offset_m": -0.11007918211628165,
+        "yaw_error_rad": -0.153876626769219,
+        "rise_m": -0.0650102013965268,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.11669546956579224,
+        "heel_clearance_m": 0.04464766841158996,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 5,
+      "course": "continuous",
+      "rise": 0.065,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 34,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 10,
+        "swing_monitor": 23
+      },
+      "released": [
+        {
+          "tick": 860,
+          "measured_edge_m": 0.5666594972519332,
+          "measured_center_m": -0.048972762076444465,
+          "truth_edge_m": 0.5626340568065643
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.49552743866037036,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.11278304995441665,
+        "rise_m": 0.06497932396055572,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.059951302789298944,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 6,
+      "course": "up",
+      "rise": 0.1,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 34,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 10,
+        "swing_monitor": 24
+      },
+      "released": [
+        {
+          "tick": 860,
+          "measured_edge_m": 0.5648552109123962,
+          "measured_center_m": -0.05292513490320244,
+          "truth_edge_m": 0.5627998471260071
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.47463270991974876,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.12222979670416904,
+        "rise_m": 0.09997595770090817,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.09386539242513392,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 7,
+      "course": "down",
+      "rise": 0.1,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 11,
+        "swing_monitor": 32
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5615621372392865,
+          "measured_center_m": -0.05306969705111375,
+          "truth_edge_m": 0.5557046890258789
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.604881832006071,
+        "center_offset_m": -0.11305687310068335,
+        "yaw_error_rad": -0.1791392680871397,
+        "rise_m": -0.1000107791820305,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.17114373274514572,
+        "heel_clearance_m": 0.06391259596505638,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 8,
+      "course": "continuous",
+      "rise": 0.1,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 34,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 10,
+        "swing_monitor": 26
+      },
+      "released": [
+        {
+          "tick": 860,
+          "measured_edge_m": 0.5656135796742382,
+          "measured_center_m": -0.05335052588136563,
+          "truth_edge_m": 0.5638636410236358
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.4581411071172103,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.1256995714439108,
+        "rise_m": 0.09997773974664181,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.09297613203261268,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 9,
+      "course": "up",
+      "rise": 0.15,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 80,
+        "low_toe_at_lip": 1
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5780965403627377,
+          "measured_center_m": -0.04339587857584526,
+          "truth_edge_m": 0.5768479764461517
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.3672998717655161,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.20968044522877954,
+        "rise_m": 0.14998171677492533,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.1705978031974419,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": true
+    },
+    {
+      "slot": 10,
+      "course": "down",
+      "rise": 0.15,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 13,
+        "swing_monitor": 31
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5843928714409017,
+          "measured_center_m": -0.06179139189562016,
+          "truth_edge_m": 0.5780513048171997
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.6563081325073199,
+        "center_offset_m": -0.12969608822361436,
+        "yaw_error_rad": -0.1996824009718412,
+        "rise_m": -0.15001357875029098,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.1963661851607733,
+        "heel_clearance_m": 0.0392936595029133,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 11,
+      "course": "continuous",
+      "rise": 0.15,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 52,
+        "low_toe_at_lip": 2
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5779632725462821,
+          "measured_center_m": -0.043282783995949425,
+          "truth_edge_m": 0.5775898456573486
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.41491407308198414,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.21606726433627846,
+        "rise_m": 0.14997562741392179,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.12485519422729208,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": true
+    },
+    {
+      "slot": 12,
+      "course": "up",
+      "rise": 0.2,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 54,
+        "low_toe_at_lip": 2
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5715598467261611,
+          "measured_center_m": -0.0545576856828367,
+          "truth_edge_m": 0.5705030620098114
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.40956111596783007,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.21698790216564776,
+        "rise_m": 0.19997506941148868,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.1688584263520876,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": true
+    },
+    {
+      "slot": 13,
+      "course": "down",
+      "rise": 0.2,
+      "phases": [
+        "align",
+        "approach"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 34,
+        "align_or_settle": 47
+      },
+      "released": [],
+      "transfer_tick": null,
+      "last": {
+        "phase": "align",
+        "reason": "align_or_settle",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.0,
+        "edge_m": 0.6399219134290463,
+        "center_offset_m": -0.13779446452943106,
+        "yaw_error_rad": -0.22684452509634329,
+        "rise_m": -0.2000067225326405,
+        "swing_foot": null,
+        "toe_clearance_m": null,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 14,
+      "course": "continuous",
+      "rise": 0.2,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 14,
+        "swing_monitor": 50,
+        "low_toe_at_lip": 3,
+        "settle_first_foot": 3
+      },
+      "released": [
+        {
+          "tick": 820,
+          "measured_edge_m": 0.5871236629028769,
+          "measured_center_m": -0.05108824783761734,
+          "truth_edge_m": 0.5903765618801117
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.40736044417406686,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.22077055475984772,
+        "rise_m": 0.19997369871949455,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.1448712010479395,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": true
+    },
+    {
+      "slot": 15,
+      "course": "up",
+      "rise": 0.05,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "unobserved_entry": 2,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 20
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5815869211324319,
+          "measured_center_m": -0.0405568173049608,
+          "truth_edge_m": 0.5817328155040741
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5325232313693493,
+        "center_offset_m": -0.12800021417487373,
+        "yaw_error_rad": -0.14362224905954163,
+        "rise_m": 0.049980120676183404,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.04544039205836592,
+        "heel_clearance_m": null,
+        "stable_support_proxy": true
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 16,
+      "course": "down",
+      "rise": 0.05,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 11,
+        "swing_monitor": 53,
+        "settle_first_foot": 4
+      },
+      "released": [
+        {
+          "tick": 820,
+          "measured_edge_m": 0.557890605408765,
+          "measured_center_m": -0.0644291212944691,
+          "truth_edge_m": 0.5572590887546539
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5224885795805312,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.20933404744427211,
+        "rise_m": -0.05000633106335872,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.03489049895924745,
+        "heel_clearance_m": -0.017969756303619966,
+        "stable_support_proxy": false
+      },
+      "physical_support": true
+    },
+    {
+      "slot": 17,
+      "course": "continuous",
+      "rise": 0.05,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "unobserved_entry": 2,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 21
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5827325935534253,
+          "measured_center_m": -0.04508503525705887,
+          "truth_edge_m": 0.5823069274425506
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.515503167253624,
+        "center_offset_m": -0.13744298362209317,
+        "yaw_error_rad": -0.1347329405920458,
+        "rise_m": 0.04998125483220084,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.044752432950867616,
+        "heel_clearance_m": null,
+        "stable_support_proxy": true
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 18,
+      "course": "up",
+      "rise": 0.065,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "unobserved_entry": 2,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 10,
+        "swing_monitor": 22
+      },
+      "released": [
+        {
+          "tick": 860,
+          "measured_edge_m": 0.5650888871077773,
+          "measured_center_m": -0.049990591405516316,
+          "truth_edge_m": 0.5613870680332184
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5249219416233227,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.13171077227221129,
+        "rise_m": 0.06497939686499699,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.05966407899628856,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 19,
+      "course": "down",
+      "rise": 0.065,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 32
+      },
+      "released": [
+        {
+          "tick": 820,
+          "measured_edge_m": 0.5663551913355375,
+          "measured_center_m": -0.04972483454648896,
+          "truth_edge_m": 0.5640724062919616
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5919030561123064,
+        "center_offset_m": -0.11936639439061142,
+        "yaw_error_rad": -0.16250665486726645,
+        "rise_m": -0.06500997529332986,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.13046487746491064,
+        "heel_clearance_m": 0.05999569170928731,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 20,
+      "course": "continuous",
+      "rise": 0.065,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "unobserved_entry": 2,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 10,
+        "swing_monitor": 22
+      },
+      "released": [
+        {
+          "tick": 860,
+          "measured_edge_m": 0.5660323576698323,
+          "measured_center_m": -0.05005920004032138,
+          "truth_edge_m": 0.5626270532608032
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.522719717729421,
+        "center_offset_m": -0.13347983618837334,
+        "yaw_error_rad": -0.1356633825272659,
+        "rise_m": 0.06497860241099107,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.059695508540487885,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 21,
+      "course": "up",
+      "rise": 0.1,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "unobserved_entry": 2,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 10,
+        "swing_monitor": 24
+      },
+      "released": [
+        {
+          "tick": 860,
+          "measured_edge_m": 0.5669353975910766,
+          "measured_center_m": -0.05285445822259033,
+          "truth_edge_m": 0.565317815542221
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.4883928458363139,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.1129149307074021,
+        "rise_m": 0.09997581148762835,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.09300473032390966,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 22,
+      "course": "down",
+      "rise": 0.1,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 10,
+        "swing_monitor": 32
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5611033798457465,
+          "measured_center_m": -0.052881981891751195,
+          "truth_edge_m": 0.5543465971946716
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.6394674599530167,
+        "center_offset_m": -0.1198229731759512,
+        "yaw_error_rad": -0.1518070272921439,
+        "rise_m": -0.10001494985422299,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.1485529952571224,
+        "heel_clearance_m": 0.0415613018957649,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 23,
+      "course": "continuous",
+      "rise": 0.1,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 34,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 10,
+        "swing_monitor": 24
+      },
+      "released": [
+        {
+          "tick": 860,
+          "measured_edge_m": 0.566172701818969,
+          "measured_center_m": -0.052645011844924205,
+          "truth_edge_m": 0.56476811170578
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.4921605576876726,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.12652477099919807,
+        "rise_m": 0.0999763286869032,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.09310476664641842,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 24,
+      "course": "up",
+      "rise": 0.15,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 81,
+        "low_toe_at_lip": 1
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5799793144631427,
+          "measured_center_m": -0.04147051409310765,
+          "truth_edge_m": 0.577564126253128
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.39606967365445805,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.20846947652516093,
+        "rise_m": 0.14997977838864096,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.16429820105229964,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": true
+    },
+    {
+      "slot": 25,
+      "course": "down",
+      "rise": 0.15,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 14,
+        "swing_monitor": 30
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5849757075316162,
+          "measured_center_m": -0.05208069251932412,
+          "truth_edge_m": 0.5802592992782593
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.6779215170191126,
+        "center_offset_m": -0.1271569779694443,
+        "yaw_error_rad": -0.20258404929851215,
+        "rise_m": -0.1500182718421772,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.2149427650571165,
+        "heel_clearance_m": 0.057779250743259514,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 26,
+      "course": "continuous",
+      "rise": 0.15,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 54,
+        "low_toe_at_lip": 1
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5786128769440144,
+          "measured_center_m": -0.04459820966836142,
+          "truth_edge_m": 0.5784101843833923
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.4382493525171894,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.20553984830851407,
+        "rise_m": 0.14997318178853836,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.12780035004380608,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": true
+    },
+    {
+      "slot": 27,
+      "course": "up",
+      "rise": 0.2,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 14,
+        "swing_monitor": 33
+      },
+      "released": [
+        {
+          "tick": 820,
+          "measured_edge_m": 0.5858616133937148,
+          "measured_center_m": -0.05052160964004804,
+          "truth_edge_m": 0.5886772632598877
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.3799448705875632,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.156804090569432,
+        "rise_m": 0.19997633545943555,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.25270336807083227,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 28,
+      "course": "down",
+      "rise": 0.2,
+      "phases": [
+        "align",
+        "approach"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 34,
+        "align_or_settle": 45,
+        "unobserved_entry": 1
+      },
+      "released": [],
+      "transfer_tick": null,
+      "last": {
+        "phase": "align",
+        "reason": "align_or_settle",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.0,
+        "edge_m": 0.6772835315087558,
+        "center_offset_m": -0.17871114623305803,
+        "yaw_error_rad": -0.1887559200396998,
+        "rise_m": -0.20001487061896106,
+        "swing_foot": null,
+        "toe_clearance_m": null,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 29,
+      "course": "continuous",
+      "rise": 0.2,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 14,
+        "swing_monitor": 33
+      },
+      "released": [
+        {
+          "tick": 820,
+          "measured_edge_m": 0.5857834928293053,
+          "measured_center_m": -0.04624683374736477,
+          "truth_edge_m": 0.588911509513855
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.3770909281264354,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.14867929945160205,
+        "rise_m": 0.19997818020005337,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.2548558183340571,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 30,
+      "course": "up",
+      "rise": 0.05,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "unobserved_entry": 2,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 21
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5829897013989837,
+          "measured_center_m": -0.04621334507096425,
+          "truth_edge_m": 0.5825584590435028
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5333953321106512,
+        "center_offset_m": -0.14016278235598817,
+        "yaw_error_rad": -0.13903988361653022,
+        "rise_m": 0.04998221089998811,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.04470924868170534,
+        "heel_clearance_m": null,
+        "stable_support_proxy": true
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 31,
+      "course": "down",
+      "rise": 0.05,
+      "phases": [
+        "align",
+        "approach",
+        "step",
+        "traverse"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 29,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 115,
+        "settle_first_foot": 41,
+        "first_transfer_observed": 27
+      },
+      "released": [
+        {
+          "tick": 810,
+          "measured_edge_m": 0.5669828926030478,
+          "measured_center_m": -0.07144839428456723,
+          "truth_edge_m": 0.5659783244132995
+        }
+      ],
+      "transfer_tick": 2490,
+      "last": {
+        "phase": "traverse",
+        "reason": "first_transfer_observed",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": null,
+        "center_offset_m": null,
+        "yaw_error_rad": null,
+        "rise_m": null,
+        "swing_foot": 0,
+        "toe_clearance_m": null,
+        "heel_clearance_m": null,
+        "stable_support_proxy": true
+      },
+      "physical_support": true
+    },
+    {
+      "slot": 32,
+      "course": "continuous",
+      "rise": 0.05,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "unobserved_entry": 2,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 21
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5860750411981691,
+          "measured_center_m": -0.03890106518698305,
+          "truth_edge_m": 0.5807721078395843
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5314148511712742,
+        "center_offset_m": -0.13640852732951014,
+        "yaw_error_rad": -0.142078306004762,
+        "rise_m": 0.04997995971127844,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.044742246774694294,
+        "heel_clearance_m": null,
+        "stable_support_proxy": true
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 33,
+      "course": "up",
+      "rise": 0.065,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "unobserved_entry": 2,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 10,
+        "swing_monitor": 23
+      },
+      "released": [
+        {
+          "tick": 860,
+          "measured_edge_m": 0.5659754122773004,
+          "measured_center_m": -0.050364810039989105,
+          "truth_edge_m": 0.5620563983917236
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.51984266336273,
+        "center_offset_m": -0.1443305402755581,
+        "yaw_error_rad": -0.12100493300563449,
+        "rise_m": 0.06497847042066862,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.05963745774167972,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 34,
+      "course": "down",
+      "rise": 0.065,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 11,
+        "swing_monitor": 118,
+        "settle_first_foot": 33
+      },
+      "released": [
+        {
+          "tick": 820,
+          "measured_edge_m": 0.5660321952517899,
+          "measured_center_m": -0.05635682318678931,
+          "truth_edge_m": 0.5634508192539215
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": null,
+        "center_offset_m": null,
+        "yaw_error_rad": null,
+        "rise_m": null,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.03860041178829654,
+        "heel_clearance_m": -0.028759753853908943,
+        "stable_support_proxy": true
+      },
+      "physical_support": true
+    },
+    {
+      "slot": 35,
+      "course": "continuous",
+      "rise": 0.065,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "unobserved_entry": 2,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 10,
+        "swing_monitor": 23
+      },
+      "released": [
+        {
+          "tick": 860,
+          "measured_edge_m": 0.5654252827268523,
+          "measured_center_m": -0.05139539325531878,
+          "truth_edge_m": 0.5624700248241424
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5206914823251224,
+        "center_offset_m": -0.14304983271084373,
+        "yaw_error_rad": -0.12150592410941718,
+        "rise_m": 0.06498023256412488,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.05976032877592774,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 36,
+      "course": "up",
+      "rise": 0.1,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 34,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 10,
+        "swing_monitor": 25
+      },
+      "released": [
+        {
+          "tick": 860,
+          "measured_edge_m": 0.566564976337398,
+          "measured_center_m": -0.04625706722767248,
+          "truth_edge_m": 0.5654762744903564
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5016791180911899,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.12494466401424098,
+        "rise_m": 0.09997496171082587,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.09402547687689267,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 37,
+      "course": "down",
+      "rise": 0.1,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 32
+      },
+      "released": [
+        {
+          "tick": 820,
+          "measured_edge_m": 0.5735678831553328,
+          "measured_center_m": -0.04890111596492519,
+          "truth_edge_m": 0.5741309583187103
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.6716591877289051,
+        "center_offset_m": -0.10656915304994535,
+        "yaw_error_rad": -0.17730435652803905,
+        "rise_m": -0.10001662265864453,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.14803847679800397,
+        "heel_clearance_m": 0.041048064352892766,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 38,
+      "course": "continuous",
+      "rise": 0.1,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 34,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 10,
+        "swing_monitor": 25
+      },
+      "released": [
+        {
+          "tick": 860,
+          "measured_edge_m": 0.5660513248168757,
+          "measured_center_m": -0.053237775532683496,
+          "truth_edge_m": 0.564545875787735
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.502156476511264,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.12583133408719185,
+        "rise_m": 0.09997448554234589,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.09390569120360104,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 39,
+      "course": "up",
+      "rise": 0.15,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 54,
+        "low_toe_at_lip": 1
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5793114449158957,
+          "measured_center_m": -0.049377040497105285,
+          "truth_edge_m": 0.5796229600906372
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.46190724422371876,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.2164729649001993,
+        "rise_m": 0.14997663306401876,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.10934688790913871,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": true
+    },
+    {
+      "slot": 40,
+      "course": "down",
+      "rise": 0.15,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 14,
+        "swing_monitor": 31
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5853711856039282,
+          "measured_center_m": -0.053838849014078594,
+          "truth_edge_m": 0.5793830811977386
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.6867748149719068,
+        "center_offset_m": -0.12702805626258568,
+        "yaw_error_rad": -0.20209509185704086,
+        "rise_m": -0.15001617617030916,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.215289117903671,
+        "heel_clearance_m": 0.05790581789200744,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 41,
+      "course": "continuous",
+      "rise": 0.15,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 55
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5806819351870975,
+          "measured_center_m": -0.04241554789228874,
+          "truth_edge_m": 0.5785748422145843
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.46124182686096504,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.21683926416997323,
+        "rise_m": 0.1499763480272842,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.11637573179551663,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": true
+    },
+    {
+      "slot": 42,
+      "course": "up",
+      "rise": 0.2,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 48,
+        "low_toe_at_lip": 3,
+        "settle_first_foot": 5
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5702368109103976,
+          "measured_center_m": -0.06018424743496453,
+          "truth_edge_m": 0.5693794250488281
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.4274137812492376,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.22542843867732354,
+        "rise_m": 0.19997072635760066,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.0930572754276674,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": true
+    },
+    {
+      "slot": 43,
+      "course": "down",
+      "rise": 0.2,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 34,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 13,
+        "swing_monitor": 30
+      },
+      "released": [
+        {
+          "tick": 860,
+          "measured_edge_m": 0.5811336291131672,
+          "measured_center_m": -0.052758638314752526,
+          "truth_edge_m": 0.5678857922554016
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.430011986714417,
+        "center_offset_m": -0.1456348688922943,
+        "yaw_error_rad": -0.2030195642923323,
+        "rise_m": -0.19998980731446425,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.27636223160159923,
+        "heel_clearance_m": 0.06844845580943393,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 44,
+      "course": "continuous",
+      "rise": 0.2,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 14,
+        "swing_monitor": 24
+      },
+      "released": [
+        {
+          "tick": 820,
+          "measured_edge_m": 0.5851052057749725,
+          "measured_center_m": -0.04978135020793545,
+          "truth_edge_m": 0.5873663187026977
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.4981568664060831,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.1489386085886748,
+        "rise_m": 0.19997196108650828,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.19576986309494593,
+        "heel_clearance_m": null,
+        "stable_support_proxy": true
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 45,
+      "course": "up",
+      "rise": 0.05,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "unobserved_entry": 2,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 20
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5806676855903444,
+          "measured_center_m": -0.0524132285093975,
+          "truth_edge_m": 0.5809519350528717
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5642759064497228,
+        "center_offset_m": -0.1281546626776614,
+        "yaw_error_rad": -0.14180223430873026,
+        "rise_m": 0.04997839493588019,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.0446224104873062,
+        "heel_clearance_m": null,
+        "stable_support_proxy": true
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 46,
+      "course": "down",
+      "rise": 0.05,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 11,
+        "swing_monitor": 31
+      },
+      "released": [
+        {
+          "tick": 820,
+          "measured_edge_m": 0.5634509521057058,
+          "measured_center_m": -0.04565046283938429,
+          "truth_edge_m": 0.55706906914711
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.6573509458535628,
+        "center_offset_m": -0.11951365539578296,
+        "yaw_error_rad": -0.15447971358859847,
+        "rise_m": -0.050020390836092776,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.09740645685609917,
+        "heel_clearance_m": 0.04034864005411687,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 47,
+      "course": "continuous",
+      "rise": 0.05,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "unobserved_entry": 2,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 21
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5840382006814592,
+          "measured_center_m": -0.04567243955461048,
+          "truth_edge_m": 0.5830218255519867
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5440027398267018,
+        "center_offset_m": -0.14425083215734183,
+        "yaw_error_rad": -0.13622676812789697,
+        "rise_m": 0.04998245655410061,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.04460986257539945,
+        "heel_clearance_m": null,
+        "stable_support_proxy": true
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 48,
+      "course": "up",
+      "rise": 0.065,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 22
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5769676601396642,
+          "measured_center_m": -0.051502877192755925,
+          "truth_edge_m": 0.579867160320282
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5443576159699469,
+        "center_offset_m": -0.14924880161725002,
+        "yaw_error_rad": -0.11337615271432518,
+        "rise_m": 0.06497656418160558,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.05957237318634512,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 49,
+      "course": "down",
+      "rise": 0.065,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 11,
+        "swing_monitor": 117,
+        "settle_first_foot": 33
+      },
+      "released": [
+        {
+          "tick": 820,
+          "measured_edge_m": 0.5656327064321051,
+          "measured_center_m": -0.05098046665737371,
+          "truth_edge_m": 0.5621578752994537
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": null,
+        "center_offset_m": null,
+        "yaw_error_rad": null,
+        "rise_m": null,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.061915007416946555,
+        "heel_clearance_m": -0.008437567081806319,
+        "stable_support_proxy": true
+      },
+      "physical_support": true
+    },
+    {
+      "slot": 50,
+      "course": "continuous",
+      "rise": 0.065,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "unobserved_entry": 2,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 22
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5769768574759195,
+          "measured_center_m": -0.053833119392828144,
+          "truth_edge_m": 0.5791481494903564
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5501206373285819,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.12873482818541282,
+        "rise_m": 0.06497664095945688,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.0596597067080783,
+        "heel_clearance_m": null,
+        "stable_support_proxy": true
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 51,
+      "course": "up",
+      "rise": 0.1,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 34,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 10,
+        "swing_monitor": 24
+      },
+      "released": [
+        {
+          "tick": 860,
+          "measured_edge_m": 0.570514322003996,
+          "measured_center_m": -0.046492404436378365,
+          "truth_edge_m": 0.5660576581954956
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5250684354366747,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.11604187431660108,
+        "rise_m": 0.099973878082951,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.09321917128905677,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 52,
+      "course": "down",
+      "rise": 0.1,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 32
+      },
+      "released": [
+        {
+          "tick": 820,
+          "measured_edge_m": 0.5725610079795489,
+          "measured_center_m": -0.05460750981965845,
+          "truth_edge_m": 0.5741764664649963
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.6949517806056212,
+        "center_offset_m": -0.13396993570045587,
+        "yaw_error_rad": -0.1483276191363072,
+        "rise_m": -0.10001812459176795,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.14661243206677654,
+        "heel_clearance_m": 0.03962488653627294,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 53,
+      "course": "continuous",
+      "rise": 0.1,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 34,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 10,
+        "swing_monitor": 24
+      },
+      "released": [
+        {
+          "tick": 860,
+          "measured_edge_m": 0.5705288671981774,
+          "measured_center_m": -0.04704413313560468,
+          "truth_edge_m": 0.5666404128074646
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5211141404231245,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.12819146747818855,
+        "rise_m": 0.09997415762598993,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.0932314043606951,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 54,
+      "course": "up",
+      "rise": 0.15,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 23
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5820780181667616,
+          "measured_center_m": -0.03685994384641428,
+          "truth_edge_m": 0.579211688041687
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5410369205550111,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.13479193340664142,
+        "rise_m": 0.1499737742825188,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.1434914241964672,
+        "heel_clearance_m": null,
+        "stable_support_proxy": true
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 55,
+      "course": "down",
+      "rise": 0.15,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "align_or_settle": 4,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 13,
+        "swing_monitor": 32
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5860434274174806,
+          "measured_center_m": -0.05884741157274298,
+          "truth_edge_m": 0.5776477515697479
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.7082651785548282,
+        "center_offset_m": -0.14529551988620693,
+        "yaw_error_rad": -0.18144638807531407,
+        "rise_m": -0.1500216829839014,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.21442448699096495,
+        "heel_clearance_m": 0.05687857746007152,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 56,
+      "course": "continuous",
+      "rise": 0.15,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 23
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5798901729834899,
+          "measured_center_m": -0.04647710720827175,
+          "truth_edge_m": 0.5801012873649597
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5402832579956706,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.1367978825110155,
+        "rise_m": 0.1499724599522787,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.14456737687228605,
+        "heel_clearance_m": null,
+        "stable_support_proxy": true
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 57,
+      "course": "up",
+      "rise": 0.2,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 14,
+        "swing_monitor": 23
+      },
+      "released": [
+        {
+          "tick": 820,
+          "measured_edge_m": 0.5853144736881093,
+          "measured_center_m": -0.04262171558211503,
+          "truth_edge_m": 0.5881708025932312
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5327860435953461,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.14924133727559252,
+        "rise_m": 0.19996711813827872,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.19565283079266194,
+        "heel_clearance_m": null,
+        "stable_support_proxy": true
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 58,
+      "course": "down",
+      "rise": 0.2,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 34,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 13,
+        "swing_monitor": 29
+      },
+      "released": [
+        {
+          "tick": 860,
+          "measured_edge_m": 0.5794719735908203,
+          "measured_center_m": -0.03739378981301322,
+          "truth_edge_m": 0.5642581343650818
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.458096085431688,
+        "center_offset_m": -0.1520230816239602,
+        "yaw_error_rad": -0.20164906721260006,
+        "rise_m": -0.19999595972875006,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.2723782718503658,
+        "heel_clearance_m": 0.06511059941791786,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 59,
+      "course": "continuous",
+      "rise": 0.2,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 14,
+        "swing_monitor": 24
+      },
+      "released": [
+        {
+          "tick": 820,
+          "measured_edge_m": 0.5865525355453228,
+          "measured_center_m": -0.05058684728817153,
+          "truth_edge_m": 0.5895011484622955
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5194397305312806,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.1480496885903985,
+        "rise_m": 0.19996850904108282,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.19585797136525063,
+        "heel_clearance_m": null,
+        "stable_support_proxy": true
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 60,
+      "course": "up",
+      "rise": 0.05,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "unobserved_entry": 2,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 20
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5842918263743709,
+          "measured_center_m": -0.0400420429845349,
+          "truth_edge_m": 0.5834794402122497
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5726968504879735,
+        "center_offset_m": -0.12559328844919154,
+        "yaw_error_rad": -0.14751243919065726,
+        "rise_m": 0.04997913652186037,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.04432167656495134,
+        "heel_clearance_m": null,
+        "stable_support_proxy": true
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 61,
+      "course": "down",
+      "rise": 0.05,
+      "phases": [
+        "align",
+        "approach",
+        "step",
+        "traverse"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 29,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 108,
+        "settle_first_foot": 47,
+        "first_transfer_observed": 25
+      },
+      "released": [
+        {
+          "tick": 810,
+          "measured_edge_m": 0.5689067703263402,
+          "measured_center_m": -0.06950621522469325,
+          "truth_edge_m": 0.5663195312023163
+        }
+      ],
+      "transfer_tick": 2480,
+      "last": {
+        "phase": "traverse",
+        "reason": "first_transfer_observed",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": null,
+        "center_offset_m": null,
+        "yaw_error_rad": null,
+        "rise_m": null,
+        "swing_foot": 0,
+        "toe_clearance_m": null,
+        "heel_clearance_m": null,
+        "stable_support_proxy": true
+      },
+      "physical_support": true
+    },
+    {
+      "slot": 62,
+      "course": "continuous",
+      "rise": 0.05,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "unobserved_entry": 2,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 20
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5796169090752223,
+          "measured_center_m": -0.04391262804798468,
+          "truth_edge_m": 0.5800224006175995
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5706338169571537,
+        "center_offset_m": -0.12731790098134704,
+        "yaw_error_rad": -0.14419935043290058,
+        "rise_m": 0.049977560659037024,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.04549408194698701,
+        "heel_clearance_m": null,
+        "stable_support_proxy": true
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 63,
+      "course": "up",
+      "rise": 0.065,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "unobserved_entry": 2,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 22
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5766082324936386,
+          "measured_center_m": -0.05243679233975462,
+          "truth_edge_m": 0.5785732626914978
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5598146666572801,
+        "center_offset_m": -0.13968841281626315,
+        "yaw_error_rad": -0.1288334178843335,
+        "rise_m": 0.06497729697088594,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.059588506288700716,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 64,
+      "course": "down",
+      "rise": 0.065,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 11,
+        "swing_monitor": 116,
+        "settle_first_foot": 36
+      },
+      "released": [
+        {
+          "tick": 820,
+          "measured_edge_m": 0.5649358686672781,
+          "measured_center_m": -0.04335368747931384,
+          "truth_edge_m": 0.561810290813446
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": null,
+        "center_offset_m": null,
+        "yaw_error_rad": null,
+        "rise_m": null,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.04306999444029502,
+        "heel_clearance_m": -0.017361899987286544,
+        "stable_support_proxy": false
+      },
+      "physical_support": true
+    },
+    {
+      "slot": 65,
+      "course": "continuous",
+      "rise": 0.065,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "unobserved_entry": 2,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 22
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5784747961151979,
+          "measured_center_m": -0.052772299498676845,
+          "truth_edge_m": 0.58041632771492
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5651777564117627,
+        "center_offset_m": -0.13566989211171637,
+        "yaw_error_rad": -0.13433248129250314,
+        "rise_m": 0.06497654548586307,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.059940768248071596,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 66,
+      "course": "up",
+      "rise": 0.1,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 24
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5782965694498586,
+          "measured_center_m": -0.06769922094215208,
+          "truth_edge_m": 0.5830740392208099
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.530461252458996,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.12242228674525708,
+        "rise_m": 0.09997253269456019,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.09343489878121447,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 67,
+      "course": "down",
+      "rise": 0.1,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "align_or_settle": 4,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 11,
+        "swing_monitor": 32
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5582775814190089,
+          "measured_center_m": -0.05620190479222281,
+          "truth_edge_m": 0.5498443007469177
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.6883171675087412,
+        "center_offset_m": -0.13940883307815755,
+        "yaw_error_rad": -0.16046023861937006,
+        "rise_m": -0.10001647809613978,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.1693517976941079,
+        "heel_clearance_m": 0.06226773829464538,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 68,
+      "course": "continuous",
+      "rise": 0.1,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 34,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 10,
+        "swing_monitor": 24
+      },
+      "released": [
+        {
+          "tick": 860,
+          "measured_edge_m": 0.5672680375448765,
+          "measured_center_m": -0.05168704785080064,
+          "truth_edge_m": 0.5657043516635895
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5291422993239694,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.12735335119900493,
+        "rise_m": 0.09997607036920442,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.09346529345280641,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 69,
+      "course": "up",
+      "rise": 0.15,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 24
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5783659422306516,
+          "measured_center_m": -0.05824490202589511,
+          "truth_edge_m": 0.5779665768146515
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5300286178148245,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.14528955106421704,
+        "rise_m": 0.1499737603777258,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.145654416430943,
+        "heel_clearance_m": null,
+        "stable_support_proxy": true
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 70,
+      "course": "down",
+      "rise": 0.15,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 13,
+        "swing_monitor": 31
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5849308612808881,
+          "measured_center_m": -0.046073689560737874,
+          "truth_edge_m": 0.5763707816600799
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.44408761670000235,
+        "center_offset_m": -0.11680137358994025,
+        "yaw_error_rad": -0.18566961618695282,
+        "rise_m": -0.14999574330086285,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.1936560453253512,
+        "heel_clearance_m": 0.03666212171069472,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 71,
+      "course": "continuous",
+      "rise": 0.15,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 55,
+        "low_toe_at_lip": 1
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5811733029322467,
+          "measured_center_m": -0.04246496731416166,
+          "truth_edge_m": 0.5773503243923187
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.4852955455477741,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.22597601007315413,
+        "rise_m": 0.14996889113772638,
+        "swing_foot": 0,
+        "toe_clearance_m": 0.09801385259987028,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": true
+    },
+    {
+      "slot": 72,
+      "course": "up",
+      "rise": 0.2,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 32,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 12,
+        "swing_monitor": 23
+      },
+      "released": [
+        {
+          "tick": 840,
+          "measured_edge_m": 0.5736802484332864,
+          "measured_center_m": -0.04486008048853407,
+          "truth_edge_m": 0.5721737802028656
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5443688301205888,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.14008527677968097,
+        "rise_m": 0.19996770232882,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.19609119262210373,
+        "heel_clearance_m": null,
+        "stable_support_proxy": true
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 73,
+      "course": "down",
+      "rise": 0.2,
+      "phases": [
+        "align",
+        "approach"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 34,
+        "align_or_settle": 46
+      },
+      "released": [],
+      "transfer_tick": null,
+      "last": {
+        "phase": "align",
+        "reason": "align_or_settle",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.0,
+        "edge_m": 0.4508944001749065,
+        "center_offset_m": -0.12703415666693718,
+        "yaw_error_rad": -0.21298346312087016,
+        "rise_m": -0.19999268718852425,
+        "swing_foot": null,
+        "toe_clearance_m": null,
+        "heel_clearance_m": null,
+        "stable_support_proxy": false
+      },
+      "physical_support": false
+    },
+    {
+      "slot": 74,
+      "course": "continuous",
+      "rise": 0.2,
+      "phases": [
+        "align",
+        "approach",
+        "step"
+      ],
+      "reasons": {
+        "operator_stop": 50,
+        "observed_approach": 30,
+        "align_or_settle": 2,
+        "aligned_stance": 1,
+        "waiting_for_liftoff": 14,
+        "swing_monitor": 23
+      },
+      "released": [
+        {
+          "tick": 820,
+          "measured_edge_m": 0.5873233581063484,
+          "measured_center_m": -0.05058750590209116,
+          "truth_edge_m": 0.5903274476528168
+        }
+      ],
+      "transfer_tick": null,
+      "last": {
+        "phase": "step",
+        "reason": "swing_monitor",
+        "requested_vx_m_s": 0.5,
+        "forward_vx_m_s": 0.5,
+        "edge_m": 0.5440680856342063,
+        "center_offset_m": null,
+        "yaw_error_rad": -0.14562226828205976,
+        "rise_m": 0.1999667985977388,
+        "swing_foot": 0,
+        "toe_clearance_m": -0.19585033052373357,
+        "heel_clearance_m": null,
+        "stable_support_proxy": true
+      },
+      "physical_support": false
+    }
+  ]
+}

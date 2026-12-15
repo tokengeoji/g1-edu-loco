@@ -1,0 +1,44 @@
+{
+  "classification": "Exploratory rehearsal on the A6000 training host before the dedicated Sim PC instruction. Pending designated Sim PC reproduction.",
+  "purpose": "Check whether a uniform scale on Unitree linear and angular velocity commands alone prevents approach slip and reaches the stopped double-support handoff gate.",
+  "policy": "Unitree RL Lab G1 29dof velocity/v0",
+  "actor_sha256": "610c27e463a8f666aa50a06346678c00b4df3859f10b54bcc1f817c28251406f",
+  "deploy_sha256": "64b04c0596a7010f39f8ac6e9ec46dc750141063cdcf2d42c83ecc444e57bc63",
+  "pose": {
+    "initial_y_m": 0.15,
+    "initial_yaw_deg": 10,
+    "edge_x_m": 0.85,
+    "desired_distance_m": 0.42,
+    "rise_m": 0.1,
+    "tread_m": 0.275,
+    "course": "up"
+  },
+  "schedule": {
+    "zero_warmup_s": 0.5,
+    "control_period_s": 0.02,
+    "physics_dt_s": 0.002,
+    "failure_deadline_s": 12,
+    "frozen_graph": true,
+    "start_state": "identical supported Unitree neutral joint pose in all 24 trials",
+    "scoring": "impact-free-balanced-route-slip-v3 at 500 Hz, each trial stops on a safety or course outcome",
+    "per_case_repetitions": 1,
+    "seeds": "deterministic nominal start and ONNX mean with no random draws"
+  },
+  "command_scales": [
+    1,
+    0.75,
+    0.5,
+    0.35,
+    0.25,
+    0.18
+  ],
+  "first_event_counts": {
+    "loaded_foot_slip": 10,
+    "deadline": 14,
+    "clean_gate": 0
+  },
+  "raw_local_path": "/workspace/runs/mujoco-entry-ppo210/calibration/speed-ab.json",
+  "raw_sha256": "c4ee5a916df7a44ce86a961500a703ca56b4ecd0a6d29c30ebb2240003e97e47",
+  "rows": "a6000-exploratory-unitree-speeds.csv",
+  "scope": "Flat approach only. No Stair actions, first stair contacts, or safe finishes were evaluated by this sweep."
+}

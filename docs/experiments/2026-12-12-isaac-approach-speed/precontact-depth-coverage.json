@@ -1,0 +1,190 @@
+{
+  "receipt_sha256": "591c4dfb30ac2d9fcc516d34fa469e23d5fd0527db95a94aace8b0ef5f416acd",
+  "dataset_sha256": "7ce2e923620b0f1497fb4c41c4ca33e14158e9d25247b32b4a85e8e452eeaaec",
+  "seed": 31001,
+  "raw_shape_hw": [
+    36,
+    64
+  ],
+  "actor_shape_hw": [
+    18,
+    32
+  ],
+  "actor_history_frames": 8,
+  "classification": "Offline geometric visibility of actual valid rays near landmarks, not a perception/estimation success rate.",
+  "geometry_checks": {
+    "front": "4 distinct image columns, >=20 cm lateral span, within 4 cm in X/Z of known first upper lip",
+    "sides": ">=2 actual tread-top returns per side on first two treads within 4 cm of that known boundary",
+    "front_and_both": "front and both side evidence must occur in a single frame",
+    "projection": "64x36 central subpixels of 192x108 render, release pinhole, accepted torso pose plus mount",
+    "self_check_interior_horizontal_points": 139681,
+    "self_check_interior_horizontal_abs_z_error_mm_p50_p95": [
+      0.037500590729516725,
+      0.06275883594504539
+    ],
+    "oldest_frame_age_s_minmax": [
+      0.7020000000000001,
+      0.746
+    ],
+    "newest_frame_age_s_minmax": [
+      0.002,
+      0.046
+    ]
+  },
+  "last_action_before_first_contact": {
+    "all": {
+      "raw": {
+        "lanes": 75,
+        "newest_valid_fraction_median": 0.7348090277777778,
+        "newest_frame": {
+          "front": 35,
+          "left": 75,
+          "right": 53,
+          "both": 53,
+          "front_and_both": 28
+        },
+        "any_one_of_eight_input_frames": {
+          "front": 75,
+          "left": 75,
+          "right": 75,
+          "both": 75,
+          "front_and_both": 75
+        }
+      },
+      "crop": {
+        "lanes": 75,
+        "newest_valid_fraction_median": 0.9722222222222222,
+        "newest_frame": {
+          "front": 35,
+          "left": 75,
+          "right": 0,
+          "both": 0,
+          "front_and_both": 0
+        },
+        "any_one_of_eight_input_frames": {
+          "front": 75,
+          "left": 75,
+          "right": 22,
+          "both": 22,
+          "front_and_both": 22
+        }
+      }
+    },
+    "up": {
+      "raw": {
+        "lanes": 25,
+        "newest_valid_fraction_median": 0.7465277777777778,
+        "newest_frame": {
+          "front": 18,
+          "left": 25,
+          "right": 15,
+          "both": 15,
+          "front_and_both": 15
+        },
+        "any_one_of_eight_input_frames": {
+          "front": 25,
+          "left": 25,
+          "right": 25,
+          "both": 25,
+          "front_and_both": 25
+        }
+      },
+      "crop": {
+        "lanes": 25,
+        "newest_valid_fraction_median": 0.9670138888888888,
+        "newest_frame": {
+          "front": 18,
+          "left": 25,
+          "right": 0,
+          "both": 0,
+          "front_and_both": 0
+        },
+        "any_one_of_eight_input_frames": {
+          "front": 25,
+          "left": 25,
+          "right": 0,
+          "both": 0,
+          "front_and_both": 0
+        }
+      }
+    },
+    "down": {
+      "raw": {
+        "lanes": 25,
+        "newest_valid_fraction_median": 0.5646701388888888,
+        "newest_frame": {
+          "front": 0,
+          "left": 25,
+          "right": 24,
+          "both": 24,
+          "front_and_both": 0
+        },
+        "any_one_of_eight_input_frames": {
+          "front": 25,
+          "left": 25,
+          "right": 25,
+          "both": 25,
+          "front_and_both": 25
+        }
+      },
+      "crop": {
+        "lanes": 25,
+        "newest_valid_fraction_median": 0.9791666666666666,
+        "newest_frame": {
+          "front": 0,
+          "left": 25,
+          "right": 0,
+          "both": 0,
+          "front_and_both": 0
+        },
+        "any_one_of_eight_input_frames": {
+          "front": 25,
+          "left": 25,
+          "right": 22,
+          "both": 22,
+          "front_and_both": 22
+        }
+      }
+    },
+    "continuous": {
+      "raw": {
+        "lanes": 25,
+        "newest_valid_fraction_median": 0.7400173611111112,
+        "newest_frame": {
+          "front": 17,
+          "left": 25,
+          "right": 14,
+          "both": 14,
+          "front_and_both": 13
+        },
+        "any_one_of_eight_input_frames": {
+          "front": 25,
+          "left": 25,
+          "right": 25,
+          "both": 25,
+          "front_and_both": 25
+        }
+      },
+      "crop": {
+        "lanes": 25,
+        "newest_valid_fraction_median": 0.96875,
+        "newest_frame": {
+          "front": 17,
+          "left": 25,
+          "right": 0,
+          "both": 0,
+          "front_and_both": 0
+        },
+        "any_one_of_eight_input_frames": {
+          "front": 25,
+          "left": 25,
+          "right": 0,
+          "both": 0,
+          "front_and_both": 0
+        }
+      }
+    }
+  },
+  "legacy_vga_estimator": "The VGA normal check takes every fifth pixel and requires 100 surviving normals. Before validity filtering, at most 66 normals exist on 36x64 and 10 on 18x32; the unchanged VGA estimator must abstain on both grids.",
+  "scope": "Fixed PPO220 seed 31001 in Isaac. Known geometry and accepted camera extrinsics used only for scoring. A return near a true boundary does not establish a visible contrast or reliable actor use. Preprocessing replaces misses with far distance, clips at 2.5 m and blurs the cropped image."
+}

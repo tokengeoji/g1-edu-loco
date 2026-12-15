@@ -1,0 +1,141 @@
+--- a/fixed_evaluation_metrics.py
++++ b/fixed_evaluation_metrics.py
+@@ -22,6 +22,7 @@
+ OUT = RUN / 'fixed-evaluation-metrics'
+ PUBLIC = Path('/mnt/data')
+ sys.path.insert(0, '/workspace/g1-official-finetune')
++from simulation.isaaclab.stair_contact_progress import COUNTS, add_ordered_support
+ from simulation.isaaclab.stair_slip import SAFE_GAIT_RULE_ID, SLIP_RULE_ID
+ 
+ FLAGS = ('safe_complete', 'first_surface_or_lip_collision', 'first_tread_collision', 'descent_approach_lip_collision',
+@@ -106,7 +107,7 @@
+ 
+ 
+ def aggregate(common, cases):
+-    counts = {k:sum(row[k] for row in cases) for k in FLAGS}
++    counts = {k:sum(row[k] for row in cases) for k in (*FLAGS, *COUNTS)}
+     return dict(**common, trials=len(cases), **counts, safe_complete_rate=counts['safe_complete']/len(cases),
+                 first_surface_or_lip_collision_rate=counts['first_surface_or_lip_collision']/len(cases))
+ 
+@@ -143,9 +144,14 @@
+             regraded = json.loads(proof.read_text())
+         safe = {row['slot'] for row in regraded['lanes'] if row['safe_complete']}
+     else:
+-        if digest(data) != entry['dataset_sha256']:
+-            raise ValueError('Dataset digest mismatch')
+         safe = set()
++    # The CPU raw-contact replay verifies the archive SHA on all panels, including zero successes.
++    replay = subprocess.run(['/isaac-sim/python.sh', '-m', 'simulation.isaaclab.stair_first_contact',
++                             str(path)], cwd='/workspace/g1-official-finetune', stdin=subprocess.DEVNULL,
++                            capture_output=True, text=True, check=True)
++    contact_rows = json.loads(replay.stdout)
++    if len(contact_rows) != len(lanes):
++        raise ValueError('Incomplete first-contact replay')
+     common = dict(ppo_update=update, checkpoint_sha256=entry['checkpoint_sha256'], actor_sha256=entry['behavior_policy_sha256'],
+                   receipt_sha256=entry['receipt_sha256'], dataset_sha256=entry['dataset_sha256'])
+     cases = []
+@@ -157,7 +163,9 @@
+                 or not math.isclose(lane['rise_m'], truth['riser_height_m'], abs_tol=1e-9)
+                 or not math.isclose(lane['going_m'], truth['going_m'], abs_tol=1e-9)):
+             raise ValueError('Native physical fixed geometry changed')
+-        cases.append(dict(**common, **classify(lane,lane['slot'] in safe)))
++        legacy = classify(lane, lane['slot'] in safe)
++        first = add_ordered_support(lane, legacy, contact_rows[lane['slot']])
++        cases.append({**common, **legacy, **first})
+     if GRID != {(row['course'],row['rise_mm'],row['going_mm']) for row in cases} or (
+             Counter(row['outcome'] for row in cases) != entry['outcomes']):
+         raise ValueError('Wrong geometry cells or mismatched outcomes')
+@@ -201,6 +209,16 @@
+                 doc = json.loads(output.read_text())
+                 if doc['protocol'] != PROTOCOL or doc['summary']['receipt_sha256'] != entry['receipt_sha256']:
+                     raise ValueError('Unmatched cached report')
++                if not all(key in doc['summary'] for key in COUNTS):
++                    rebuilt = extract(entry, update, manifest)
++                    for k, old in doc['summary'].items():
++                        if rebuilt['summary'].get(k) != old:
++                            raise ValueError('Historical summary changed during first-contact regrade')
++                    for old, new in zip(doc['conditions'], rebuilt['conditions'], strict=True):
++                        if any(new.get(k) != v for k, v in old.items()):
++                            raise ValueError('Historical condition changed during first-contact regrade')
++                    doc = rebuilt
++                    atomic(output, dump(doc))
+             else:
+                 doc = extract(entry,update,manifest)
+                 atomic(output,dump(doc))
+@@ -210,6 +228,7 @@
+             rejected.append(dict(run_id=entry['run_id'],receipt_sha256=entry.get('receipt_sha256'),error=str(error)))
+     atomic(OUT/'source-status.json',dump(dict(protocol=PROTOCOL,phase_baseline=first,eval_every=step,
+            source='First qualifying sealed primary per checkpoint SHA and update. Additional primaries listed separately.',
++           first_contact_score='Observed positive tread or departure-lip contact, grouped by accepted tick and terminal witness. Ordered first support must include the correct tread and exclude first-surface/lip, initial collisions and skips.',
+            terminal_first_surface='Terminal side/body guard on first tread, or on descending upper approach within 0.02m of edge.',
+            excluded_or_unreadable=rejected,additional_primaries=duplicates,eligible_checkpoints=len(docs))))
+     if not docs:
+--- a/publish_fixed_history.py
++++ b/publish_fixed_history.py
+@@ -11,7 +11,7 @@
+ root = Path(__file__).resolve().parent
+ folder = Path("docs/experiments/2026-12-11-official-stair-finetune")
+ sys.path.insert(0,str(Path('/workspace/g1-official-finetune') / folder))
+-from fixed_history import build_history
++from fixed_history import build_history, preserves_published_history
+ 
+ target = dict(repository_full_name="tokengeoji/g1-edu-loco", branch="jsj", path=str(folder / "fixed-evaluation-history.json"))
+ marker = root / "fixed-evaluation-metrics" / "github-history-receipt.json"
+@@ -22,7 +22,7 @@
+         current = json.loads(fetched["content"])
+         if current["evaluations"] == latest:
+             return "identical"
+-        if current["evaluations"] != latest[:len(current["evaluations"])]:
++        if not preserves_published_history(current["evaluations"], latest):
+             raise ValueError("Remote history differs from the raw evaluation receipts")
+         return call("update_file",**target,sha=fetched["sha"],content=content,
+                     message=f"Record official Stair fixed evaluation at PPO {latest[-1]['ppo_update']}")["commit_sha"]
+--- a/health_watch.py
++++ b/health_watch.py
+@@ -206,11 +206,14 @@
+ 
+ 
+ def learning_progress(previous):
++    if str(PROJECT) not in sys.path:
++        sys.path.insert(0, str(PROJECT))
++    from simulation.isaaclab.stair_contact_progress import COUNTS, SCORE_KIND, review_history
+     record = read_json(TRAIN / 'latest-evaluation.json')
+     prior = previous.get('evaluation', {})
+     rows = record.get('primary') or []
+     update = record.get('ppo_updates')
+-    if not rows or (prior.get('score_kind') == 'safe-first-contact-progress-v1'
++    if not rows or (prior.get('score_kind') == SCORE_KIND
+                     and (update, record.get('checkpoint_sha256')) == (prior.get('update'), prior.get('sha256'))):
+         return prior, False
+     report = read_json(RUN / 'fixed-evaluation-metrics' / 'latest.json')
+@@ -218,16 +221,20 @@
+     if (len(rows) != 75 or measures.get('trials') != 75
+             or measures.get('checkpoint_sha256') != record['checkpoint_sha256']):
+         return prior, False
+-    progress = sum(row['support']['ascent_levels'] + row['support']['descent_levels'] for row in rows)
+-    score = [measures['safe_complete'], -measures['first_surface_or_lip_collision'], progress]
+-    previous_best = prior.get('best') if prior.get('score_kind') == 'safe-first-contact-progress-v1' else None
+-    improved = previous_best is None or score > previous_best
+-    last_gain = update if improved else prior['last_improved_update']
+-    last_review = prior.get('last_review_update', last_gain)
+-    alert = update - max(last_gain, last_review) >= 25
+-    return dict(update=update, sha256=record['checkpoint_sha256'], score_kind='safe-first-contact-progress-v1',
+-                score=score, primary=measures, best=score if improved else previous_best,
+-                last_improved_update=last_gain, last_review_update=update if alert else last_review), alert
++    history = []
++    for file in sorted((RUN / 'fixed-evaluation-metrics' / 'checkpoints').glob('*.json')):
++        summary = read_json(file).get('summary', {})
++        if summary.get('ppo_update', update + 1) <= update:
++            if any(key not in summary for key in COUNTS):
++                return prior, False
++            history.append(summary)
++    manifest = read_json(TRAIN / 'manifest.json')
++    cadence = int(manifest['argv'][manifest['argv'].index('--eval-every') + 1])
++    expected = sorted({0, 1, *range(cadence, update + 1, cadence)} & set(range(update + 1)))
++    if ([m['ppo_update'] for m in history] != expected or history[-1] != measures):
++        return prior, False
++    return review_history(history, prior)
++
+ 
+ 
+ def tick(previous):

@@ -1,0 +1,123 @@
+{
+  "run": "isaac-g1-official-stair-ft-v1",
+  "issue": "Periodic backup metadata used the base operator clock for every snapshot, and the public index discarded the active curriculum from handover receipts.",
+  "former_public_index": {
+    "experiment": "isaac-g1-official-stair-ft-v1",
+    "initialization": "official-stair-onnx",
+    "command_protocol": "operator-clock-v1",
+    "geometry_profile": "tread-going-250-300mm-rise-50-200mm-v2",
+    "gait_rule_id": "impact-free-balanced-route-slip-v3",
+    "ppo_updates": 233,
+    "checkpoint_sequence": 233,
+    "sha256": "458da1a64ebcb6500e86d83e3daf01c5a669b1d8ba482720095626b89ecfde4c",
+    "bytes": 18612873,
+    "checkpoint_name": "g1-official-stair-ppo-0233-seq-233.pt",
+    "verified_utc": "2026-12-12T05:38:14.883709+00:00",
+    "private_backup_status": "sha256_verified"
+  },
+  "projected_fields": "command_protocol is the base external clock. training_command_protocol names the effective training command. training_command_curriculum contains the phase mode and its pinned parent. Pre-curriculum records retain their historical fields.",
+  "worker_changes": [
+    {
+      "worker": "publish_checkpoint.py",
+      "original_sha256": "deb5e512ebc3af663f37fd3f05d8021dd8d923d55fc6076413404f43764674d2",
+      "deployed_sha256": "d9bd170952ed3cbfe1d39541fdd30ba2bfca85614881af8604e1f8212728524c",
+      "reproduction_patch": "publish_checkpoint.py.patch",
+      "patch_sha256": "eb584c8e5b2899ea3a52dc93824bfb591f1b63bc5cce830ad7451938b64de367"
+    },
+    {
+      "worker": "github_checkpoint_index.py",
+      "original_sha256": "dde906b5437c35b0e4d685d5b400435844ac167258e63f1310e677bbcf7e304c",
+      "deployed_sha256": "906926a2c3b88d75de6fba0ca8b15cb33df18211f85a1f3a6456f7d52103790d",
+      "reproduction_patch": "github_checkpoint_index.py.patch",
+      "patch_sha256": "89bdef7b8fc4c026b8d53b40e901ca2553e8c168233e9bfc744fe99e6d8a7fd4"
+    }
+  ],
+  "live_worker_locks": {
+    "publisher": 526859,
+    "github-checkpoint-index": 526940
+  },
+  "tests": {
+    "weights_and_schema_tests": 2,
+    "isolated_periodic_publisher_tests": [
+      "phase and geometry taken from the pinned copy despite different session metadata",
+      "mismatched rolling counters rejected without replacing the receipt or enqueueing another file"
+    ],
+    "isolated_mock_index_cases": [
+      "one same-digest metadata backfill",
+      "repeat is idempotent",
+      "older receipt does not erase richer index"
+    ],
+    "deployed_scripts_recreated_from_patches_byte_for_byte": true
+  },
+  "verified_indices": [
+    {
+      "ppo_update": 233,
+      "commit": "e5bcdcb64ed99c6c7f92b658e3bd006f097bfd62",
+      "object_sha256": "458da1a64ebcb6500e86d83e3daf01c5a669b1d8ba482720095626b89ecfde4c",
+      "bytes": 18612873,
+      "receipt_sha256": "b96c4c65b7b30847f1b63724914fd8becb0a703ebcae794e73874fa31c272b0b",
+      "weights_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/trace-checkpoints/458da1a64ebcb6500e86d83e3daf01c5a669b1d8ba482720095626b89ecfde4c.pt",
+      "remote_sha256_matches": true,
+      "remote_size_matches": true,
+      "drive_shared": false,
+      "drive_verified_utc": "2026-12-12T05:38:14.883709+00:00",
+      "matches_embedded_pytorch_progress": true,
+      "index": {
+        "experiment": "isaac-g1-official-stair-ft-v1",
+        "initialization": "official-stair-onnx",
+        "command_protocol": "operator-clock-v1",
+        "geometry_profile": "tread-going-250-300mm-rise-50-200mm-v2",
+        "gait_rule_id": "impact-free-balanced-route-slip-v3",
+        "ppo_updates": 233,
+        "checkpoint_sequence": 233,
+        "sha256": "458da1a64ebcb6500e86d83e3daf01c5a669b1d8ba482720095626b89ecfde4c",
+        "bytes": 18612873,
+        "checkpoint_name": "g1-official-stair-ppo-0233-seq-233.pt",
+        "verified_utc": "2026-12-12T05:38:14.883709+00:00",
+        "private_backup_status": "sha256_verified",
+        "training_command_protocol": "random-speed-entry-v3",
+        "training_command_curriculum": {
+          "schema": 1,
+          "mode": "random-speed-entry-v3",
+          "parent_update": 232,
+          "parent_sha256": "e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294"
+        }
+      }
+    },
+    {
+      "ppo_update": 235,
+      "commit": "4c04d59c8590a1986b651e091c23799a4a69fdb9",
+      "object_sha256": "a14046c2a5be68eb624757530c93cc729fb7cac93be801c8219234cfd23258f4",
+      "bytes": 18612873,
+      "receipt_sha256": "489be219e8631d2cd9755d341d57072cd48b6f310ad99d05f887afa1ea1b5e51",
+      "weights_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/trace-checkpoints/a14046c2a5be68eb624757530c93cc729fb7cac93be801c8219234cfd23258f4.pt",
+      "remote_sha256_matches": true,
+      "remote_size_matches": true,
+      "drive_shared": false,
+      "drive_verified_utc": "2026-12-12T06:28:40.022558+00:00",
+      "matches_embedded_pytorch_progress": true,
+      "index": {
+        "experiment": "isaac-g1-official-stair-ft-v1",
+        "initialization": "official-stair-onnx",
+        "command_protocol": "operator-clock-v1",
+        "geometry_profile": "tread-going-250-300mm-rise-50-200mm-v2",
+        "gait_rule_id": "impact-free-balanced-route-slip-v3",
+        "ppo_updates": 235,
+        "checkpoint_sequence": 235,
+        "sha256": "a14046c2a5be68eb624757530c93cc729fb7cac93be801c8219234cfd23258f4",
+        "bytes": 18612873,
+        "checkpoint_name": "g1-official-stair-ppo-0235-seq-235.pt",
+        "verified_utc": "2026-12-12T06:28:40.022558+00:00",
+        "private_backup_status": "sha256_verified",
+        "training_command_protocol": "random-speed-entry-v3",
+        "training_command_curriculum": {
+          "schema": 1,
+          "mode": "random-speed-entry-v3",
+          "parent_update": 232,
+          "parent_sha256": "e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294"
+        }
+      }
+    }
+  ],
+  "verified_utc": "2026-12-12T06:29:40.339116+00:00"
+}

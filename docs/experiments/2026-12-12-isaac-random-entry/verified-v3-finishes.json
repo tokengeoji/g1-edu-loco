@@ -1,0 +1,1095 @@
+{
+  "command_mode": "random-speed-entry-v3",
+  "measures": "Physics seconds, metres and newtons. Paired foot values are left/right.",
+  "slip_limits": {
+    "rule_id": "per-foot-loaded-slip-500hz-v1",
+    "dt_s": 0.002,
+    "min_bodyweight_fraction": 0.1,
+    "speed_floor_m_s": 0.06,
+    "max_contiguous_above_floor_s": 0.02,
+    "max_contiguous_above_floor_path_m": 0.009,
+    "window_s": 1.0,
+    "max_window_excess_distance_m": 0.013
+  },
+  "panels": [
+    {
+      "origin": "independent",
+      "ppo_update": 232,
+      "seed": 31001,
+      "checkpoint_sha256": "e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294",
+      "raw_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/prepared-curriculum-panels/random-speed-entry-v3/e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294/partial-traces/all-rollouts/0438015f8fccb0529beaa07c4f5a1a895cceecd34544f14bd4475971958ff6ea/receipt.json",
+      "receipt_sha256": "0438015f8fccb0529beaa07c4f5a1a895cceecd34544f14bd4475971958ff6ea",
+      "dataset_sha256": "2becc64094ea9fd295aa5b516a35ae791a8885b7ec7104e74469c9d36d259d5d",
+      "trials": 75,
+      "safe_complete": 4,
+      "verified_finishes": [
+        {
+          "slot": 4,
+          "course": "down",
+          "rise_m": 0.065,
+          "going_m": 0.25,
+          "finish": {
+            "verified": true,
+            "accepted_intervals": 500,
+            "first_tick": 3202,
+            "last_tick": 3701,
+            "min_upright": 0.9994399547576904,
+            "min_final_x_m": 2.24039888381958,
+            "max_final_x_m": 2.255758047103882,
+            "min_torso_clearance_above_landing_m": 0.8002104759216309,
+            "min_lateral_boundary_margin_m": 0.44279327392578127,
+            "min_landing_force_n": [
+              127.14156913757324,
+              159.60246086120605
+            ],
+            "max_speed_m_s": 0.09930571168661118,
+            "max_nonfoot_n": 0.0,
+            "threshold_n": 32.70765907287598,
+            "zero_command": true,
+            "geometry_passed": true,
+            "foot_only": true,
+            "no_loaded_floor_top": true,
+            "no_sustained_gait_fault": true,
+            "ordered_support": {
+              "ascent_support_ticks": [],
+              "descent_support_ticks": [
+                [
+                  1498,
+                  0
+                ],
+                [
+                  0,
+                  1803
+                ],
+                [
+                  2073,
+                  0
+                ],
+                [
+                  0,
+                  2380
+                ]
+              ],
+              "qualified_ascent_levels": 0,
+              "qualified_descent_levels": 4,
+              "upper_support_tick": null,
+              "upper_crossing_tick": null
+            }
+          },
+          "per_foot_slip": {
+            "slip_rule_id": "per-foot-loaded-slip-500hz-v1",
+            "slip_checked_ticks": 3701,
+            "slip_violation": null,
+            "slip_max_contiguous_s": [
+              0.008,
+              0.01
+            ],
+            "slip_max_contiguous_path_m": [
+              0.005226603373885155,
+              0.00841115236226263
+            ],
+            "slip_max_window_excess_m": [
+              0.004984096587073047,
+              0.007931152362262628
+            ],
+            "slip_total_loaded_path_m": [
+              0.027432963819954085,
+              0.034286128707906025
+            ],
+            "slip_loaded_ticks": [
+              2568,
+              2429
+            ]
+          }
+        },
+        {
+          "slot": 31,
+          "course": "down",
+          "rise_m": 0.05,
+          "going_m": 0.275,
+          "finish": {
+            "verified": true,
+            "accepted_intervals": 500,
+            "first_tick": 3278,
+            "last_tick": 3777,
+            "min_upright": 0.9989489316940308,
+            "min_final_x_m": 2.5943329334259033,
+            "max_final_x_m": 2.6172022819519043,
+            "min_torso_clearance_above_landing_m": 0.800481915473938,
+            "min_lateral_boundary_margin_m": 0.08545532226562502,
+            "min_landing_force_n": [
+              161.71700286865234,
+              103.14962768554688
+            ],
+            "max_speed_m_s": 0.09929276257753372,
+            "max_nonfoot_n": 0.0,
+            "threshold_n": 32.70765907287598,
+            "zero_command": true,
+            "geometry_passed": true,
+            "foot_only": true,
+            "no_loaded_floor_top": true,
+            "no_sustained_gait_fault": true,
+            "ordered_support": {
+              "ascent_support_ticks": [],
+              "descent_support_ticks": [
+                [
+                  1429,
+                  0
+                ],
+                [
+                  0,
+                  1757
+                ],
+                [
+                  1982,
+                  0
+                ],
+                [
+                  0,
+                  2293
+                ]
+              ],
+              "qualified_ascent_levels": 0,
+              "qualified_descent_levels": 4,
+              "upper_support_tick": null,
+              "upper_crossing_tick": null
+            }
+          },
+          "per_foot_slip": {
+            "slip_rule_id": "per-foot-loaded-slip-500hz-v1",
+            "slip_checked_ticks": 3777,
+            "slip_violation": null,
+            "slip_max_contiguous_s": [
+              0.01,
+              0.012
+            ],
+            "slip_max_contiguous_path_m": [
+              0.0024765897244215015,
+              0.004305225312709809
+            ],
+            "slip_max_window_excess_m": [
+              0.0035482035968243805,
+              0.004097846674942821
+            ],
+            "slip_total_loaded_path_m": [
+              0.03478725828119084,
+              0.040473949790496774
+            ],
+            "slip_loaded_ticks": [
+              2634,
+              2560
+            ]
+          }
+        },
+        {
+          "slot": 34,
+          "course": "down",
+          "rise_m": 0.065,
+          "going_m": 0.275,
+          "finish": {
+            "verified": true,
+            "accepted_intervals": 500,
+            "first_tick": 3346,
+            "last_tick": 3845,
+            "min_upright": 0.9990402460098267,
+            "min_final_x_m": 2.626856565475464,
+            "max_final_x_m": 2.6480724811553955,
+            "min_torso_clearance_above_landing_m": 0.8001668453216553,
+            "min_lateral_boundary_margin_m": 0.376409912109375,
+            "min_landing_force_n": [
+              94.73169326782227,
+              149.75020027160645
+            ],
+            "max_speed_m_s": 0.09970963001251221,
+            "max_nonfoot_n": 0.0,
+            "threshold_n": 32.70765907287598,
+            "zero_command": true,
+            "geometry_passed": true,
+            "foot_only": true,
+            "no_loaded_floor_top": true,
+            "no_sustained_gait_fault": true,
+            "ordered_support": {
+              "ascent_support_ticks": [],
+              "descent_support_ticks": [
+                [
+                  1497,
+                  1775
+                ],
+                [
+                  0,
+                  1805
+                ],
+                [
+                  2036,
+                  0
+                ],
+                [
+                  0,
+                  2345
+                ]
+              ],
+              "qualified_ascent_levels": 0,
+              "qualified_descent_levels": 4,
+              "upper_support_tick": null,
+              "upper_crossing_tick": null
+            }
+          },
+          "per_foot_slip": {
+            "slip_rule_id": "per-foot-loaded-slip-500hz-v1",
+            "slip_checked_ticks": 3845,
+            "slip_violation": null,
+            "slip_max_contiguous_s": [
+              0.02,
+              0.012
+            ],
+            "slip_max_contiguous_path_m": [
+              0.006914318263530732,
+              0.003887729108333588
+            ],
+            "slip_max_window_excess_m": [
+              0.009042736048220623,
+              0.004767983880106558
+            ],
+            "slip_total_loaded_path_m": [
+              0.05277335176825014,
+              0.045469462447018355
+            ],
+            "slip_loaded_ticks": [
+              2743,
+              2485
+            ]
+          }
+        },
+        {
+          "slot": 67,
+          "course": "down",
+          "rise_m": 0.1,
+          "going_m": 0.3,
+          "finish": {
+            "verified": true,
+            "accepted_intervals": 500,
+            "first_tick": 3325,
+            "last_tick": 3824,
+            "min_upright": 0.9991074800491333,
+            "min_final_x_m": 2.6132431030273438,
+            "max_final_x_m": 2.6354331970214844,
+            "min_torso_clearance_above_landing_m": 0.80003821849823,
+            "min_lateral_boundary_margin_m": 0.50955810546875,
+            "min_landing_force_n": [
+              111.02648651599884,
+              142.07056081295013
+            ],
+            "max_speed_m_s": 0.09959724545478821,
+            "max_nonfoot_n": 0.0,
+            "threshold_n": 32.70765907287598,
+            "zero_command": true,
+            "geometry_passed": true,
+            "foot_only": true,
+            "no_loaded_floor_top": true,
+            "no_sustained_gait_fault": true,
+            "ordered_support": {
+              "ascent_support_ticks": [],
+              "descent_support_ticks": [
+                [
+                  1543,
+                  1317
+                ],
+                [
+                  0,
+                  1792
+                ],
+                [
+                  2056,
+                  0
+                ],
+                [
+                  0,
+                  2376
+                ]
+              ],
+              "qualified_ascent_levels": 0,
+              "qualified_descent_levels": 4,
+              "upper_support_tick": null,
+              "upper_crossing_tick": null
+            }
+          },
+          "per_foot_slip": {
+            "slip_rule_id": "per-foot-loaded-slip-500hz-v1",
+            "slip_checked_ticks": 3824,
+            "slip_violation": null,
+            "slip_max_contiguous_s": [
+              0.014,
+              0.008
+            ],
+            "slip_max_contiguous_path_m": [
+              0.005813005924224853,
+              0.003682843387126923
+            ],
+            "slip_max_window_excess_m": [
+              0.005599019687299302,
+              0.0036970976882504227
+            ],
+            "slip_total_loaded_path_m": [
+              0.057907677389701664,
+              0.06128312143099163
+            ],
+            "slip_loaded_ticks": [
+              2651,
+              2510
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "origin": "training_process",
+      "ppo_update": 232,
+      "seed": 31001,
+      "checkpoint_sha256": "e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294",
+      "raw_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/c88e63d2a318e28e47dce39930cea3c7892547bf4dee526988e135b9a3b9bdb2/receipt.json",
+      "receipt_sha256": "c88e63d2a318e28e47dce39930cea3c7892547bf4dee526988e135b9a3b9bdb2",
+      "dataset_sha256": "ab424cca74261cf0465879c0eedfb6ef0cda28f20169c71338d5898d77bfc241",
+      "trials": 75,
+      "safe_complete": 4,
+      "verified_finishes": [
+        {
+          "slot": 4,
+          "course": "down",
+          "rise_m": 0.065,
+          "going_m": 0.25,
+          "finish": {
+            "verified": true,
+            "accepted_intervals": 500,
+            "first_tick": 3210,
+            "last_tick": 3709,
+            "min_upright": 0.9992923140525818,
+            "min_final_x_m": 2.236208438873291,
+            "max_final_x_m": 2.254821300506592,
+            "min_torso_clearance_above_landing_m": 0.8002092838287354,
+            "min_lateral_boundary_margin_m": 0.4056114196777344,
+            "min_landing_force_n": [
+              110.68245506286621,
+              151.88184070587158
+            ],
+            "max_speed_m_s": 0.0996280238032341,
+            "max_nonfoot_n": 0.0,
+            "threshold_n": 32.70765907287598,
+            "zero_command": true,
+            "geometry_passed": true,
+            "foot_only": true,
+            "no_loaded_floor_top": true,
+            "no_sustained_gait_fault": true,
+            "ordered_support": {
+              "ascent_support_ticks": [],
+              "descent_support_ticks": [
+                [
+                  1519,
+                  0
+                ],
+                [
+                  0,
+                  1809
+                ],
+                [
+                  2072,
+                  0
+                ],
+                [
+                  0,
+                  2389
+                ]
+              ],
+              "qualified_ascent_levels": 0,
+              "qualified_descent_levels": 4,
+              "upper_support_tick": null,
+              "upper_crossing_tick": null
+            }
+          },
+          "per_foot_slip": {
+            "slip_rule_id": "per-foot-loaded-slip-500hz-v1",
+            "slip_checked_ticks": 3709,
+            "slip_violation": null,
+            "slip_max_contiguous_s": [
+              0.008,
+              0.01
+            ],
+            "slip_max_contiguous_path_m": [
+              0.00521127325296402,
+              0.00839603235094408
+            ],
+            "slip_max_window_excess_m": [
+              0.004969231218083586,
+              0.007916032350944081
+            ],
+            "slip_total_loaded_path_m": [
+              0.02906281752861107,
+              0.030919968822258278
+            ],
+            "slip_loaded_ticks": [
+              2580,
+              2427
+            ]
+          }
+        },
+        {
+          "slot": 31,
+          "course": "down",
+          "rise_m": 0.05,
+          "going_m": 0.275,
+          "finish": {
+            "verified": true,
+            "accepted_intervals": 500,
+            "first_tick": 3292,
+            "last_tick": 3791,
+            "min_upright": 0.9990790486335754,
+            "min_final_x_m": 2.6017396450042725,
+            "max_final_x_m": 2.6251652240753174,
+            "min_torso_clearance_above_landing_m": 0.8000166416168213,
+            "min_lateral_boundary_margin_m": 0.14197387695312502,
+            "min_landing_force_n": [
+              83.15770673751831,
+              144.76017034053802
+            ],
+            "max_speed_m_s": 0.09974926710128784,
+            "max_nonfoot_n": 0.0,
+            "threshold_n": 32.70765907287598,
+            "zero_command": true,
+            "geometry_passed": true,
+            "foot_only": true,
+            "no_loaded_floor_top": true,
+            "no_sustained_gait_fault": true,
+            "ordered_support": {
+              "ascent_support_ticks": [],
+              "descent_support_ticks": [
+                [
+                  1425,
+                  0
+                ],
+                [
+                  0,
+                  1757
+                ],
+                [
+                  1989,
+                  0
+                ],
+                [
+                  0,
+                  2301
+                ]
+              ],
+              "qualified_ascent_levels": 0,
+              "qualified_descent_levels": 4,
+              "upper_support_tick": null,
+              "upper_crossing_tick": null
+            }
+          },
+          "per_foot_slip": {
+            "slip_rule_id": "per-foot-loaded-slip-500hz-v1",
+            "slip_checked_ticks": 3791,
+            "slip_violation": null,
+            "slip_max_contiguous_s": [
+              0.01,
+              0.014
+            ],
+            "slip_max_contiguous_path_m": [
+              0.0024851905851499983,
+              0.00489530027365475
+            ],
+            "slip_max_window_excess_m": [
+              0.0035843794287068105,
+              0.0046262868519657795
+            ],
+            "slip_total_loaded_path_m": [
+              0.03436973365798535,
+              0.04594150320038196
+            ],
+            "slip_loaded_ticks": [
+              2634,
+              2600
+            ]
+          }
+        },
+        {
+          "slot": 46,
+          "course": "down",
+          "rise_m": 0.05,
+          "going_m": 0.29,
+          "finish": {
+            "verified": true,
+            "accepted_intervals": 500,
+            "first_tick": 3143,
+            "last_tick": 3642,
+            "min_upright": 0.999591052532196,
+            "min_final_x_m": 2.4089598655700684,
+            "max_final_x_m": 2.424558639526367,
+            "min_torso_clearance_above_landing_m": 0.7997020483016968,
+            "min_lateral_boundary_margin_m": 0.3903564453125,
+            "min_landing_force_n": [
+              96.27550673484802,
+              123.63780224323273
+            ],
+            "max_speed_m_s": 0.09990031272172928,
+            "max_nonfoot_n": 0.0,
+            "threshold_n": 32.70765907287598,
+            "zero_command": true,
+            "geometry_passed": true,
+            "foot_only": true,
+            "no_loaded_floor_top": true,
+            "no_sustained_gait_fault": true,
+            "ordered_support": {
+              "ascent_support_ticks": [],
+              "descent_support_ticks": [
+                [
+                  1553,
+                  0
+                ],
+                [
+                  0,
+                  1822
+                ],
+                [
+                  2068,
+                  0
+                ],
+                [
+                  0,
+                  2355
+                ]
+              ],
+              "qualified_ascent_levels": 0,
+              "qualified_descent_levels": 4,
+              "upper_support_tick": null,
+              "upper_crossing_tick": null
+            }
+          },
+          "per_foot_slip": {
+            "slip_rule_id": "per-foot-loaded-slip-500hz-v1",
+            "slip_checked_ticks": 3642,
+            "slip_violation": null,
+            "slip_max_contiguous_s": [
+              0.01,
+              0.012
+            ],
+            "slip_max_contiguous_path_m": [
+              0.002547999918460846,
+              0.0038490336448215793
+            ],
+            "slip_max_window_excess_m": [
+              0.0032065942377135677,
+              0.006732354626541626
+            ],
+            "slip_total_loaded_path_m": [
+              0.04547577598727751,
+              0.05462175285816693
+            ],
+            "slip_loaded_ticks": [
+              2645,
+              2492
+            ]
+          }
+        },
+        {
+          "slot": 64,
+          "course": "down",
+          "rise_m": 0.065,
+          "going_m": 0.3,
+          "finish": {
+            "verified": true,
+            "accepted_intervals": 500,
+            "first_tick": 3234,
+            "last_tick": 3733,
+            "min_upright": 0.9991140365600586,
+            "min_final_x_m": 2.569044589996338,
+            "max_final_x_m": 2.587604522705078,
+            "min_torso_clearance_above_landing_m": 0.7999215126037598,
+            "min_lateral_boundary_margin_m": 0.45078125,
+            "min_landing_force_n": [
+              90.02738046646118,
+              133.63848876953125
+            ],
+            "max_speed_m_s": 0.09906258434057236,
+            "max_nonfoot_n": 0.0,
+            "threshold_n": 32.70765907287598,
+            "zero_command": true,
+            "geometry_passed": true,
+            "foot_only": true,
+            "no_loaded_floor_top": true,
+            "no_sustained_gait_fault": true,
+            "ordered_support": {
+              "ascent_support_ticks": [],
+              "descent_support_ticks": [
+                [
+                  1475,
+                  1756
+                ],
+                [
+                  0,
+                  1788
+                ],
+                [
+                  2017,
+                  0
+                ],
+                [
+                  0,
+                  2302
+                ]
+              ],
+              "qualified_ascent_levels": 0,
+              "qualified_descent_levels": 4,
+              "upper_support_tick": null,
+              "upper_crossing_tick": null
+            }
+          },
+          "per_foot_slip": {
+            "slip_rule_id": "per-foot-loaded-slip-500hz-v1",
+            "slip_checked_ticks": 3733,
+            "slip_violation": null,
+            "slip_max_contiguous_s": [
+              0.01,
+              0.01
+            ],
+            "slip_max_contiguous_path_m": [
+              0.00477627182006836,
+              0.0032602660059928893
+            ],
+            "slip_max_window_excess_m": [
+              0.004811597384384265,
+              0.00428528500003426
+            ],
+            "slip_total_loaded_path_m": [
+              0.06088044012677722,
+              0.055413100428871834
+            ],
+            "slip_loaded_ticks": [
+              2634,
+              2367
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "origin": "training_process",
+      "ppo_update": 233,
+      "seed": 31001,
+      "checkpoint_sha256": "458da1a64ebcb6500e86d83e3daf01c5a669b1d8ba482720095626b89ecfde4c",
+      "raw_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/b26f0165f86f00ad525872b6b6720983f43124500cc83cc37a01ffcfc7cffa38/receipt.json",
+      "receipt_sha256": "b26f0165f86f00ad525872b6b6720983f43124500cc83cc37a01ffcfc7cffa38",
+      "dataset_sha256": "3666ef40c6268cfe4dbfa62b4634c1ae3d0354ab4112ccf0012c2127b97de0e8",
+      "trials": 75,
+      "safe_complete": 3,
+      "verified_finishes": [
+        {
+          "slot": 4,
+          "course": "down",
+          "rise_m": 0.065,
+          "going_m": 0.25,
+          "finish": {
+            "verified": true,
+            "accepted_intervals": 500,
+            "first_tick": 3207,
+            "last_tick": 3706,
+            "min_upright": 0.9993292093276978,
+            "min_final_x_m": 2.2369840145111084,
+            "max_final_x_m": 2.254465103149414,
+            "min_torso_clearance_above_landing_m": 0.8003056645393372,
+            "min_lateral_boundary_margin_m": 0.39671173095703127,
+            "min_landing_force_n": [
+              136.51487970352173,
+              145.7942852973938
+            ],
+            "max_speed_m_s": 0.099317766726017,
+            "max_nonfoot_n": 0.0,
+            "threshold_n": 32.70765907287598,
+            "zero_command": true,
+            "geometry_passed": true,
+            "foot_only": true,
+            "no_loaded_floor_top": true,
+            "no_sustained_gait_fault": true,
+            "ordered_support": {
+              "ascent_support_ticks": [],
+              "descent_support_ticks": [
+                [
+                  1505,
+                  0
+                ],
+                [
+                  0,
+                  1826
+                ],
+                [
+                  2092,
+                  0
+                ],
+                [
+                  0,
+                  2401
+                ]
+              ],
+              "qualified_ascent_levels": 0,
+              "qualified_descent_levels": 4,
+              "upper_support_tick": null,
+              "upper_crossing_tick": null
+            }
+          },
+          "per_foot_slip": {
+            "slip_rule_id": "per-foot-loaded-slip-500hz-v1",
+            "slip_checked_ticks": 3706,
+            "slip_violation": null,
+            "slip_max_contiguous_s": [
+              0.008,
+              0.014
+            ],
+            "slip_max_contiguous_path_m": [
+              0.0029246273934841155,
+              0.00507811033254043
+            ],
+            "slip_max_window_excess_m": [
+              0.002972330060475953,
+              0.004918074548025993
+            ],
+            "slip_total_loaded_path_m": [
+              0.027565635534967943,
+              0.03079310443544091
+            ],
+            "slip_loaded_ticks": [
+              2567,
+              2438
+            ]
+          }
+        },
+        {
+          "slot": 34,
+          "course": "down",
+          "rise_m": 0.065,
+          "going_m": 0.275,
+          "finish": {
+            "verified": true,
+            "accepted_intervals": 500,
+            "first_tick": 3338,
+            "last_tick": 3837,
+            "min_upright": 0.9991672039031982,
+            "min_final_x_m": 2.6396939754486084,
+            "max_final_x_m": 2.6599693298339844,
+            "min_torso_clearance_above_landing_m": 0.8000274896621704,
+            "min_lateral_boundary_margin_m": 0.521795654296875,
+            "min_landing_force_n": [
+              99.62479209899902,
+              135.19536638259888
+            ],
+            "max_speed_m_s": 0.09916426986455917,
+            "max_nonfoot_n": 0.0,
+            "threshold_n": 32.70765907287598,
+            "zero_command": true,
+            "geometry_passed": true,
+            "foot_only": true,
+            "no_loaded_floor_top": true,
+            "no_sustained_gait_fault": true,
+            "ordered_support": {
+              "ascent_support_ticks": [],
+              "descent_support_ticks": [
+                [
+                  1478,
+                  0
+                ],
+                [
+                  0,
+                  1820
+                ],
+                [
+                  2099,
+                  0
+                ],
+                [
+                  0,
+                  2393
+                ]
+              ],
+              "qualified_ascent_levels": 0,
+              "qualified_descent_levels": 4,
+              "upper_support_tick": null,
+              "upper_crossing_tick": null
+            }
+          },
+          "per_foot_slip": {
+            "slip_rule_id": "per-foot-loaded-slip-500hz-v1",
+            "slip_checked_ticks": 3837,
+            "slip_violation": null,
+            "slip_max_contiguous_s": [
+              0.01,
+              0.01
+            ],
+            "slip_max_contiguous_path_m": [
+              0.005130115285515785,
+              0.003317952523657624
+            ],
+            "slip_max_window_excess_m": [
+              0.004851412727154444,
+              0.0048491643404676
+            ],
+            "slip_total_loaded_path_m": [
+              0.04686406482280501,
+              0.046565752012395774
+            ],
+            "slip_loaded_ticks": [
+              2709,
+              2522
+            ]
+          }
+        },
+        {
+          "slot": 64,
+          "course": "down",
+          "rise_m": 0.065,
+          "going_m": 0.3,
+          "finish": {
+            "verified": true,
+            "accepted_intervals": 500,
+            "first_tick": 3249,
+            "last_tick": 3748,
+            "min_upright": 0.9992713332176208,
+            "min_final_x_m": 2.5694432258605957,
+            "max_final_x_m": 2.595317840576172,
+            "min_torso_clearance_above_landing_m": 0.799845814704895,
+            "min_lateral_boundary_margin_m": 0.59036865234375,
+            "min_landing_force_n": [
+              91.07228088378906,
+              135.3223705291748
+            ],
+            "max_speed_m_s": 0.09930860251188278,
+            "max_nonfoot_n": 0.0,
+            "threshold_n": 32.70765907287598,
+            "zero_command": true,
+            "geometry_passed": true,
+            "foot_only": true,
+            "no_loaded_floor_top": true,
+            "no_sustained_gait_fault": true,
+            "ordered_support": {
+              "ascent_support_ticks": [],
+              "descent_support_ticks": [
+                [
+                  1468,
+                  0
+                ],
+                [
+                  0,
+                  1813
+                ],
+                [
+                  2018,
+                  0
+                ],
+                [
+                  0,
+                  2317
+                ]
+              ],
+              "qualified_ascent_levels": 0,
+              "qualified_descent_levels": 4,
+              "upper_support_tick": null,
+              "upper_crossing_tick": null
+            }
+          },
+          "per_foot_slip": {
+            "slip_rule_id": "per-foot-loaded-slip-500hz-v1",
+            "slip_checked_ticks": 3748,
+            "slip_violation": null,
+            "slip_max_contiguous_s": [
+              0.01,
+              0.01
+            ],
+            "slip_max_contiguous_path_m": [
+              0.005444352358579636,
+              0.0028720920234918596
+            ],
+            "slip_max_window_excess_m": [
+              0.0053184325090477125,
+              0.0032657327269668126
+            ],
+            "slip_total_loaded_path_m": [
+              0.06220473637347334,
+              0.050824559532737526
+            ],
+            "slip_loaded_ticks": [
+              2638,
+              2400
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "origin": "independent_alternate_speed_seed",
+      "ppo_update": 233,
+      "seed": 31002,
+      "checkpoint_sha256": "458da1a64ebcb6500e86d83e3daf01c5a669b1d8ba482720095626b89ecfde4c",
+      "raw_receipt": "/workspace/runs/isaac-g1-random-entry-0233-seed31002/random-speed-entry-v3/partial-traces/all-rollouts/67b1a990c498d2e67af53ffb69f37598ab95fe5458086f47e28c2476e18e6676/receipt.json",
+      "receipt_sha256": "67b1a990c498d2e67af53ffb69f37598ab95fe5458086f47e28c2476e18e6676",
+      "dataset_sha256": "ab183311b5f81d797ab7f37d19a89a79cd702c4120c9c7bb46c98aac870ea840",
+      "trials": 75,
+      "safe_complete": 2,
+      "verified_finishes": [
+        {
+          "slot": 16,
+          "course": "down",
+          "rise_m": 0.05,
+          "going_m": 0.26,
+          "finish": {
+            "verified": true,
+            "accepted_intervals": 500,
+            "first_tick": 3298,
+            "last_tick": 3797,
+            "min_upright": 0.9989913105964661,
+            "min_final_x_m": 2.701766014099121,
+            "max_final_x_m": 2.724220037460327,
+            "min_torso_clearance_above_landing_m": 0.8006969690322876,
+            "min_lateral_boundary_margin_m": 0.08884277343750002,
+            "min_landing_force_n": [
+              152.5801124572754,
+              120.04463195800781
+            ],
+            "max_speed_m_s": 0.09963512420654297,
+            "max_nonfoot_n": 0.0,
+            "threshold_n": 32.70765907287598,
+            "zero_command": true,
+            "geometry_passed": true,
+            "foot_only": true,
+            "no_loaded_floor_top": true,
+            "no_sustained_gait_fault": true,
+            "ordered_support": {
+              "ascent_support_ticks": [],
+              "descent_support_ticks": [
+                [
+                  1437,
+                  0
+                ],
+                [
+                  0,
+                  1752
+                ],
+                [
+                  2004,
+                  0
+                ],
+                [
+                  0,
+                  2289
+                ]
+              ],
+              "qualified_ascent_levels": 0,
+              "qualified_descent_levels": 4,
+              "upper_support_tick": null,
+              "upper_crossing_tick": null
+            }
+          },
+          "per_foot_slip": {
+            "slip_rule_id": "per-foot-loaded-slip-500hz-v1",
+            "slip_checked_ticks": 3797,
+            "slip_violation": null,
+            "slip_max_contiguous_s": [
+              0.01,
+              0.012
+            ],
+            "slip_max_contiguous_path_m": [
+              0.002705183431506157,
+              0.004086514431316912
+            ],
+            "slip_max_window_excess_m": [
+              0.0036347942212457867,
+              0.004622615717939212
+            ],
+            "slip_total_loaded_path_m": [
+              0.03349715195637502,
+              0.03804616881262651
+            ],
+            "slip_loaded_ticks": [
+              2632,
+              2590
+            ]
+          }
+        },
+        {
+          "slot": 49,
+          "course": "down",
+          "rise_m": 0.065,
+          "going_m": 0.29,
+          "finish": {
+            "verified": true,
+            "accepted_intervals": 500,
+            "first_tick": 3189,
+            "last_tick": 3688,
+            "min_upright": 0.9994087219238281,
+            "min_final_x_m": 2.515167474746704,
+            "max_final_x_m": 2.5284881591796875,
+            "min_torso_clearance_above_landing_m": 0.7999246716499329,
+            "min_lateral_boundary_margin_m": 0.433416748046875,
+            "min_landing_force_n": [
+              118.47126293182373,
+              134.39295887947083
+            ],
+            "max_speed_m_s": 0.09997965395450592,
+            "max_nonfoot_n": 0.0,
+            "threshold_n": 32.70765907287598,
+            "zero_command": true,
+            "geometry_passed": true,
+            "foot_only": true,
+            "no_loaded_floor_top": true,
+            "no_sustained_gait_fault": true,
+            "ordered_support": {
+              "ascent_support_ticks": [],
+              "descent_support_ticks": [
+                [
+                  1440,
+                  0
+                ],
+                [
+                  0,
+                  1738
+                ],
+                [
+                  2022,
+                  0
+                ],
+                [
+                  0,
+                  2316
+                ]
+              ],
+              "qualified_ascent_levels": 0,
+              "qualified_descent_levels": 4,
+              "upper_support_tick": null,
+              "upper_crossing_tick": null
+            }
+          },
+          "per_foot_slip": {
+            "slip_rule_id": "per-foot-loaded-slip-500hz-v1",
+            "slip_checked_ticks": 3688,
+            "slip_violation": null,
+            "slip_max_contiguous_s": [
+              0.016,
+              0.014
+            ],
+            "slip_max_contiguous_path_m": [
+              0.008095520266103322,
+              0.007681006847546548
+            ],
+            "slip_max_window_excess_m": [
+              0.00842501464026864,
+              0.009817774673359798
+            ],
+            "slip_total_loaded_path_m": [
+              0.06155777867186642,
+              0.051357498638326116
+            ],
+            "slip_loaded_ticks": [
+              2581,
+              2455
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

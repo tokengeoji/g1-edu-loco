@@ -1,0 +1,73 @@
+{
+  "run_id": "isaac-g1-official-stair-ft-v1/rollout-00000231-primary",
+  "mode": "ppo_sample",
+  "checkpoint_sha256": "c3ecef5ef1c7a0c3eb3b2870055a9442ccff640949577202e202fc9a0d1c7020",
+  "seed": 31001,
+  "receipt_sha256": "9521f0382a2941672a76964b4ffc7e136f5340db9eb2bf0adc713086130cde17",
+  "dataset_sha256": "eba9c67f0b94b9d641617b9d989d11495285d521e83a4574694394fa54f2c03b",
+  "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/9521f0382a2941672a76964b4ffc7e136f5340db9eb2bf0adc713086130cde17/receipt.json",
+  "attempts": 75,
+  "claims": 3,
+  "status_counts": {
+    "verified_current": 1,
+    "unverified_same_foot": 1,
+    "late_after_first_foot_left": 1
+  },
+  "events": [
+    {
+      "slot": 16,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "claim_tick": 1670,
+      "foot": "left",
+      "outcome": "hardware_limit_exceeded",
+      "status": "verified_current",
+      "first_tread_qualified_window_ending_at_claim": true,
+      "any_qualified_same_foot_first_tread_window_by_claim": true,
+      "first_tread_qualified_ticks_in_trailing_window": 20,
+      "first_tread_load_at_claim_n": 184.67184448242188,
+      "first_tread_min_load_in_trailing_window_n": 117.18619441986084,
+      "loaded_surfaces_at_claim": [
+        "iic_tread_1"
+      ]
+    },
+    {
+      "slot": 52,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "claim_tick": 2830,
+      "foot": "left",
+      "outcome": "loaded_foot_slip",
+      "status": "unverified_same_foot",
+      "first_tread_qualified_window_ending_at_claim": false,
+      "any_qualified_same_foot_first_tread_window_by_claim": false,
+      "first_tread_qualified_ticks_in_trailing_window": 0,
+      "first_tread_load_at_claim_n": 0.0,
+      "first_tread_min_load_in_trailing_window_n": 0.0,
+      "loaded_surfaces_at_claim": [
+        "iic_landing",
+        "iic_tread_4"
+      ]
+    },
+    {
+      "slot": 61,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "claim_tick": 2340,
+      "foot": "right",
+      "outcome": "loaded_foot_slip",
+      "status": "late_after_first_foot_left",
+      "first_tread_qualified_window_ending_at_claim": false,
+      "any_qualified_same_foot_first_tread_window_by_claim": true,
+      "first_tread_qualified_ticks_in_trailing_window": 0,
+      "first_tread_load_at_claim_n": 0.0,
+      "first_tread_min_load_in_trailing_window_n": 0.0,
+      "loaded_surfaces_at_claim": [
+        "iic_tread_3"
+      ]
+    }
+  ]
+}

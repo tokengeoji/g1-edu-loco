@@ -1,0 +1,49 @@
+{
+  "status": "PASS",
+  "torch": "2.5.1+cu121",
+  "ort": "1.23.2",
+  "opset": 17,
+  "split_graph_sha256": {
+    "0-depth_encoder.onnx": "edb5a6885a4689e983f108493950b99c1d1d46a712f325f800a828fbafbbb541",
+    "actor.onnx": "e302bcc20152003fc13c7a6b8a9e2c66a1e13450651a20c5f8db9b2f569416b4"
+  },
+  "input_shapes": {
+    "body_history": [
+      "batch",
+      768
+    ],
+    "depth_history": [
+      "batch",
+      8,
+      18,
+      32
+    ]
+  },
+  "output_shape": [
+    "batch",
+    29
+  ],
+  "provider": [
+    "CPUExecutionProvider"
+  ],
+  "file": "stair_mean.onnx",
+  "bytes": 5268119,
+  "sha256": "e93db63427ad6e2708904c477df9e867893e22a5da5cd01f1f290c81b59e17a5",
+  "abs_tol": 1e-05,
+  "trials": [
+    {
+      "run_id": "M0-stairs05-v050-r1",
+      "policy_calls": 255,
+      "reset_s": 0.0,
+      "batch_error": 5.960464477539062e-07,
+      "single_error": 5.960464477539062e-07
+    },
+    {
+      "run_id": "M0-stairs15-v050-r1",
+      "policy_calls": 148,
+      "reset_s": 0.0,
+      "batch_error": 4.76837158203125e-07,
+      "single_error": 4.76837158203125e-07
+    }
+  ]
+}

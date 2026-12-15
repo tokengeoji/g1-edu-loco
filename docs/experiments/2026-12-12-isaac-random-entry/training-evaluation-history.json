@@ -1,0 +1,747 @@
+{
+  "run_id": "isaac-g1-official-stair-ft-v1",
+  "policy": "fixed_checkpoint_deterministic_mean",
+  "seed": 31001,
+  "schedule_rollout": 0,
+  "attempts_per_verified_panel": 75,
+  "seeded_goings_m": [
+    0.25,
+    0.26,
+    0.275,
+    0.29,
+    0.3
+  ],
+  "heights_m": [
+    0.05,
+    0.065,
+    0.1,
+    0.15,
+    0.2
+  ],
+  "courses": [
+    "up",
+    "down",
+    "continuous"
+  ],
+  "width_m": 1.3,
+  "safety_rule_id": "impact-free-balanced-route-slip-v3",
+  "labels": "first contact includes descending departure lip. Collision rates use the stated denominator. A current transfer requires 20 consecutive accepted physics ticks on the first tread, ending at the decision, on the claimed foot.",
+  "panels": [
+    {
+      "ppo_update": 231,
+      "command_mode": "random-speed-entry-v2",
+      "panel_role": "training_record",
+      "status": "verified",
+      "source": {
+        "raw_execution": "independent_subprocess",
+        "checkpoint_sha256": "d13c109d2c762dde23dcdd99094cc5ff6aa693bf75064f73168deda8cb6b3e59",
+        "actor_sha256": "d58596dbe6b346366477c80bc5b8dadfe06f67c4d04e8a4be1a75447f84b1a60",
+        "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/prepared-curriculum-panels/random-speed-entry-v2/d13c109d2c762dde23dcdd99094cc5ff6aa693bf75064f73168deda8cb6b3e59/partial-traces/all-rollouts/57fff7dd3708b985b38c1c665016ac3762bf576dbaae0e6110f9f6d08798bf73/receipt.json",
+        "receipt_sha256": "57fff7dd3708b985b38c1c665016ac3762bf576dbaae0e6110f9f6d08798bf73",
+        "raw_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/prepared-curriculum-panels/random-speed-entry-v2/d13c109d2c762dde23dcdd99094cc5ff6aa693bf75064f73168deda8cb6b3e59/partial-traces/all-rollouts/57fff7dd3708b985b38c1c665016ac3762bf576dbaae0e6110f9f6d08798bf73/episodes.npz",
+        "raw_sha256": "781238cfac016ea36c7704ba201fae827786720052bbf4de37616704e4776d4c",
+        "schedule_target_sha256": "3cc5e00ee8c5f85cf01229a262d18f14d9206866588f4edfb0f2829b8c38d84e",
+        "score_source": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/curriculum-evaluations/random-speed-entry-v2/00000231-d13c109d2c762dde23dcdd99094cc5ff6aa693bf75064f73168deda8cb6b3e59.json",
+        "score_source_sha256": "9a537c56816fc0176170bfeae2fd43515211d76ef4ac5690eb2d44c88aa9cf5f"
+      },
+      "overall": {
+        "attempts": 75,
+        "first_stair_reached": 48,
+        "first_contact_collisions": 21,
+        "first_contact_collisions_per_reached": 0.4375,
+        "first_contact_collisions_per_attempt": 0.28,
+        "safe_complete": 0,
+        "safe_complete_per_attempt": 0.0,
+        "stable_first_support": 21,
+        "transfer_decisions": 9,
+        "transfer_at_current_40ms_support": 9,
+        "transfer_late": 0,
+        "transfer_without_same_foot_support": 0,
+        "median_episode_return": -3.5817224674277783,
+        "terminal_causes": {
+          "deadline": 8,
+          "foot_side_collision": 37,
+          "hardware_limit_exceeded": 4,
+          "loaded_foot_slip": 26
+        }
+      },
+      "by_course": {
+        "up": {
+          "attempts": 25,
+          "first_stair_reached": 19,
+          "first_contact_collisions": 8,
+          "first_contact_collisions_per_reached": 0.42105263157894735,
+          "first_contact_collisions_per_attempt": 0.32,
+          "safe_complete": 0,
+          "safe_complete_per_attempt": 0.0,
+          "stable_first_support": 7,
+          "transfer_decisions": 4,
+          "transfer_at_current_40ms_support": 4,
+          "transfer_late": 0,
+          "transfer_without_same_foot_support": 0,
+          "median_episode_return": -3.577817126494836,
+          "terminal_causes": {
+            "deadline": 2,
+            "foot_side_collision": 15,
+            "loaded_foot_slip": 8
+          }
+        },
+        "down": {
+          "attempts": 25,
+          "first_stair_reached": 12,
+          "first_contact_collisions": 5,
+          "first_contact_collisions_per_reached": 0.4166666666666667,
+          "first_contact_collisions_per_attempt": 0.2,
+          "safe_complete": 0,
+          "safe_complete_per_attempt": 0.0,
+          "stable_first_support": 7,
+          "transfer_decisions": 0,
+          "transfer_at_current_40ms_support": 0,
+          "transfer_late": 0,
+          "transfer_without_same_foot_support": 0,
+          "median_episode_return": -3.5643838299405135,
+          "terminal_causes": {
+            "deadline": 1,
+            "foot_side_collision": 9,
+            "hardware_limit_exceeded": 4,
+            "loaded_foot_slip": 11
+          }
+        },
+        "continuous": {
+          "attempts": 25,
+          "first_stair_reached": 17,
+          "first_contact_collisions": 8,
+          "first_contact_collisions_per_reached": 0.47058823529411764,
+          "first_contact_collisions_per_attempt": 0.32,
+          "safe_complete": 0,
+          "safe_complete_per_attempt": 0.0,
+          "stable_first_support": 7,
+          "transfer_decisions": 5,
+          "transfer_at_current_40ms_support": 5,
+          "transfer_late": 0,
+          "transfer_without_same_foot_support": 0,
+          "median_episode_return": -3.8062065817457817,
+          "terminal_causes": {
+            "deadline": 5,
+            "foot_side_collision": 13,
+            "loaded_foot_slip": 7
+          }
+        }
+      }
+    },
+    {
+      "ppo_update": 232,
+      "command_mode": "random-speed-entry-v2",
+      "panel_role": "training_record",
+      "status": "verified",
+      "source": {
+        "raw_execution": "in_process_training_evaluator",
+        "checkpoint_sha256": "e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294",
+        "actor_sha256": "286e9f9182b692e1e9b66d81c6f4f80cadf9ee8f3bb9ae0fbc25d3587f61c116",
+        "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/fb14c54b6af48d49cc0a4e672b1ba7f4053f0c56b64856af20a79656f2be0013/receipt.json",
+        "receipt_sha256": "fb14c54b6af48d49cc0a4e672b1ba7f4053f0c56b64856af20a79656f2be0013",
+        "raw_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/fb14c54b6af48d49cc0a4e672b1ba7f4053f0c56b64856af20a79656f2be0013/episodes.npz",
+        "raw_sha256": "9d829196ad3e20a0e2b14b47df288b9187ad6a9b9643e028b52482370c3b6724",
+        "schedule_target_sha256": "3cc5e00ee8c5f85cf01229a262d18f14d9206866588f4edfb0f2829b8c38d84e",
+        "score_source": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/curriculum-evaluations/random-speed-entry-v2/00000232-e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294.json",
+        "score_source_sha256": "ac8fec9dea02cde9612358fade203278e5f38a696d2ba14c7d34e59f5de8e9f1"
+      },
+      "overall": {
+        "attempts": 75,
+        "first_stair_reached": 46,
+        "first_contact_collisions": 19,
+        "first_contact_collisions_per_reached": 0.41304347826086957,
+        "first_contact_collisions_per_attempt": 0.25333333333333335,
+        "safe_complete": 0,
+        "safe_complete_per_attempt": 0.0,
+        "stable_first_support": 20,
+        "transfer_decisions": 9,
+        "transfer_at_current_40ms_support": 9,
+        "transfer_late": 0,
+        "transfer_without_same_foot_support": 0,
+        "median_episode_return": -3.5515024923076854,
+        "terminal_causes": {
+          "deadline": 9,
+          "foot_side_collision": 35,
+          "hardware_limit_exceeded": 4,
+          "loaded_foot_slip": 27
+        }
+      },
+      "by_course": {
+        "up": {
+          "attempts": 25,
+          "first_stair_reached": 18,
+          "first_contact_collisions": 6,
+          "first_contact_collisions_per_reached": 0.3333333333333333,
+          "first_contact_collisions_per_attempt": 0.24,
+          "safe_complete": 0,
+          "safe_complete_per_attempt": 0.0,
+          "stable_first_support": 8,
+          "transfer_decisions": 6,
+          "transfer_at_current_40ms_support": 6,
+          "transfer_late": 0,
+          "transfer_without_same_foot_support": 0,
+          "median_episode_return": -3.53387108989693,
+          "terminal_causes": {
+            "deadline": 3,
+            "foot_side_collision": 13,
+            "loaded_foot_slip": 9
+          }
+        },
+        "down": {
+          "attempts": 25,
+          "first_stair_reached": 12,
+          "first_contact_collisions": 7,
+          "first_contact_collisions_per_reached": 0.5833333333333334,
+          "first_contact_collisions_per_attempt": 0.28,
+          "safe_complete": 0,
+          "safe_complete_per_attempt": 0.0,
+          "stable_first_support": 5,
+          "transfer_decisions": 0,
+          "transfer_at_current_40ms_support": 0,
+          "transfer_late": 0,
+          "transfer_without_same_foot_support": 0,
+          "median_episode_return": -3.5271796319645716,
+          "terminal_causes": {
+            "foot_side_collision": 10,
+            "hardware_limit_exceeded": 4,
+            "loaded_foot_slip": 11
+          }
+        },
+        "continuous": {
+          "attempts": 25,
+          "first_stair_reached": 16,
+          "first_contact_collisions": 6,
+          "first_contact_collisions_per_reached": 0.375,
+          "first_contact_collisions_per_attempt": 0.24,
+          "safe_complete": 0,
+          "safe_complete_per_attempt": 0.0,
+          "stable_first_support": 7,
+          "transfer_decisions": 3,
+          "transfer_at_current_40ms_support": 3,
+          "transfer_late": 0,
+          "transfer_without_same_foot_support": 0,
+          "median_episode_return": -3.7545286887035045,
+          "terminal_causes": {
+            "deadline": 6,
+            "foot_side_collision": 12,
+            "loaded_foot_slip": 7
+          }
+        }
+      }
+    },
+    {
+      "ppo_update": 232,
+      "command_mode": "random-speed-entry-v3",
+      "panel_role": "independent_prepared",
+      "status": "verified",
+      "source": {
+        "raw_execution": "independent_subprocess",
+        "checkpoint_sha256": "e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294",
+        "actor_sha256": "286e9f9182b692e1e9b66d81c6f4f80cadf9ee8f3bb9ae0fbc25d3587f61c116",
+        "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/prepared-curriculum-panels/random-speed-entry-v3/e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294/partial-traces/all-rollouts/0438015f8fccb0529beaa07c4f5a1a895cceecd34544f14bd4475971958ff6ea/receipt.json",
+        "receipt_sha256": "0438015f8fccb0529beaa07c4f5a1a895cceecd34544f14bd4475971958ff6ea",
+        "raw_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/prepared-curriculum-panels/random-speed-entry-v3/e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294/partial-traces/all-rollouts/0438015f8fccb0529beaa07c4f5a1a895cceecd34544f14bd4475971958ff6ea/episodes.npz",
+        "raw_sha256": "2becc64094ea9fd295aa5b516a35ae791a8885b7ec7104e74469c9d36d259d5d",
+        "schedule_target_sha256": "3cc5e00ee8c5f85cf01229a262d18f14d9206866588f4edfb0f2829b8c38d84e",
+        "score_source": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/prepared-curriculum-panels/random-speed-entry-v3/e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294/verified.json",
+        "score_source_sha256": "2c1086c10c3dbbb8c89322a9e4956c5d389899768d08cd26b007e4c2c0e72241"
+      },
+      "overall": {
+        "attempts": 75,
+        "first_stair_reached": 45,
+        "first_contact_collisions": 17,
+        "first_contact_collisions_per_reached": 0.37777777777777777,
+        "first_contact_collisions_per_attempt": 0.22666666666666666,
+        "safe_complete": 4,
+        "safe_complete_per_attempt": 0.05333333333333334,
+        "stable_first_support": 22,
+        "transfer_decisions": 14,
+        "transfer_at_current_40ms_support": 14,
+        "transfer_late": 0,
+        "transfer_without_same_foot_support": 0,
+        "median_episode_return": -3.561613202219796,
+        "terminal_causes": {
+          "complete": 4,
+          "deadline": 10,
+          "foot_side_collision": 34,
+          "hardware_limit_exceeded": 3,
+          "loaded_foot_slip": 24
+        }
+      },
+      "by_course": {
+        "up": {
+          "attempts": 25,
+          "first_stair_reached": 16,
+          "first_contact_collisions": 7,
+          "first_contact_collisions_per_reached": 0.4375,
+          "first_contact_collisions_per_attempt": 0.28,
+          "safe_complete": 0,
+          "safe_complete_per_attempt": 0.0,
+          "stable_first_support": 6,
+          "transfer_decisions": 3,
+          "transfer_at_current_40ms_support": 3,
+          "transfer_late": 0,
+          "transfer_without_same_foot_support": 0,
+          "median_episode_return": -3.527769555219143,
+          "terminal_causes": {
+            "deadline": 5,
+            "foot_side_collision": 14,
+            "loaded_foot_slip": 6
+          }
+        },
+        "down": {
+          "attempts": 25,
+          "first_stair_reached": 13,
+          "first_contact_collisions": 5,
+          "first_contact_collisions_per_reached": 0.38461538461538464,
+          "first_contact_collisions_per_attempt": 0.2,
+          "safe_complete": 4,
+          "safe_complete_per_attempt": 0.16,
+          "stable_first_support": 8,
+          "transfer_decisions": 7,
+          "transfer_at_current_40ms_support": 7,
+          "transfer_late": 0,
+          "transfer_without_same_foot_support": 0,
+          "median_episode_return": -3.5193807460477777,
+          "terminal_causes": {
+            "complete": 4,
+            "foot_side_collision": 8,
+            "hardware_limit_exceeded": 3,
+            "loaded_foot_slip": 10
+          }
+        },
+        "continuous": {
+          "attempts": 25,
+          "first_stair_reached": 16,
+          "first_contact_collisions": 5,
+          "first_contact_collisions_per_reached": 0.3125,
+          "first_contact_collisions_per_attempt": 0.2,
+          "safe_complete": 0,
+          "safe_complete_per_attempt": 0.0,
+          "stable_first_support": 8,
+          "transfer_decisions": 4,
+          "transfer_at_current_40ms_support": 4,
+          "transfer_late": 0,
+          "transfer_without_same_foot_support": 0,
+          "median_episode_return": -3.660253107880136,
+          "terminal_causes": {
+            "deadline": 5,
+            "foot_side_collision": 12,
+            "loaded_foot_slip": 8
+          }
+        }
+      }
+    },
+    {
+      "ppo_update": 232,
+      "command_mode": "random-speed-entry-v3",
+      "panel_role": "training_record",
+      "status": "verified",
+      "source": {
+        "raw_execution": "in_process_training_evaluator",
+        "checkpoint_sha256": "e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294",
+        "actor_sha256": "286e9f9182b692e1e9b66d81c6f4f80cadf9ee8f3bb9ae0fbc25d3587f61c116",
+        "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/c88e63d2a318e28e47dce39930cea3c7892547bf4dee526988e135b9a3b9bdb2/receipt.json",
+        "receipt_sha256": "c88e63d2a318e28e47dce39930cea3c7892547bf4dee526988e135b9a3b9bdb2",
+        "raw_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/c88e63d2a318e28e47dce39930cea3c7892547bf4dee526988e135b9a3b9bdb2/episodes.npz",
+        "raw_sha256": "ab424cca74261cf0465879c0eedfb6ef0cda28f20169c71338d5898d77bfc241",
+        "schedule_target_sha256": "3cc5e00ee8c5f85cf01229a262d18f14d9206866588f4edfb0f2829b8c38d84e",
+        "score_source": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/curriculum-evaluations/random-speed-entry-v3/00000232-e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294.json",
+        "score_source_sha256": "e8605212b2b10f8803ec03b193bf6866e4f2feb589827bba32efce2fd6ec7436"
+      },
+      "overall": {
+        "attempts": 75,
+        "first_stair_reached": 45,
+        "first_contact_collisions": 17,
+        "first_contact_collisions_per_reached": 0.37777777777777777,
+        "first_contact_collisions_per_attempt": 0.22666666666666666,
+        "safe_complete": 4,
+        "safe_complete_per_attempt": 0.05333333333333334,
+        "stable_first_support": 24,
+        "transfer_decisions": 17,
+        "transfer_at_current_40ms_support": 16,
+        "transfer_late": 0,
+        "transfer_without_same_foot_support": 1,
+        "median_episode_return": -3.535947506119336,
+        "terminal_causes": {
+          "complete": 4,
+          "deadline": 12,
+          "foot_side_collision": 32,
+          "hardware_limit_exceeded": 4,
+          "loaded_foot_slip": 23
+        }
+      },
+      "by_course": {
+        "up": {
+          "attempts": 25,
+          "first_stair_reached": 16,
+          "first_contact_collisions": 5,
+          "first_contact_collisions_per_reached": 0.3125,
+          "first_contact_collisions_per_attempt": 0.2,
+          "safe_complete": 0,
+          "safe_complete_per_attempt": 0.0,
+          "stable_first_support": 9,
+          "transfer_decisions": 4,
+          "transfer_at_current_40ms_support": 4,
+          "transfer_late": 0,
+          "transfer_without_same_foot_support": 0,
+          "median_episode_return": -3.175464481578909,
+          "terminal_causes": {
+            "deadline": 6,
+            "foot_side_collision": 12,
+            "loaded_foot_slip": 7
+          }
+        },
+        "down": {
+          "attempts": 25,
+          "first_stair_reached": 15,
+          "first_contact_collisions": 6,
+          "first_contact_collisions_per_reached": 0.4,
+          "first_contact_collisions_per_attempt": 0.24,
+          "safe_complete": 4,
+          "safe_complete_per_attempt": 0.16,
+          "stable_first_support": 9,
+          "transfer_decisions": 8,
+          "transfer_at_current_40ms_support": 7,
+          "transfer_late": 0,
+          "transfer_without_same_foot_support": 1,
+          "median_episode_return": -3.5121624104777918,
+          "terminal_causes": {
+            "complete": 4,
+            "foot_side_collision": 9,
+            "hardware_limit_exceeded": 4,
+            "loaded_foot_slip": 8
+          }
+        },
+        "continuous": {
+          "attempts": 25,
+          "first_stair_reached": 14,
+          "first_contact_collisions": 6,
+          "first_contact_collisions_per_reached": 0.42857142857142855,
+          "first_contact_collisions_per_attempt": 0.24,
+          "safe_complete": 0,
+          "safe_complete_per_attempt": 0.0,
+          "stable_first_support": 6,
+          "transfer_decisions": 5,
+          "transfer_at_current_40ms_support": 5,
+          "transfer_late": 0,
+          "transfer_without_same_foot_support": 0,
+          "median_episode_return": -3.7867053060093405,
+          "terminal_causes": {
+            "deadline": 6,
+            "foot_side_collision": 11,
+            "loaded_foot_slip": 8
+          }
+        }
+      }
+    },
+    {
+      "ppo_update": 233,
+      "command_mode": "random-speed-entry-v3",
+      "panel_role": "training_record",
+      "status": "verified",
+      "source": {
+        "raw_execution": "in_process_training_evaluator",
+        "checkpoint_sha256": "458da1a64ebcb6500e86d83e3daf01c5a669b1d8ba482720095626b89ecfde4c",
+        "actor_sha256": "2d8deb584d0056de434ec15576fbaada2d1c4e9453c90857022a7853335df989",
+        "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/b26f0165f86f00ad525872b6b6720983f43124500cc83cc37a01ffcfc7cffa38/receipt.json",
+        "receipt_sha256": "b26f0165f86f00ad525872b6b6720983f43124500cc83cc37a01ffcfc7cffa38",
+        "raw_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/b26f0165f86f00ad525872b6b6720983f43124500cc83cc37a01ffcfc7cffa38/episodes.npz",
+        "raw_sha256": "3666ef40c6268cfe4dbfa62b4634c1ae3d0354ab4112ccf0012c2127b97de0e8",
+        "schedule_target_sha256": "3cc5e00ee8c5f85cf01229a262d18f14d9206866588f4edfb0f2829b8c38d84e",
+        "score_source": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/curriculum-evaluations/random-speed-entry-v3/00000233-458da1a64ebcb6500e86d83e3daf01c5a669b1d8ba482720095626b89ecfde4c.json",
+        "score_source_sha256": "ff18efe59bba2718344ff25cdfe876060f338494445bd5b48ff8699a9e74605d"
+      },
+      "overall": {
+        "attempts": 75,
+        "first_stair_reached": 47,
+        "first_contact_collisions": 20,
+        "first_contact_collisions_per_reached": 0.425531914893617,
+        "first_contact_collisions_per_attempt": 0.26666666666666666,
+        "safe_complete": 3,
+        "safe_complete_per_attempt": 0.04,
+        "stable_first_support": 19,
+        "transfer_decisions": 13,
+        "transfer_at_current_40ms_support": 13,
+        "transfer_late": 0,
+        "transfer_without_same_foot_support": 0,
+        "median_episode_return": -3.578653031143553,
+        "terminal_causes": {
+          "complete": 3,
+          "deadline": 8,
+          "foot_side_collision": 36,
+          "hardware_limit_exceeded": 4,
+          "loaded_foot_slip": 24
+        }
+      },
+      "by_course": {
+        "up": {
+          "attempts": 25,
+          "first_stair_reached": 18,
+          "first_contact_collisions": 6,
+          "first_contact_collisions_per_reached": 0.3333333333333333,
+          "first_contact_collisions_per_attempt": 0.24,
+          "safe_complete": 0,
+          "safe_complete_per_attempt": 0.0,
+          "stable_first_support": 8,
+          "transfer_decisions": 5,
+          "transfer_at_current_40ms_support": 5,
+          "transfer_late": 0,
+          "transfer_without_same_foot_support": 0,
+          "median_episode_return": -3.506514264601651,
+          "terminal_causes": {
+            "deadline": 4,
+            "foot_side_collision": 15,
+            "loaded_foot_slip": 6
+          }
+        },
+        "down": {
+          "attempts": 25,
+          "first_stair_reached": 13,
+          "first_contact_collisions": 8,
+          "first_contact_collisions_per_reached": 0.6153846153846154,
+          "first_contact_collisions_per_attempt": 0.32,
+          "safe_complete": 3,
+          "safe_complete_per_attempt": 0.12,
+          "stable_first_support": 5,
+          "transfer_decisions": 5,
+          "transfer_at_current_40ms_support": 5,
+          "transfer_late": 0,
+          "transfer_without_same_foot_support": 0,
+          "median_episode_return": -3.5598842447957684,
+          "terminal_causes": {
+            "complete": 3,
+            "foot_side_collision": 10,
+            "hardware_limit_exceeded": 4,
+            "loaded_foot_slip": 8
+          }
+        },
+        "continuous": {
+          "attempts": 25,
+          "first_stair_reached": 16,
+          "first_contact_collisions": 6,
+          "first_contact_collisions_per_reached": 0.375,
+          "first_contact_collisions_per_attempt": 0.24,
+          "safe_complete": 0,
+          "safe_complete_per_attempt": 0.0,
+          "stable_first_support": 6,
+          "transfer_decisions": 3,
+          "transfer_at_current_40ms_support": 3,
+          "transfer_late": 0,
+          "transfer_without_same_foot_support": 0,
+          "median_episode_return": -3.8085019104567475,
+          "terminal_causes": {
+            "deadline": 4,
+            "foot_side_collision": 11,
+            "loaded_foot_slip": 10
+          }
+        }
+      }
+    }
+  ],
+  "matched_comparisons": [
+    {
+      "comparison": "one_ppo_update_v2",
+      "before_ppo": 231,
+      "before_mode": "random-speed-entry-v2",
+      "before_role": "training_record",
+      "after_ppo": 232,
+      "after_mode": "random-speed-entry-v2",
+      "after_role": "training_record",
+      "paired_attempts": 75,
+      "identical_seeded_speed_targets": true,
+      "initial_hash_matches": {
+        "initial_physics_sha256": 75,
+        "initial_body_sha256": 75,
+        "initial_depth_sha256": 47,
+        "config_sha256": 75
+      },
+      "both_reached": 44,
+      "identical_initial_pose_body_depth_config": {
+        "before": {
+          "attempts": 47,
+          "reached": 27,
+          "first_collisions": 17,
+          "stable_first_support": 9,
+          "safe_complete": 0
+        },
+        "after": {
+          "attempts": 47,
+          "reached": 28,
+          "first_collisions": 13,
+          "stable_first_support": 12,
+          "safe_complete": 0
+        }
+      },
+      "first_collisions_avoided_among_both_reached": 6,
+      "first_collisions_added_among_both_reached": 5,
+      "gained_safe_complete": 0,
+      "lost_safe_complete": 0,
+      "gained_stable_first_support": 7,
+      "lost_stable_first_support": 8
+    },
+    {
+      "comparison": "same_weights_v2_to_separately_prepared_v3",
+      "before_ppo": 232,
+      "before_mode": "random-speed-entry-v2",
+      "before_role": "training_record",
+      "after_ppo": 232,
+      "after_mode": "random-speed-entry-v3",
+      "after_role": "independent_prepared",
+      "paired_attempts": 75,
+      "identical_seeded_speed_targets": true,
+      "initial_hash_matches": {
+        "initial_physics_sha256": 75,
+        "initial_body_sha256": 75,
+        "initial_depth_sha256": 47,
+        "config_sha256": 75
+      },
+      "both_reached": 43,
+      "identical_initial_pose_body_depth_config": {
+        "before": {
+          "attempts": 47,
+          "reached": 28,
+          "first_collisions": 13,
+          "stable_first_support": 12,
+          "safe_complete": 0
+        },
+        "after": {
+          "attempts": 47,
+          "reached": 27,
+          "first_collisions": 12,
+          "stable_first_support": 10,
+          "safe_complete": 2
+        }
+      },
+      "first_collisions_avoided_among_both_reached": 5,
+      "first_collisions_added_among_both_reached": 3,
+      "gained_safe_complete": 4,
+      "lost_safe_complete": 0,
+      "gained_stable_first_support": 8,
+      "lost_stable_first_support": 6
+    },
+    {
+      "comparison": "same_weights_in_process_v2_to_v3",
+      "before_ppo": 232,
+      "before_mode": "random-speed-entry-v2",
+      "before_role": "training_record",
+      "after_ppo": 232,
+      "after_mode": "random-speed-entry-v3",
+      "after_role": "training_record",
+      "paired_attempts": 75,
+      "identical_seeded_speed_targets": true,
+      "initial_hash_matches": {
+        "initial_physics_sha256": 75,
+        "initial_body_sha256": 75,
+        "initial_depth_sha256": 75,
+        "config_sha256": 75
+      },
+      "both_reached": 40,
+      "identical_initial_pose_body_depth_config": {
+        "before": {
+          "attempts": 75,
+          "reached": 46,
+          "first_collisions": 19,
+          "stable_first_support": 20,
+          "safe_complete": 0
+        },
+        "after": {
+          "attempts": 75,
+          "reached": 45,
+          "first_collisions": 17,
+          "stable_first_support": 24,
+          "safe_complete": 4
+        }
+      },
+      "first_collisions_avoided_among_both_reached": 4,
+      "first_collisions_added_among_both_reached": 4,
+      "gained_safe_complete": 4,
+      "lost_safe_complete": 0,
+      "gained_stable_first_support": 9,
+      "lost_stable_first_support": 5
+    },
+    {
+      "comparison": "independent_vs_in_process_same_weights_same_v3",
+      "before_ppo": 232,
+      "before_mode": "random-speed-entry-v3",
+      "before_role": "independent_prepared",
+      "after_ppo": 232,
+      "after_mode": "random-speed-entry-v3",
+      "after_role": "training_record",
+      "paired_attempts": 75,
+      "identical_seeded_speed_targets": true,
+      "initial_hash_matches": {
+        "initial_physics_sha256": 75,
+        "initial_body_sha256": 75,
+        "initial_depth_sha256": 47,
+        "config_sha256": 75
+      },
+      "both_reached": 40,
+      "identical_initial_pose_body_depth_config": {
+        "before": {
+          "attempts": 47,
+          "reached": 27,
+          "first_collisions": 12,
+          "stable_first_support": 10,
+          "safe_complete": 2
+        },
+        "after": {
+          "attempts": 47,
+          "reached": 27,
+          "first_collisions": 12,
+          "stable_first_support": 12,
+          "safe_complete": 3
+        }
+      },
+      "first_collisions_avoided_among_both_reached": 2,
+      "first_collisions_added_among_both_reached": 5,
+      "gained_safe_complete": 2,
+      "lost_safe_complete": 2,
+      "gained_stable_first_support": 8,
+      "lost_stable_first_support": 6
+    },
+    {
+      "comparison": "one_ppo_update_v3_in_process",
+      "before_ppo": 232,
+      "before_mode": "random-speed-entry-v3",
+      "before_role": "training_record",
+      "after_ppo": 233,
+      "after_mode": "random-speed-entry-v3",
+      "after_role": "training_record",
+      "paired_attempts": 75,
+      "identical_seeded_speed_targets": true,
+      "initial_hash_matches": {
+        "initial_physics_sha256": 75,
+        "initial_body_sha256": 75,
+        "initial_depth_sha256": 75,
+        "config_sha256": 75
+      },
+      "both_reached": 41,
+      "identical_initial_pose_body_depth_config": {
+        "before": {
+          "attempts": 75,
+          "reached": 45,
+          "first_collisions": 17,
+          "stable_first_support": 24,
+          "safe_complete": 4
+        },
+        "after": {
+          "attempts": 75,
+          "reached": 47,
+          "first_collisions": 20,
+          "stable_first_support": 19,
+          "safe_complete": 3
+        }
+      },
+      "first_collisions_avoided_among_both_reached": 3,
+      "first_collisions_added_among_both_reached": 4,
+      "gained_safe_complete": 1,
+      "lost_safe_complete": 2,
+      "gained_stable_first_support": 4,
+      "lost_stable_first_support": 9
+    }
+  ],
+  "conditions_file": "training-evaluation-conditions.csv",
+  "conditions_sha256": "a0f7fe8f2cb18a93a2cbe541dc22b602b886dbc78ee00a23fc299b40375b9a75"
+}

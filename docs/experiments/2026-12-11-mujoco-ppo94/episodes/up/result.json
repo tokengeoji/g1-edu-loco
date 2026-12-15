@@ -1,0 +1,131 @@
+{
+  "outcome": "landing_stabilized",
+  "terrain": "stairs",
+  "hardware_qualified_landing": true,
+  "hardware_limits": {
+    "state_within_limits": true,
+    "position_rad": {
+      "max_excess": 0.0,
+      "joint": null
+    },
+    "velocity_rad_s": {
+      "max_excess": 0.0,
+      "joint": null
+    },
+    "actuator_torque_nm": {
+      "max_excess": 0.0,
+      "joint": null
+    },
+    "command_clips": {
+      "position_joint_updates": 108,
+      "target_rate_joint_updates": 2,
+      "torque_joint_substeps": 0
+    },
+    "rejected_substep_time_s": null,
+    "last_accepted_sim_time_s": 10.220000000000082
+  },
+  "policy_depth_sensor": {
+    "model": "mujoco_geometric_stereo_on_policy_rays",
+    "reference_profile_px": [
+      640,
+      480
+    ],
+    "ray_query": "mj_ray",
+    "physical_working_axial_range_m": [
+      0.3,
+      3.0
+    ],
+    "depth_unit_m": 0.001,
+    "stereo_baseline_m": 0.05,
+    "nominal_vga_eye_fov_deg": [
+      75.0,
+      62.0
+    ],
+    "policy_grid_px": [
+      64,
+      36
+    ],
+    "policy_grid_fov_deg": [
+      89.51,
+      58.29
+    ],
+    "mount_parent": "torso_link",
+    "nominal_mount_xyz_m": [
+      0.0487988662332928,
+      0.01,
+      0.4378029937970051
+    ],
+    "nominal_mount_quat_wxyz": [
+      0.9135367613482678,
+      0.004363309284746571,
+      0.4067366430758002,
+      0.0
+    ],
+    "encoder_saturation_m": 2.5,
+    "capture_hz": 30,
+    "inference_hz": 50.0,
+    "frames_captured": 307,
+    "inferences_reusing_previous_exposure": 204,
+    "last_consumed_frame_time_s": 10.200000000000076,
+    "assumed_transport_latency_s": 0.0,
+    "unmodeled": [
+      "device_specific_calibration",
+      "texture_and_reflectance",
+      "stereo_matching_noise",
+      "exposure_and_usb_latency",
+      "frame_drops"
+    ]
+  },
+  "session_opened_utc": "2026-12-11T06:39:42.892457+00:00",
+  "mujoco_version": "3.2.3",
+  "onnxruntime_version": "1.17.3",
+  "speed_m_s": 0.5,
+  "sim_time_s": 10.22,
+  "max_progress_x_m": 2.634,
+  "last_torso_xyz_m": [
+    2.5587242968164308,
+    0.4344448060645031,
+    1.07313341039223
+  ],
+  "left_right_landing_contacts_seen": [
+    true,
+    true
+  ],
+  "first_tread_top_contact_s": {
+    "1": {
+      "left": 2.58,
+      "right": 2.92
+    },
+    "2": {
+      "left": 3.16,
+      "right": 3.6
+    },
+    "3": {
+      "left": 3.82,
+      "right": 4.28
+    },
+    "4": {
+      "left": 4.5,
+      "right": 4.62
+    }
+  },
+  "course": {
+    "terrain": "stairs",
+    "ground_z_m": 0.0,
+    "start_x_m": 0.85,
+    "end_x_m": 2.25,
+    "width_m": 1.3,
+    "finish_x_m": 2.35,
+    "landing_end_x_m": 3.25,
+    "step_count": 4,
+    "riser_height_m": 0.065,
+    "going_m": 0.35,
+    "landing_z_m": 0.26
+  },
+  "landing_first_reached_s": 5.859999999999577,
+  "continuous_stopped_s": 1.0000000000000004,
+  "landing_hold_required_s": 1.0,
+  "trace_status": "COMPLETE",
+  "checkpoint_sha256": "d3ff2485a6536d42f3f699e02b16f4abbe5d37eb8231e5ac0fed4e6655637633",
+  "ppo_update": 94
+}

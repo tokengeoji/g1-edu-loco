@@ -1,0 +1,213 @@
+{
+  "preregistration": {
+    "preregistered_utc": "2026-12-11T20:29:03.023283+00:00",
+    "hypothesis": "The first landing or collision is recorded after swing begins. Increasing the actor GAE trace coefficient may give earlier actions a stronger signal under the existing sparse physical rewards. This experiment cannot establish that short GAE caused the plateau.",
+    "checkpoint_sha256": "d4cbb31f361b0a317c0ac0fd40c9e1c0fb1b7932ae0abd3353a9ce6f9ab3f40b",
+    "source_rollout": 106,
+    "physical_seed": 31001,
+    "training_minibatch_seed": 73001,
+    "physical_conditions": 75,
+    "one_change": "actor advantage trace lambda 0.95 vs 0.99; gamma 1.0; control returns and critic targets preserved for both arms",
+    "control_lambda": 0.95,
+    "treatment_lambda": 0.99,
+    "interval_s": 0.02,
+    "calibration_example": "Contribution of a TD residual 20 decisions later to the unnormalized actor advantage: 0.95^20 vs 0.99^20. This is a coefficient, not a predicted safety improvement.",
+    "optimizer_steps_per_arm": 20,
+    "common_lr_rule": "Start from parent Adam, use common accepted learning rate, no within-arm backtrack, identical number of steps.",
+    "evaluation": "Fixed mean; all 75 release conditions. Also independent heldout20 (48 per arm, normal/masked/swapped/sham) with common geometry and initial state, no alteration of production. Separate sampled outcomes, primary, competing hazards and total return.",
+    "primary": [
+      "actual collision on the first physical stair interaction",
+      "safe complete"
+    ],
+    "secondary": [
+      "legacy first-tread or departure-lip collisions",
+      "first ordered support",
+      "later tread first",
+      "slip, exit, fall, imbalance and joint limits"
+    ]
+  },
+  "preregistration_sha256": "7da90d287012b384cb377d705b38362c36b8ccbaaf7e874282c0ebf3ed0e5889",
+  "source_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/1c2791c7ffd6e684409e/investigation/ab/capture.json",
+  "captured": {
+    "initialization_provenance_sha256": "5a5ac3e9342ef4077d984ebc91cec8100c3db4832f9ba55573adfdcfb44e22ae",
+    "provenance_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/checkpoint-0000.provenance.json",
+    "parent_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/1c2791c7ffd6e684409e/investigation/ab/parent-0105.pt",
+    "parent_sha256": "d4cbb31f361b0a317c0ac0fd40c9e1c0fb1b7932ae0abd3353a9ce6f9ab3f40b",
+    "sample_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/1c2791c7ffd6e684409e/investigation/ab/rollout-0106.npz",
+    "sample_sha256": "5acf1536fd0bcb520510dbdee60145adcc22169d3c51fdf00f1f429cb566d0ae",
+    "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/d3588ea57b7bfce5a8497db5f9d81ac0b4ccd8c9ecf2783156ddd4f9167f5a95/receipt.json",
+    "receipt_sha256": "d3588ea57b7bfce5a8497db5f9d81ac0b4ccd8c9ecf2783156ddd4f9167f5a95",
+    "dataset_sha256": "9c146fe9f411fb2c28b539318c80bb713661635177ac8642883a3a29c771822c",
+    "rollout": 106,
+    "parent_ppo_updates": 105,
+    "parent_optimizer_steps": 2078,
+    "landmark_checkpoint_sha256": "268040a94d8fdb031802bf235dc4fa7cd4a007f2f18b06439e8ab083eb15d10e",
+    "transitions": 10482,
+    "lanes": 75,
+    "physics_seed": 31001,
+    "behavior_policy_sha256": "47175991029c148f9c3e107b3afe777842e37a642ab48030f4c119f327049477",
+    "verified_columns": [
+      "slot",
+      "episode_tick",
+      "accepted_tick",
+      "raw_action",
+      "body_history",
+      "depth_history"
+    ],
+    "outcomes": {
+      "foot_side_collision": 51,
+      "hardware_limit_exceeded": 2,
+      "loaded_foot_slip": 17,
+      "course_exit": 5
+    }
+  },
+  "matched_training": {
+    "parent_sha256": "d4cbb31f361b0a317c0ac0fd40c9e1c0fb1b7932ae0abd3353a9ce6f9ab3f40b",
+    "sample_sha256": "5acf1536fd0bcb520510dbdee60145adcc22169d3c51fdf00f1f429cb566d0ae",
+    "receipt_sha256": "d3588ea57b7bfce5a8497db5f9d81ac0b4ccd8c9ecf2783156ddd4f9167f5a95",
+    "control_actor_gae_lambda": 0.95,
+    "treatment_actor_gae_lambda": 0.99,
+    "shared_critic_target_gae_lambda": 0.95,
+    "changed_advantages": 10407,
+    "mean_abs_advantage_delta": 0.8984190821647644,
+    "max_abs_advantage_delta": 1.6188454627990723,
+    "transitions": 10482,
+    "lanes": 75,
+    "teacher": false,
+    "minibatch_seed": 73001,
+    "optimizer_device": "cpu",
+    "shared_accepted_lr": 4.6875e-07,
+    "parent_optimizer_steps": 2078,
+    "matched_steps": 20,
+    "feature": "actor_gae_lambda",
+    "total_reward_delta": 0.0,
+    "nonzero_events": 0,
+    "attempts": [
+      {
+        "attempt": 0,
+        "initial_rate": 4.6875e-07,
+        "arms": {
+          "control": {
+            "steps": 20,
+            "kl": 0.0040539843030273914,
+            "rate": 4.6875e-07,
+            "backtracks": 0
+          },
+          "treatment": {
+            "steps": 20,
+            "kl": 0.0050604199059307575,
+            "rate": 4.6875e-07,
+            "backtracks": 0
+          }
+        }
+      }
+    ],
+    "children": {
+      "control": {
+        "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/1c2791c7ffd6e684409e/investigation/ab/control.pt",
+        "checkpoint_sha256": "982c836f606c48a4d9e95d34fa746240d60d68cd31647deef74821e3d45356fc",
+        "actor_sha256": "f9cbd20fb81faf8361c8a6d9f85ecc6982f956a0ad8a9aa3473005e78a5b3bd9",
+        "stats": {
+          "policy_loss": -0.003290932037634775,
+          "value_loss": 0.2401263125240803,
+          "entropy": -45.70696964263916,
+          "approx_kl": 0.0012635695058490846,
+          "ratio_clip_fraction": 0.006277824990684166,
+          "grad_norm": 38.48957996368408,
+          "optimizer_steps": 20,
+          "target_kl_reached": false,
+          "pre_update_log_prob_max_abs_error": 0.000102996826171875,
+          "pre_update_chunk_log_prob_max_abs_error": 0.000102996826171875,
+          "pre_update_log_prob_replay": "batched",
+          "post_update_exact_kl": 0.0040539843030273914,
+          "rejected_ppo_candidates": [],
+          "learning_rate": 4.6875e-07,
+          "next_learning_rate": 4.6875e-07,
+          "max_actor_head_change": 1.0564923286437988e-05,
+          "mean_action_std": 0.05003468319773674
+        }
+      },
+      "treatment": {
+        "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/1c2791c7ffd6e684409e/investigation/ab/treatment.pt",
+        "checkpoint_sha256": "2ae5fed6aabd436621aaed4ad1ae6558d801b77e7d689f0e24226426146c222a",
+        "actor_sha256": "3799e4eac2959c57720fd87480c4ccb09bf3b07afaa1a9f952d8bf376c1c83c3",
+        "stats": {
+          "policy_loss": -0.0037704303278587757,
+          "value_loss": 0.24010172262787818,
+          "entropy": -45.70697536468506,
+          "approx_kl": 0.0014519241372765856,
+          "ratio_clip_fraction": 0.008090532821370289,
+          "grad_norm": 35.32136068344116,
+          "optimizer_steps": 20,
+          "target_kl_reached": false,
+          "pre_update_log_prob_max_abs_error": 0.000102996826171875,
+          "pre_update_chunk_log_prob_max_abs_error": 0.000102996826171875,
+          "pre_update_log_prob_replay": "batched",
+          "post_update_exact_kl": 0.0050604199059307575,
+          "rejected_ppo_candidates": [],
+          "learning_rate": 4.6875e-07,
+          "next_learning_rate": 4.6875e-07,
+          "max_actor_head_change": 1.1010095477104187e-05,
+          "mean_action_std": 0.05003465712070465
+        }
+      }
+    }
+  },
+  "same_data_proof": {
+    "unchanged_input_columns": [
+      "accepted_tick",
+      "applied_target",
+      "batch_cut",
+      "before_first_riser",
+      "body_history",
+      "command",
+      "critic_input",
+      "depth_history",
+      "episode_tick",
+      "mapped_target",
+      "next_support_levels",
+      "next_value",
+      "old_log_prob",
+      "position_target",
+      "raw_action",
+      "returns",
+      "reward",
+      "slot",
+      "support_levels",
+      "terminal",
+      "value"
+    ],
+    "matched_minibatch_rng_after_fitting": true,
+    "mean_policy_max_abs_difference_by_tensor": {
+      "encoder.0.weight": 1.7061829566955566e-06,
+      "encoder.0.bias": 1.8328428268432617e-06,
+      "encoder.3.weight": 1.702830195426941e-05,
+      "encoder.3.bias": 4.5085325837135315e-06,
+      "encoder.5.weight": 1.134537160396576e-05,
+      "encoder.5.bias": 4.6156346797943115e-06,
+      "encoder.7.weight": 1.3247132301330566e-05,
+      "encoder.7.bias": 5.6549906730651855e-06,
+      "actor.0.weight": 1.3301614671945572e-05,
+      "actor.0.bias": 5.97536563873291e-06,
+      "actor.2.weight": 1.558661460876465e-05,
+      "actor.2.bias": 6.8247318267822266e-06,
+      "actor.4.weight": 9.778887033462524e-06,
+      "actor.4.bias": 5.206093192100525e-06,
+      "actor.6.weight": 7.1283429861068726e-06,
+      "actor.6.bias": 3.2745301723480225e-06
+    },
+    "critic_max_abs_difference_by_tensor": {
+      "0.weight": 8.142087608575821e-07,
+      "0.bias": 3.8743019104003906e-07,
+      "2.weight": 5.401670932769775e-07,
+      "2.bias": 3.1245872378349304e-07,
+      "4.weight": 3.8743019104003906e-07,
+      "4.bias": 2.421438694000244e-07
+    },
+    "trace_coefficients_20_decisions": {
+      "0.95": 0.3584859224085419,
+      "0.99": 0.8179069375972308
+    },
+    "joint_optimizer_gradient_clip": 1.0
+  }
+}

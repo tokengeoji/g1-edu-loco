@@ -1,0 +1,1016 @@
+{
+  "preregistration": {
+    "question": "Will a single extra hazard cost for a measured rear-foot strike on the outward face of the downhill departure platform reduce the recurring heel impacts? The earlier ordered-landing bonus reduced some other first collisions while leaving this outcome unchanged.",
+    "parent": "bd7226ebda552a07d644e0336f6ca66c711edb5f42bf27a8f2a623ca011408cc",
+    "training_rollout": 206,
+    "physics_seed": 31001,
+    "minibatch_seed": 73001,
+    "control": "unaltered PPO and original hazard costs",
+    "treatment": "one extra -0.5 for the guarded terminal downward-course departure face impact when the verified contact point is behind the ankle roll link origin in its own preexisting body frame; same rule for either foot. No cost for normal top contact or a front-foot contact. The correction goes to the action containing the actual contact tick.",
+    "constants": "Same parent and Adam, on-policy samples, optimizer learning rate, order, 20 steps and original evaluation return. No ground-truth features in actor input.",
+    "metrics": "75 matched nominal conditions; report first-contact collisions, rear departure strikes out of all 25 descents, competing termination reasons and safe finishes. Evaluate 20cm unseen 26.5 and 28.5cm going with varied start, friction, exposure delay, normal/sham/masked/swapped depth.",
+    "selection": "Keep as an experiment unless both primary safety measures improve, including safe finishes, without competing-hazard regression and with held-out support."
+  },
+  "source": {
+    "initialization_provenance_sha256": "5a5ac3e9342ef4077d984ebc91cec8100c3db4832f9ba55573adfdcfb44e22ae",
+    "provenance_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/checkpoint-0000.provenance.json",
+    "parent_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/trace-checkpoints/bd7226ebda552a07d644e0336f6ca66c711edb5f42bf27a8f2a623ca011408cc.pt",
+    "parent_sha256": "bd7226ebda552a07d644e0336f6ca66c711edb5f42bf27a8f2a623ca011408cc",
+    "sample_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/367ff94fb5a176505141/investigation/ab/rollout-0206.npz",
+    "sample_sha256": "ecc8e7f037b93228a7443d42630a05d57f1a60be2cf7d44ee850a21263f93c9d",
+    "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/cf9a3e507fb1cd290107453e84723b4ed400da75b3fb1c6c68ed09d8d717977f/receipt.json",
+    "receipt_sha256": "cf9a3e507fb1cd290107453e84723b4ed400da75b3fb1c6c68ed09d8d717977f",
+    "dataset_sha256": "d0dbbcc4cf9a6da16d774c64a9d6b25705df80298c89c6566015111bec37601a",
+    "rollout": 206,
+    "parent_ppo_updates": 205,
+    "parent_optimizer_steps": 4078,
+    "landmark_checkpoint_sha256": "268040a94d8fdb031802bf235dc4fa7cd4a007f2f18b06439e8ab083eb15d10e",
+    "transitions": 10252,
+    "lanes": 75,
+    "physics_seed": 31001,
+    "behavior_policy_sha256": "d29bb47addc485e4498df471a1e6755f17819072eecc19174cd37c8dbb72a37e",
+    "verified_columns": [
+      "slot",
+      "episode_tick",
+      "accepted_tick",
+      "raw_action",
+      "body_history",
+      "depth_history"
+    ],
+    "outcomes": {
+      "foot_side_collision": 54,
+      "loaded_foot_slip": 15,
+      "hardware_limit_exceeded": 3,
+      "body_collision": 1,
+      "course_exit": 2
+    }
+  },
+  "fit": {
+    "parent_sha256": "bd7226ebda552a07d644e0336f6ca66c711edb5f42bf27a8f2a623ca011408cc",
+    "sample_sha256": "ecc8e7f037b93228a7443d42630a05d57f1a60be2cf7d44ee850a21263f93c9d",
+    "receipt_sha256": "cf9a3e507fb1cd290107453e84723b4ed400da75b3fb1c6c68ed09d8d717977f",
+    "transitions": 10252,
+    "lanes": 75,
+    "teacher": false,
+    "minibatch_seed": 73001,
+    "optimizer_device": "cuda:0",
+    "shared_accepted_lr": 4.6875e-07,
+    "parent_optimizer_steps": 4078,
+    "matched_steps": 20,
+    "feature": "rear_departure_impact_cost",
+    "total_reward_delta": -5.5,
+    "nonzero_events": 11,
+    "attempts": [
+      {
+        "attempt": 0,
+        "initial_rate": 4.6875e-07,
+        "arms": {
+          "control": {
+            "steps": 20,
+            "kl": 0.003579952521249652,
+            "rate": 4.6875e-07,
+            "backtracks": 0
+          },
+          "treatment": {
+            "steps": 20,
+            "kl": 0.003474411554634571,
+            "rate": 4.6875e-07,
+            "backtracks": 0
+          }
+        }
+      }
+    ],
+    "children": {
+      "control": {
+        "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/367ff94fb5a176505141/investigation/ab/control.pt",
+        "checkpoint_sha256": "491a0183e9327d29b87779bd3ac7703fb56620920f621dd906f85cdf3a324332",
+        "actor_sha256": "746120e0cd853f8c6de1dd3cddd23c5739ad43979c49ed52bce19c19ddea4f4b",
+        "stats": {
+          "policy_loss": -0.0030858178972266613,
+          "value_loss": 0.16387544199824333,
+          "entropy": -45.701077461242676,
+          "approx_kl": 0.0010217185512348813,
+          "ratio_clip_fraction": 0.003667577196029015,
+          "grad_norm": 46.26293821334839,
+          "optimizer_steps": 20,
+          "target_kl_reached": false,
+          "pre_update_log_prob_max_abs_error": 9.5367431640625e-05,
+          "pre_update_chunk_log_prob_max_abs_error": 9.5367431640625e-05,
+          "pre_update_log_prob_replay": "batched",
+          "post_update_exact_kl": 0.003579952521249652,
+          "rejected_ppo_candidates": [],
+          "learning_rate": 4.6875e-07,
+          "next_learning_rate": 4.6875e-07,
+          "max_actor_head_change": 9.793788194656372e-06,
+          "mean_action_std": 0.05004480108618736
+        }
+      },
+      "treatment": {
+        "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/367ff94fb5a176505141/investigation/ab/treatment.pt",
+        "checkpoint_sha256": "4cf6b3eb5eeac6e941a740fe5d691478ca5e89d4bfcb867e26757d7d9a3d8ccc",
+        "actor_sha256": "6177dec0c5543a5c9b1d8b6a1a93049536738eccf865cc695ee401348206ec3d",
+        "stats": {
+          "policy_loss": -0.003154978179372847,
+          "value_loss": 0.17528333589434625,
+          "entropy": -45.70107841491699,
+          "approx_kl": 0.000973383121433654,
+          "ratio_clip_fraction": 0.003062817145837471,
+          "grad_norm": 46.11724233627319,
+          "optimizer_steps": 20,
+          "target_kl_reached": false,
+          "pre_update_log_prob_max_abs_error": 9.5367431640625e-05,
+          "pre_update_chunk_log_prob_max_abs_error": 9.5367431640625e-05,
+          "pre_update_log_prob_replay": "batched",
+          "post_update_exact_kl": 0.003474411554634571,
+          "rejected_ppo_candidates": [],
+          "learning_rate": 4.6875e-07,
+          "next_learning_rate": 4.6875e-07,
+          "max_actor_head_change": 1.0343268513679504e-05,
+          "mean_action_std": 0.05004480108618736
+        }
+      }
+    }
+  },
+  "physics_rewards": {
+    "reward_feature": "rear_departure_impact_cost",
+    "archive_sha256": "cf9a3e507fb1cd290107453e84723b4ed400da75b3fb1c6c68ed09d8d717977f",
+    "dataset_sha256": "d0dbbcc4cf9a6da16d774c64a9d6b25705df80298c89c6566015111bec37601a",
+    "checkpoint_sha256": "bd7226ebda552a07d644e0336f6ca66c711edb5f42bf27a8f2a623ca011408cc",
+    "nonzero_episodes": 11,
+    "total_reward_delta": -5.5,
+    "lanes": [
+      {
+        "slot": 0,
+        "course": "up",
+        "rise_m": 0.05,
+        "going_m": 0.25,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 1,
+        "course": "down",
+        "rise_m": 0.05,
+        "going_m": 0.25,
+        "outcome": "foot_side_collision",
+        "contact": {
+          "link": "right_ankle_roll_link",
+          "foot_local_contact_m": [
+            -0.055179884565601384,
+            0.02459359187799455,
+            -0.02941588323848162
+          ],
+          "rear": true
+        },
+        "credit_tick": 1224,
+        "reward_delta": -0.5
+      },
+      {
+        "slot": 2,
+        "course": "continuous",
+        "rise_m": 0.05,
+        "going_m": 0.25,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 3,
+        "course": "up",
+        "rise_m": 0.065,
+        "going_m": 0.25,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 4,
+        "course": "down",
+        "rise_m": 0.065,
+        "going_m": 0.25,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 5,
+        "course": "continuous",
+        "rise_m": 0.065,
+        "going_m": 0.25,
+        "outcome": "loaded_foot_slip",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 6,
+        "course": "up",
+        "rise_m": 0.1,
+        "going_m": 0.25,
+        "outcome": "loaded_foot_slip",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 7,
+        "course": "down",
+        "rise_m": 0.1,
+        "going_m": 0.25,
+        "outcome": "hardware_limit_exceeded",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 8,
+        "course": "continuous",
+        "rise_m": 0.1,
+        "going_m": 0.25,
+        "outcome": "loaded_foot_slip",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 9,
+        "course": "up",
+        "rise_m": 0.15,
+        "going_m": 0.25,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 10,
+        "course": "down",
+        "rise_m": 0.15,
+        "going_m": 0.25,
+        "outcome": "hardware_limit_exceeded",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 11,
+        "course": "continuous",
+        "rise_m": 0.15,
+        "going_m": 0.25,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 12,
+        "course": "up",
+        "rise_m": 0.2,
+        "going_m": 0.25,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 13,
+        "course": "down",
+        "rise_m": 0.2,
+        "going_m": 0.25,
+        "outcome": "foot_side_collision",
+        "contact": {
+          "link": "right_ankle_roll_link",
+          "foot_local_contact_m": [
+            -0.05586463860198533,
+            0.025742656932919265,
+            -0.029024527236994637
+          ],
+          "rear": true
+        },
+        "credit_tick": 1298,
+        "reward_delta": -0.5
+      },
+      {
+        "slot": 14,
+        "course": "continuous",
+        "rise_m": 0.2,
+        "going_m": 0.25,
+        "outcome": "body_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 15,
+        "course": "up",
+        "rise_m": 0.05,
+        "going_m": 0.26,
+        "outcome": "loaded_foot_slip",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 16,
+        "course": "down",
+        "rise_m": 0.05,
+        "going_m": 0.26,
+        "outcome": "foot_side_collision",
+        "contact": {
+          "link": "right_ankle_roll_link",
+          "foot_local_contact_m": [
+            -0.05206948369941247,
+            -0.025188181393915498,
+            -0.034547409482162124
+          ],
+          "rear": true
+        },
+        "credit_tick": 1222,
+        "reward_delta": -0.5
+      },
+      {
+        "slot": 17,
+        "course": "continuous",
+        "rise_m": 0.05,
+        "going_m": 0.26,
+        "outcome": "loaded_foot_slip",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 18,
+        "course": "up",
+        "rise_m": 0.065,
+        "going_m": 0.26,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 19,
+        "course": "down",
+        "rise_m": 0.065,
+        "going_m": 0.26,
+        "outcome": "course_exit",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 20,
+        "course": "continuous",
+        "rise_m": 0.065,
+        "going_m": 0.26,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 21,
+        "course": "up",
+        "rise_m": 0.1,
+        "going_m": 0.26,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 22,
+        "course": "down",
+        "rise_m": 0.1,
+        "going_m": 0.26,
+        "outcome": "foot_side_collision",
+        "contact": {
+          "link": "right_ankle_roll_link",
+          "foot_local_contact_m": [
+            0.002125935960291137,
+            -0.02996346274413495,
+            -0.023493428004097
+          ],
+          "rear": false
+        },
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 23,
+        "course": "continuous",
+        "rise_m": 0.1,
+        "going_m": 0.26,
+        "outcome": "loaded_foot_slip",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 24,
+        "course": "up",
+        "rise_m": 0.15,
+        "going_m": 0.26,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 25,
+        "course": "down",
+        "rise_m": 0.15,
+        "going_m": 0.26,
+        "outcome": "hardware_limit_exceeded",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 26,
+        "course": "continuous",
+        "rise_m": 0.15,
+        "going_m": 0.26,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 27,
+        "course": "up",
+        "rise_m": 0.2,
+        "going_m": 0.26,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 28,
+        "course": "down",
+        "rise_m": 0.2,
+        "going_m": 0.26,
+        "outcome": "foot_side_collision",
+        "contact": {
+          "link": "right_ankle_roll_link",
+          "foot_local_contact_m": [
+            -0.055342682759598624,
+            0.02509431977585863,
+            -0.0300842682879393
+          ],
+          "rear": true
+        },
+        "credit_tick": 1299,
+        "reward_delta": -0.5
+      },
+      {
+        "slot": 29,
+        "course": "continuous",
+        "rise_m": 0.2,
+        "going_m": 0.26,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 30,
+        "course": "up",
+        "rise_m": 0.05,
+        "going_m": 0.275,
+        "outcome": "loaded_foot_slip",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 31,
+        "course": "down",
+        "rise_m": 0.05,
+        "going_m": 0.275,
+        "outcome": "course_exit",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 32,
+        "course": "continuous",
+        "rise_m": 0.05,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 33,
+        "course": "up",
+        "rise_m": 0.065,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 34,
+        "course": "down",
+        "rise_m": 0.065,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 35,
+        "course": "continuous",
+        "rise_m": 0.065,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 36,
+        "course": "up",
+        "rise_m": 0.1,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 37,
+        "course": "down",
+        "rise_m": 0.1,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "contact": {
+          "link": "right_ankle_roll_link",
+          "foot_local_contact_m": [
+            -0.04950903543129181,
+            -0.025016059874270125,
+            -0.03497279113864986
+          ],
+          "rear": true
+        },
+        "credit_tick": 1280,
+        "reward_delta": -0.5
+      },
+      {
+        "slot": 38,
+        "course": "continuous",
+        "rise_m": 0.1,
+        "going_m": 0.275,
+        "outcome": "loaded_foot_slip",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 39,
+        "course": "up",
+        "rise_m": 0.15,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 40,
+        "course": "down",
+        "rise_m": 0.15,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "contact": {
+          "link": "right_ankle_roll_link",
+          "foot_local_contact_m": [
+            -0.05544385273368176,
+            0.024262505265498967,
+            -0.030653684701863478
+          ],
+          "rear": true
+        },
+        "credit_tick": 1279,
+        "reward_delta": -0.5
+      },
+      {
+        "slot": 41,
+        "course": "continuous",
+        "rise_m": 0.15,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 42,
+        "course": "up",
+        "rise_m": 0.2,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 43,
+        "course": "down",
+        "rise_m": 0.2,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "contact": {
+          "link": "right_ankle_roll_link",
+          "foot_local_contact_m": [
+            -0.05555500156517577,
+            0.025169832845497692,
+            -0.029088684672141367
+          ],
+          "rear": true
+        },
+        "credit_tick": 1293,
+        "reward_delta": -0.5
+      },
+      {
+        "slot": 44,
+        "course": "continuous",
+        "rise_m": 0.2,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 45,
+        "course": "up",
+        "rise_m": 0.05,
+        "going_m": 0.29,
+        "outcome": "loaded_foot_slip",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 46,
+        "course": "down",
+        "rise_m": 0.05,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 47,
+        "course": "continuous",
+        "rise_m": 0.05,
+        "going_m": 0.29,
+        "outcome": "loaded_foot_slip",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 48,
+        "course": "up",
+        "rise_m": 0.065,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 49,
+        "course": "down",
+        "rise_m": 0.065,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 50,
+        "course": "continuous",
+        "rise_m": 0.065,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 51,
+        "course": "up",
+        "rise_m": 0.1,
+        "going_m": 0.29,
+        "outcome": "loaded_foot_slip",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 52,
+        "course": "down",
+        "rise_m": 0.1,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 53,
+        "course": "continuous",
+        "rise_m": 0.1,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 54,
+        "course": "up",
+        "rise_m": 0.15,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 55,
+        "course": "down",
+        "rise_m": 0.15,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "contact": {
+          "link": "right_ankle_roll_link",
+          "foot_local_contact_m": [
+            -0.055430164195748644,
+            0.024809224336128307,
+            -0.02970888768934464
+          ],
+          "rear": true
+        },
+        "credit_tick": 1289,
+        "reward_delta": -0.5
+      },
+      {
+        "slot": 56,
+        "course": "continuous",
+        "rise_m": 0.15,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 57,
+        "course": "up",
+        "rise_m": 0.2,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 58,
+        "course": "down",
+        "rise_m": 0.2,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "contact": {
+          "link": "right_ankle_roll_link",
+          "foot_local_contact_m": [
+            -0.05538895025804692,
+            0.02513151024597153,
+            -0.03010467373694472
+          ],
+          "rear": true
+        },
+        "credit_tick": 1295,
+        "reward_delta": -0.5
+      },
+      {
+        "slot": 59,
+        "course": "continuous",
+        "rise_m": 0.2,
+        "going_m": 0.29,
+        "outcome": "loaded_foot_slip",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 60,
+        "course": "up",
+        "rise_m": 0.05,
+        "going_m": 0.3,
+        "outcome": "loaded_foot_slip",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 61,
+        "course": "down",
+        "rise_m": 0.05,
+        "going_m": 0.3,
+        "outcome": "foot_side_collision",
+        "contact": {
+          "link": "right_ankle_roll_link",
+          "foot_local_contact_m": [
+            0.05023177203121859,
+            0.030005746722339664,
+            -0.02349150896323453
+          ],
+          "rear": false
+        },
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 62,
+        "course": "continuous",
+        "rise_m": 0.05,
+        "going_m": 0.3,
+        "outcome": "loaded_foot_slip",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 63,
+        "course": "up",
+        "rise_m": 0.065,
+        "going_m": 0.3,
+        "outcome": "loaded_foot_slip",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 64,
+        "course": "down",
+        "rise_m": 0.065,
+        "going_m": 0.3,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 65,
+        "course": "continuous",
+        "rise_m": 0.065,
+        "going_m": 0.3,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 66,
+        "course": "up",
+        "rise_m": 0.1,
+        "going_m": 0.3,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 67,
+        "course": "down",
+        "rise_m": 0.1,
+        "going_m": 0.3,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 68,
+        "course": "continuous",
+        "rise_m": 0.1,
+        "going_m": 0.3,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 69,
+        "course": "up",
+        "rise_m": 0.15,
+        "going_m": 0.3,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 70,
+        "course": "down",
+        "rise_m": 0.15,
+        "going_m": 0.3,
+        "outcome": "foot_side_collision",
+        "contact": {
+          "link": "right_ankle_roll_link",
+          "foot_local_contact_m": [
+            -0.003947626301427988,
+            0.030103674946079184,
+            -0.022198265102819054
+          ],
+          "rear": true
+        },
+        "credit_tick": 1273,
+        "reward_delta": -0.5
+      },
+      {
+        "slot": 71,
+        "course": "continuous",
+        "rise_m": 0.15,
+        "going_m": 0.3,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 72,
+        "course": "up",
+        "rise_m": 0.2,
+        "going_m": 0.3,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 73,
+        "course": "down",
+        "rise_m": 0.2,
+        "going_m": 0.3,
+        "outcome": "foot_side_collision",
+        "contact": {
+          "link": "left_ankle_roll_link",
+          "foot_local_contact_m": [
+            -0.05526254614259449,
+            0.02598368504816343,
+            -0.02661595824530493
+          ],
+          "rear": true
+        },
+        "credit_tick": 1555,
+        "reward_delta": -0.5
+      },
+      {
+        "slot": 74,
+        "course": "continuous",
+        "rise_m": 0.2,
+        "going_m": 0.3,
+        "outcome": "foot_side_collision",
+        "contact": null,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      }
+    ]
+  },
+  "between_child_weights_max_abs": {
+    "encoder.0.weight": 3.129243850708008e-07,
+    "encoder.0.bias": 2.086162567138672e-07,
+    "encoder.3.weight": 3.688037395477295e-06,
+    "encoder.3.bias": 4.302710294723511e-07,
+    "encoder.5.weight": 1.993030309677124e-06,
+    "encoder.5.bias": 6.705522537231445e-07,
+    "encoder.7.weight": 1.5497207641601562e-06,
+    "encoder.7.bias": 6.370246410369873e-07,
+    "actor.0.weight": 2.6971101760864258e-06,
+    "actor.0.bias": 8.195638656616211e-07,
+    "actor.2.weight": 2.2167805582284927e-06,
+    "actor.2.bias": 1.2442469596862793e-06,
+    "actor.4.weight": 2.1941959857940674e-06,
+    "actor.4.bias": 9.015202522277832e-07,
+    "actor.6.weight": 1.2814998626708984e-06,
+    "actor.6.bias": 8.265487849712372e-07
+  }
+}

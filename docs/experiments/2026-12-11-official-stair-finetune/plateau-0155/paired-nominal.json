@@ -1,0 +1,1467 @@
+{
+  "canonical_first_contact_source": "simulation/isaaclab/stair_first_contact.py",
+  "per_lane_crosscheck_against_independent_reconstruction": true,
+  "seed": 31001,
+  "trials_per_condition_in_each_panel": 1,
+  "panels": {
+    "control": {
+      "checkpoint_sha256": "15ecdd246b9752ceab09ea4514801e433430fbe0ac3d8c910bd2bc9a4389b31a",
+      "actor_sha256": "e98aed6d614894ba6360b76b0d2250814c9922cad3b1da295b06e79277906df6",
+      "raw_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/6c3841f3d7e34fb54d29/investigation/ab/control/partial-traces/all-rollouts/1dcb13f1cc036bd1ec46b210d3fa34eedf73c69b014acd873bae085d8486326d/receipt.json",
+      "raw_receipt_sha256": "1dcb13f1cc036bd1ec46b210d3fa34eedf73c69b014acd873bae085d8486326d",
+      "raw_dataset": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/6c3841f3d7e34fb54d29/investigation/ab/control/partial-traces/all-rollouts/1dcb13f1cc036bd1ec46b210d3fa34eedf73c69b014acd873bae085d8486326d/episodes.npz",
+      "dataset_sha256": "856e872ace3bcf5dc3ecf7fc469e403346eafc842f61e68eedcabc2b87445f78",
+      "by_course": {
+        "up": {
+          "trials": 25,
+          "ordered_first_support_clear": 9,
+          "chronological_first_support": 9,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 9,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 25,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 9,
+          "first_surface_or_lip_collision": 14,
+          "immediate_first_surface_or_lip": 14,
+          "terminal_collision_on_first_stair_contact": 14,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 14,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 22,
+            "loaded_foot_slip": 3
+          },
+          "mean_base_return": -3.3936010474055407
+        },
+        "down": {
+          "trials": 25,
+          "ordered_first_support_clear": 3,
+          "chronological_first_support": 3,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 8,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 25,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 3,
+          "first_surface_or_lip_collision": 22,
+          "immediate_first_surface_or_lip": 17,
+          "terminal_collision_on_first_stair_contact": 17,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 22,
+          "descent_approach_lip_collision": 22,
+          "safe_complete": 0,
+          "outcomes": {
+            "course_exit": 1,
+            "foot_side_collision": 24
+          },
+          "mean_base_return": -3.424945456778298
+        },
+        "continuous": {
+          "trials": 25,
+          "ordered_first_support_clear": 7,
+          "chronological_first_support": 7,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 7,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 25,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 7,
+          "first_surface_or_lip_collision": 15,
+          "immediate_first_surface_or_lip": 15,
+          "terminal_collision_on_first_stair_contact": 15,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 15,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 21,
+            "loaded_foot_slip": 4
+          },
+          "mean_base_return": -3.7446869094680015
+        }
+      },
+      "total": {
+        "trials": 75,
+        "ordered_first_support_clear": 19,
+        "chronological_first_support": 19,
+        "terminal_lip_after_first_ordered_support": 0,
+        "ordered_levels": 24,
+        "collision_on_first_stair_contact_later_treads_only": 0,
+        "first_stair_contact_observed": 75,
+        "first_stair_contact_later_treads_only": 0,
+        "ordered_first_support_observed": 19,
+        "first_surface_or_lip_collision": 51,
+        "immediate_first_surface_or_lip": 46,
+        "terminal_collision_on_first_stair_contact": 46,
+        "first_interaction_later_tread_collision": 0,
+        "later_tread_terminal_before_first_ordered_support": 0,
+        "terminal_stair_collision_before_first_ordered_support": 51,
+        "descent_approach_lip_collision": 22,
+        "safe_complete": 0,
+        "outcomes": {
+          "foot_side_collision": 67,
+          "course_exit": 1,
+          "loaded_foot_slip": 7
+        },
+        "mean_base_return": -3.5210778045506133
+      },
+      "by_course_and_height": [
+        {
+          "course": "continuous",
+          "rise_mm": 50,
+          "trials": 5,
+          "ordered_first_support_clear": 0,
+          "chronological_first_support": 0,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 0,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 0,
+          "first_surface_or_lip_collision": 5,
+          "immediate_first_surface_or_lip": 5,
+          "terminal_collision_on_first_stair_contact": 5,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 5,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 5
+          },
+          "mean_base_return": -3.8314677106585906
+        },
+        {
+          "course": "continuous",
+          "rise_mm": 65,
+          "trials": 5,
+          "ordered_first_support_clear": 0,
+          "chronological_first_support": 0,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 0,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 0,
+          "first_surface_or_lip_collision": 5,
+          "immediate_first_surface_or_lip": 5,
+          "terminal_collision_on_first_stair_contact": 5,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 5,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 5
+          },
+          "mean_base_return": -3.835190057193889
+        },
+        {
+          "course": "continuous",
+          "rise_mm": 100,
+          "trials": 5,
+          "ordered_first_support_clear": 0,
+          "chronological_first_support": 0,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 0,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 0,
+          "first_surface_or_lip_collision": 2,
+          "immediate_first_surface_or_lip": 2,
+          "terminal_collision_on_first_stair_contact": 2,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 2,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "loaded_foot_slip": 3,
+            "foot_side_collision": 2
+          },
+          "mean_base_return": -3.7925556898287205
+        },
+        {
+          "course": "continuous",
+          "rise_mm": 150,
+          "trials": 5,
+          "ordered_first_support_clear": 4,
+          "chronological_first_support": 4,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 4,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 4,
+          "first_surface_or_lip_collision": 1,
+          "immediate_first_surface_or_lip": 1,
+          "terminal_collision_on_first_stair_contact": 1,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 1,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 4,
+            "loaded_foot_slip": 1
+          },
+          "mean_base_return": -3.6020123270851316
+        },
+        {
+          "course": "continuous",
+          "rise_mm": 200,
+          "trials": 5,
+          "ordered_first_support_clear": 3,
+          "chronological_first_support": 3,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 3,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 3,
+          "first_surface_or_lip_collision": 2,
+          "immediate_first_surface_or_lip": 2,
+          "terminal_collision_on_first_stair_contact": 2,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 2,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 5
+          },
+          "mean_base_return": -3.6622087625736826
+        },
+        {
+          "course": "down",
+          "rise_mm": 50,
+          "trials": 5,
+          "ordered_first_support_clear": 2,
+          "chronological_first_support": 2,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 6,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 2,
+          "first_surface_or_lip_collision": 3,
+          "immediate_first_surface_or_lip": 1,
+          "terminal_collision_on_first_stair_contact": 1,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 3,
+          "descent_approach_lip_collision": 3,
+          "safe_complete": 0,
+          "outcomes": {
+            "course_exit": 1,
+            "foot_side_collision": 4
+          },
+          "mean_base_return": -2.9891469085135354
+        },
+        {
+          "course": "down",
+          "rise_mm": 65,
+          "trials": 5,
+          "ordered_first_support_clear": 1,
+          "chronological_first_support": 1,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 2,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 1,
+          "first_surface_or_lip_collision": 4,
+          "immediate_first_surface_or_lip": 1,
+          "terminal_collision_on_first_stair_contact": 1,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 4,
+          "descent_approach_lip_collision": 4,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 5
+          },
+          "mean_base_return": -3.3437812223454877
+        },
+        {
+          "course": "down",
+          "rise_mm": 100,
+          "trials": 5,
+          "ordered_first_support_clear": 0,
+          "chronological_first_support": 0,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 0,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 0,
+          "first_surface_or_lip_collision": 5,
+          "immediate_first_surface_or_lip": 5,
+          "terminal_collision_on_first_stair_contact": 5,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 5,
+          "descent_approach_lip_collision": 5,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 5
+          },
+          "mean_base_return": -3.586990801473501
+        },
+        {
+          "course": "down",
+          "rise_mm": 150,
+          "trials": 5,
+          "ordered_first_support_clear": 0,
+          "chronological_first_support": 0,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 0,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 0,
+          "first_surface_or_lip_collision": 5,
+          "immediate_first_surface_or_lip": 5,
+          "terminal_collision_on_first_stair_contact": 5,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 5,
+          "descent_approach_lip_collision": 5,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 5
+          },
+          "mean_base_return": -3.5959385406053386
+        },
+        {
+          "course": "down",
+          "rise_mm": 200,
+          "trials": 5,
+          "ordered_first_support_clear": 0,
+          "chronological_first_support": 0,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 0,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 0,
+          "first_surface_or_lip_collision": 5,
+          "immediate_first_surface_or_lip": 5,
+          "terminal_collision_on_first_stair_contact": 5,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 5,
+          "descent_approach_lip_collision": 5,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 5
+          },
+          "mean_base_return": -3.608869810953627
+        },
+        {
+          "course": "up",
+          "rise_mm": 50,
+          "trials": 5,
+          "ordered_first_support_clear": 0,
+          "chronological_first_support": 0,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 0,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 0,
+          "first_surface_or_lip_collision": 5,
+          "immediate_first_surface_or_lip": 5,
+          "terminal_collision_on_first_stair_contact": 5,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 5,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 5
+          },
+          "mean_base_return": -3.591455917385722
+        },
+        {
+          "course": "up",
+          "rise_mm": 65,
+          "trials": 5,
+          "ordered_first_support_clear": 0,
+          "chronological_first_support": 0,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 0,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 0,
+          "first_surface_or_lip_collision": 5,
+          "immediate_first_surface_or_lip": 5,
+          "terminal_collision_on_first_stair_contact": 5,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 5,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 5
+          },
+          "mean_base_return": -3.5938289903840195
+        },
+        {
+          "course": "up",
+          "rise_mm": 100,
+          "trials": 5,
+          "ordered_first_support_clear": 0,
+          "chronological_first_support": 0,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 0,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 0,
+          "first_surface_or_lip_collision": 3,
+          "immediate_first_surface_or_lip": 3,
+          "terminal_collision_on_first_stair_contact": 3,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 3,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 3,
+            "loaded_foot_slip": 2
+          },
+          "mean_base_return": -3.566677975889006
+        },
+        {
+          "course": "up",
+          "rise_mm": 150,
+          "trials": 5,
+          "ordered_first_support_clear": 5,
+          "chronological_first_support": 5,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 5,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 5,
+          "first_surface_or_lip_collision": 0,
+          "immediate_first_surface_or_lip": 0,
+          "terminal_collision_on_first_stair_contact": 0,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 0,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "loaded_foot_slip": 1,
+            "foot_side_collision": 4
+          },
+          "mean_base_return": -3.0533619841662896
+        },
+        {
+          "course": "up",
+          "rise_mm": 200,
+          "trials": 5,
+          "ordered_first_support_clear": 4,
+          "chronological_first_support": 4,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 4,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 4,
+          "first_surface_or_lip_collision": 1,
+          "immediate_first_surface_or_lip": 1,
+          "terminal_collision_on_first_stair_contact": 1,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 1,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 5
+          },
+          "mean_base_return": -3.162680369202664
+        }
+      ],
+      "downhill_lip_geometry": {
+        "vertical_face_below_top": 22
+      },
+      "downhill_lip_foot": {
+        "right_ankle_roll_link": 22
+      },
+      "high_20cm_upward_entry": {
+        "trials": 10,
+        "safe_complete": 0,
+        "first_encounter_collision": 3,
+        "collision_on_later_tread": 0,
+        "terminal_collision_on_any_stair_before_first_ordered_support": 3,
+        "foot_side_on_first_encounter": {
+          "right": 3
+        },
+        "striking_foot_final_strictly_precontact_z_relative_first_top_m": {
+          "n": 3,
+          "median": -0.1677151773841598,
+          "min": -0.1685768549185246,
+          "max": -0.16566588262411813
+        },
+        "striking_foot_edge_crossing_clearance_before_first_contact_m": {
+          "n": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "striking_foot_last_lift_s_from_command": {
+          "n": 3,
+          "median": 1.072,
+          "min": 1.072,
+          "max": 1.084
+        }
+      },
+      "last_lift_to_first_impact": {
+        "all": {
+          "first_encounter_foot_collisions": 46,
+          "observed_last_lift_to_impact_s": {
+            "n": 46,
+            "median": 0.347,
+            "min": 0.27,
+            "max": 0.51
+          },
+          "observed_policy_decisions": {
+            "n": 46,
+            "median": 17.0,
+            "min": 13,
+            "max": 26
+          },
+          "missing_last_lift": 0,
+          "decisions_histogram": {
+            "13": 2,
+            "14": 6,
+            "15": 10,
+            "16": 5,
+            "18": 4,
+            "19": 1,
+            "20": 1,
+            "22": 3,
+            "23": 4,
+            "24": 3,
+            "25": 6,
+            "26": 1
+          }
+        },
+        "up": {
+          "first_encounter_foot_collisions": 14,
+          "observed_last_lift_to_impact_s": {
+            "n": 14,
+            "median": 0.299,
+            "min": 0.276,
+            "max": 0.372
+          },
+          "observed_policy_decisions": {
+            "n": 14,
+            "median": 15.0,
+            "min": 14,
+            "max": 18
+          },
+          "missing_last_lift": 0,
+          "decisions_histogram": {
+            "14": 3,
+            "15": 6,
+            "16": 2,
+            "18": 3
+          }
+        },
+        "down": {
+          "first_encounter_foot_collisions": 17,
+          "observed_last_lift_to_impact_s": {
+            "n": 17,
+            "median": 0.488,
+            "min": 0.434,
+            "max": 0.51
+          },
+          "observed_policy_decisions": {
+            "n": 17,
+            "median": 24,
+            "min": 22,
+            "max": 26
+          },
+          "missing_last_lift": 0,
+          "decisions_histogram": {
+            "22": 3,
+            "23": 4,
+            "24": 3,
+            "25": 6,
+            "26": 1
+          }
+        },
+        "continuous": {
+          "first_encounter_foot_collisions": 15,
+          "observed_last_lift_to_impact_s": {
+            "n": 15,
+            "median": 0.306,
+            "min": 0.27,
+            "max": 0.386
+          },
+          "observed_policy_decisions": {
+            "n": 15,
+            "median": 15,
+            "min": 13,
+            "max": 20
+          },
+          "missing_last_lift": 0,
+          "decisions_histogram": {
+            "13": 2,
+            "14": 3,
+            "15": 4,
+            "16": 3,
+            "18": 1,
+            "19": 1,
+            "20": 1
+          }
+        },
+        "20cm_upward_entry": {
+          "first_encounter_foot_collisions": 3,
+          "observed_last_lift_to_impact_s": {
+            "n": 3,
+            "median": 0.326,
+            "min": 0.316,
+            "max": 0.334
+          },
+          "observed_policy_decisions": {
+            "n": 3,
+            "median": 16,
+            "min": 16,
+            "max": 16
+          },
+          "missing_last_lift": 0,
+          "decisions_histogram": {
+            "16": 3
+          }
+        }
+      },
+      "last_lift_definition": "The striking-foot toe rose at least 2 cm above its settled standing height for 20 ms. Only strictly pre-encounter toe trajectories and terminal foot collisions coincident with first contact enter this diagnostic. Policy decisions are counted from onset, inclusive, to impact, exclusive, in the native 20ms policy log.",
+      "competing_failure_accounting": {
+        "no_stair_encounter": 0,
+        "reason_if_no_stair_encounter": {},
+        "feet_or_body_collisions_after_first_encounter": 21,
+        "positive_return_failed_trials": 0,
+        "highest_return": -2.133538261746473,
+        "highest_return_termination": [
+          "foot_side_collision"
+        ]
+      },
+      "slip_before_forward_command": 0,
+      "precommand_release_landings": [],
+      "contact_points_lane_center_max_displacement_m": 0.60308837890625,
+      "source_toe_measurements": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/6c3841f3d7e34fb54d29/investigation/ab/control/precontact-toes.json"
+    },
+    "treatment": {
+      "checkpoint_sha256": "c743441f60c5db3756d517b51d6451303ab0ce8a347248589c529fa121aeefe6",
+      "actor_sha256": "5780edae234e2568a11dd36b265fa3b467c6a7cb92bfcfe1cd5dadd0cfc6e62b",
+      "raw_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/6c3841f3d7e34fb54d29/investigation/ab/treatment/partial-traces/all-rollouts/3f461630be59df62d7cd4c3a053356d20fd65b5ea45292309b7fd56847de55e2/receipt.json",
+      "raw_receipt_sha256": "3f461630be59df62d7cd4c3a053356d20fd65b5ea45292309b7fd56847de55e2",
+      "raw_dataset": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/6c3841f3d7e34fb54d29/investigation/ab/treatment/partial-traces/all-rollouts/3f461630be59df62d7cd4c3a053356d20fd65b5ea45292309b7fd56847de55e2/episodes.npz",
+      "dataset_sha256": "ffc388a3124413ea08f11e7bb1c5e4d08ad66e803b4f9ddb4818ecbd1124e516",
+      "by_course": {
+        "up": {
+          "trials": 25,
+          "ordered_first_support_clear": 8,
+          "chronological_first_support": 8,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 8,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 25,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 8,
+          "first_surface_or_lip_collision": 12,
+          "immediate_first_surface_or_lip": 12,
+          "terminal_collision_on_first_stair_contact": 12,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 12,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 20,
+            "loaded_foot_slip": 5
+          },
+          "mean_base_return": -3.4055046264353814
+        },
+        "down": {
+          "trials": 25,
+          "ordered_first_support_clear": 5,
+          "chronological_first_support": 6,
+          "terminal_lip_after_first_ordered_support": 1,
+          "ordered_levels": 16,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 25,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 6,
+          "first_surface_or_lip_collision": 20,
+          "immediate_first_surface_or_lip": 17,
+          "terminal_collision_on_first_stair_contact": 17,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 19,
+          "descent_approach_lip_collision": 20,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 23,
+            "course_exit": 2
+          },
+          "mean_base_return": -3.2783035579157214
+        },
+        "continuous": {
+          "trials": 25,
+          "ordered_first_support_clear": 7,
+          "chronological_first_support": 7,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 8,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 25,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 7,
+          "first_surface_or_lip_collision": 12,
+          "immediate_first_surface_or_lip": 12,
+          "terminal_collision_on_first_stair_contact": 12,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 12,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 18,
+            "loaded_foot_slip": 7
+          },
+          "mean_base_return": -3.725305033217627
+        }
+      },
+      "total": {
+        "trials": 75,
+        "ordered_first_support_clear": 20,
+        "chronological_first_support": 21,
+        "terminal_lip_after_first_ordered_support": 1,
+        "ordered_levels": 32,
+        "collision_on_first_stair_contact_later_treads_only": 0,
+        "first_stair_contact_observed": 75,
+        "first_stair_contact_later_treads_only": 0,
+        "ordered_first_support_observed": 21,
+        "first_surface_or_lip_collision": 44,
+        "immediate_first_surface_or_lip": 41,
+        "terminal_collision_on_first_stair_contact": 41,
+        "first_interaction_later_tread_collision": 0,
+        "later_tread_terminal_before_first_ordered_support": 0,
+        "terminal_stair_collision_before_first_ordered_support": 43,
+        "descent_approach_lip_collision": 20,
+        "safe_complete": 0,
+        "outcomes": {
+          "foot_side_collision": 61,
+          "loaded_foot_slip": 12,
+          "course_exit": 2
+        },
+        "mean_base_return": -3.469704405856244
+      },
+      "by_course_and_height": [
+        {
+          "course": "continuous",
+          "rise_mm": 50,
+          "trials": 5,
+          "ordered_first_support_clear": 0,
+          "chronological_first_support": 0,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 0,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 0,
+          "first_surface_or_lip_collision": 5,
+          "immediate_first_surface_or_lip": 5,
+          "terminal_collision_on_first_stair_contact": 5,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 5,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 5
+          },
+          "mean_base_return": -3.831628909778233
+        },
+        {
+          "course": "continuous",
+          "rise_mm": 65,
+          "trials": 5,
+          "ordered_first_support_clear": 0,
+          "chronological_first_support": 0,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 0,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 0,
+          "first_surface_or_lip_collision": 5,
+          "immediate_first_surface_or_lip": 5,
+          "terminal_collision_on_first_stair_contact": 5,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 5,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 5
+          },
+          "mean_base_return": -3.835174729737363
+        },
+        {
+          "course": "continuous",
+          "rise_mm": 100,
+          "trials": 5,
+          "ordered_first_support_clear": 0,
+          "chronological_first_support": 0,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 0,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 0,
+          "first_surface_or_lip_collision": 0,
+          "immediate_first_surface_or_lip": 0,
+          "terminal_collision_on_first_stair_contact": 0,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 0,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "loaded_foot_slip": 5
+          },
+          "mean_base_return": -3.755568233824571
+        },
+        {
+          "course": "continuous",
+          "rise_mm": 150,
+          "trials": 5,
+          "ordered_first_support_clear": 3,
+          "chronological_first_support": 3,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 4,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 3,
+          "first_surface_or_lip_collision": 1,
+          "immediate_first_surface_or_lip": 1,
+          "terminal_collision_on_first_stair_contact": 1,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 1,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 3,
+            "loaded_foot_slip": 2
+          },
+          "mean_base_return": -3.6012357278163747
+        },
+        {
+          "course": "continuous",
+          "rise_mm": 200,
+          "trials": 5,
+          "ordered_first_support_clear": 4,
+          "chronological_first_support": 4,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 4,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 4,
+          "first_surface_or_lip_collision": 1,
+          "immediate_first_surface_or_lip": 1,
+          "terminal_collision_on_first_stair_contact": 1,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 1,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 5
+          },
+          "mean_base_return": -3.602917564931598
+        },
+        {
+          "course": "down",
+          "rise_mm": 50,
+          "trials": 5,
+          "ordered_first_support_clear": 3,
+          "chronological_first_support": 4,
+          "terminal_lip_after_first_ordered_support": 1,
+          "ordered_levels": 11,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 4,
+          "first_surface_or_lip_collision": 2,
+          "immediate_first_surface_or_lip": 0,
+          "terminal_collision_on_first_stair_contact": 0,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 1,
+          "descent_approach_lip_collision": 2,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 3,
+            "course_exit": 2
+          },
+          "mean_base_return": -2.513940838106205
+        },
+        {
+          "course": "down",
+          "rise_mm": 65,
+          "trials": 5,
+          "ordered_first_support_clear": 2,
+          "chronological_first_support": 2,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 5,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 2,
+          "first_surface_or_lip_collision": 3,
+          "immediate_first_surface_or_lip": 2,
+          "terminal_collision_on_first_stair_contact": 2,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 3,
+          "descent_approach_lip_collision": 3,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 5
+          },
+          "mean_base_return": -3.0857611377973275
+        },
+        {
+          "course": "down",
+          "rise_mm": 100,
+          "trials": 5,
+          "ordered_first_support_clear": 0,
+          "chronological_first_support": 0,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 0,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 0,
+          "first_surface_or_lip_collision": 5,
+          "immediate_first_surface_or_lip": 5,
+          "terminal_collision_on_first_stair_contact": 5,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 5,
+          "descent_approach_lip_collision": 5,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 5
+          },
+          "mean_base_return": -3.5865752748299036
+        },
+        {
+          "course": "down",
+          "rise_mm": 150,
+          "trials": 5,
+          "ordered_first_support_clear": 0,
+          "chronological_first_support": 0,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 0,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 0,
+          "first_surface_or_lip_collision": 5,
+          "immediate_first_surface_or_lip": 5,
+          "terminal_collision_on_first_stair_contact": 5,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 5,
+          "descent_approach_lip_collision": 5,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 5
+          },
+          "mean_base_return": -3.5959678283168857
+        },
+        {
+          "course": "down",
+          "rise_mm": 200,
+          "trials": 5,
+          "ordered_first_support_clear": 0,
+          "chronological_first_support": 0,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 0,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 0,
+          "first_surface_or_lip_collision": 5,
+          "immediate_first_surface_or_lip": 5,
+          "terminal_collision_on_first_stair_contact": 5,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 5,
+          "descent_approach_lip_collision": 5,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 5
+          },
+          "mean_base_return": -3.6092727105282805
+        },
+        {
+          "course": "up",
+          "rise_mm": 50,
+          "trials": 5,
+          "ordered_first_support_clear": 0,
+          "chronological_first_support": 0,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 0,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 0,
+          "first_surface_or_lip_collision": 5,
+          "immediate_first_surface_or_lip": 5,
+          "terminal_collision_on_first_stair_contact": 5,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 5,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 5
+          },
+          "mean_base_return": -3.5911468269540476
+        },
+        {
+          "course": "up",
+          "rise_mm": 65,
+          "trials": 5,
+          "ordered_first_support_clear": 0,
+          "chronological_first_support": 0,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 0,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 0,
+          "first_surface_or_lip_collision": 5,
+          "immediate_first_surface_or_lip": 5,
+          "terminal_collision_on_first_stair_contact": 5,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 5,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 5
+          },
+          "mean_base_return": -3.5950422094311953
+        },
+        {
+          "course": "up",
+          "rise_mm": 100,
+          "trials": 5,
+          "ordered_first_support_clear": 0,
+          "chronological_first_support": 0,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 0,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 0,
+          "first_surface_or_lip_collision": 1,
+          "immediate_first_surface_or_lip": 1,
+          "terminal_collision_on_first_stair_contact": 1,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 1,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "loaded_foot_slip": 4,
+            "foot_side_collision": 1
+          },
+          "mean_base_return": -3.5325423108200793
+        },
+        {
+          "course": "up",
+          "rise_mm": 150,
+          "trials": 5,
+          "ordered_first_support_clear": 4,
+          "chronological_first_support": 4,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 4,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 4,
+          "first_surface_or_lip_collision": 0,
+          "immediate_first_surface_or_lip": 0,
+          "terminal_collision_on_first_stair_contact": 0,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 0,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 4,
+            "loaded_foot_slip": 1
+          },
+          "mean_base_return": -3.144612655600958
+        },
+        {
+          "course": "up",
+          "rise_mm": 200,
+          "trials": 5,
+          "ordered_first_support_clear": 4,
+          "chronological_first_support": 4,
+          "terminal_lip_after_first_ordered_support": 0,
+          "ordered_levels": 4,
+          "collision_on_first_stair_contact_later_treads_only": 0,
+          "first_stair_contact_observed": 5,
+          "first_stair_contact_later_treads_only": 0,
+          "ordered_first_support_observed": 4,
+          "first_surface_or_lip_collision": 1,
+          "immediate_first_surface_or_lip": 1,
+          "terminal_collision_on_first_stair_contact": 1,
+          "first_interaction_later_tread_collision": 0,
+          "later_tread_terminal_before_first_ordered_support": 0,
+          "terminal_stair_collision_before_first_ordered_support": 1,
+          "descent_approach_lip_collision": 0,
+          "safe_complete": 0,
+          "outcomes": {
+            "foot_side_collision": 5
+          },
+          "mean_base_return": -3.1641791293706243
+        }
+      ],
+      "downhill_lip_geometry": {
+        "vertical_face_below_top": 20
+      },
+      "downhill_lip_foot": {
+        "right_ankle_roll_link": 20
+      },
+      "high_20cm_upward_entry": {
+        "trials": 10,
+        "safe_complete": 0,
+        "first_encounter_collision": 2,
+        "collision_on_later_tread": 0,
+        "terminal_collision_on_any_stair_before_first_ordered_support": 2,
+        "foot_side_on_first_encounter": {
+          "right": 2
+        },
+        "striking_foot_final_strictly_precontact_z_relative_first_top_m": {
+          "n": 2,
+          "median": -0.16507957721743283,
+          "min": -0.16855181980787337,
+          "max": -0.16160733462699226
+        },
+        "striking_foot_edge_crossing_clearance_before_first_contact_m": {
+          "n": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "striking_foot_last_lift_s_from_command": {
+          "n": 2,
+          "median": 1.081,
+          "min": 1.072,
+          "max": 1.09
+        }
+      },
+      "last_lift_to_first_impact": {
+        "all": {
+          "first_encounter_foot_collisions": 41,
+          "observed_last_lift_to_impact_s": {
+            "n": 41,
+            "median": 0.32,
+            "min": 0.278,
+            "max": 0.504
+          },
+          "observed_policy_decisions": {
+            "n": 41,
+            "median": 16,
+            "min": 14,
+            "max": 25
+          },
+          "missing_last_lift": 0,
+          "decisions_histogram": {
+            "14": 7,
+            "15": 13,
+            "16": 1,
+            "17": 2,
+            "21": 1,
+            "22": 3,
+            "23": 4,
+            "24": 5,
+            "25": 5
+          }
+        },
+        "up": {
+          "first_encounter_foot_collisions": 12,
+          "observed_last_lift_to_impact_s": {
+            "n": 12,
+            "median": 0.295,
+            "min": 0.278,
+            "max": 0.35000000000000003
+          },
+          "observed_policy_decisions": {
+            "n": 12,
+            "median": 15.0,
+            "min": 14,
+            "max": 17
+          },
+          "missing_last_lift": 0,
+          "decisions_histogram": {
+            "14": 3,
+            "15": 7,
+            "17": 2
+          }
+        },
+        "down": {
+          "first_encounter_foot_collisions": 17,
+          "observed_last_lift_to_impact_s": {
+            "n": 17,
+            "median": 0.484,
+            "min": 0.434,
+            "max": 0.504
+          },
+          "observed_policy_decisions": {
+            "n": 17,
+            "median": 24,
+            "min": 22,
+            "max": 25
+          },
+          "missing_last_lift": 0,
+          "decisions_histogram": {
+            "22": 3,
+            "23": 4,
+            "24": 5,
+            "25": 5
+          }
+        },
+        "continuous": {
+          "first_encounter_foot_collisions": 12,
+          "observed_last_lift_to_impact_s": {
+            "n": 12,
+            "median": 0.297,
+            "min": 0.278,
+            "max": 0.41600000000000004
+          },
+          "observed_policy_decisions": {
+            "n": 12,
+            "median": 15.0,
+            "min": 14,
+            "max": 21
+          },
+          "missing_last_lift": 0,
+          "decisions_histogram": {
+            "14": 4,
+            "15": 6,
+            "16": 1,
+            "21": 1
+          }
+        },
+        "20cm_upward_entry": {
+          "first_encounter_foot_collisions": 2,
+          "observed_last_lift_to_impact_s": {
+            "n": 2,
+            "median": 0.335,
+            "min": 0.32,
+            "max": 0.35000000000000003
+          },
+          "observed_policy_decisions": {
+            "n": 2,
+            "median": 16.5,
+            "min": 16,
+            "max": 17
+          },
+          "missing_last_lift": 0,
+          "decisions_histogram": {
+            "16": 1,
+            "17": 1
+          }
+        }
+      },
+      "last_lift_definition": "The striking-foot toe rose at least 2 cm above its settled standing height for 20 ms. Only strictly pre-encounter toe trajectories and terminal foot collisions coincident with first contact enter this diagnostic. Policy decisions are counted from onset, inclusive, to impact, exclusive, in the native 20ms policy log.",
+      "competing_failure_accounting": {
+        "no_stair_encounter": 0,
+        "reason_if_no_stair_encounter": {},
+        "feet_or_body_collisions_after_first_encounter": 20,
+        "positive_return_failed_trials": 0,
+        "highest_return": -1.7190321355511138,
+        "highest_return_termination": [
+          "course_exit"
+        ]
+      },
+      "slip_before_forward_command": 0,
+      "precommand_release_landings": [],
+      "contact_points_lane_center_max_displacement_m": 0.6453857421875,
+      "source_toe_measurements": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/6c3841f3d7e34fb54d29/investigation/ab/treatment/precontact-toes.json"
+    }
+  },
+  "comparisons": [
+    {
+      "a": "control",
+      "b": "treatment",
+      "trials": 75,
+      "descriptive_paired_subsets": {
+        "exact_same_initial_depth": {
+          "n": 75,
+          "first_encounter_collision_a": 46,
+          "first_encounter_collision_b": 41,
+          "ordered_first_support_clear_a": 19,
+          "ordered_first_support_clear_b": 20
+        },
+        "different_initial_depth": {
+          "n": 0,
+          "first_encounter_collision_a": 0,
+          "first_encounter_collision_b": 0,
+          "ordered_first_support_clear_a": 0,
+          "ordered_first_support_clear_b": 0
+        },
+        "both_reached_a_stair": {
+          "n": 75,
+          "first_encounter_collision_a": 46,
+          "first_encounter_collision_b": 41,
+          "ordered_first_support_clear_a": 19,
+          "ordered_first_support_clear_b": 20
+        }
+      },
+      "geometry_and_seed_match": 75,
+      "max_abs_initial_state_difference": {
+        "dq": 0.0,
+        "foot_pose": 0.0,
+        "foot_vel": 0.0,
+        "q": 0.0,
+        "root": 0.0,
+        "torque": 0.0,
+        "torso_pose": 0.0,
+        "torso_vel": 0.0
+      },
+      "bit_identical_initial_lane_count": {
+        "action_depth_history_sha256": 75,
+        "action_body_history": 75,
+        "action_command": 75,
+        "action_raw_action": 0,
+        "restored_own_lane_initial_depth_history": 75
+      },
+      "paired_outcomes": {
+        "ordered_first_support_clear": {
+          "neither": 52,
+          "both": 16,
+          "only_a": 3,
+          "only_b": 4
+        },
+        "chronological_first_support": {
+          "neither": 52,
+          "both": 17,
+          "only_b": 4,
+          "only_a": 2
+        },
+        "terminal_lip_after_first_ordered_support": {
+          "neither": 74,
+          "only_b": 1
+        },
+        "collision_on_first_stair_contact_later_treads_only": {
+          "neither": 75
+        },
+        "first_stair_contact_observed": {
+          "both": 75
+        },
+        "first_stair_contact_later_treads_only": {
+          "neither": 75
+        },
+        "ordered_first_support_observed": {
+          "neither": 52,
+          "both": 17,
+          "only_b": 4,
+          "only_a": 2
+        },
+        "first_surface_or_lip_collision": {
+          "both": 43,
+          "neither": 23,
+          "only_a": 8,
+          "only_b": 1
+        },
+        "immediate_first_surface_or_lip": {
+          "both": 40,
+          "neither": 28,
+          "only_a": 6,
+          "only_b": 1
+        },
+        "terminal_collision_on_first_stair_contact": {
+          "both": 40,
+          "neither": 28,
+          "only_a": 6,
+          "only_b": 1
+        },
+        "first_interaction_later_tread_collision": {
+          "neither": 75
+        },
+        "later_tread_terminal_before_first_ordered_support": {
+          "neither": 75
+        },
+        "terminal_stair_collision_before_first_ordered_support": {
+          "both": 43,
+          "neither": 24,
+          "only_a": 8
+        },
+        "descent_approach_lip_collision": {
+          "neither": 52,
+          "both": 19,
+          "only_b": 1,
+          "only_a": 3
+        },
+        "safe_complete": {
+          "neither": 75
+        }
+      },
+      "initial_depth_history_numerical_difference": {
+        "max_abs": 0.0,
+        "median_of_lane_max_abs": 0.0,
+        "mean_abs": 0.0,
+        "changed_elements": 0,
+        "total_elements": 345600
+      },
+      "first_29_raw_actions_numerical_difference": {
+        "max_abs": 0.00020131468772888184,
+        "median_of_lane_max_abs": 0.00013335049152374268,
+        "mean_abs": 2.6984132141217417e-05,
+        "changed_elements": 2175,
+        "total_elements": 2175
+      },
+      "same_terminal_reason": 65
+    }
+  ],
+  "condition_rows_sha256": "97bab8899e9beab54b07d8973f4fcc6b8ccf4d1e06d4f8da3ad4f7e760614200",
+  "condition_count_per_panel": 75,
+  "condition_table_rows": 150,
+  "condition_csv": "paired-nominal.csv",
+  "metric_definitions": {
+    "ordered_first_support_clear": "An ordered first support was recorded, there was a physical first encounter, and neither a first-encounter collision, first encounter exclusively on a later tread, nor a terminal first-tread/lip collision was observed in that lane.",
+    "chronological_first_support": "Actual qualified load on the first sequential tread, reached without first contact exclusively on a later tread or an immediate collision, before the forbidden terminal contact (if any). The subsequent collision still fails the trial.",
+    "terminal_lip_after_first_ordered_support": "A measured first ordered support strictly precedes the collision with the downhill departure platform lip.",
+    "first_surface_or_lip_collision": "Terminal qualifying collision on first named step or downhill departure lip anywhere in trajectory.",
+    "immediate_first_surface_or_lip": "Also occurs at first positive stair contact tick.",
+    "terminal_collision_on_first_stair_contact": "Terminal collision on any assigned numbered stair or downhill lip coincides with first positive stair-contact tick. A later numbered tread counts.",
+    "first_interaction_later_tread_collision": "Terminal witness is on a later numbered tread at the first contact tick, including simultaneous first-tread contact.",
+    "collision_on_first_stair_contact_later_treads_only": "At the first physical encounter, the terminal witness hit a later numbered tread and every other contact surface at that same tick was also a later numbered tread.",
+    "terminal_stair_collision_before_first_ordered_support": "Terminal collision on numbered stair or downhill lip before satisfying any ordered support level. A transient successful touch is insufficient."
+  }
+}

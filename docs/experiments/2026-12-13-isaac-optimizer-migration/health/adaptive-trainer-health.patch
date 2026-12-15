@@ -1,0 +1,65 @@
+--- a/health_watch.py
++++ b/health_watch.py
+@@ -54,15 +54,57 @@
+         return False
+ 
+ 
++def trainer_identity():
++    """Use the pinned native checkout only for process detection."""
++    legacy = (HERE / 'stair_train.py', None)
++    cfg = read_json(RUN / 'adaptive-ppo-launch.json')
++    if not isinstance(cfg, dict) or cfg.get('schema') != 1 or cfg.get('run') != RUN.name:
++        return legacy
++    work = cfg.get('worktree')
++    commit, parent = cfg.get('commit'), cfg.get('parent_sha256')
++    if (not isinstance(work, str) or not Path(work).is_absolute()
++            or not isinstance(commit, str) or not re.fullmatch(r'[0-9a-f]{40}', commit)
++            or not isinstance(parent, str) or not re.fullmatch(r'[0-9a-f]{64}', parent)):
++        return legacy
++    try:
++        root = Path(work).resolve(strict=True)
++        script = root / 'simulation/isaaclab/stair_train.py'
++        revision = subprocess.run(['git', 'rev-parse', '--show-toplevel', 'HEAD'], cwd=root,
++                                  capture_output=True, text=True, timeout=5, check=True)
++        if script.is_file() and revision.stdout.splitlines() == [str(root), commit]:
++            return script, parent
++    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
++        pass
++    return legacy
++
++
++def matches_trainer(args, cwd, script, parent):
++    # Both native launchers invoke Python with the script after optional -u.
++    if len(args) < 2 or not re.fullmatch(r'python(?:\d+(?:\.\d+)*)?', Path(args[0]).name):
++        return False
++    start = 2 if args[1] == '-u' else 1
++    if start >= len(args) or not args[start] or (cwd / args[start]).resolve() != script:
++        return False
++    options = args[start + 1:]
++    if options.count('--output') != 1:
++        return False
++    index = options.index('--output') + 1
++    if index >= len(options) or options[index] != str(TRAIN):
++        return False
++    if parent is None:
++        return True
++    if '--adaptive-official-ppo' not in options or options.count('--optimizer-parent-sha256') != 1:
++        return False
++    index = options.index('--optimizer-parent-sha256') + 1
++    return index < len(options) and options[index] == parent
++
++
+ def trainer():
++    script, parent = trainer_identity()
+     for proc in Path('/proc').glob('[0-9]*'):
+         try:
+             args = proc.joinpath('cmdline').read_bytes().decode().split('\0')
+-            if ('--output' not in args or args[args.index('--output') + 1] != str(TRAIN)
+-                    or not Path(args[0]).name.startswith('python') or Path(args[0]).name.endswith('.sh')):
+-                continue
+-            cwd = proc.joinpath('cwd').resolve()
+-            if not any((cwd / arg) == HERE / 'stair_train.py' for arg in args):
++            if '--output' not in args or not matches_trainer(args, proc.joinpath('cwd').resolve(), script, parent):
+                 continue
+             fields = proc.joinpath('stat').read_text().rsplit(')', 1)[1].split()
+             return dict(pid=int(proc.name), start_ticks=fields[19], state=fields[0],

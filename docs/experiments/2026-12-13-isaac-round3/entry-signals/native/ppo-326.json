@@ -1,0 +1,811 @@
+{
+  "ppo_update": 326,
+  "rollout": 326,
+  "trials": 75,
+  "behavior_checkpoint_sha256": "b5027015fe7695da63834869e0ea3a1c38bdc0e716dd2b933e35e1ccde8705b1",
+  "behavior_policy_sha256": "3e15b31c5b89aa4502b60625edf0bf0e94d427d9d9f70fc909ad093b39482007",
+  "receipt": "/workspace/runs/isaac-g1-official-stair-material-round3-ascent/training/partial-traces/all-rollouts/cc171f007c24ef49179ce446554db163357a5c51e3d7fe4fa4e77535f391e9d2/receipt.json",
+  "receipt_sha256": "cc171f007c24ef49179ce446554db163357a5c51e3d7fe4fa4e77535f391e9d2",
+  "dataset_sha256": "8650016b58cb5eb5af1c4efcc92e5fb86d6404c3e0f4525b6505477968057474",
+  "sole_sha256": "f19711f36580b3d613d70e9099bfe769a0ede27cd128dcf67436e92df9babc18",
+  "accepted_adam_steps": 20,
+  "actions": 11186,
+  "ppo_mean_return": -4.204406331380208,
+  "reconstructed_mean_return": -4.204406601268797,
+  "max_action_reward_error": {
+    "swing-clearance-v1": 0.0,
+    "heel-past-lip-v1": 0.0,
+    "contact_response_s": 0.0
+  },
+  "swing_cost": -1.362391321211767,
+  "heel_bonus": 1.1215345292584722,
+  "response_cost": -0.007,
+  "lanes_charged_swing": 40,
+  "lanes_earning_heel": 14,
+  "first_contact_collisions": 21,
+  "safe_slots": [
+    16
+  ],
+  "windows": [
+    {
+      "slot": 20,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "start": 1559,
+      "end": 1561,
+      "foot": 0,
+      "terminal": "foot_side_collision",
+      "strict_front_surface": "iic_tread_1",
+      "normal_z": 0.9497473835945129,
+      "impulse_per_tick_ns": [
+        0.15045184414251617,
+        0.1574238614308309,
+        0.16951303679145904
+      ],
+      "counted_impulse_ns": 0.477388742364806,
+      "deferred_ticks": 2,
+      "issued_action_ticks": [
+        1560
+      ],
+      "applied_target_change_rms_rad": [
+        0.043051764369010925
+      ],
+      "foot_dx_after_strike_m": -8.338689804077148e-05,
+      "foot_dz_after_strike_m": 2.2329390048980713e-05,
+      "final_tick_forbidden_foot": true
+    },
+    {
+      "slot": 33,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "start": 1607,
+      "end": 1609,
+      "foot": 0,
+      "terminal": "foot_side_collision",
+      "strict_front_surface": "iic_tread_1",
+      "normal_z": 0.9499489665031433,
+      "impulse_per_tick_ns": [
+        0.15986088015740482,
+        0.1665228156611931,
+        0.16138154364379514
+      ],
+      "counted_impulse_ns": 0.4877652394623931,
+      "deferred_ticks": 2,
+      "issued_action_ticks": [],
+      "applied_target_change_rms_rad": [],
+      "foot_dx_after_strike_m": -5.6684017181396484e-05,
+      "foot_dz_after_strike_m": 2.2590160369873047e-05,
+      "final_tick_forbidden_foot": true
+    },
+    {
+      "slot": 35,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "start": 1629,
+      "end": 1631,
+      "foot": 0,
+      "terminal": "foot_side_collision",
+      "strict_front_surface": "iic_tread_1",
+      "normal_z": 0.9495986104011536,
+      "impulse_per_tick_ns": [
+        0.18298671474823458,
+        0.1878131966338292,
+        0.21948432231529408
+      ],
+      "counted_impulse_ns": 0.5902842336973579,
+      "deferred_ticks": 2,
+      "issued_action_ticks": [
+        1630
+      ],
+      "applied_target_change_rms_rad": [
+        0.07800235599279404
+      ],
+      "foot_dx_after_strike_m": -0.00016760826110839844,
+      "foot_dz_after_strike_m": -0.0009181797504425049,
+      "final_tick_forbidden_foot": true
+    },
+    {
+      "slot": 71,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "start": 1884,
+      "end": 1885,
+      "foot": 0,
+      "terminal": "foot_side_collision",
+      "strict_front_surface": "iic_tread_1",
+      "normal_z": 0.9494800567626953,
+      "impulse_per_tick_ns": [
+        0.2684193376824531,
+        0.2720990588362961
+      ],
+      "counted_impulse_ns": 0.5405183965187492,
+      "deferred_ticks": 1,
+      "issued_action_ticks": [],
+      "applied_target_change_rms_rad": [],
+      "foot_dx_after_strike_m": -0.00017917156219482422,
+      "foot_dz_after_strike_m": -6.449222564697266e-05,
+      "final_tick_forbidden_foot": true
+    }
+  ],
+  "lanes": [
+    {
+      "slot": 0,
+      "outcome": "foot_side_collision",
+      "actions": 151,
+      "swing_cost": -0.030063714441626862,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.984402818727409
+    },
+    {
+      "slot": 1,
+      "outcome": "foot_side_collision",
+      "actions": 118,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.572704403769012
+    },
+    {
+      "slot": 2,
+      "outcome": "foot_side_collision",
+      "actions": 145,
+      "swing_cost": -0.030656342118131202,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.206591048854854
+    },
+    {
+      "slot": 3,
+      "outcome": "loaded_foot_slip",
+      "actions": 121,
+      "swing_cost": -0.007460330565158884,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.00105620754759
+    },
+    {
+      "slot": 4,
+      "outcome": "foot_side_collision",
+      "actions": 129,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.6340069351817625
+    },
+    {
+      "slot": 5,
+      "outcome": "foot_side_collision",
+      "actions": 132,
+      "swing_cost": -0.028972515144090025,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.180892253310958
+    },
+    {
+      "slot": 6,
+      "outcome": "foot_side_collision",
+      "actions": 167,
+      "swing_cost": -0.031957252644417275,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.51078010511587
+    },
+    {
+      "slot": 7,
+      "outcome": "foot_side_collision",
+      "actions": 152,
+      "swing_cost": -8.847157797548029e-05,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.930244030760718
+    },
+    {
+      "slot": 8,
+      "outcome": "loaded_foot_slip",
+      "actions": 127,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.073431818254472
+    },
+    {
+      "slot": 9,
+      "outcome": "foot_side_collision",
+      "actions": 128,
+      "swing_cost": -0.030470087803632112,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.779708631011754
+    },
+    {
+      "slot": 10,
+      "outcome": "loaded_foot_slip",
+      "actions": 193,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -6.373413110428176
+    },
+    {
+      "slot": 11,
+      "outcome": "foot_side_collision",
+      "actions": 162,
+      "swing_cost": -0.038934597546487926,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -6.155392651941822
+    },
+    {
+      "slot": 12,
+      "outcome": "foot_side_collision",
+      "actions": 192,
+      "swing_cost": -0.07049775228376583,
+      "heel_bonus": 0.03515135028010412,
+      "response_cost": 0.0,
+      "lane_return": -4.198408601419262
+    },
+    {
+      "slot": 13,
+      "outcome": "foot_side_collision",
+      "actions": 123,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.883826458017036
+    },
+    {
+      "slot": 14,
+      "outcome": "foot_side_collision",
+      "actions": 168,
+      "swing_cost": -0.07721634743250298,
+      "heel_bonus": 0.1,
+      "response_cost": 0.0,
+      "lane_return": -3.938443686136922
+    },
+    {
+      "slot": 15,
+      "outcome": "foot_side_collision",
+      "actions": 128,
+      "swing_cost": -0.02868425259940738,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.98673905753235
+    },
+    {
+      "slot": 16,
+      "outcome": "complete",
+      "actions": 323,
+      "swing_cost": -0.004380680492348401,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": 3.581177369957875
+    },
+    {
+      "slot": 17,
+      "outcome": "foot_side_collision",
+      "actions": 119,
+      "swing_cost": -0.030145122505238903,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.732426340286311
+    },
+    {
+      "slot": 18,
+      "outcome": "foot_side_collision",
+      "actions": 145,
+      "swing_cost": -0.05520995820469196,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.8620063046064392
+    },
+    {
+      "slot": 19,
+      "outcome": "course_exit",
+      "actions": 287,
+      "swing_cost": -0.00046524848764900595,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -7.531279592307883
+    },
+    {
+      "slot": 20,
+      "outcome": "foot_side_collision",
+      "actions": 157,
+      "swing_cost": -0.021043227958795256,
+      "heel_bonus": 0.0,
+      "response_cost": -0.002,
+      "lane_return": -5.964011870533471
+    },
+    {
+      "slot": 21,
+      "outcome": "loaded_foot_slip",
+      "actions": 158,
+      "swing_cost": -0.024944005985479217,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.7440146673788575
+    },
+    {
+      "slot": 22,
+      "outcome": "loaded_foot_slip",
+      "actions": 134,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.135789608379661
+    },
+    {
+      "slot": 23,
+      "outcome": "foot_side_collision",
+      "actions": 167,
+      "swing_cost": -0.03368374973487759,
+      "heel_bonus": 0.05589250990477357,
+      "response_cost": 0.0,
+      "lane_return": -4.346473737580075
+    },
+    {
+      "slot": 24,
+      "outcome": "loaded_foot_slip",
+      "actions": 67,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.125624916969248
+    },
+    {
+      "slot": 25,
+      "outcome": "foot_side_collision",
+      "actions": 129,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -5.34685540902152
+    },
+    {
+      "slot": 26,
+      "outcome": "foot_side_collision",
+      "actions": 157,
+      "swing_cost": -0.030704542124271622,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.295021512780921
+    },
+    {
+      "slot": 27,
+      "outcome": "hardware_limit_exceeded",
+      "actions": 132,
+      "swing_cost": -0.006717616859279832,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.1685925925239053
+    },
+    {
+      "slot": 28,
+      "outcome": "foot_side_collision",
+      "actions": 156,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.88738167918243
+    },
+    {
+      "slot": 29,
+      "outcome": "foot_side_collision",
+      "actions": 175,
+      "swing_cost": -0.055951823149503525,
+      "heel_bonus": 0.1,
+      "response_cost": 0.0,
+      "lane_return": -4.056579360415526
+    },
+    {
+      "slot": 30,
+      "outcome": "foot_side_collision",
+      "actions": 131,
+      "swing_cost": -0.030591456608232363,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.966237011838888
+    },
+    {
+      "slot": 31,
+      "outcome": "course_exit",
+      "actions": 228,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -5.680599399917322
+    },
+    {
+      "slot": 32,
+      "outcome": "loaded_foot_slip",
+      "actions": 71,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.204293871877249
+    },
+    {
+      "slot": 33,
+      "outcome": "foot_side_collision",
+      "actions": 161,
+      "swing_cost": -4.3176788589021484e-05,
+      "heel_bonus": 0.0,
+      "response_cost": -0.002,
+      "lane_return": -3.330059694454871
+    },
+    {
+      "slot": 34,
+      "outcome": "loaded_foot_slip",
+      "actions": 74,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.041457280402177
+    },
+    {
+      "slot": 35,
+      "outcome": "foot_side_collision",
+      "actions": 164,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": -0.002,
+      "lane_return": -3.993216492906726
+    },
+    {
+      "slot": 36,
+      "outcome": "loaded_foot_slip",
+      "actions": 79,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.0395655836293365
+    },
+    {
+      "slot": 37,
+      "outcome": "foot_side_collision",
+      "actions": 134,
+      "swing_cost": -0.0002723888138539037,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.741683493093256
+    },
+    {
+      "slot": 38,
+      "outcome": "loaded_foot_slip",
+      "actions": 81,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.437293640428269
+    },
+    {
+      "slot": 39,
+      "outcome": "foot_side_collision",
+      "actions": 163,
+      "swing_cost": -0.055272062204777636,
+      "heel_bonus": 0.0032022096595770346,
+      "response_cost": 0.0,
+      "lane_return": -5.966168686723975
+    },
+    {
+      "slot": 40,
+      "outcome": "foot_side_collision",
+      "actions": 137,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.820316539171972
+    },
+    {
+      "slot": 41,
+      "outcome": "entry_reacquisition_failed",
+      "actions": 176,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.955100645497384
+    },
+    {
+      "slot": 42,
+      "outcome": "foot_side_collision",
+      "actions": 165,
+      "swing_cost": -0.037586713194563116,
+      "heel_bonus": 0.1,
+      "response_cost": 0.0,
+      "lane_return": -3.296539415797133
+    },
+    {
+      "slot": 43,
+      "outcome": "foot_side_collision",
+      "actions": 153,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.9267926013673744
+    },
+    {
+      "slot": 44,
+      "outcome": "foot_side_collision",
+      "actions": 210,
+      "swing_cost": -0.053775996296771246,
+      "heel_bonus": 0.1,
+      "response_cost": 0.0,
+      "lane_return": -4.318996497464346
+    },
+    {
+      "slot": 45,
+      "outcome": "foot_side_collision",
+      "actions": 119,
+      "swing_cost": -0.030145466848639196,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.372262787102973
+    },
+    {
+      "slot": 46,
+      "outcome": "loaded_foot_slip",
+      "actions": 78,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.924032661858444
+    },
+    {
+      "slot": 47,
+      "outcome": "foot_side_collision",
+      "actions": 136,
+      "swing_cost": -0.025489019870269664,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.9937686007559026
+    },
+    {
+      "slot": 48,
+      "outcome": "foot_side_collision",
+      "actions": 146,
+      "swing_cost": -0.05600719232922846,
+      "heel_bonus": 0.05657500454414304,
+      "response_cost": 0.0,
+      "lane_return": -3.2486279009365417
+    },
+    {
+      "slot": 49,
+      "outcome": "entry_reacquisition_failed",
+      "actions": 178,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.7767563015133176
+    },
+    {
+      "slot": 50,
+      "outcome": "loaded_foot_slip",
+      "actions": 80,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.234849008279208
+    },
+    {
+      "slot": 51,
+      "outcome": "foot_side_collision",
+      "actions": 147,
+      "swing_cost": -0.02948440221181563,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.9790087843745887
+    },
+    {
+      "slot": 52,
+      "outcome": "course_exit",
+      "actions": 204,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -6.656993937245233
+    },
+    {
+      "slot": 53,
+      "outcome": "foot_side_collision",
+      "actions": 197,
+      "swing_cost": -0.054967806718479555,
+      "heel_bonus": 0.1,
+      "response_cost": 0.0,
+      "lane_return": -4.245103363843885
+    },
+    {
+      "slot": 54,
+      "outcome": "foot_side_collision",
+      "actions": 157,
+      "swing_cost": -0.030076275436959704,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -5.292378834594864
+    },
+    {
+      "slot": 55,
+      "outcome": "hardware_limit_exceeded",
+      "actions": 126,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.857361671735897
+    },
+    {
+      "slot": 56,
+      "outcome": "foot_side_collision",
+      "actions": 169,
+      "swing_cost": -0.08867256420411818,
+      "heel_bonus": 0.07071345486987439,
+      "response_cost": 0.0,
+      "lane_return": -4.691538871846222
+    },
+    {
+      "slot": 57,
+      "outcome": "foot_side_collision",
+      "actions": 198,
+      "swing_cost": -0.06608277954490378,
+      "heel_bonus": 0.1,
+      "response_cost": 0.0,
+      "lane_return": -3.7496168448197116
+    },
+    {
+      "slot": 58,
+      "outcome": "foot_side_collision",
+      "actions": 131,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.9823445270445355
+    },
+    {
+      "slot": 59,
+      "outcome": "loaded_foot_slip",
+      "actions": 71,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.281614372334972
+    },
+    {
+      "slot": 60,
+      "outcome": "entry_reacquisition_failed",
+      "actions": 217,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.225546349101138
+    },
+    {
+      "slot": 61,
+      "outcome": "loaded_foot_slip",
+      "actions": 80,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.8794333927234335
+    },
+    {
+      "slot": 62,
+      "outcome": "loaded_foot_slip",
+      "actions": 122,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -5.1447365369329585
+    },
+    {
+      "slot": 63,
+      "outcome": "foot_side_collision",
+      "actions": 154,
+      "swing_cost": -0.030779338300836206,
+      "heel_bonus": 0.1,
+      "response_cost": 0.0,
+      "lane_return": -3.485959705412486
+    },
+    {
+      "slot": 64,
+      "outcome": "course_exit",
+      "actions": 307,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.152513451778672
+    },
+    {
+      "slot": 65,
+      "outcome": "entry_reacquisition_failed",
+      "actions": 245,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.325623471844268
+    },
+    {
+      "slot": 66,
+      "outcome": "foot_side_collision",
+      "actions": 120,
+      "swing_cost": -0.024383320402955967,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.991734710872137
+    },
+    {
+      "slot": 67,
+      "outcome": "loaded_foot_slip",
+      "actions": 118,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -3.947447408087512
+    },
+    {
+      "slot": 68,
+      "outcome": "loaded_foot_slip",
+      "actions": 55,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.526553167178474
+    },
+    {
+      "slot": 69,
+      "outcome": "loaded_foot_slip",
+      "actions": 151,
+      "swing_cost": -0.0441048519731356,
+      "heel_bonus": 0.1,
+      "response_cost": 0.0,
+      "lane_return": -3.610494036832095
+    },
+    {
+      "slot": 70,
+      "outcome": "loaded_foot_slip",
+      "actions": 82,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.287552859748205
+    },
+    {
+      "slot": 71,
+      "outcome": "foot_side_collision",
+      "actions": 189,
+      "swing_cost": -0.01185186104817279,
+      "heel_bonus": 0.0,
+      "response_cost": -0.001,
+      "lane_return": -5.629937090710038
+    },
+    {
+      "slot": 72,
+      "outcome": "foot_side_collision",
+      "actions": 198,
+      "swing_cost": -0.05455700875613412,
+      "heel_bonus": 0.1,
+      "response_cost": 0.0,
+      "lane_return": -4.010955618387779
+    },
+    {
+      "slot": 73,
+      "outcome": "foot_side_collision",
+      "actions": 128,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.01487791923056
+    },
+    {
+      "slot": 74,
+      "outcome": "loaded_foot_slip",
+      "actions": 114,
+      "swing_cost": 0.0,
+      "heel_bonus": 0.0,
+      "response_cost": 0.0,
+      "lane_return": -4.067628013445062
+    }
+  ]
+}

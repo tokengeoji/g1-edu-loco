@@ -1,0 +1,88 @@
+{
+  "units": "raw 29-axis policy mean, before joint-order mapping, clipping and rate limiting",
+  "device": "CPU",
+  "sample_sha256": "30a701b85242e3df84b7ccdccf4c9bf03b5aa36fc09cbbd1a0e28aecafd830bf",
+  "checkpoints": {
+    "parent": "a4fdbc6cbbc6866e6057a6cd3bc1d57c2fc0c5411ae83fc30b39bb5f7c9c3d08",
+    "control": "82d66da2de7f57f57edd18ae400c872293f1711c884c7d41fdc39828bc2cbb72",
+    "treatment": "f0fcdde0922b6cf31bc9575709b9c07ba4d494310c4dd9e95d80502802dab97b"
+  },
+  "control_vs_parent": {
+    "all": {
+      "decisions": 12579,
+      "mean_absolute_axis_difference": 0.0006105982011791738,
+      "median_max_axis_difference": 0.0032993555068969727,
+      "p95_max_axis_difference": 0.004814989492297172,
+      "max_axis_difference": 0.010725259780883789,
+      "decisions_with_difference_over_1e_6": 12579
+    },
+    "penalized": {
+      "decisions": 6988,
+      "mean_absolute_axis_difference": 0.0006087018136154801,
+      "median_max_axis_difference": 0.003066837787628174,
+      "p95_max_axis_difference": 0.005101439356803893,
+      "max_axis_difference": 0.010725259780883789,
+      "decisions_with_difference_over_1e_6": 6988
+    },
+    "no_cost": {
+      "decisions": 5591,
+      "mean_absolute_axis_difference": 0.0006129684312444737,
+      "median_max_axis_difference": 0.0036324262619018555,
+      "p95_max_axis_difference": 0.0046069324016571045,
+      "max_axis_difference": 0.009087324142456055,
+      "decisions_with_difference_over_1e_6": 5591
+    }
+  },
+  "treatment_vs_parent": {
+    "all": {
+      "decisions": 12579,
+      "mean_absolute_axis_difference": 0.0006067915331836811,
+      "median_max_axis_difference": 0.0032988786697387695,
+      "p95_max_axis_difference": 0.00479617416858673,
+      "max_axis_difference": 0.010570049285888672,
+      "decisions_with_difference_over_1e_6": 12579
+    },
+    "penalized": {
+      "decisions": 6988,
+      "mean_absolute_axis_difference": 0.0006058918781083435,
+      "median_max_axis_difference": 0.003067225217819214,
+      "p95_max_axis_difference": 0.005077244341373443,
+      "max_axis_difference": 0.010570049285888672,
+      "decisions_with_difference_over_1e_6": 6988
+    },
+    "no_cost": {
+      "decisions": 5591,
+      "mean_absolute_axis_difference": 0.0006079159813443786,
+      "median_max_axis_difference": 0.0036406517028808594,
+      "p95_max_axis_difference": 0.004590943455696106,
+      "max_axis_difference": 0.00903940200805664,
+      "decisions_with_difference_over_1e_6": 5591
+    }
+  },
+  "treatment_vs_control": {
+    "all": {
+      "decisions": 12579,
+      "mean_absolute_axis_difference": 2.0116534231617455e-05,
+      "median_max_axis_difference": 6.157159805297852e-05,
+      "p95_max_axis_difference": 9.75787639617919e-05,
+      "max_axis_difference": 0.00027751922607421875,
+      "decisions_with_difference_over_1e_6": 12579
+    },
+    "penalized": {
+      "decisions": 6988,
+      "mean_absolute_axis_difference": 1.971131269257432e-05,
+      "median_max_axis_difference": 6.816722452640533e-05,
+      "p95_max_axis_difference": 0.00010341405868530273,
+      "max_axis_difference": 0.00027751922607421875,
+      "decisions_with_difference_over_1e_6": 6988
+    },
+    "no_cost": {
+      "decisions": 5591,
+      "mean_absolute_axis_difference": 2.0623006797318305e-05,
+      "median_max_axis_difference": 5.790591239929199e-05,
+      "p95_max_axis_difference": 7.33397901058197e-05,
+      "max_axis_difference": 0.00010561943054199219,
+      "decisions_with_difference_over_1e_6": 5591
+    }
+  }
+}

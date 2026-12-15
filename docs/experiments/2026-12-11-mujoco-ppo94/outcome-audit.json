@@ -1,0 +1,343 @@
+{
+  "definitions": {
+    "load_only": "Positive sole normal forces on tread tops, >=10% of model weight for 40 ms, alternating feet; flush destination top credited on final tread.",
+    "load_and_slip": "Same support windows, also requiring force-weighted tangential point speed <=0.20 m/s on each foot. Diagnostic on MuJoCo traces; the full Isaac completion gate has additional tests.",
+    "longest_500hz_landing_hold_subset_s": "Longest accepted run with 3-D torso speed <=0.10 m/s, both feet on landing each carrying >=10% of model weight, zero command, torso upright and inside arrival zone. A necessary subset of Isaac's full arrival test. Non-foot loads are not evaluated here.",
+    "timestamps": "First qualifying support time per level and side, at accepted interval end. Null means no qualifying support.",
+    "terminal_hold_s": "Duration reported by the MuJoCo course monitor; independent from the physics-tick support reconstruction."
+  },
+  "episodes": [
+    {
+      "run_id": "up",
+      "terrain": "stairs",
+      "step_height_m": 0.065,
+      "step_count": 4,
+      "going_m": 0.35,
+      "validation": {
+        "frames": 307,
+        "inferences": 511,
+        "candidate_steps": 5110,
+        "accepted_steps": 5110,
+        "outcome": "landing_stabilized"
+      },
+      "outcome": "landing_stabilized",
+      "last_accepted_sim_s": 10.22,
+      "max_forward_progress_m": 2.634,
+      "last_torso_xyz_m": [
+        2.5587242968164308,
+        0.4344448060645031,
+        1.07313341039223
+      ],
+      "upper_platform_supported_s": null,
+      "upper_platform_crossed_s": null,
+      "landing_first_reached_s": 5.859999999999577,
+      "terminal_hold_s": 1.0000000000000004,
+      "longest_500hz_landing_hold_subset_s": 0.996,
+      "first_torso_outside_width_s": null,
+      "support_threshold_n": 34.44501130200001,
+      "support_duration_ticks": 20,
+      "flights": {
+        "up": {
+          "first_positive_top_contact_on_first_tread": {
+            "time_pre_s": 2.5699999999999386,
+            "force_left_right_n": [
+              232.4504327976178,
+              0.0
+            ]
+          },
+          "load_only": {
+            "levels": 4,
+            "left_right_seconds": [
+              [
+                2.6239999999999326,
+                2.957999999999896
+              ],
+              [
+                3.19399999999987,
+                3.6339999999998214
+              ],
+              [
+                3.855999999999797,
+                4.309999999999747
+              ],
+              [
+                4.521999999999724,
+                4.949999999999677
+              ]
+            ]
+          },
+          "load_and_slip": {
+            "levels": 4,
+            "left_right_seconds": [
+              [
+                2.637999999999931,
+                2.975999999999894
+              ],
+              [
+                3.2139999999998676,
+                3.6499999999998196
+              ],
+              [
+                3.8759999999997947,
+                4.325999999999746
+              ],
+              [
+                4.545999999999721,
+                4.963999999999675
+              ]
+            ]
+          }
+        }
+      },
+      "direct_termination_evidence": {}
+    },
+    {
+      "run_id": "down",
+      "terrain": "stairs_down",
+      "step_height_m": 0.065,
+      "step_count": 4,
+      "going_m": 0.35,
+      "validation": {
+        "frames": 130,
+        "inferences": 216,
+        "candidate_steps": 2154,
+        "accepted_steps": 2154,
+        "outcome": "course_exit"
+      },
+      "outcome": "course_exit",
+      "last_accepted_sim_s": 4.308,
+      "max_forward_progress_m": 2.0,
+      "last_torso_xyz_m": [
+        1.9961972787887219,
+        0.6287692532651342,
+        0.8339977624809541
+      ],
+      "upper_platform_supported_s": null,
+      "upper_platform_crossed_s": null,
+      "landing_first_reached_s": null,
+      "terminal_hold_s": 0.0,
+      "longest_500hz_landing_hold_subset_s": 0.0,
+      "first_torso_outside_width_s": null,
+      "support_threshold_n": 34.44501130200001,
+      "support_duration_ticks": 20,
+      "flights": {
+        "down": {
+          "first_positive_top_contact_on_first_tread": {
+            "time_pre_s": 2.5499999999999408,
+            "force_left_right_n": [
+              0.0,
+              66.03586635660825
+            ]
+          },
+          "load_only": {
+            "levels": 4,
+            "left_right_seconds": [
+              [
+                2.64599999999993,
+                2.5899999999999364
+              ],
+              [
+                3.453999999999841,
+                3.055999999999885
+              ],
+              [
+                3.4879999999998375,
+                3.953999999999786
+              ],
+              [
+                null,
+                3.973999999999784
+              ]
+            ]
+          },
+          "load_and_slip": {
+            "levels": 4,
+            "left_right_seconds": [
+              [
+                2.663999999999928,
+                2.5899999999999364
+              ],
+              [
+                3.453999999999841,
+                3.0699999999998835
+              ],
+              [
+                3.493999999999837,
+                3.953999999999786
+              ],
+              [
+                null,
+                3.9859999999997826
+              ]
+            ]
+          }
+        }
+      },
+      "direct_termination_evidence": {
+        "time_s": 4.305999999999748,
+        "floor_left_right_force_n": [
+          160.8199250050622,
+          0.0
+        ],
+        "floor_contact_xyz_m": [
+          [
+            2.2045836589004377,
+            0.8126906626828229,
+            -0.020593737267462484
+          ]
+        ]
+      }
+    },
+    {
+      "run_id": "continuous",
+      "terrain": "stairs_up_down",
+      "step_height_m": 0.065,
+      "step_count": 4,
+      "going_m": 0.35,
+      "validation": {
+        "frames": 154,
+        "inferences": 256,
+        "candidate_steps": 2554,
+        "accepted_steps": 2553,
+        "outcome": "hardware_limit_exceeded"
+      },
+      "outcome": "hardware_limit_exceeded",
+      "last_accepted_sim_s": 5.106,
+      "max_forward_progress_m": 1.958,
+      "last_torso_xyz_m": [
+        1.9441565501908793,
+        0.9038693610817258,
+        0.9372014312411182
+      ],
+      "upper_platform_supported_s": 4.91999999999968,
+      "upper_platform_crossed_s": null,
+      "landing_first_reached_s": null,
+      "terminal_hold_s": 0.0,
+      "longest_500hz_landing_hold_subset_s": 0.0,
+      "first_torso_outside_width_s": 4.941999999999678,
+      "support_threshold_n": 34.44501130200001,
+      "support_duration_ticks": 20,
+      "flights": {
+        "up": {
+          "first_positive_top_contact_on_first_tread": {
+            "time_pre_s": 2.5699999999999386,
+            "force_left_right_n": [
+              235.44735428996597,
+              0.0
+            ]
+          },
+          "load_only": {
+            "levels": 4,
+            "left_right_seconds": [
+              [
+                2.609999999999934,
+                2.9519999999998965
+              ],
+              [
+                3.173999999999872,
+                3.609999999999824
+              ],
+              [
+                3.8159999999998013,
+                4.277999999999751
+              ],
+              [
+                4.4359999999997335,
+                4.1639999999997634
+              ]
+            ]
+          },
+          "load_and_slip": {
+            "levels": 4,
+            "left_right_seconds": [
+              [
+                2.6359999999999313,
+                2.975999999999894
+              ],
+              [
+                3.1959999999998696,
+                3.627999999999822
+              ],
+              [
+                3.8399999999997987,
+                4.291999999999749
+              ],
+              [
+                4.46599999999973,
+                4.167999999999763
+              ]
+            ]
+          }
+        },
+        "down": {
+          "first_positive_top_contact_on_first_tread": null,
+          "load_only": {
+            "levels": 0,
+            "left_right_seconds": [
+              [
+                null,
+                null
+              ],
+              [
+                null,
+                null
+              ],
+              [
+                null,
+                null
+              ],
+              [
+                null,
+                null
+              ]
+            ]
+          },
+          "load_and_slip": {
+            "levels": 0,
+            "left_right_seconds": [
+              [
+                null,
+                null
+              ],
+              [
+                null,
+                null
+              ],
+              [
+                null,
+                null
+              ],
+              [
+                null,
+                null
+              ]
+            ]
+          }
+        }
+      },
+      "direct_termination_evidence": {
+        "time_s": 5.1079999999996595,
+        "last_accepted_s": 5.10599999999966,
+        "policy_inference_id": 255,
+        "rejected_violations": [
+          {
+            "field": "q_post_rad",
+            "joint": "waist_roll_joint",
+            "index": 5,
+            "value": 0.5262765980206907,
+            "lower": -0.52,
+            "upper": 0.52,
+            "excess": 0.0062765980206906935,
+            "raw_action": -0.5578848719596863,
+            "target_before_limits_rad": 0.24467564862256086,
+            "applied_target_rad": 0.24467564862256086,
+            "q_before_rad": 0.5162386940081517,
+            "dq_before_rad_s": 4.987852423151188,
+            "requested_torque_nm": -16.790072528710414,
+            "applied_torque_nm": -16.790072528710414
+          }
+        ]
+      }
+    }
+  ]
+}

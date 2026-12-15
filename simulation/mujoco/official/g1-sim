@@ -1,0 +1,11 @@
+#!/bin/sh
+# Author: Codex (IIC)
+set -eu
+scripts=/workspace/simulation/mujoco/official
+case ${1:-serve} in
+    teleop)
+        shift
+        exec g1 teleop "$@"
+        ;;
+esac
+exec python "$scripts/g1_walk.py" "$@"

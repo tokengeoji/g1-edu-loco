@@ -1,0 +1,66 @@
+{
+  "experiment": "isaac-g1-official-stair-material-round2-ankle-ab",
+  "checkpoint_sequence": 323,
+  "completion_checkpoint": null,
+  "source": "/workspace/runs/isaac-g1-official-stair-material-round2-ankle-ab/drive-outbox/cbd1f39a6820245c033af3ba9d50d339efb8860b873d79099099f55f2ef2016c.pt",
+  "sha256": "cbd1f39a6820245c033af3ba9d50d339efb8860b873d79099099f55f2ef2016c",
+  "bytes": 18622473,
+  "utc": "2026-12-13T07:02:07.239820+00:00",
+  "command_protocol": "operator-clock-v1",
+  "geometry_profile": "tread-going-250-300mm-rise-50-200mm-v2",
+  "gait_rule_id": "impact-free-balanced-route-slip-material-v4",
+  "ppo_updates": 323,
+  "optimizer_steps": 6438,
+  "transitions": 3804617,
+  "initialization": "official-stair-onnx",
+  "training_command_protocol": "random-speed-entry-v5",
+  "training_command_curriculum": {
+    "schema": 1,
+    "mode": "random-speed-entry-v5",
+    "parent_update": 318,
+    "parent_sha256": "c3fabb84693f43c9dfef2ed8afba4e9f9b74f64569e4a2618583bbeefc3e3e32"
+  },
+  "training_heading_reward": {
+    "schema": 1,
+    "parent_update": 265,
+    "parent_sha256": "a4fdbc6cbbc6866e6057a6cd3bc1d57c2fc0c5411ae83fc30b39bb5f7c9c3d08",
+    "config": {
+      "mode": "straight-stair-heading-v1",
+      "axis_world_xy": [
+        1.0,
+        0.0
+      ],
+      "filter_time_constant_s": 0.2,
+      "yaw_deadband_deg": 1.0,
+      "yaw_saturation_deg": 12.0,
+      "yaw_max_cost_per_s": 0.1,
+      "drift_deadband_m": 0.04,
+      "drift_saturation_m": 0.12,
+      "drift_max_cost_per_s": 0.08,
+      "sway_deadband_m": 0.02,
+      "sway_saturation_m": 0.08,
+      "sway_max_cost_per_s": 0.04,
+      "peak_decay_time_s": 0.8,
+      "command_gate": "external straight forward request"
+    }
+  },
+  "remote_bytes": 18622473,
+  "remote_sha256": "cbd1f39a6820245c033af3ba9d50d339efb8860b873d79099099f55f2ef2016c",
+  "shared": false,
+  "parent_ids": [
+    "1hHCY_NFvawBSroW83tghn1i3vfk2iK7v"
+  ],
+  "permissions": [
+    {
+      "type": "user",
+      "role": "owner",
+      "emailAddress": null,
+      "domain": null,
+      "displayName": null,
+      "allowFileDiscovery": null
+    }
+  ],
+  "drive_file_id": "1Y_jyKzSLOqg341HUTi4lS-W4FrCuQxcN",
+  "drive_url": "https://drive.google.com/file/d/1Y_jyKzSLOqg341HUTi4lS-W4FrCuQxcN/view?usp=drivesdk",
+  "sha256_verified_utc": "2026-12-13T07:02:53.927734+00:00"
+}

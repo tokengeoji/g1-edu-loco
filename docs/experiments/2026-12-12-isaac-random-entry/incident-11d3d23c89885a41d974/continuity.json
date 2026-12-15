@@ -1,0 +1,470 @@
+{
+  "incident": "11d3d23c89885a41d974",
+  "run": "isaac-g1-official-stair-ft-v1",
+  "evidence_sha256": "78d34709941e2927e2ca3256983a101b6d805e41417f4a5577747811836251f1",
+  "at_alert": {
+    "session": {
+      "status": "failed",
+      "ppo_updates": 260,
+      "optimizer_steps": 5178,
+      "transitions": 2880536,
+      "rollout_retries": 0
+    },
+    "error_summary": "ValueError: Unknown command experiment {'mode': 'random-speed-entry-v3'",
+    "watcher": {
+      "utc": "2026-12-12T10:53:21Z",
+      "status": "training",
+      "trainer": {
+        "pid": 601762,
+        "start_ticks": "459370908",
+        "state": "R",
+        "cpu_ticks": 96054,
+        "wait": "0"
+      },
+      "supervisor": true,
+      "writer": true,
+      "session_status": "failed"
+    }
+  },
+  "initial": {
+    "utc": "2026-12-12T10:55:23.798481+00:00",
+    "session": {
+      "status": "collecting",
+      "ppo_updates": 260,
+      "optimizer_steps": 5178,
+      "transitions": 2880536,
+      "rollouts_attempted": 261,
+      "rollout_retries": 0,
+      "checkpoint_sequence": 260
+    },
+    "viewer": {
+      "state": "collecting",
+      "rollout": 261,
+      "ppo_updates": 260,
+      "active_envs": 74,
+      "frame_id": 844,
+      "frame_age_s": 1.1858534514904022,
+      "simulation_time_s": 0.5,
+      "physical_envs": 75,
+      "camera_error": null
+    },
+    "health_utc": "2026-12-12T10:55:22Z",
+    "health": "training",
+    "trainer": {
+      "pid": 601762,
+      "start_ticks": "459370908",
+      "state": "R",
+      "cpu_ticks": 114533,
+      "wait": "0"
+    },
+    "supervisor": true,
+    "writer": true,
+    "intentional_stop": false,
+    "lock_held": {
+      "drive-backup": true,
+      "publisher": true,
+      "github-checkpoint-index": true
+    },
+    "pending_receipts": []
+  },
+  "parameter_comparisons": [
+    {
+      "from_checkpoint": {
+        "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/trace-checkpoints/1339b5a672703130825e5bfa1ccfcc6fee93e00db61b31f3bdd2de7a3424c2ec.pt",
+        "bytes": 18612809,
+        "sha256": "1339b5a672703130825e5bfa1ccfcc6fee93e00db61b31f3bdd2de7a3424c2ec",
+        "ppo_updates": 259,
+        "optimizer_steps": 5158,
+        "transitions": 2864898,
+        "checkpoint_sequence": 259,
+        "rollout_retries": 0,
+        "protocol": "random-speed-entry-v3"
+      },
+      "to_checkpoint": {
+        "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/trace-checkpoints/1f78e4d1152d7fed8f691075632038370883f34ede66efea5d4966f58deec76e.pt",
+        "bytes": 18612809,
+        "sha256": "1f78e4d1152d7fed8f691075632038370883f34ede66efea5d4966f58deec76e",
+        "ppo_updates": 260,
+        "optimizer_steps": 5178,
+        "transitions": 2880536,
+        "checkpoint_sequence": 260,
+        "rollout_retries": 0,
+        "protocol": "random-speed-entry-v3"
+      },
+      "deltas": {
+        "ppo_updates": 1,
+        "optimizer_steps": 20,
+        "transitions": 15638
+      },
+      "optimizer_state_step_delta_range": [
+        20.0,
+        20.0
+      ],
+      "parameters": {
+        "actor": {
+          "n_elements": 627229,
+          "changed_elements": 597116,
+          "max_abs": 2.014636993408203e-05
+        },
+        "encoder": {
+          "n_elements": 689060,
+          "changed_elements": 238828,
+          "max_abs": 2.7954578399658203e-05
+        },
+        "critic": {
+          "n_elements": 231937,
+          "changed_elements": 231415,
+          "max_abs": 2.2664666175842285e-05
+        },
+        "log_std": {
+          "n_elements": 29,
+          "changed_elements": 27,
+          "max_abs": 1.2636184692382812e-05
+        }
+      }
+    },
+    {
+      "from_checkpoint": {
+        "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/trace-checkpoints/1f78e4d1152d7fed8f691075632038370883f34ede66efea5d4966f58deec76e.pt",
+        "bytes": 18612809,
+        "sha256": "1f78e4d1152d7fed8f691075632038370883f34ede66efea5d4966f58deec76e",
+        "ppo_updates": 260,
+        "optimizer_steps": 5178,
+        "transitions": 2880536,
+        "checkpoint_sequence": 260,
+        "rollout_retries": 0,
+        "protocol": "random-speed-entry-v3"
+      },
+      "to_checkpoint": {
+        "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/trace-checkpoints/c17f8585dbc29d8fc17a4fc2209f624fa07cd5ad958768c8f7512b45421c01d2.pt",
+        "bytes": 18612809,
+        "sha256": "c17f8585dbc29d8fc17a4fc2209f624fa07cd5ad958768c8f7512b45421c01d2",
+        "ppo_updates": 261,
+        "optimizer_steps": 5198,
+        "transitions": 2895190,
+        "checkpoint_sequence": 261,
+        "rollout_retries": 0,
+        "protocol": "random-speed-entry-v3"
+      },
+      "deltas": {
+        "ppo_updates": 1,
+        "optimizer_steps": 20,
+        "transitions": 14654
+      },
+      "optimizer_state_step_delta_range": [
+        20.0,
+        20.0
+      ],
+      "parameters": {
+        "actor": {
+          "n_elements": 627229,
+          "changed_elements": 597124,
+          "max_abs": 3.229081630706787e-05
+        },
+        "encoder": {
+          "n_elements": 689060,
+          "changed_elements": 240584,
+          "max_abs": 3.5684555768966675e-05
+        },
+        "critic": {
+          "n_elements": 231937,
+          "changed_elements": 231411,
+          "max_abs": 1.9181519746780396e-05
+        },
+        "log_std": {
+          "n_elements": 29,
+          "changed_elements": 27,
+          "max_abs": 1.2874603271484375e-05
+        }
+      }
+    },
+    {
+      "from_checkpoint": {
+        "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/trace-checkpoints/c17f8585dbc29d8fc17a4fc2209f624fa07cd5ad958768c8f7512b45421c01d2.pt",
+        "bytes": 18612809,
+        "sha256": "c17f8585dbc29d8fc17a4fc2209f624fa07cd5ad958768c8f7512b45421c01d2",
+        "ppo_updates": 261,
+        "optimizer_steps": 5198,
+        "transitions": 2895190,
+        "checkpoint_sequence": 261,
+        "rollout_retries": 0,
+        "protocol": "random-speed-entry-v3"
+      },
+      "to_checkpoint": {
+        "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/11d3d23c89885a41d974/investigation/corrected-ppo-0262.pt",
+        "bytes": 18612809,
+        "sha256": "d902ccafb704258501cd2f458d5a57e4925868c40c7e57a80007b8237cb9d075",
+        "ppo_updates": 262,
+        "optimizer_steps": 5218,
+        "transitions": 2910322,
+        "checkpoint_sequence": 262,
+        "rollout_retries": 0,
+        "protocol": "random-speed-entry-v3"
+      },
+      "deltas": {
+        "ppo_updates": 1,
+        "optimizer_steps": 20,
+        "transitions": 15132
+      },
+      "optimizer_state_step_delta_range": [
+        20.0,
+        20.0
+      ],
+      "parameters": {
+        "actor": {
+          "n_elements": 627229,
+          "changed_elements": 597083,
+          "max_abs": 2.483278512954712e-05
+        },
+        "encoder": {
+          "n_elements": 689060,
+          "changed_elements": 242856,
+          "max_abs": 3.4164637327194214e-05
+        },
+        "critic": {
+          "n_elements": 231937,
+          "changed_elements": 231415,
+          "max_abs": 1.7479993402957916e-05
+        },
+        "log_std": {
+          "n_elements": 29,
+          "changed_elements": 27,
+          "max_abs": 9.775161743164062e-06
+        }
+      }
+    }
+  ],
+  "periodic_drive": {
+    "update": 260,
+    "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/drive-verified/260-1f78e4d1152d7fed8f691075632038370883f34ede66efea5d4966f58deec76e.json",
+    "receipt_sha256": "ff9c893979dc8c5bdd42d757dddf95c072130f01173e3c81d2d5b33dbfaae885",
+    "verified_utc": "2026-12-12T10:46:34.733593+00:00",
+    "remote_metadata_readback_utc": "2026-12-12T10:55:23.798814+00:00",
+    "bytes": 18612809,
+    "sha256": "1f78e4d1152d7fed8f691075632038370883f34ede66efea5d4966f58deec76e",
+    "drive_url": "https://drive.google.com/file/d/1pJR9aDfGr6wdfkiLtvVNMQ5jBsqAs48V/view?usp=drivesdk",
+    "file_id": "1pJR9aDfGr6wdfkiLtvVNMQ5jBsqAs48V",
+    "parent": "1hHCY_NFvawBSroW83tghn1i3vfk2iK7v",
+    "folder_url": "https://drive.google.com/drive/folders/1hHCY_NFvawBSroW83tghn1i3vfk2iK7v",
+    "file_permissions": [
+      {
+        "type": "user",
+        "role": "owner"
+      }
+    ],
+    "folder_permissions": [
+      {
+        "type": "user",
+        "role": "owner"
+      }
+    ],
+    "file_shared": false,
+    "folder_shared": false,
+    "retry_count": 2,
+    "worker_verified": true,
+    "index_log": "2026-12-12T10:46:44.193231+00:00 sequence 260 3c2b69df15188d874f673e34acfd0aaeee2d2dc3"
+  },
+  "observations": [
+    {
+      "utc": "2026-12-12T11:04:26.783594+00:00",
+      "session": {
+        "status": "collecting",
+        "ppo_updates": 261,
+        "optimizer_steps": 5198,
+        "transitions": 2895190,
+        "rollouts_attempted": 262,
+        "rollout_retries": 0,
+        "checkpoint_sequence": 261
+      },
+      "viewer": {
+        "state": "collecting",
+        "rollout": 262,
+        "ppo_updates": 261,
+        "active_envs": null,
+        "frame_id": 0,
+        "frame_age_s": null,
+        "simulation_time_s": null,
+        "physical_envs": 75,
+        "camera_error": null
+      },
+      "health_utc": "2026-12-12T11:04:22Z",
+      "health": "training",
+      "trainer": {
+        "pid": 610322,
+        "start_ticks": "459490666",
+        "state": "R",
+        "cpu_ticks": 5675,
+        "wait": "0"
+      },
+      "supervisor": true,
+      "writer": true,
+      "intentional_stop": false,
+      "lock_held": {
+        "drive-backup": true,
+        "publisher": true,
+        "github-checkpoint-index": true
+      },
+      "pending_receipts": []
+    },
+    {
+      "utc": "2026-12-12T11:06:45.247194+00:00",
+      "session": {
+        "status": "collecting",
+        "ppo_updates": 261,
+        "optimizer_steps": 5198,
+        "transitions": 2895190,
+        "rollouts_attempted": 262,
+        "rollout_retries": 0,
+        "checkpoint_sequence": 261
+      },
+      "viewer": {
+        "state": "collecting",
+        "rollout": 262,
+        "ppo_updates": 261,
+        "active_envs": 19,
+        "frame_id": 109,
+        "frame_age_s": 0.5533522749319673,
+        "simulation_time_s": 3.6,
+        "physical_envs": 75,
+        "camera_error": null
+      },
+      "health_utc": "2026-12-12T11:06:22Z",
+      "health": "training",
+      "trainer": {
+        "pid": 610322,
+        "start_ticks": "459490666",
+        "state": "S",
+        "cpu_ticks": 23976,
+        "wait": "do_poll.constprop.0"
+      },
+      "supervisor": true,
+      "writer": true,
+      "intentional_stop": false,
+      "lock_held": {
+        "drive-backup": true,
+        "publisher": true,
+        "github-checkpoint-index": true
+      },
+      "pending_receipts": []
+    },
+    {
+      "utc": "2026-12-12T11:13:40.596810+00:00",
+      "session": {
+        "status": "training",
+        "ppo_updates": 262,
+        "optimizer_steps": 5218,
+        "transitions": 2910322,
+        "rollouts_attempted": 262,
+        "rollout_retries": 0,
+        "checkpoint_sequence": 262
+      },
+      "viewer": {
+        "state": "confirming_sampled_progress",
+        "rollout": 262,
+        "ppo_updates": 262,
+        "active_envs": 73,
+        "frame_id": 742,
+        "frame_age_s": 1.5514048840850592,
+        "simulation_time_s": 0.734,
+        "physical_envs": 75,
+        "camera_error": null
+      },
+      "health_utc": "2026-12-12T11:13:25Z",
+      "health": "training",
+      "trainer": {
+        "pid": 610322,
+        "start_ticks": "459490666",
+        "state": "R",
+        "cpu_ticks": 96655,
+        "wait": "0"
+      },
+      "supervisor": true,
+      "writer": true,
+      "intentional_stop": false,
+      "lock_held": {
+        "drive-backup": true,
+        "publisher": true,
+        "github-checkpoint-index": true
+      },
+      "pending_receipts": [
+        "262-d902ccafb704258501cd2f458d5a57e4925868c40c7e57a80007b8237cb9d075.json"
+      ]
+    }
+  ],
+  "supervisor_before_patch": {
+    "failed_process_exits_PPO_236_to_260": 25,
+    "first": [
+      "2026-12-12T06:43:22Z",
+      236
+    ],
+    "last": [
+      "2026-12-12T10:43:34Z",
+      260
+    ],
+    "sequences": [
+      236,
+      237,
+      238,
+      239,
+      240,
+      241,
+      242,
+      243,
+      244,
+      245,
+      246,
+      247,
+      248,
+      249,
+      250,
+      251,
+      252,
+      253,
+      254,
+      255,
+      256,
+      257,
+      258,
+      259,
+      260
+    ],
+    "resume_at_260": {
+      "checkpoint": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/rolling/checkpoint-0.pt",
+      "unreadable_checkpoints": [],
+      "ppo_updates": 260,
+      "optimizer_steps": 5178,
+      "transitions": 2880536
+    }
+  },
+  "postfix_one_off_drive": {
+    "scope": "Additional incident verification checkpoint queued by investigation through the existing publisher and private uploader.",
+    "corrected_process_pid": 610322,
+    "queued_at": "2026-12-12T11:13:11.813328+00:00",
+    "remote_verified_utc": "2026-12-12T11:16:04.773053+00:00",
+    "independent_readback_utc": "2026-12-12T11:16:45.447566+00:00",
+    "update": 262,
+    "optimizer_steps": 5218,
+    "transitions": 2910322,
+    "bytes": 18612809,
+    "sha256": "d902ccafb704258501cd2f458d5a57e4925868c40c7e57a80007b8237cb9d075",
+    "file_id": "1bj9vfR9NBL7GTAk9-7E2UVckDjoXucSz",
+    "drive_url": "https://drive.google.com/file/d/1bj9vfR9NBL7GTAk9-7E2UVckDjoXucSz/view?usp=drivesdk",
+    "parent": "1hHCY_NFvawBSroW83tghn1i3vfk2iK7v",
+    "file_shared": false,
+    "folder_shared": false,
+    "file_permissions": [
+      "owner"
+    ],
+    "folder_permissions": [
+      "owner"
+    ],
+    "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/drive-verified/262-d902ccafb704258501cd2f458d5a57e4925868c40c7e57a80007b8237cb9d075.json",
+    "local_pin": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/11d3d23c89885a41d974/investigation/corrected-ppo-0262.pt",
+    "pending": false,
+    "regular_latest_download_snapshot_at_check": 260,
+    "transfer_retries": [
+      "2026-12-12T11:14:49.230522+00:00 retry 262-d902ccafb704258501cd2f458d5a57e4925868c40c7e57a80007b8237cb9d075.json: File-reference client response: ERROR: The upload tool could not send the file request to `https://chatgpt.com/backend-api/files`."
+    ],
+    "index_log": "2026-12-12T11:16:20.118665+00:00 sequence 262 26aa0fa992d0cb0f57ac38f9cfd1a0cbd580cc5e"
+  }
+}

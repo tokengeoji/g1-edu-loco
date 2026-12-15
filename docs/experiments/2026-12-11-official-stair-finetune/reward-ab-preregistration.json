@@ -1,0 +1,8 @@
+{
+  "baseline_checkpoint_sha256": "268040a94d8fdb031802bf235dc4fa7cd4a007f2f18b06439e8ab083eb15d10e",
+  "intervention": "Only the reward on the matched first production rollout changes. Use the previously defined clearance-and-stable-first-tread bonus if at least one up or continuous lane earns it. If none does, use the pre-existing single first-upward-riser strike toe-deficit penalty. If that too is absent, stop and report zero identifying signal.",
+  "parent": "Official actor and encoder, seeded fresh critic and scale, empty Adam. No teacher or external policy.",
+  "minibatch_seed": 73001,
+  "optimizer": "Same PPO objective, standard full-rollout KL <= 0.01 and Adam, five epochs times four minibatches. Start both branches at parent Adam LR; jointly reduce LR by 0.25 from the unmodified parent and same minibatches until both take the full 20 steps at the same rate without internal backtracking. No tuning against evaluation outcomes.",
+  "frozen_outcomes": "One fixed 75-cell nominal release reset, seed 31001 in both arms. Count verified safe completions, first-surface or lip impacts, all terminal causes; pair by exact condition. One rollout and one update per arm, no seed-replicated inference."
+}

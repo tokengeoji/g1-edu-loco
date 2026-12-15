@@ -1,0 +1,488 @@
+--- a/simulation/isaaclab/stair_course.py
++++ b/simulation/isaaclab/stair_course.py
+@@ -182,7 +182,7 @@
+         }
+ 
+ 
+-def measure_tread_colliders(stage, paths, course, lane_y):
++def measure_tread_colliders(stage, paths, course, lane_y, *, lane_z=0.):
+     """Read the enabled USD collision cubes used by the simulator's terrain contacts."""
+     from pxr import Gf, UsdGeom, UsdPhysics
+ 
+@@ -198,7 +198,7 @@
+         half = UsdGeom.Cube(prim).GetSizeAttr().Get() / 2
+         xf = transforms.GetLocalToWorldTransform(prim)
+         lo, hi = (np.asarray(xf.Transform(Gf.Vec3d(sign * half))) for sign in (-1, 1))
+-        center = np.asarray(box["pos"]) + np.array([0., lane_y, 0.])
++        center = np.asarray(box["pos"]) + np.array([0., lane_y, lane_z])
+         radius = np.asarray(box["size"])
+         if not (np.allclose(lo, center - radius, atol=COLLIDER_TOLERANCE_M, rtol=0)
+                 and np.allclose(hi, center + radius, atol=COLLIDER_TOLERANCE_M, rtol=0)):
+--- a/simulation/isaaclab/stair_curriculum_health.py
++++ b/simulation/isaaclab/stair_curriculum_health.py
+@@ -60,6 +60,9 @@
+              and record["status"] == "recorded" and record["archive_kind"] == "all_started_episodes"
+              and record["checkpoint_sha256"] == digest and record["seed"] == spec["seed"]
+              and record["gait_rule_id"] == scope["gait_rule_id"], "Not the fixed model, phase, seed or safety rule")
++    if manifest.get("layout_phase"):
++        _require(all(lane["course_geometry"]["collider_geometry"]["lane_layout"] == "compact-yz-v1"
++                     for lane in record["lanes"]), "Mixed physical layouts in compact baseline")
+     data = record["dataset"]
+     _require(data["path"] == "episodes.npz" and data["sha256"] == data_digest, "Dataset provenance mismatch")
+     dataset = receipt.parent / data["path"]
+@@ -137,6 +140,11 @@
+         if material_phase:
+             _require(material_phase == session.get("material_phase"), "Mismatched checkpoint safety phase")
+             parent, digest = material_phase["parent_update"], _sha(manifest["material_bootstrap_sha256"])
++        layout_phase = manifest.get("layout_phase")
++        if layout_phase:
++            _require(layout_phase == session.get("layout_phase") and layout_phase["to_layout"] == "compact-yz-v1",
++                     "Mismatched compact checkpoint phase")
++            parent, digest = layout_phase["parent_update"], _sha(layout_phase["parent_sha256"])
+         scope = dict(mode=mode, parent_update=parent, parent_sha256=digest, seed=manifest["seed"],
+                      gait_rule_id=manifest["gait_rule_id"])
+         argv = manifest["argv"]
+--- a/simulation/isaaclab/stair_env.py
++++ b/simulation/isaaclab/stair_env.py
+@@ -20,7 +20,7 @@
+ )
+ from simulation.isaaclab.stair_course import Contact, CourseTracker
+ from simulation.isaaclab.stair_policy import JointControl
+-from simulation.isaaclab.stair_lane_layout import lane_center_y, lane_layout
++from simulation.isaaclab.stair_lane_layout import lane_center_y, lane_elevation, lane_layout
+ from simulation.mujoco.depth_profile import (
+     CAMERA_RANGE_M, DEPTH_VGA_HFOV_DEG, DEPTH_VGA_VFOV_DEG, STEREO_BASELINE_M,
+ )
+@@ -132,6 +132,7 @@
+     path = f"/World/Course{index}"
+     layout = lane_layout()
+     lane = lane_center_y(index, layout)
++    elevation = lane_elevation(index, layout)
+     # MuJoCo uses 1.0 sliding friction in the LAB model. The actual shoe–stair
+     # friction and the equivalence of the two solvers' material laws are UNKNOWN.
+     material = sim_utils.RigidBodyMaterialCfg(static_friction=getattr(course, "terrain_static_friction", 1.),
+@@ -148,7 +149,7 @@
+             physics_material=material,
+             visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=tuple(box["rgba"][:3])),
+         )
+-        xyz = tuple(x + offset for x, offset in zip(box["pos"], (0., lane, 0.)))
++        xyz = tuple(x + offset for x, offset in zip(box["pos"], (0., lane, elevation)))
+         prim_path = f"{path}/{name}"
+         cfg.func(prim_path, cfg, translation=xyz)
+         paths[name] = f"{prim_path}/geometry/mesh"
+@@ -157,7 +158,8 @@
+ 
+     measure = getattr(course, "measure_colliders", measure_tread_colliders)
+     stage = get_context().get_stage()
+-    course.collider_geometry = measure(stage, paths, course, lane)
++    placement = {"lane_z": elevation} if elevation else {}
++    course.collider_geometry = measure(stage, paths, course, lane, **placement)
+     from pxr import UsdGeom
+     first = (course.up_treads or course.down_treads)[0]
+     prim = stage.GetPrimAtPath(paths[first])
+@@ -165,11 +167,15 @@
+     if not math.isfinite(measured) or abs(measured - lane) > 1e-6:
+         raise RuntimeError(f"Unexpected physical center for stair lane {index}: {measured}")
+     course.collider_geometry.update(lane_layout=layout, lane_world_y_m=measured)
++    if layout == "compact-yz-v1":
++        course.collider_geometry.update(lane_world_z_m=elevation,
++            recorded_pose_and_contact_frame="stage X/Y; Z relative to lane_world_z_m; unchanged axes and units")
+     return lane, paths
+ 
+ 
+ class StairEnv:
+     def __init__(self, courses, policy, usd, device):
++        self.lane_z = 0.
+         self.slip_estimator = configured_estimator()
+         self.policy = policy
+         self.device = device
+@@ -222,6 +228,9 @@
+         force, points, normals, separation, counts, starts = [
+             t.cpu().numpy() for t in view.get_contact_data(dt=DT)
+         ]
++        if self.lane_z:
++            points = points.copy()
++            points[:, 2] -= self.lane_z
+         check_contact_buffer(counts, starts, view.max_contact_data_count)
+         contacts = []
+         nonfoot_by_link = {}
+@@ -249,7 +258,7 @@
+         return contacts, nonfoot_by_link, impact
+ 
+     def state(self):
+-        return dict(
++        state = dict(
+             root=self.robot.data.root_state_w[0].clone(),
+             q=self.robot.data.joint_pos[0].clone(),
+             dq=self.robot.data.joint_vel[0].clone(),
+@@ -260,7 +269,16 @@
+             torque=self.view.get_dof_actuation_forces()[0].clone(),
+         )
+ 
++        if self.lane_z:
++            state["root"][2] -= self.lane_z
++            state["torso_pose"][2] -= self.lane_z
++            state["foot_pose"][:, 2] -= self.lane_z
++        return state
++
+     def write_state(self, root, q, dq, effort):
++        if self.lane_z:
++            root = root.clone()
++            root[2] += self.lane_z
+         self.robot.write_root_state_to_sim(root[None])
+         self.robot.write_joint_state_to_sim(q[None], dq[None])
+         self.set_effort(effort)
+@@ -271,7 +289,8 @@
+         self.view.set_dof_actuation_forces(effort[None].contiguous(), self.all_indices)
+ 
+     def restored_state_error(self, expected):
+-        root = self.view.get_root_transforms()[0]
++        root = self.view.get_root_transforms()[0].clone()
++        root[2] -= self.lane_z
+         values = dict(
+             root=torch.cat((root[:3], convert_quat(root[3:], to="wxyz"), self.view.get_root_velocities()[0])),
+             q=self.view.get_dof_positions()[0], dq=self.view.get_dof_velocities()[0],
+@@ -282,6 +301,7 @@
+     def reset(self, course, index):
+         self.layout_index = index
+         self.lane = self.layouts[index][0]
++        self.lane_z = lane_elevation(index, lane_layout())
+         self.tracker = CourseTracker(course, self.mass_kg, self.ankles)
+         self.tick = 0
+         self.outcome = None
+@@ -296,7 +316,7 @@
+         # Reset by torso height, as in the pelvis-root MuJoCo model. The
+         # official USD's torso offset is computed from its live kinematics.
+         z = self.policy.cfg["scene"]["robot"]["init_state"]["pos"][2] + course.spawn_floor_z
+-        root[2] += z - self.view.get_link_transforms()[0, self.torso, 2]
++        root[2] += z - (self.view.get_link_transforms()[0, self.torso, 2] - self.lane_z)
+         self.write_state(root, q, zeros, zeros)
+         state = self.state()
+         if abs(float(state["torso_pose"][2]) - z) > 1e-5:
+@@ -309,7 +329,9 @@
+ 
+     def expose(self, state):
+         if self.policy.exposure_due(self.tick):
+-            raw, meta = self.camera.read(self.sim, state["torso_pose"])
++            pose = state["torso_pose"].clone()
++            pose[2] += self.lane_z
++            raw, meta = self.camera.read(self.sim, pose)
+             raw, processed = self.policy.capture(raw, self.tick)
+             return dict(frame_id=self.policy.frame_id, raw_m=raw, processed=processed, **meta)
+         return None
+--- a/simulation/isaaclab/stair_generalization.py
++++ b/simulation/isaaclab/stair_generalization.py
+@@ -79,7 +79,7 @@
+         self._heights = np.asarray([b["pos"][2] + b["size"][2] for b in self.boxes])
+ 
+     @staticmethod
+-    def measure_colliders(stage, paths, course, lane_y):
++    def measure_colliders(stage, paths, course, lane_y, *, lane_z=0.):
+         """Measure each flight against its own per-step heights with the production USD verifier."""
+         from simulation.isaaclab.stair_course import measure_tread_colliders
+ 
+@@ -92,7 +92,8 @@
+                     view.down_treads = ()
+                 else:
+                     view.up_treads = ()
+-                flights.append(measure_tread_colliders(stage, paths, view, lane_y))
++                placement = {"lane_z": lane_z} if lane_z else {}
++                flights.append(measure_tread_colliders(stage, paths, view, lane_y, **placement))
+         if len(flights) == 1:
+             return flights[0]
+         up, down = flights
+@@ -128,7 +129,7 @@
+         half = UsdGeom.Cube(prim).GetSizeAttr().Get() / 2
+         matrix = transforms.GetLocalToWorldTransform(prim)
+         lo, hi = [np.asarray(matrix.Transform(Gf.Vec3d(sign * half))) for sign in (-1, 1)]
+-        surfaces[name] = dict(top_z_m=float(hi[2]), leading_x_m=float(lo[0]), trailing_x_m=float(hi[0]),
++        surfaces[name] = dict(top_z_m=float(hi[2]) - course.collider_geometry.get("lane_world_z_m", 0.), leading_x_m=float(lo[0]), trailing_x_m=float(hi[0]),
+                               width_m=float(hi[1] - lo[1]), going_m=float(hi[0] - lo[0]), material=str(material.GetPath()),
+                               friction_combine_mode=str(combine),
+                               static_friction=coefficients[0], dynamic_friction=coefficients[1])
+--- a/simulation/isaaclab/stair_lane_layout.py
++++ b/simulation/isaaclab/stair_lane_layout.py
+@@ -5,7 +5,7 @@
+ 
+ def lane_layout():
+     mode = os.environ.get("G1_STAIR_LANE_LAYOUT", "legacy")
+-    if mode not in ("legacy", "centered"):
++    if mode not in ("legacy", "centered", "compact-yz-v1"):
+         raise ValueError(f"Unsupported G1_STAIR_LANE_LAYOUT {mode!r}")
+     return mode
+ 
+@@ -15,7 +15,9 @@
+         raise ValueError("The course slot must be a nonnegative integer")
+     if mode == "legacy":
+         return 8. * index
+-    if mode != "centered":
++    if mode == "compact-yz-v1":
++        index %= 15
++    elif mode != "centered":
+         raise ValueError(f"Unknown stair lane layout {mode!r}")
+     # Keep the same physical spacing, reducing the largest world coordinate by half.
+     # At 75 lanes the release torso lies within 296 m, away from the 512 m binade transition.
+@@ -23,6 +25,26 @@
+     return 8. * (position if index % 2 else -position)
+ 
+ 
++def lane_elevation(index, mode):
++    """Separate rows vertically by 8 m while preserving the direction of gravity."""
++    if type(index) is not int or index < 0:
++        raise ValueError("The course slot must be a nonnegative integer")
++    if mode == "compact-yz-v1":
++        return lane_center_y(index // 15, "centered")
++    if mode in ("legacy", "centered"):
++        return 0.
++    raise ValueError(f"Unknown stair lane layout {mode!r}")
++
++
++def render_offsets(reference_y, physical_count, copy_index, render_y):
++    """Offsets from the physical shelf to matching indexed render-only shelves."""
++    import torch
++    layout = lane_layout()
++    z = [lane_elevation(copy_index * physical_count + i, layout) - lane_elevation(i, layout)
++         for i in range(physical_count)]
++    return torch.stack((reference_y.new_tensor(render_y) - reference_y, reference_y.new_tensor(z)), dim=1)
++
++
+ def recorded_lane_y(lane):
+     """Old receipts predate explicit world coordinates and used positive 8 m spacing."""
+     return float(lane.get("lane_world_y_m", 8. * lane["slot"]))
+--- a/simulation/isaaclab/stair_safe_step_eval.py
++++ b/simulation/isaaclab/stair_safe_step_eval.py
+@@ -12,6 +12,7 @@
+ 
+ import numpy as np
+ 
++from simulation.isaaclab.stair_lane_layout import render_offsets
+ from simulation.isaaclab.stair_vision_probe import MODES, LANDMARK, PhysicsTrace, arr, digest
+ from simulation.isaaclab.stair_command import FORWARD_INTERVALS, OPERATOR_CLOCK_PROTOCOL, command_protocol, operator_clock_command
+ 
+@@ -183,7 +184,7 @@
+     if use_cf:
+         for ix, edge in enumerate(("first_riser_x_m","opposite_x_m"),1):
+             y = [spawn_course(ix*n+i,course(row,edge))[0] for i,row in enumerate(rows)]
+-            offsets.append(env.lanes_t.new_tensor(y)-env.lanes_t)
++            offsets.append(render_offsets(env.lanes_t, n, ix, y))
+     for i,(c,row) in enumerate(zip(courses,rows)):
+         first = (c.up_treads or c.down_treads)[0]
+         mesh=env.stage.GetPrimAtPath(f"/World/Course{i}/{first}/geometry/mesh")
+@@ -224,7 +225,7 @@
+         for ix,(pol,offset,buf) in enumerate(zip(policies,offsets,delays)):
+             pose=world.state["torso_pose"].clone()
+             if offset is not None:
+-                pose[:,1]+=offset
++                pose[:,1:3]+=offset
+             axial,meta=world.camera.read(world.sim,pose)
+             if ix==0:
+                 record_pixel_bounds(env,axial,meta,pixels)
+--- a/simulation/isaaclab/stair_train.py
++++ b/simulation/isaaclab/stair_train.py
+@@ -1128,6 +1128,15 @@
+                           env_yaml_sha256=sha256((args.model / "params/env.yaml").read_bytes()).hexdigest())
+     if official:
+         continual_spec.update(initialization_mode=stair_official.MODE, command_protocol=origin["command_protocol"])
++    from simulation.isaaclab.stair_lane_layout import lane_layout
++    layout_phase = (recorded_manifest or {}).get("layout_phase")
++    if lane_layout() == "compact-yz-v1":
++        if (not args.resume or not material_phase or not layout_phase
++                or layout_phase["to_layout"] != lane_layout() or args.num_envs != 75):
++            parser.error("Compact continuation requires a prepared 75-lane material checkpoint")
++        continual_spec["lane_layout"] = lane_layout()
++    elif layout_phase:
++        parser.error("Resume this layout phase with its recorded physical arrangement")
+     if not args.resume:
+         output.mkdir(parents=True)
+     progress = dict(status="starting", geometry_profile=GEOMETRY_PROFILE, riser_heights_m=list(HEIGHTS_M),
+@@ -1260,8 +1269,21 @@
+                         stair_official.MODE, origin["command_protocol"]):
+                     raise ValueError("Rolling official provenance or command protocol differs")
+                 check_phase_lineage(progress, recorded_manifest)
++                if layout_phase:
++                    if progress["ppo_updates"] < layout_phase["parent_update"]:
++                        raise ValueError("Checkpoint predates the compact parent")
++                    if (progress["ppo_updates"] == layout_phase["parent_update"]
++                            and progress["checkpoint_sequence"] == layout_phase["parent_sequence"]
++                            and file_digest(checkpoint_path) != layout_phase["parent_sha256"]):
++                        raise ValueError("Compact layout phase parent checksum mismatch")
+                 if progress.get("material_phase") != material_phase or (material_phase and progress.get("gait_rule_id") != GAIT_RULE_ID):
+                     raise ValueError("Checkpoint safety phase differs from this successor")
++                if layout_phase:
++                    if progress.get("layout_phase") != layout_phase and not (
++                            progress["checkpoint_sequence"] == layout_phase["parent_sequence"]
++                            and file_digest(checkpoint_path) == layout_phase["parent_sha256"]):
++                        raise ValueError("Rolling checkpoint does not descend from this compact parent")
++                    progress["layout_phase"] = layout_phase
+                 saved_rule = progress.get("gait_rule_id", LEGACY_GAIT_RULE_ID)
+                 new_gait_after_resume = saved_rule != GAIT_RULE_ID
+                 if new_gait_after_resume:
+@@ -1557,7 +1579,8 @@
+ 
+         def evaluate_if_due(checkpoint, *, force=False):
+             index = progress["ppo_updates"]
+-            first_update = material_phase["parent_update"] if material_phase else curriculum["parent_update"] if curriculum else None
++            phase = layout_phase or material_phase or curriculum
++            first_update = phase["parent_update"] if phase else None
+             if curriculum and (index in (first_update, first_update + 1)
+                                or index % args.eval_every == 0):
+                 evaluate_curriculum(checkpoint)
+@@ -1694,7 +1717,8 @@
+             # A migrated policy gets a fresh nominal baseline even between normal
+             # evaluation boundaries. A restart can finish the same baseline.
+             is_phase_baseline = (progress.get("phase_start_ppo_updates") == progress["ppo_updates"]
+-                                 or (material_phase and material_phase["parent_update"] == progress["ppo_updates"]))
++                                 or (material_phase and material_phase["parent_update"] == progress["ppo_updates"])
++                                 or (layout_phase and layout_phase["parent_update"] == progress["ppo_updates"]))
+             if is_phase_baseline:
+                 progress["status"] = "evaluating_phase_baseline"
+                 replace_json(output / "session.json", progress)
+--- a/simulation/isaaclab/stair_vector_collect.py
++++ b/simulation/isaaclab/stair_vector_collect.py
+@@ -36,7 +36,10 @@
+         slot = int(np.flatnonzero(world.active)[0])
+         viewer.update_status(active_envs=int(world.active.sum()), shown_slot=slot,
+                              simulation_time_s=world.tick / PHYSICS_HZ)
+-        viewer.prepare(world.state["torso_pose"][slot])
++        viewer_pose = world.state["torso_pose"][slot].clone()
++        if getattr(world, "elevated", False):
++            viewer_pose[2] += world.lane_z_t[slot]
++        viewer.prepare(viewer_pose)
+     axial, camera_meta = world.camera.read(world.sim, world.state["torso_pose"])
+     policy.capture(axial, world.tick)
+     source = getattr(world, "command_source", None)
+--- a/simulation/isaaclab/stair_vector_depth.py
++++ b/simulation/isaaclab/stair_vector_depth.py
+@@ -37,6 +37,7 @@
+ 
+         # Spawn under neutral Xforms. The USD XForm view of a camera parented
+         # under an articulation can be stale with Fabric active.
++        self.lane_z = None
+         self.parents = [f"/World/StairBatchCameras/Slot_{i:04d}" for i in range(num_envs)]
+         for parent in self.parents:
+             define_prim(parent, "Xform")
+@@ -84,6 +85,9 @@
+ 
+         if torso_pose.shape != (self.num_envs, 7):
+             raise ValueError("Tiled stereo needs one accepted torso pose per slot")
++        if self.lane_z is not None:
++            torso_pose = torso_pose.clone()
++            torso_pose[:, 2] += self.lane_z
+         torso_q = torso_pose[:, 3:]
+         orientation = quat_mul(torso_q, self.rotation.expand_as(torso_q))
+         positions = [torso_pose[:, :3] + quat_apply(torso_q, offset.expand_as(torso_pose[:, :3]))
+--- a/simulation/isaaclab/stair_vector_env.py
++++ b/simulation/isaaclab/stair_vector_env.py
+@@ -128,6 +128,9 @@
+         layouts = [spawn_course(index, course) for index, course in enumerate(courses)]
+         self.lanes = np.asarray([lane for lane, _ in layouts], dtype=np.float32)
+         self.lanes_t = torch.as_tensor(self.lanes, device=self.device)
++        self.lane_z = np.asarray([c.collider_geometry.get("lane_world_z_m", 0.) for c in courses], dtype=np.float32)
++        self.elevated = bool(np.any(self.lane_z))
++        self.lane_z_t = torch.as_tensor(self.lane_z, device=self.device)
+         robot_cfg = UNITREE_G1_29DOF_CFG.replace(prim_path=f"{ENV_ROOT}/env_.*/Robot")
+         robot_cfg.spawn = robot_cfg.spawn.replace(usd_path=str(usd), activate_contact_sensors=True)
+         # Copy the validated explicit-PD setup: no gain from a hidden drive.
+@@ -136,6 +139,8 @@
+         self.robot = Articulation(robot_cfg)
+         isolate_collisions(stage, sim_cfg.physics_prim_path, self.count)
+         self.camera = None if camera_factory is None else camera_factory(cfg["scene"]["camera"], self.count, device)
++        if self.camera is not None:
++            self.camera.lane_z = self.lane_z_t if self.elevated else None
+         self.sim.reset()
+         self.robot.update(DT)
+         self.view = self.robot.root_physx_view
+@@ -184,7 +189,7 @@
+ 
+     def _read_state(self):
+         data = self.robot.data
+-        return dict(
++        state = dict(
+             root=data.root_state_w.clone(),
+             q=data.joint_pos.clone(),
+             dq=data.joint_vel.clone(),
+@@ -195,7 +200,16 @@
+             torque=self.view.get_dof_actuation_forces().clone(),
+         )
+ 
++        if self.elevated:
++            state["root"][:, 2] -= self.lane_z_t
++            state["torso_pose"][:, 2] -= self.lane_z_t
++            state["foot_pose"][:, :, 2] -= self.lane_z_t[:, None]
++        return state
++
+     def _write_state(self, root, q, dq, efforts, ids=None):
++        if self.elevated:
++            root = root.clone()
++            root[:, 2] += self.lane_z_t if ids is None else self.lane_z_t[ids]
+         self.robot.write_root_state_to_sim(root, env_ids=ids)
+         self.robot.write_joint_state_to_sim(q, dq, env_ids=ids)
+         self.view.set_dof_actuation_forces(efforts.contiguous(), self.indices if ids is None else ids)
+@@ -206,6 +220,8 @@
+         # Tensor setters take full-sized efforts even when selecting rows.
+         self._write_state(before["root"][ids], before["q"][ids], before["dq"][ids], before["torque"], ids)
+         root = self.view.get_root_transforms()[ids]
++        if getattr(self, "elevated", False):
++            root[:, 2] -= self.lane_z_t[ids]
+         readback = dict(
+             root=torch.cat((root[:, :3], convert_quat(root[:, 3:], to="wxyz"),
+                             self.view.get_root_velocities()[ids]), dim=1),
+@@ -285,6 +301,8 @@
+             height = floors
+             foot_pose = self.robot.data.body_link_pose_w[:, self.feet]
+             observed = sole_lower_z(foot_pose, self.sole_shapes).amin(dim=1)
++        if self.elevated:
++            observed = observed - self.lane_z_t
+         root[:, 2] += height - observed
+         self._write_state(root, q, zeros, zeros)
+         self.state = self._read_state()
+@@ -412,6 +430,14 @@
+             starts = flat[offset:offset + pair_count].reshape(count_shape).astype(np.int64)
+             offset += pair_count
+             check_contact_buffer(counts, starts, point_shape[0])
++            if self.elevated:
++                # Raw PhysX point rows may be sparse. Use the pair starts and
++                # counts to put each contact into its own foot-pose frame.
++                for sensor, surface in zip(*np.nonzero(counts)):
++                    start = starts[sensor, surface]
++                    stop = start + counts[sensor, surface]
++                    lane = ids[sensor // len(self.terrain_sensor_links)]
++                    points[start:stop, 3] -= self.lane_z[lane]
+             groups.append((surfaces, ids, points, counts, starts))
+         return states, groups
+ 
+--- a/simulation/isaaclab/stair_vision_probe.py
++++ b/simulation/isaaclab/stair_vision_probe.py
+@@ -1,6 +1,9 @@
+ # Author: Codex (IIC)
+ """Matched frozen-policy depth interventions before the first physical stair contact."""
+ import argparse
++from copy import copy
++
++from simulation.isaaclab.stair_lane_layout import render_offsets
+ from collections import defaultdict
+ from hashlib import file_digest, sha256
+ from itertools import product
+@@ -137,11 +140,11 @@
+                          camera_factory=lambda cfg, count, device: VectorStairDepth(count, cfg, device))
+     own, other = [], []
+     for i, (row, course) in enumerate(zip(rows, courses)):
+-        own.append(spawn_course(n + i, course)[0])
++        own.append(spawn_course(n + i, copy(course))[0])
+         far = "far" if row["distance"] == "near" else "near"
+         other.append(spawn_course(2 * n + i, Course(row["course"], row["rise_m"], going_m=row["going_m"],
+                                                     approach_m=DISTANCES[far]))[0])
+-    shifts = [None, env.lanes_t.new_tensor(own) - env.lanes_t, env.lanes_t.new_tensor(other) - env.lanes_t]
++    shifts = [None, render_offsets(env.lanes_t, n, 1, own), render_offsets(env.lanes_t, n, 2, other)]
+     env.reset(reset_profile="release", reset_deltas=[row["reset_delta"] for row in rows])
+     state = env.state["root"].clone()
+     state[:, 1] -= env.lanes_t
+@@ -173,7 +176,7 @@
+         for inputs, shift, label in zip((native, sham, swapped), shifts, ("native", "sham", "swapped")):
+             pose = world.state["torso_pose"].clone()
+             if shift is not None:
+-                pose[:, 1] += shift
++                pose[:, 1:3] += shift
+             axial, meta = world.camera.read(world.sim, pose)
+             _, frame = inputs.capture(axial, world.tick)
+             exposures[label + "_frame"].append(arr(frame).copy())

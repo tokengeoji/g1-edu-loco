@@ -1,0 +1,483 @@
+{
+  "issue": "A missing forward command was represented by decision tick zero in native precontact toe measurements.",
+  "fix_commit": "a6f2d177923ce88f65114518bacae22383a5c186",
+  "window_after_fix": "No forward command means null start, zero eligible kinematic ticks, null precontact foot movement; physical sensor/terminal evidence remains preserved.",
+  "panels": [
+    {
+      "run_id": "isaac-g1-official-stair-ft-v1/rollout-00000155-primary",
+      "policy_mode": "ppo_sample",
+      "checkpoint_sha256": "93128f1f672c561513644ac90b2a02eefa88f68fbc6034ad2e679442e6784d58",
+      "dataset_sha256": "0a111ba7b1ac6bff7e7d5b894663e8bbb173e26b5f63bda5c4b33118288c6b5c",
+      "raw_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/5605e1fd3fe671adee3a6827e0516c1cfd2839b99c2b42031857c1c34b401071/receipt.json",
+      "raw_receipt_sha256": "5605e1fd3fe671adee3a6827e0516c1cfd2839b99c2b42031857c1c34b401071",
+      "trials": 75,
+      "unchanged_commanded_lanes": 73,
+      "corrected_lanes": [
+        {
+          "slot": 16,
+          "course": "down",
+          "rise_m": 0.05,
+          "going_m": 0.26,
+          "terminal": "loaded_foot_slip",
+          "terminal_tick": 72,
+          "command_ticks": [
+            0,
+            10,
+            20,
+            30,
+            40,
+            50,
+            60,
+            70
+          ],
+          "unique_forward_speeds": [
+            0.0
+          ],
+          "forward_start_before": 0,
+          "forward_start_after": null,
+          "before_wrongly_included_accepted_physics_ticks": 72,
+          "corrected_forward_ticks": 0,
+          "foot_metrics_before_after": {
+            "left": {
+              "peak_z_minus_tread_m": [
+                0.15716977471246912,
+                null
+              ],
+              "final_precontact_rise_from_reset_m": [
+                -0.10018155352057695,
+                null
+              ],
+              "final_precontact_z_minus_tread_m": [
+                0.056990911795448296,
+                null
+              ],
+              "final_observed_support_tick": [
+                72,
+                null
+              ]
+            },
+            "right": {
+              "peak_z_minus_tread_m": [
+                0.16006795881258618,
+                null
+              ],
+              "final_precontact_rise_from_reset_m": [
+                -0.10019928425470676,
+                null
+              ],
+              "final_precontact_z_minus_tread_m": [
+                0.0569732233018182,
+                null
+              ],
+              "final_observed_support_tick": [
+                72,
+                null
+              ]
+            }
+          },
+          "slip_witness": {
+            "accepted_tick": 72,
+            "cause": "loaded_foot_slip",
+            "contiguous_path_m": 0.009099348840880867,
+            "contiguous_ticks": 6,
+            "exceeded": [
+              "contiguous_path"
+            ],
+            "foot": "right",
+            "rolling_excess_path_m": 0.008379348840880867,
+            "speed_m_s": 0.11441092782248986,
+            "time_s": 0.14400000000000002,
+            "top_load_n": 595.1381912231445
+          }
+        },
+        {
+          "slot": 19,
+          "course": "down",
+          "rise_m": 0.065,
+          "going_m": 0.26,
+          "terminal": "loaded_foot_slip",
+          "terminal_tick": 70,
+          "command_ticks": [
+            0,
+            10,
+            20,
+            30,
+            40,
+            50,
+            60
+          ],
+          "unique_forward_speeds": [
+            0.0
+          ],
+          "forward_start_before": 0,
+          "forward_start_after": null,
+          "before_wrongly_included_accepted_physics_ticks": 70,
+          "corrected_forward_ticks": 0,
+          "foot_metrics_before_after": {
+            "left": {
+              "peak_z_minus_tread_m": [
+                0.17222099492529502,
+                null
+              ],
+              "final_precontact_rise_from_reset_m": [
+                -0.09752425113424795,
+                null
+              ],
+              "final_precontact_z_minus_tread_m": [
+                0.07464815696131832,
+                null
+              ],
+              "final_observed_support_tick": [
+                70,
+                null
+              ]
+            },
+            "right": {
+              "peak_z_minus_tread_m": [
+                0.17244873640698483,
+                null
+              ],
+              "final_precontact_rise_from_reset_m": [
+                -0.10020678570627373,
+                null
+              ],
+              "final_precontact_z_minus_tread_m": [
+                0.07196572423443703,
+                null
+              ],
+              "final_observed_support_tick": [
+                70,
+                null
+              ]
+            }
+          },
+          "slip_witness": {
+            "accepted_tick": 70,
+            "cause": "loaded_foot_slip",
+            "contiguous_path_m": 0.010306591602891818,
+            "contiguous_ticks": 3,
+            "exceeded": [
+              "contiguous_path"
+            ],
+            "foot": "right",
+            "rolling_excess_path_m": 0.009946591602891817,
+            "speed_m_s": 1.6579349759974102,
+            "time_s": 0.14,
+            "top_load_n": 5217.965728759766
+          }
+        }
+      ],
+      "old_replay": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/6c3841f3d7e34fb54d29/investigation/command-replay/rollout-00000155-primary-before.json",
+      "old_replay_sha256": "b3fddb31e928b24d834ae2914d7972b48a33f066544db9b68b54dda95ad1d985",
+      "fixed_replay": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/6c3841f3d7e34fb54d29/investigation/command-replay/rollout-00000155-primary-after.json",
+      "fixed_replay_sha256": "74e9798d5327a158d3a09180bf59685d24503ed9fdf94e2412a8b26d8ccdd63e"
+    },
+    {
+      "run_id": "isaac-g1-official-stair-ft-v1/sampled-rollout-00000155-93128f1f672c-confirmation",
+      "policy_mode": "ppo_sample",
+      "checkpoint_sha256": "93128f1f672c561513644ac90b2a02eefa88f68fbc6034ad2e679442e6784d58",
+      "dataset_sha256": "2f9ed88042fc5f1e215498665125d0e4fa3bdca6fab84567d71137a935aaf838",
+      "raw_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/b1318e1f487ed6c949e3b8d19c036c1cfe9224bd33a4cd60234cfdf6767bba50/receipt.json",
+      "raw_receipt_sha256": "b1318e1f487ed6c949e3b8d19c036c1cfe9224bd33a4cd60234cfdf6767bba50",
+      "trials": 75,
+      "unchanged_commanded_lanes": 74,
+      "corrected_lanes": [
+        {
+          "slot": 4,
+          "course": "down",
+          "rise_m": 0.065,
+          "going_m": 0.25,
+          "terminal": "loaded_foot_slip",
+          "terminal_tick": 71,
+          "command_ticks": [
+            0,
+            10,
+            20,
+            30,
+            40,
+            50,
+            60,
+            70
+          ],
+          "unique_forward_speeds": [
+            0.0
+          ],
+          "forward_start_before": 0,
+          "forward_start_after": null,
+          "before_wrongly_included_accepted_physics_ticks": 71,
+          "corrected_forward_ticks": 0,
+          "foot_metrics_before_after": {
+            "left": {
+              "peak_z_minus_tread_m": [
+                0.17243430438247853,
+                null
+              ],
+              "final_precontact_rise_from_reset_m": [
+                -0.10021225522894395,
+                null
+              ],
+              "final_precontact_z_minus_tread_m": [
+                0.07196015286662233,
+                null
+              ],
+              "final_observed_support_tick": [
+                71,
+                null
+              ]
+            },
+            "right": {
+              "peak_z_minus_tread_m": [
+                0.17275517380173117,
+                null
+              ],
+              "final_precontact_rise_from_reset_m": [
+                -0.10020085505499005,
+                null
+              ],
+              "final_precontact_z_minus_tread_m": [
+                0.07197165488572072,
+                null
+              ],
+              "final_observed_support_tick": [
+                71,
+                null
+              ]
+            }
+          },
+          "slip_witness": {
+            "accepted_tick": 71,
+            "cause": "loaded_foot_slip",
+            "contiguous_path_m": 0.00985517138772313,
+            "contiguous_ticks": 5,
+            "exceeded": [
+              "contiguous_path"
+            ],
+            "foot": "right",
+            "rolling_excess_path_m": 0.009255171387723131,
+            "speed_m_s": 0.5492645298527834,
+            "time_s": 0.14200000000000002,
+            "top_load_n": 1195.854579925537
+          }
+        }
+      ],
+      "old_replay": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/6c3841f3d7e34fb54d29/investigation/command-replay/sampled-rollout-00000155-93128f1f672c-confirmation-before.json",
+      "old_replay_sha256": "1bc67571012ff0e4e22a17c9df452109b0a54ddb6323cc98472d639ff0ba025a",
+      "fixed_replay": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/6c3841f3d7e34fb54d29/investigation/command-replay/sampled-rollout-00000155-93128f1f672c-confirmation-after.json",
+      "fixed_replay_sha256": "9e78e918d9a5a1dfdb7fc34f87cea64786c3eb887d2c0f7fa474516bfb6f3804"
+    },
+    {
+      "run_id": "isaac-g1-official-stair-ft-v1/update-00000155-fccb1d0d5425-primary",
+      "policy_mode": "student_mean",
+      "checkpoint_sha256": "fccb1d0d5425bad5691875f81b418324790a6de8d9e860bcec130291c90d102b",
+      "dataset_sha256": "a6a1fc9cb8032dbc58d869e2dc2c5afb2b3b601f1a2ea319b0656e21634d377d",
+      "raw_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/c8b03cdac9d8b8c9bf7c6f441ec18a4a9424ad200550731469689ac28c623d89/receipt.json",
+      "raw_receipt_sha256": "c8b03cdac9d8b8c9bf7c6f441ec18a4a9424ad200550731469689ac28c623d89",
+      "trials": 75,
+      "unchanged_commanded_lanes": 75,
+      "corrected_lanes": [],
+      "old_replay": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/6c3841f3d7e34fb54d29/investigation/command-replay/update-00000155-fccb1d0d5425-primary-before.json",
+      "old_replay_sha256": "e761428fead7eacb8ff8ebf535e414a9cd6fb2f2a34d387309fc1904f7067b90",
+      "fixed_replay": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/6c3841f3d7e34fb54d29/investigation/command-replay/update-00000155-fccb1d0d5425-primary-after.json",
+      "fixed_replay_sha256": "d599956c1da49d8275111ab1c9a934e9966e509962b03f91e3bec256ce176052"
+    }
+  ],
+  "first_support_timeline": {
+    "raw_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/c8b03cdac9d8b8c9bf7c6f441ec18a4a9424ad200550731469689ac28c623d89/receipt.json",
+    "raw_dataset_sha256": "a6a1fc9cb8032dbc58d869e2dc2c5afb2b3b601f1a2ea319b0656e21634d377d",
+    "matched_online_first_support_times_both_feet_all_lanes": 75,
+    "complete_trials": 75,
+    "published_v2_clear_count": 19,
+    "independently_verified_stable_first_tread_support": 20,
+    "stable_support_before_terminal_without_initial_skip_or_impact": 20,
+    "supported_after_skipped_first_contact": 0,
+    "qualified_landings_later_terminated_on_first_tread_or_lip": [
+      {
+        "slot": 49,
+        "course": "down",
+        "rise_m": 0.065,
+        "going_m": 0.29,
+        "first_positive_stair_tick": 1247,
+        "recorded_first_stair_surfaces": [
+          "iic_tread_1"
+        ],
+        "first_support_ticks_by_foot": [
+          null,
+          1284
+        ],
+        "second_ordered_support_ticks_by_foot": [
+          1510,
+          null
+        ],
+        "first_tread_min_top_load_n": 466.0334892272949,
+        "support_minimum_load_n": 32.70765907287598,
+        "support_minimum_contiguous_ticks": 20,
+        "observed_peak_tangential_speed_m_s": 0.010588622224665738,
+        "seconds_from_first_support_to_collision": 0.46,
+        "terminal_guard": {
+          "accepted_tick": 1514,
+          "cause": "foot_side_collision",
+          "link": "right_ankle_roll_link",
+          "normal_n": 49.413883209228516,
+          "normal_w": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "point_w": [
+            0.8500000238418579,
+            392.1039123535156,
+            0.21734240651130676
+          ],
+          "separation_m": 0.0001222444698214531,
+          "surface": "iic_upper_approach",
+          "time_s": 3.028
+        }
+      }
+    ],
+    "definition": "The separate before-terminal diagnostic checks top load and tangential speed over the first 20 consecutive accepted ticks on tread one. A subsequent first-tread or departure-lip collision remains a failure and is still excluded by the v2 episode-level metric."
+  },
+  "standard_archive_timing": {
+    "commit": "2defcfef0d6f6662685f59c40674129b2ba87b85",
+    "panels": [
+      {
+        "run_id": "isaac-g1-official-stair-ft-v1/rollout-00000155-primary",
+        "replay": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/6c3841f3d7e34fb54d29/investigation/command-replay/rollout-00000155-primary-timing.json",
+        "replay_sha256": "6fa2240f5d81763c1585d51dd6af248ee7141a4e1572a3842605dafb250b3a91",
+        "positive_first_support": 19,
+        "timing_counts_by_outcome": [
+          {
+            "timing": "before",
+            "outcome": "foot_side_collision",
+            "n": 15
+          },
+          {
+            "timing": "no_support",
+            "outcome": "course_exit",
+            "n": 1
+          },
+          {
+            "timing": "no_support",
+            "outcome": "foot_side_collision",
+            "n": 34
+          },
+          {
+            "timing": "no_support",
+            "outcome": "hardware_limit_exceeded",
+            "n": 3
+          },
+          {
+            "timing": "no_support",
+            "outcome": "loaded_foot_slip",
+            "n": 18
+          },
+          {
+            "timing": "no_terminal_collision",
+            "outcome": "course_exit",
+            "n": 2
+          },
+          {
+            "timing": "no_terminal_collision",
+            "outcome": "hardware_limit_exceeded",
+            "n": 1
+          },
+          {
+            "timing": "no_terminal_collision",
+            "outcome": "loaded_foot_slip",
+            "n": 1
+          }
+        ]
+      },
+      {
+        "run_id": "isaac-g1-official-stair-ft-v1/sampled-rollout-00000155-93128f1f672c-confirmation",
+        "replay": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/6c3841f3d7e34fb54d29/investigation/command-replay/sampled-rollout-00000155-93128f1f672c-confirmation-timing.json",
+        "replay_sha256": "18e572ebc74782e149ff6af233e45fa53a5bf730e9074ff814e2834732239ccd",
+        "positive_first_support": 23,
+        "timing_counts_by_outcome": [
+          {
+            "timing": "before",
+            "outcome": "foot_side_collision",
+            "n": 20
+          },
+          {
+            "timing": "no_support",
+            "outcome": "foot_side_collision",
+            "n": 35
+          },
+          {
+            "timing": "no_support",
+            "outcome": "hardware_limit_exceeded",
+            "n": 4
+          },
+          {
+            "timing": "no_support",
+            "outcome": "loaded_foot_slip",
+            "n": 13
+          },
+          {
+            "timing": "no_terminal_collision",
+            "outcome": "course_exit",
+            "n": 2
+          },
+          {
+            "timing": "no_terminal_collision",
+            "outcome": "hardware_limit_exceeded",
+            "n": 1
+          }
+        ]
+      },
+      {
+        "run_id": "isaac-g1-official-stair-ft-v1/update-00000155-fccb1d0d5425-primary",
+        "replay": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/6c3841f3d7e34fb54d29/investigation/command-replay/update-00000155-fccb1d0d5425-primary-timing.json",
+        "replay_sha256": "d49d56762669ba3f2c191526321ef7ee3a6fbb701e3ea26b8ac7a52a84b572e2",
+        "positive_first_support": 20,
+        "timing_counts_by_outcome": [
+          {
+            "timing": "before",
+            "outcome": "foot_side_collision",
+            "n": 15
+          },
+          {
+            "timing": "no_support",
+            "outcome": "foot_side_collision",
+            "n": 50
+          },
+          {
+            "timing": "no_support",
+            "outcome": "loaded_foot_slip",
+            "n": 5
+          },
+          {
+            "timing": "no_terminal_collision",
+            "outcome": "course_exit",
+            "n": 4
+          },
+          {
+            "timing": "no_terminal_collision",
+            "outcome": "loaded_foot_slip",
+            "n": 1
+          }
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "run_id": "isaac-g1-official-stair-ft-v1/update-00000155-fccb1d0d5425-primary",
+        "slot": 49,
+        "course": "down",
+        "rise_m": 0.065,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "first_ordered_support": {
+          "tick": 1284,
+          "feet": [
+            "right"
+          ],
+          "terminal_collision_tick": 1514,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1284,
+          "load_window_relative_to_terminal_collision": "before"
+        }
+      }
+    ]
+  }
+}

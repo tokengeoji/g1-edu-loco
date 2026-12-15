@@ -1,0 +1,259 @@
+{
+  "frozen_seed": 31001,
+  "trials_per_condition": 1,
+  "matched_resets": {
+    "dq": 0,
+    "foot_pose": 0,
+    "foot_vel": 0,
+    "q": 0,
+    "root": 0,
+    "torque": 0,
+    "torso_pose": 0,
+    "torso_vel": 0
+  },
+  "arms": {
+    "control": {
+      "source": "control",
+      "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/effeb66db5bb39494099/investigation/ab/control/partial-traces/all-rollouts/f1550b049b48d1b2c745d90eec43fb4d40d7b45c0e13a15e9afdc0336c1f73d7/receipt.json",
+      "receipt_sha256": "f1550b049b48d1b2c745d90eec43fb4d40d7b45c0e13a15e9afdc0336c1f73d7",
+      "dataset_sha256": "79420362c988eb2c1066bc0f47376413055f025378ad20a5b9dec571ccc67ad6",
+      "checkpoint_sha256": "52258f5633a760a104892324dd5116bc929e74b934d5f85bd729cf852b5fe245",
+      "seed": 31001,
+      "dt_s": 0.002,
+      "guards": "unchanged; broad is terminal contact on the first tread or descent lip, immediate also requires it to happen at first recorded stair contact",
+      "geometry_rule": "Tag as vertical when the point lies on the edge x-plane within 0.1mm, below the tread top by more than 0.1mm and the normal is horizontal along that face. Tag a corner when both the top and x planes are within 0.1mm. A corner witness does not identify the microscopic sole-collider shape.",
+      "load_rule": "Top contact bodyweight threshold from the recorded gait monitor; initial load is the earliest measured physics tick, not an assumed load at reset.",
+      "impulse_rule": "single 2ms terminal tick, compressive normal force times physics_dt. Summed per-side points also provide the magnitude of their net horizontal impulse.",
+      "summary": {
+        "n": 75,
+        "safe": 0,
+        "first_tread_or_lip": 54,
+        "immediate_first_tread_or_lip": 54,
+        "descent_lip": 17,
+        "end_reasons": {
+          "foot_side_collision": 63,
+          "loaded_foot_slip": 8,
+          "course_exit": 4
+        },
+        "mean_base_return": -3.5006892094474686
+      },
+      "by_course": {
+        "up": {
+          "n": 25,
+          "safe": 0,
+          "first_tread_or_lip": 20,
+          "immediate_first_tread_or_lip": 20,
+          "descent_lip": 0,
+          "end_reasons": {
+            "foot_side_collision": 22,
+            "loaded_foot_slip": 3
+          },
+          "mean_base_return": -3.5450529870187557
+        },
+        "down": {
+          "n": 25,
+          "safe": 0,
+          "first_tread_or_lip": 17,
+          "immediate_first_tread_or_lip": 17,
+          "descent_lip": 17,
+          "end_reasons": {
+            "foot_side_collision": 20,
+            "course_exit": 4,
+            "loaded_foot_slip": 1
+          },
+          "mean_base_return": -3.1741594776199036
+        },
+        "continuous": {
+          "n": 25,
+          "safe": 0,
+          "first_tread_or_lip": 17,
+          "immediate_first_tread_or_lip": 17,
+          "descent_lip": 0,
+          "end_reasons": {
+            "foot_side_collision": 21,
+            "loaded_foot_slip": 4
+          },
+          "mean_base_return": -3.7828551637037453
+        }
+      },
+      "lip_geometries": {
+        "top_edge_oblique_normal": 8,
+        "vertical_face_below_top": 9
+      },
+      "lip_foot": {
+        "right_ankle_roll_link": 17
+      },
+      "lip_severity": {
+        "same_link_surface_horizontal_impulse_magnitude_ns": 13.728136983718038,
+        "same_link_surface_total_normal_impulse_ns": 17.51229187774658
+      },
+      "by_rise_mm": {
+        "50": {
+          "trials": 15,
+          "safe_complete": 0,
+          "first_surface_or_lip_collision": 10,
+          "descent_approach_lip_collision": 0
+        },
+        "65": {
+          "trials": 15,
+          "safe_complete": 0,
+          "first_surface_or_lip_collision": 13,
+          "descent_approach_lip_collision": 3
+        },
+        "100": {
+          "trials": 15,
+          "safe_complete": 0,
+          "first_surface_or_lip_collision": 10,
+          "descent_approach_lip_collision": 5
+        },
+        "150": {
+          "trials": 15,
+          "safe_complete": 0,
+          "first_surface_or_lip_collision": 9,
+          "descent_approach_lip_collision": 4
+        },
+        "200": {
+          "trials": 15,
+          "safe_complete": 0,
+          "first_surface_or_lip_collision": 12,
+          "descent_approach_lip_collision": 5
+        }
+      }
+    },
+    "treatment": {
+      "source": "treatment",
+      "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/effeb66db5bb39494099/investigation/ab/treatment/partial-traces/all-rollouts/4f6dc886b9092eb67df7ec53b6977b8747af3db11769250db80770207ee6ece6/receipt.json",
+      "receipt_sha256": "4f6dc886b9092eb67df7ec53b6977b8747af3db11769250db80770207ee6ece6",
+      "dataset_sha256": "38dc3f25df6afa30d4593ff452b43566a85761b226f2f5070ccf83dc1e041850",
+      "checkpoint_sha256": "98322137a73645f1e574523c766c5c12e5d25ade13e3385fee553f9b7b5b1130",
+      "seed": 31001,
+      "dt_s": 0.002,
+      "guards": "unchanged; broad is terminal contact on the first tread or descent lip, immediate also requires it to happen at first recorded stair contact",
+      "geometry_rule": "Tag as vertical when the point lies on the edge x-plane within 0.1mm, below the tread top by more than 0.1mm and the normal is horizontal along that face. Tag a corner when both the top and x planes are within 0.1mm. A corner witness does not identify the microscopic sole-collider shape.",
+      "load_rule": "Top contact bodyweight threshold from the recorded gait monitor; initial load is the earliest measured physics tick, not an assumed load at reset.",
+      "impulse_rule": "single 2ms terminal tick, compressive normal force times physics_dt. Summed per-side points also provide the magnitude of their net horizontal impulse.",
+      "summary": {
+        "n": 75,
+        "safe": 0,
+        "first_tread_or_lip": 55,
+        "immediate_first_tread_or_lip": 55,
+        "descent_lip": 16,
+        "end_reasons": {
+          "foot_side_collision": 64,
+          "course_exit": 6,
+          "loaded_foot_slip": 5
+        },
+        "mean_base_return": -3.449198146281068
+      },
+      "by_course": {
+        "up": {
+          "n": 25,
+          "safe": 0,
+          "first_tread_or_lip": 20,
+          "immediate_first_tread_or_lip": 20,
+          "descent_lip": 0,
+          "end_reasons": {
+            "foot_side_collision": 23,
+            "loaded_foot_slip": 2
+          },
+          "mean_base_return": -3.489951832639663
+        },
+        "down": {
+          "n": 25,
+          "safe": 0,
+          "first_tread_or_lip": 16,
+          "immediate_first_tread_or_lip": 16,
+          "descent_lip": 16,
+          "end_reasons": {
+            "course_exit": 6,
+            "foot_side_collision": 18,
+            "loaded_foot_slip": 1
+          },
+          "mean_base_return": -3.070434577600497
+        },
+        "continuous": {
+          "n": 25,
+          "safe": 0,
+          "first_tread_or_lip": 19,
+          "immediate_first_tread_or_lip": 19,
+          "descent_lip": 0,
+          "end_reasons": {
+            "foot_side_collision": 23,
+            "loaded_foot_slip": 2
+          },
+          "mean_base_return": -3.7872080286030463
+        }
+      },
+      "lip_geometries": {
+        "top_edge_oblique_normal": 7,
+        "vertical_face_below_top": 9
+      },
+      "lip_foot": {
+        "right_ankle_roll_link": 16
+      },
+      "lip_severity": {
+        "same_link_surface_horizontal_impulse_magnitude_ns": 13.234751145617738,
+        "same_link_surface_total_normal_impulse_ns": 15.287399536132812
+      },
+      "by_rise_mm": {
+        "50": {
+          "trials": 15,
+          "safe_complete": 0,
+          "first_surface_or_lip_collision": 10,
+          "descent_approach_lip_collision": 0
+        },
+        "65": {
+          "trials": 15,
+          "safe_complete": 0,
+          "first_surface_or_lip_collision": 12,
+          "descent_approach_lip_collision": 2
+        },
+        "100": {
+          "trials": 15,
+          "safe_complete": 0,
+          "first_surface_or_lip_collision": 12,
+          "descent_approach_lip_collision": 5
+        },
+        "150": {
+          "trials": 15,
+          "safe_complete": 0,
+          "first_surface_or_lip_collision": 8,
+          "descent_approach_lip_collision": 4
+        },
+        "200": {
+          "trials": 15,
+          "safe_complete": 0,
+          "first_surface_or_lip_collision": 13,
+          "descent_approach_lip_collision": 5
+        }
+      }
+    }
+  },
+  "paired": {
+    "first_surface_or_lip_collision": {
+      "both": 50,
+      "neither": 16,
+      "control_only": 4,
+      "treatment_only": 5
+    },
+    "immediate_first_surface_or_lip": {
+      "both": 50,
+      "neither": 16,
+      "control_only": 4,
+      "treatment_only": 5
+    },
+    "descent_approach_lip_collision": {
+      "neither": 57,
+      "control_only": 2,
+      "both": 15,
+      "treatment_only": 1
+    },
+    "safe_complete": {
+      "neither": 75
+    }
+  },
+  "conditions_file": "paired-conditions.csv",
+  "conditions_sha256": "082a0f5fd333a93191f5f841c052fdbd3ad2cdc9e9903806b7735379b69ea5da",
+  "pair_receipt": "paired-frozen-comparison.json",
+  "pair_receipt_sha256": "7a2b1fc93dfc477ec2e417471882a1297ca0eddb61bf9990bce8d612ec38483c"
+}

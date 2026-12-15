@@ -1,0 +1,1429 @@
+{
+  "receipt": "/workspace/runs/isaac-g1-random-entry-0225/random-speed-entry-v2/partial-traces/all-rollouts/f0135b59df244f37ecce2c1a9aad3be1207083bdbd98d4c6601203f8726d09f0/receipt.json",
+  "receipt_sha256": "f0135b59df244f37ecce2c1a9aad3be1207083bdbd98d4c6601203f8726d09f0",
+  "dataset_sha256": "e7487abb9e3867581dd4908e9ceb1f4f4514845977b462b4963cbb56b038bbc1",
+  "checkpoint_sha256": "e6536b062a775929147fca5c50a9c9b6e6919dd2d9c21ee2dea32f9a6ed47b1f",
+  "trials": 25,
+  "with_qualified_support": 7,
+  "counterfactual_counts": {
+    "all_tests": {
+      "claims": 0,
+      "valid_same_foot": 0
+    },
+    "remove_only_age": {
+      "claims": 1,
+      "valid_same_foot": 1
+    },
+    "relative_height_no_absolute_z": {
+      "claims": 1,
+      "valid_same_foot": 1
+    },
+    "third_rim_optical_map": {
+      "claims": 1,
+      "valid_same_foot": 1
+    },
+    "registered_sole_and_observed_swing": {
+      "claims": 6,
+      "valid_same_foot": 6
+    }
+  },
+  "lanes": [
+    {
+      "slot": 1,
+      "rise_m": 0.05,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": null
+      }
+    },
+    {
+      "slot": 4,
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [
+        {
+          "foot": "left",
+          "support_intervals": [
+            [
+              1461,
+              1750
+            ],
+            [
+              1801,
+              2864
+            ]
+          ],
+          "stable_50hz_decisions": 133,
+          "failed_checks": {
+            "recent_optical": 133,
+            "departure_foot": 133,
+            "absolute_height": 133,
+            "stationary": 27,
+            "relative_height": 124
+          },
+          "age_range_s": [
+            0.46,
+            3.22
+          ],
+          "optical_labels": {
+            "3": 24,
+            "4": 109
+          },
+          "shadow_correct_ordinal": 24,
+          "shadow_wrong_ordinal": 0,
+          "first_plane_error_range_m": [
+            -0.05667646901443418,
+            -0.029811146968478475
+          ],
+          "earliest_qualified": {
+            "tick": 1480,
+            "failed": [
+              "recent_optical",
+              "departure_foot",
+              "absolute_height"
+            ],
+            "last_optical_age_s": 0.46,
+            "relative_height_error_m": 0.016385993038414703,
+            "plane_gap_m": 0.05802156494415278,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 8.807865844023821e-05,
+            "observed_edge_m": 0.5248379099334965,
+            "tracked_front_m": -0.016732632458274527,
+            "tracked_back_m": 0.2532529881722752,
+            "tracked_first_plane_absolute_error_m": -0.05667646901443418
+          },
+          "fewest_failed": {
+            "tick": 1480,
+            "failed": [
+              "recent_optical",
+              "departure_foot",
+              "absolute_height"
+            ],
+            "last_optical_age_s": 0.46,
+            "relative_height_error_m": 0.016385993038414703,
+            "plane_gap_m": 0.05802156494415278,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 8.807865844023821e-05,
+            "observed_edge_m": 0.5248379099334965,
+            "tracked_front_m": -0.016732632458274527,
+            "tracked_back_m": 0.2532529881722752,
+            "tracked_first_plane_absolute_error_m": -0.05667646901443418
+          }
+        },
+        {
+          "foot": "right",
+          "support_intervals": [
+            [
+              1717,
+              2820
+            ]
+          ],
+          "stable_50hz_decisions": 109,
+          "failed_checks": {
+            "recent_optical": 109,
+            "within_tread": 109,
+            "departure_foot": 109,
+            "relative_height": 109,
+            "absolute_height": 109
+          },
+          "age_range_s": [
+            0.98,
+            3.14
+          ],
+          "optical_labels": {
+            "4": 109
+          },
+          "shadow_correct_ordinal": 0,
+          "shadow_wrong_ordinal": 0,
+          "first_plane_error_range_m": [
+            -0.05007154206300418,
+            -0.029811146968478475
+          ],
+          "earliest_qualified": {
+            "tick": 1740,
+            "failed": [
+              "recent_optical",
+              "within_tread",
+              "departure_foot",
+              "relative_height",
+              "absolute_height"
+            ],
+            "last_optical_age_s": 0.98,
+            "relative_height_error_m": 0.0510994080014493,
+            "plane_gap_m": 0.03615017256515363,
+            "observed_lip_posthoc": "4",
+            "shadow_assigned_lip": null,
+            "shadow_plane_error_m": null,
+            "observed_edge_m": 0.675189542641243,
+            "tracked_front_m": -0.11243686788054691,
+            "tracked_back_m": 0.1575487527500028,
+            "tracked_first_plane_absolute_error_m": -0.050071541356278504
+          },
+          "fewest_failed": {
+            "tick": 1740,
+            "failed": [
+              "recent_optical",
+              "within_tread",
+              "departure_foot",
+              "relative_height",
+              "absolute_height"
+            ],
+            "last_optical_age_s": 0.98,
+            "relative_height_error_m": 0.0510994080014493,
+            "plane_gap_m": 0.03615017256515363,
+            "observed_lip_posthoc": "4",
+            "shadow_assigned_lip": null,
+            "shadow_plane_error_m": null,
+            "observed_edge_m": 0.675189542641243,
+            "tracked_front_m": -0.11243686788054691,
+            "tracked_back_m": 0.1575487527500028,
+            "tracked_first_plane_absolute_error_m": -0.050071541356278504
+          }
+        }
+      ],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": {
+          "tick": 1500,
+          "foot": "left",
+          "valid": true
+        }
+      }
+    },
+    {
+      "slot": 7,
+      "rise_m": 0.1,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": null
+      }
+    },
+    {
+      "slot": 10,
+      "rise_m": 0.15,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": null
+      }
+    },
+    {
+      "slot": 13,
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": null
+      }
+    },
+    {
+      "slot": 16,
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": null
+      }
+    },
+    {
+      "slot": 19,
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": null
+      }
+    },
+    {
+      "slot": 22,
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": null
+      }
+    },
+    {
+      "slot": 25,
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "outcome": "hardware_limit_exceeded",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": null
+      }
+    },
+    {
+      "slot": 28,
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": null
+      }
+    },
+    {
+      "slot": 31,
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "outcome": "deadline",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [
+        {
+          "foot": "left",
+          "support_intervals": [
+            [
+              1433,
+              1760
+            ]
+          ],
+          "stable_50hz_decisions": 31,
+          "failed_checks": {
+            "recent_optical": 31,
+            "relative_height": 26,
+            "stationary": 8,
+            "departure_foot": 24
+          },
+          "age_range_s": [
+            0.52,
+            1.12
+          ],
+          "optical_labels": {
+            "3": 29,
+            "unobserved": 2
+          },
+          "shadow_correct_ordinal": 29,
+          "shadow_wrong_ordinal": 0,
+          "first_plane_error_range_m": [
+            -0.006589001659959237,
+            -0.0064614311487014575
+          ],
+          "earliest_qualified": {
+            "tick": 1460,
+            "failed": [
+              "recent_optical",
+              "relative_height"
+            ],
+            "last_optical_age_s": 0.52,
+            "relative_height_error_m": 0.024021142488684144,
+            "plane_gap_m": 0.006585068826893137,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 9.489522179872978e-05,
+            "observed_edge_m": 0.5461362281668956,
+            "tracked_front_m": -0.006106333214971214,
+            "tracked_back_m": 0.2527388523654148,
+            "tracked_first_plane_absolute_error_m": -0.006588123714763361
+          },
+          "fewest_failed": {
+            "tick": 1480,
+            "failed": [
+              "recent_optical"
+            ],
+            "last_optical_age_s": 0.56,
+            "relative_height_error_m": 0.011627554615546432,
+            "plane_gap_m": 0.006585068826893137,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 9.370320609392024e-05,
+            "observed_edge_m": 0.5353100111692337,
+            "tracked_front_m": -0.016078379669024295,
+            "tracked_back_m": 0.24276680591136174,
+            "tracked_first_plane_absolute_error_m": -0.006585374114711051
+          }
+        },
+        {
+          "foot": "right",
+          "support_intervals": [
+            [
+              1548,
+              1660
+            ],
+            [
+              1721,
+              1840
+            ]
+          ],
+          "stable_50hz_decisions": 21,
+          "failed_checks": {
+            "recent_optical": 21,
+            "departure_foot": 21,
+            "relative_height": 17,
+            "stationary": 8
+          },
+          "age_range_s": [
+            0.74,
+            1.28
+          ],
+          "optical_labels": {
+            "3": 11,
+            "unobserved": 2,
+            "4": 8
+          },
+          "shadow_correct_ordinal": 11,
+          "shadow_wrong_ordinal": 0,
+          "first_plane_error_range_m": [
+            -0.006467365489529864,
+            -0.001299469171102574
+          ],
+          "earliest_qualified": {
+            "tick": 1570,
+            "failed": [
+              "recent_optical",
+              "departure_foot",
+              "relative_height"
+            ],
+            "last_optical_age_s": 0.74,
+            "relative_height_error_m": 0.048640337804672584,
+            "plane_gap_m": 0.0050947918786729,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 9.454711511158731e-05,
+            "observed_edge_m": 0.4859656253353968,
+            "tracked_front_m": -0.05940171414573582,
+            "tracked_back_m": 0.19944347143465022,
+            "tracked_first_plane_absolute_error_m": -0.006461472363676113
+          },
+          "fewest_failed": {
+            "tick": 1570,
+            "failed": [
+              "recent_optical",
+              "departure_foot",
+              "relative_height"
+            ],
+            "last_optical_age_s": 0.74,
+            "relative_height_error_m": 0.048640337804672584,
+            "plane_gap_m": 0.0050947918786729,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 9.454711511158731e-05,
+            "observed_edge_m": 0.4859656253353968,
+            "tracked_front_m": -0.05940171414573582,
+            "tracked_back_m": 0.19944347143465022,
+            "tracked_first_plane_absolute_error_m": -0.006461472363676113
+          }
+        }
+      ],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": {
+          "tick": 1470,
+          "foot": "left",
+          "valid": true
+        }
+      }
+    },
+    {
+      "slot": 34,
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "outcome": "loaded_foot_slip",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [
+        {
+          "foot": "left",
+          "support_intervals": [
+            [
+              1462,
+              1752
+            ],
+            [
+              1880,
+              2350
+            ]
+          ],
+          "stable_50hz_decisions": 73,
+          "failed_checks": {
+            "recent_optical": 73,
+            "stationary": 25,
+            "departure_foot": 73,
+            "absolute_height": 73,
+            "relative_height": 67,
+            "within_tread": 46
+          },
+          "age_range_s": [
+            0.346,
+            2.066
+          ],
+          "optical_labels": {
+            "3": 26,
+            "unobserved": 1,
+            "4": 46
+          },
+          "shadow_correct_ordinal": 26,
+          "shadow_wrong_ordinal": 0,
+          "first_plane_error_range_m": [
+            -0.07942447928182744,
+            -0.06328714381815764
+          ],
+          "earliest_qualified": {
+            "tick": 1490,
+            "failed": [
+              "recent_optical",
+              "stationary",
+              "departure_foot",
+              "absolute_height"
+            ],
+            "last_optical_age_s": 0.346,
+            "relative_height_error_m": -0.007065928713437808,
+            "plane_gap_m": 0.06933940663124083,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 9.574402108908364e-05,
+            "observed_edge_m": 0.5573890475513302,
+            "tracked_front_m": -0.013733392894528887,
+            "tracked_back_m": 0.25662582506015563,
+            "tracked_first_plane_absolute_error_m": -0.069347378915592
+          },
+          "fewest_failed": {
+            "tick": 1490,
+            "failed": [
+              "recent_optical",
+              "stationary",
+              "departure_foot",
+              "absolute_height"
+            ],
+            "last_optical_age_s": 0.346,
+            "relative_height_error_m": -0.007065928713437808,
+            "plane_gap_m": 0.06933940663124083,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 9.574402108908364e-05,
+            "observed_edge_m": 0.5573890475513302,
+            "tracked_front_m": -0.013733392894528887,
+            "tracked_back_m": 0.25662582506015563,
+            "tracked_first_plane_absolute_error_m": -0.069347378915592
+          }
+        },
+        {
+          "foot": "right",
+          "support_intervals": [
+            [
+              1728,
+              2395
+            ]
+          ],
+          "stable_50hz_decisions": 65,
+          "failed_checks": {
+            "recent_optical": 65,
+            "within_tread": 65,
+            "departure_foot": 65,
+            "relative_height": 65,
+            "absolute_height": 65,
+            "stationary": 8
+          },
+          "age_range_s": [
+            0.866,
+            2.146
+          ],
+          "optical_labels": {
+            "unobserved": 2,
+            "4": 63
+          },
+          "shadow_correct_ordinal": 0,
+          "shadow_wrong_ordinal": 0,
+          "first_plane_error_range_m": [
+            -0.07942447928182744,
+            -0.06328714381815764
+          ],
+          "earliest_qualified": {
+            "tick": 1750,
+            "failed": [
+              "recent_optical",
+              "within_tread",
+              "departure_foot",
+              "relative_height",
+              "absolute_height"
+            ],
+            "last_optical_age_s": 0.866,
+            "relative_height_error_m": 0.05228726524037863,
+            "plane_gap_m": 0.0666978780202162,
+            "observed_lip_posthoc": "unobserved",
+            "shadow_assigned_lip": null,
+            "shadow_plane_error_m": null,
+            "observed_edge_m": null,
+            "tracked_front_m": -0.11474792171200944,
+            "tracked_back_m": 0.15561129624267508,
+            "tracked_first_plane_absolute_error_m": -0.07942447928182744
+          },
+          "fewest_failed": {
+            "tick": 1750,
+            "failed": [
+              "recent_optical",
+              "within_tread",
+              "departure_foot",
+              "relative_height",
+              "absolute_height"
+            ],
+            "last_optical_age_s": 0.866,
+            "relative_height_error_m": 0.05228726524037863,
+            "plane_gap_m": 0.0666978780202162,
+            "observed_lip_posthoc": "unobserved",
+            "shadow_assigned_lip": null,
+            "shadow_plane_error_m": null,
+            "observed_edge_m": null,
+            "tracked_front_m": -0.11474792171200944,
+            "tracked_back_m": 0.15561129624267508,
+            "tracked_first_plane_absolute_error_m": -0.07942447928182744
+          }
+        }
+      ],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": {
+          "tick": 1500,
+          "foot": "left",
+          "valid": true
+        }
+      }
+    },
+    {
+      "slot": 37,
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "outcome": "loaded_foot_slip",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": null
+      }
+    },
+    {
+      "slot": 40,
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "outcome": "hardware_limit_exceeded",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": null
+      }
+    },
+    {
+      "slot": 43,
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": null
+      }
+    },
+    {
+      "slot": 46,
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "outcome": "loaded_foot_slip",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": null
+      }
+    },
+    {
+      "slot": 49,
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "outcome": "deadline",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [
+        {
+          "foot": "left",
+          "support_intervals": [
+            [
+              1794,
+              6000
+            ]
+          ],
+          "stable_50hz_decisions": 418,
+          "failed_checks": {
+            "recent_optical": 418,
+            "within_tread": 418,
+            "departure_foot": 418,
+            "relative_height": 418,
+            "absolute_height": 418
+          },
+          "age_range_s": [
+            0.94,
+            9.28
+          ],
+          "optical_labels": {
+            "3": 418
+          },
+          "shadow_correct_ordinal": 418,
+          "shadow_wrong_ordinal": 0,
+          "first_plane_error_range_m": [
+            -0.035033961658099855,
+            -0.034957117284953154
+          ],
+          "earliest_qualified": {
+            "tick": 1820,
+            "failed": [
+              "recent_optical",
+              "within_tread",
+              "departure_foot",
+              "relative_height",
+              "absolute_height"
+            ],
+            "last_optical_age_s": 0.94,
+            "relative_height_error_m": 0.0651940243954261,
+            "plane_gap_m": 0.03520907428254738,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 9.417175707521208e-05,
+            "observed_edge_m": 0.4740355806634531,
+            "tracked_front_m": -0.10003493033502127,
+            "tracked_back_m": 0.17041731266223278,
+            "tracked_first_plane_absolute_error_m": -0.03503277008070865
+          },
+          "fewest_failed": {
+            "tick": 1820,
+            "failed": [
+              "recent_optical",
+              "within_tread",
+              "departure_foot",
+              "relative_height",
+              "absolute_height"
+            ],
+            "last_optical_age_s": 0.94,
+            "relative_height_error_m": 0.0651940243954261,
+            "plane_gap_m": 0.03520907428254738,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 9.417175707521208e-05,
+            "observed_edge_m": 0.4740355806634531,
+            "tracked_front_m": -0.10003493033502127,
+            "tracked_back_m": 0.17041731266223278,
+            "tracked_first_plane_absolute_error_m": -0.03503277008070865
+          }
+        },
+        {
+          "foot": "right",
+          "support_intervals": [
+            [
+              1601,
+              6000
+            ]
+          ],
+          "stable_50hz_decisions": 438,
+          "failed_checks": {
+            "recent_optical": 438,
+            "relative_height": 432,
+            "absolute_height": 438,
+            "stationary": 17,
+            "departure_foot": 435
+          },
+          "age_range_s": [
+            0.54,
+            9.28
+          ],
+          "optical_labels": {
+            "3": 438
+          },
+          "shadow_correct_ordinal": 438,
+          "shadow_wrong_ordinal": 0,
+          "first_plane_error_range_m": [
+            -0.03503672353184434,
+            -0.02407790195611864
+          ],
+          "earliest_qualified": {
+            "tick": 1620,
+            "failed": [
+              "recent_optical",
+              "relative_height",
+              "absolute_height"
+            ],
+            "last_optical_age_s": 0.54,
+            "relative_height_error_m": 0.02696827486282749,
+            "plane_gap_m": 0.02447697121341663,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 9.576820725593072e-05,
+            "observed_edge_m": 0.5574595470382733,
+            "tracked_front_m": -0.011959885969064409,
+            "tracked_back_m": 0.25849235702818957,
+            "tracked_first_plane_absolute_error_m": -0.02407790195611864
+          },
+          "fewest_failed": {
+            "tick": 1620,
+            "failed": [
+              "recent_optical",
+              "relative_height",
+              "absolute_height"
+            ],
+            "last_optical_age_s": 0.54,
+            "relative_height_error_m": 0.02696827486282749,
+            "plane_gap_m": 0.02447697121341663,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 9.576820725593072e-05,
+            "observed_edge_m": 0.5574595470382733,
+            "tracked_front_m": -0.011959885969064409,
+            "tracked_back_m": 0.25849235702818957,
+            "tracked_first_plane_absolute_error_m": -0.02407790195611864
+          }
+        }
+      ],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": {
+          "tick": 1650,
+          "foot": "right",
+          "valid": true
+        }
+      }
+    },
+    {
+      "slot": 52,
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "outcome": "hardware_limit_exceeded",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": null
+      }
+    },
+    {
+      "slot": 55,
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [
+        {
+          "foot": "left",
+          "support_intervals": [
+            [
+              1557,
+              1809
+            ]
+          ],
+          "stable_50hz_decisions": 23,
+          "failed_checks": {
+            "recent_optical": 23,
+            "stationary": 23,
+            "departure_foot": 23,
+            "absolute_height": 23,
+            "relative_height": 20
+          },
+          "age_range_s": [
+            0.26,
+            0.7
+          ],
+          "optical_labels": {
+            "3": 23
+          },
+          "shadow_correct_ordinal": 23,
+          "shadow_wrong_ordinal": 0,
+          "first_plane_error_range_m": [
+            -0.18452820363011901,
+            -0.17495868633207978
+          ],
+          "earliest_qualified": {
+            "tick": 1580,
+            "failed": [
+              "recent_optical",
+              "stationary",
+              "departure_foot",
+              "absolute_height"
+            ],
+            "last_optical_age_s": 0.26,
+            "relative_height_error_m": -0.009009228517054768,
+            "plane_gap_m": 0.17496877720095438,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 8.981246220907124e-05,
+            "observed_edge_m": 0.5843098357049394,
+            "tracked_front_m": -0.042936327831505895,
+            "tracked_back_m": 0.2510125834221206,
+            "tracked_first_plane_absolute_error_m": -0.17496973686006934
+          },
+          "fewest_failed": {
+            "tick": 1580,
+            "failed": [
+              "recent_optical",
+              "stationary",
+              "departure_foot",
+              "absolute_height"
+            ],
+            "last_optical_age_s": 0.26,
+            "relative_height_error_m": -0.009009228517054768,
+            "plane_gap_m": 0.17496877720095438,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 8.981246220907124e-05,
+            "observed_edge_m": 0.5843098357049394,
+            "tracked_front_m": -0.042936327831505895,
+            "tracked_back_m": 0.2510125834221206,
+            "tracked_first_plane_absolute_error_m": -0.17496973686006934
+          }
+        },
+        {
+          "foot": "right",
+          "support_intervals": [
+            [
+              1779,
+              1808
+            ]
+          ],
+          "stable_50hz_decisions": 1,
+          "failed_checks": {
+            "recent_optical": 1,
+            "within_tread": 1,
+            "stationary": 1,
+            "departure_foot": 1,
+            "relative_height": 1,
+            "absolute_height": 1
+          },
+          "age_range_s": [
+            0.7,
+            0.7
+          ],
+          "optical_labels": {
+            "3": 1
+          },
+          "shadow_correct_ordinal": 1,
+          "shadow_wrong_ordinal": 0,
+          "first_plane_error_range_m": [
+            -0.18452820363011901,
+            -0.18452820363011901
+          ],
+          "earliest_qualified": {
+            "tick": 1800,
+            "failed": [
+              "recent_optical",
+              "within_tread",
+              "stationary",
+              "departure_foot",
+              "relative_height",
+              "absolute_height"
+            ],
+            "last_optical_age_s": 0.7,
+            "relative_height_error_m": 0.07543297134671556,
+            "plane_gap_m": 0.10994802381065316,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 8.33751117500503e-05,
+            "observed_edge_m": 0.42623570280160544,
+            "tracked_front_m": -0.19061953440758628,
+            "tracked_back_m": 0.10332937684604024,
+            "tracked_first_plane_absolute_error_m": -0.18452820363011901
+          },
+          "fewest_failed": {
+            "tick": 1800,
+            "failed": [
+              "recent_optical",
+              "within_tread",
+              "stationary",
+              "departure_foot",
+              "relative_height",
+              "absolute_height"
+            ],
+            "last_optical_age_s": 0.7,
+            "relative_height_error_m": 0.07543297134671556,
+            "plane_gap_m": 0.10994802381065316,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 8.33751117500503e-05,
+            "observed_edge_m": 0.42623570280160544,
+            "tracked_front_m": -0.19061953440758628,
+            "tracked_back_m": 0.10332937684604024,
+            "tracked_first_plane_absolute_error_m": -0.18452820363011901
+          }
+        }
+      ],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": {
+          "tick": 1700,
+          "foot": "left",
+          "valid": true
+        }
+      }
+    },
+    {
+      "slot": 58,
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "outcome": "loaded_foot_slip",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": null
+      }
+    },
+    {
+      "slot": 61,
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "outcome": "loaded_foot_slip",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": null
+      }
+    },
+    {
+      "slot": 64,
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "outcome": "deadline",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [
+        {
+          "foot": "left",
+          "support_intervals": [
+            [
+              1445,
+              1740
+            ],
+            [
+              1817,
+              6000
+            ]
+          ],
+          "stable_50hz_decisions": 444,
+          "failed_checks": {
+            "recent_optical": 444,
+            "within_tread": 444,
+            "stationary": 26,
+            "departure_foot": 444,
+            "absolute_height": 444,
+            "relative_height": 438
+          },
+          "age_range_s": [
+            0.372,
+            9.412
+          ],
+          "optical_labels": {
+            "3": 28,
+            "4": 416
+          },
+          "shadow_correct_ordinal": 28,
+          "shadow_wrong_ordinal": 0,
+          "first_plane_error_range_m": [
+            -0.08615429165073069,
+            -0.07336144085446533
+          ],
+          "earliest_qualified": {
+            "tick": 1470,
+            "failed": [
+              "recent_optical",
+              "within_tread",
+              "stationary",
+              "departure_foot",
+              "absolute_height"
+            ],
+            "last_optical_age_s": 0.372,
+            "relative_height_error_m": -0.005762670979763018,
+            "plane_gap_m": 0.07337049773816351,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 9.485273850035059e-05,
+            "observed_edge_m": 0.5744635705429268,
+            "tracked_front_m": -0.03724947856077305,
+            "tracked_back_m": 0.25248404960147836,
+            "tracked_first_plane_absolute_error_m": -0.0733779566204304
+          },
+          "fewest_failed": {
+            "tick": 1470,
+            "failed": [
+              "recent_optical",
+              "within_tread",
+              "stationary",
+              "departure_foot",
+              "absolute_height"
+            ],
+            "last_optical_age_s": 0.372,
+            "relative_height_error_m": -0.005762670979763018,
+            "plane_gap_m": 0.07337049773816351,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 9.485273850035059e-05,
+            "observed_edge_m": 0.5744635705429268,
+            "tracked_front_m": -0.03724947856077305,
+            "tracked_back_m": 0.25248404960147836,
+            "tracked_first_plane_absolute_error_m": -0.0733779566204304
+          }
+        },
+        {
+          "foot": "right",
+          "support_intervals": [
+            [
+              1710,
+              6000
+            ]
+          ],
+          "stable_50hz_decisions": 427,
+          "failed_checks": {
+            "recent_optical": 427,
+            "within_tread": 427,
+            "departure_foot": 427,
+            "relative_height": 427,
+            "absolute_height": 427
+          },
+          "age_range_s": [
+            0.892,
+            9.412
+          ],
+          "optical_labels": {
+            "3": 4,
+            "4": 423
+          },
+          "shadow_correct_ordinal": 4,
+          "shadow_wrong_ordinal": 0,
+          "first_plane_error_range_m": [
+            -0.08615429165073069,
+            -0.08515815201959648
+          ],
+          "earliest_qualified": {
+            "tick": 1730,
+            "failed": [
+              "recent_optical",
+              "within_tread",
+              "departure_foot",
+              "relative_height",
+              "absolute_height"
+            ],
+            "last_optical_age_s": 0.892,
+            "relative_height_error_m": 0.05226616758722746,
+            "plane_gap_m": 0.07340203991732364,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 9.383987430039431e-05,
+            "observed_edge_m": 0.47193599508576634,
+            "tracked_front_m": -0.13953852906597528,
+            "tracked_back_m": 0.15019499909627618,
+            "tracked_first_plane_absolute_error_m": -0.08615429165073069
+          },
+          "fewest_failed": {
+            "tick": 1730,
+            "failed": [
+              "recent_optical",
+              "within_tread",
+              "departure_foot",
+              "relative_height",
+              "absolute_height"
+            ],
+            "last_optical_age_s": 0.892,
+            "relative_height_error_m": 0.05226616758722746,
+            "plane_gap_m": 0.07340203991732364,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 9.383987430039431e-05,
+            "observed_edge_m": 0.47193599508576634,
+            "tracked_front_m": -0.13953852906597528,
+            "tracked_back_m": 0.15019499909627618,
+            "tracked_first_plane_absolute_error_m": -0.08615429165073069
+          }
+        }
+      ],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": {
+          "tick": 1490,
+          "foot": "left",
+          "valid": true
+        }
+      }
+    },
+    {
+      "slot": 67,
+      "rise_m": 0.1,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [
+        {
+          "foot": "left",
+          "support_intervals": [
+            [
+              1536,
+              1740
+            ]
+          ],
+          "stable_50hz_decisions": 19,
+          "failed_checks": {
+            "recent_optical": 19,
+            "within_tread": 19,
+            "stationary": 19,
+            "departure_foot": 19,
+            "absolute_height": 19,
+            "relative_height": 14
+          },
+          "age_range_s": [
+            0.62,
+            0.98
+          ],
+          "optical_labels": {
+            "3": 3,
+            "4": 16
+          },
+          "shadow_correct_ordinal": 3,
+          "shadow_wrong_ordinal": 0,
+          "first_plane_error_range_m": [
+            -0.09632883272648629,
+            -0.03857723527650614
+          ],
+          "earliest_qualified": {
+            "tick": 1560,
+            "failed": [
+              "recent_optical",
+              "within_tread",
+              "stationary",
+              "departure_foot",
+              "absolute_height"
+            ],
+            "last_optical_age_s": 0.62,
+            "relative_height_error_m": 0.00045761283361589467,
+            "plane_gap_m": 0.016883967932476818,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 9.112348257900305e-05,
+            "observed_edge_m": 0.4338462354311464,
+            "tracked_front_m": -0.18687445781609335,
+            "tracked_back_m": 0.11500278674206867,
+            "tracked_first_plane_absolute_error_m": -0.038598626661183744
+          },
+          "fewest_failed": {
+            "tick": 1560,
+            "failed": [
+              "recent_optical",
+              "within_tread",
+              "stationary",
+              "departure_foot",
+              "absolute_height"
+            ],
+            "last_optical_age_s": 0.62,
+            "relative_height_error_m": 0.00045761283361589467,
+            "plane_gap_m": 0.016883967932476818,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 9.112348257900305e-05,
+            "observed_edge_m": 0.4338462354311464,
+            "tracked_front_m": -0.18687445781609335,
+            "tracked_back_m": 0.11500278674206867,
+            "tracked_first_plane_absolute_error_m": -0.038598626661183744
+          }
+        },
+        {
+          "foot": "right",
+          "support_intervals": [
+            [
+              1292,
+              1500
+            ]
+          ],
+          "stable_50hz_decisions": 19,
+          "failed_checks": {
+            "recent_optical": 19,
+            "stationary": 17,
+            "departure_foot": 17,
+            "relative_height": 15
+          },
+          "age_range_s": [
+            0.14,
+            0.5
+          ],
+          "optical_labels": {
+            "3": 19
+          },
+          "shadow_correct_ordinal": 19,
+          "shadow_wrong_ordinal": 0,
+          "first_plane_error_range_m": [
+            -0.010063767208682073,
+            -0.008497704642215664
+          ],
+          "earliest_qualified": {
+            "tick": 1320,
+            "failed": [
+              "recent_optical"
+            ],
+            "last_optical_age_s": 0.14,
+            "relative_height_error_m": -0.002594496953197578,
+            "plane_gap_m": 0.007386160918960272,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 9.454213386417276e-05,
+            "observed_edge_m": 0.6743572290557739,
+            "tracked_front_m": 0.05686015258675708,
+            "tracked_back_m": 0.3587373971449191,
+            "tracked_first_plane_absolute_error_m": -0.010062011640804558
+          },
+          "fewest_failed": {
+            "tick": 1320,
+            "failed": [
+              "recent_optical"
+            ],
+            "last_optical_age_s": 0.14,
+            "relative_height_error_m": -0.002594496953197578,
+            "plane_gap_m": 0.007386160918960272,
+            "observed_lip_posthoc": "3",
+            "shadow_assigned_lip": 3,
+            "shadow_plane_error_m": 9.454213386417276e-05,
+            "observed_edge_m": 0.6743572290557739,
+            "tracked_front_m": 0.05686015258675708,
+            "tracked_back_m": 0.3587373971449191,
+            "tracked_first_plane_absolute_error_m": -0.010062011640804558
+          }
+        }
+      ],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": {
+          "tick": 1320,
+          "foot": "right",
+          "valid": true
+        },
+        "relative_height_no_absolute_z": {
+          "tick": 1320,
+          "foot": "right",
+          "valid": true
+        },
+        "third_rim_optical_map": {
+          "tick": 1320,
+          "foot": "right",
+          "valid": true
+        },
+        "registered_sole_and_observed_swing": null
+      }
+    },
+    {
+      "slot": 70,
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "outcome": "loaded_foot_slip",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": null
+      }
+    },
+    {
+      "slot": 73,
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "full_command_replay_mismatches_2e_4": 0,
+      "physical_first_supports": [],
+      "counterfactual_tests": {
+        "all_tests": null,
+        "remove_only_age": null,
+        "relative_height_no_absolute_z": null,
+        "third_rim_optical_map": null,
+        "registered_sole_and_observed_swing": null
+      }
+    }
+  ]
+}

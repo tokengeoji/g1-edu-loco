@@ -1,0 +1,159 @@
+{
+  "incident": "0fcc64f148bc88206a9f",
+  "kind": "evaluation_plateau",
+  "alert_utc": "2026-12-12T17:43:53Z",
+  "evidence_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/attempt-1.json",
+  "evidence_sha256": "9b8962351c3844eb2b4793c04fec2d84c5ff1a043ea460b5b8a887d25aa28ea8",
+  "trainer_at_alert": {
+    "pid": 641869,
+    "start_ticks": "459969361",
+    "state": "R",
+    "cpu_ticks": 3117454,
+    "wait": "0"
+  },
+  "training_updates": 285,
+  "optimizer_steps": 5678,
+  "transitions": 3240412,
+  "original_checkpoint_sha256": "11805faf272f73d949e6c8c18b44f4b96b3e78069f21555a0a5c87b5edbc611d",
+  "nominal_at_alert": 280,
+  "nominal_after_alert": {
+    "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/fixed-evaluation-metrics/checkpoints/00000285-bc82646dc3af630d546fa198942d4edf199a75ee61a9a5d9bffaac2dfd4f6e39.json",
+    "sha256": "040dd9d7014e23db92f3e0a70036d1fd972b22e8ea631d72ee0e1f73e6296e5d",
+    "summary": {
+      "ppo_update": 285,
+      "checkpoint_sha256": "11805faf272f73d949e6c8c18b44f4b96b3e78069f21555a0a5c87b5edbc611d",
+      "actor_sha256": "aa6857fb702cf9f39a898607337809fb61ae2c26db7a4ff05a0baa69f5d10240",
+      "receipt_sha256": "bc82646dc3af630d546fa198942d4edf199a75ee61a9a5d9bffaac2dfd4f6e39",
+      "dataset_sha256": "306eabcde6994ab4b9171c3778f34aa2fad62ff2818addf54df670e2e21d410d",
+      "trials": 75,
+      "safe_complete": 0,
+      "first_surface_or_lip_collision": 52,
+      "first_tread_collision": 30,
+      "descent_approach_lip_collision": 22,
+      "foot_side_collision": 64,
+      "body_collision": 0,
+      "loaded_foot_slip": 8,
+      "course_exit": 3,
+      "fall": 0,
+      "loss_of_balance": 0,
+      "hardware_limit_exceeded": 0,
+      "other_terminal": 0,
+      "first_stair_contact_observed": 75,
+      "collision_on_first_stair_contact": 49,
+      "first_stair_contact_later_treads_only": 1,
+      "collision_on_first_stair_contact_later_treads_only": 1,
+      "ordered_first_support_clear": 14,
+      "ordered_levels": 27,
+      "safe_complete_rate": 0.0,
+      "first_surface_or_lip_collision_rate": 0.6933333333333334
+    }
+  },
+  "curriculum_at_alert": {
+    "scope": {
+      "mode": "random-speed-entry-v3",
+      "parent_update": 232,
+      "parent_sha256": "e7e667aabb2071c29a3d8a0afae6aee0d8e8f9775b16c07892de328341227294",
+      "seed": 31001,
+      "gait_rule_id": "impact-free-balanced-route-slip-v3"
+    },
+    "score_kind": "safe-finishes-clear-contacts-first-support-v1",
+    "update": 285,
+    "sha256": "11805faf272f73d949e6c8c18b44f4b96b3e78069f21555a0a5c87b5edbc611d",
+    "primary": {
+      "ppo_update": 285,
+      "checkpoint_sha256": "11805faf272f73d949e6c8c18b44f4b96b3e78069f21555a0a5c87b5edbc611d",
+      "receipt_sha256": "3117716b9e011d21a73a1e147380eb27130759d4890135d04161c4f44c28d572",
+      "dataset_sha256": "f9e705d1e4410d6930c04518a3bfd4ae3ff7ec28aa4a15b5e23ff7a374953cb4",
+      "score_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/curriculum-evaluations/random-speed-entry-v3/00000285-11805faf272f73d949e6c8c18b44f4b96b3e78069f21555a0a5c87b5edbc611d.json",
+      "trials": 75,
+      "safe_complete": 2,
+      "safe_complete_rate": 0.02666666666666667,
+      "first_stair_contact_observed": 50,
+      "collision_on_first_stair_contact": 21,
+      "first_contact_collision_rate": 0.42,
+      "collision_free_first_contacts": 29,
+      "first_stable": 22,
+      "terminal_causes": {
+        "loaded_foot_slip": 20,
+        "deadline": 11,
+        "complete": 2,
+        "foot_side_collision": 38,
+        "hardware_limit_exceeded": 3,
+        "course_exit": 1
+      }
+    },
+    "score": [
+      2,
+      29,
+      22
+    ],
+    "best": [
+      4,
+      28,
+      24
+    ],
+    "last_improved_update": 232,
+    "status": "verified",
+    "last_review_update": 285
+  },
+  "original_284_to_285": {
+    "parent": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/continuity/ppo-284.pt",
+    "parent_sha256": "52a7d36eded32b9776a827d251a70c90421ff36f9c52d7e70473c952a2b2c1c3",
+    "child": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/continuity/ppo-285.pt",
+    "child_sha256": "11805faf272f73d949e6c8c18b44f4b96b3e78069f21555a0a5c87b5edbc611d",
+    "bytes": 18613577,
+    "ppo_updates": [
+      284,
+      285
+    ],
+    "adam_steps": [
+      5658,
+      5678
+    ],
+    "new_transitions": 11518,
+    "trainable_parameters": {
+      "actor": {
+        "changed": 8,
+        "tensors": 8,
+        "max_abs_change": 1.9073486328125e-05
+      },
+      "encoder": {
+        "changed": 8,
+        "tensors": 8,
+        "max_abs_change": 2.4843961000442505e-05
+      },
+      "critic": {
+        "changed": 6,
+        "tensors": 6,
+        "max_abs_change": 1.7173122614622116e-05
+      },
+      "log_std": {
+        "changed": 1,
+        "tensors": 1,
+        "max_abs_change": 6.67572021484375e-06
+      }
+    },
+    "gait_rule_id": "impact-free-balanced-route-slip-v3",
+    "slip_rule_id": "per-foot-loaded-slip-500hz-v1",
+    "command_protocol": "random-speed-entry-v3",
+    "learning_rate": 4.6875e-07,
+    "exact_kl": 0.003812911454588175,
+    "episodes": 75,
+    "sampled_terminal_reasons": {
+      "foot_side_collision": 39,
+      "complete": 2,
+      "loaded_foot_slip": 29,
+      "hardware_limit_exceeded": 5
+    },
+    "episode_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/c7a5fb93f0bbbc2ee70e8a1fd7ae13f752e62b19db742512d80302c3aed5ec08/receipt.json",
+    "receipt_sha256": "c7a5fb93f0bbbc2ee70e8a1fd7ae13f752e62b19db742512d80302c3aed5ec08",
+    "dataset_sha256": "258ebd081db4c076bb7b2606e70ed0f821bd004cd6a4660fecc06348695f6eb0"
+  },
+  "original_backup": {
+    "filename": "g1-official-stair-ppo-0285-seq-285.pt",
+    "size": "18613577",
+    "sha256": "11805faf272f73d949e6c8c18b44f4b96b3e78069f21555a0a5c87b5edbc611d",
+    "parent_folder_confirmed": true,
+    "file_and_folder_owner_only": true
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "run_id": "isaac-g1-official-stair-ft-v1/rollout-00000096-primary",
+  "checkpoint_sha256": "cdc0deb63ed59ae5125088061e12f48b33a4537dd72f3d2ec6d2f3507013b271",
+  "original_gait_rule_id": "impact-free-balanced-route-slip-v3",
+  "safe_gait_rule_id": "impact-free-balanced-route-slip-v3",
+  "slip_criteria": {
+    "rule_id": "per-foot-loaded-slip-500hz-v1",
+    "dt_s": 0.002,
+    "min_bodyweight_fraction": 0.1,
+    "speed_floor_m_s": 0.06,
+    "max_contiguous_above_floor_s": 0.02,
+    "max_contiguous_above_floor_path_m": 0.009,
+    "window_s": 1.0,
+    "max_window_excess_distance_m": 0.013
+  },
+  "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/ba7182096cf83b550d97f08987890e8b625944582d32f5ae89ea05162be1a23b/receipt.json",
+  "dataset_sha256": "c53571d47a24b123775793928ac62eb7fc5bae690ce58b730cd3756b3e0a83d3",
+  "ppo_update_using_rollout": 96,
+  "behavior_checkpoint_update": 95,
+  "sampled_safe_completions": [
+    {
+      "slot": 40,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "accepted_ticks": 3950,
+      "original_outcome": "complete",
+      "safe_complete": true,
+      "slip_rule_id": "per-foot-loaded-slip-500hz-v1",
+      "slip_checked_ticks": 3950,
+      "slip_violation": null,
+      "slip_max_contiguous_s": [
+        0.014,
+        0.012
+      ],
+      "slip_max_contiguous_path_m": [
+        0.002054560278699924,
+        0.0031248567998409275
+      ],
+      "slip_max_window_excess_m": [
+        0.0037964921946024906,
+        0.004843175410314778
+      ],
+      "slip_total_loaded_path_m": [
+        0.04332319099167942,
+        0.04941446832114662
+      ],
+      "slip_loaded_ticks": [
+        2781,
+        2602
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "bilateral_stop_contact_s": 1.562,
+      "ascent_levels": 0,
+      "descent_levels": 4,
+      "slip_checked_ticks": 3950,
+      "contact_balance_route_checked_ticks": 3950
+    }
+  ]
+}

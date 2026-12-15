@@ -1,0 +1,117 @@
+{
+  "effective_source_sha256": {
+    "stair_reset_readback.py": "b84cc3a01523a01534cd3c40cced313bb1641b6647b4c06fb9d27190efb213d9",
+    "stair_vector_env.py": "4d9e10cd2e9f40a774b96e3e990845eef60336f6b33cdcae9277c38c084f207b",
+    "stair_domain.py": "fc44a3c4865004752d1731cd05639f594c8708e11f4afc8d5d89619ed2836722",
+    "stair_straight_exposure.py": "d1bde6f511301f139642a3a4529555bdbde6cff5ff82f4780b67e1c5cadb2562"
+  },
+  "precommit_base": "f100dd16a9b947056ceb9843fa8c6903a347b0c3",
+  "native_cuda": true,
+  "camera_free": true,
+  "tolerance_per_axis": 5e-05,
+  "raw_guard_diagnostics": "/workspace/runs/g1-round2-successor-preparation/reset-sweep-corrected-v2/summary.json",
+  "raw_guard_diagnostics_sha256": "1b38b087a342e9f45432744999825e530c0592b235e688a57ccc54b8c3ac239f",
+  "raw_csv": "/workspace/runs/g1-round2-successor-preparation/reset-sweep-corrected-v2/lanes.csv",
+  "raw_bytes": 5878542,
+  "raw_sha256": "49083cd9cbcde4209d2503a255181e8b6ce246dd11f4763576edeee49175a2a4",
+  "groups": {
+    "development": {
+      "draws": 140,
+      "passed": 140,
+      "lanes": 10500,
+      "per_seed_draws": {
+        "31001": 130,
+        "71173": 10
+      },
+      "flagged_lanes": 0,
+      "corrected_rows": 25,
+      "max_abs_x_m_y_m_yaw_rad": [
+        4.253163934930804e-08,
+        4.9822402085536455e-05,
+        2.5264625813647967e-07
+      ]
+    },
+    "prospective": {
+      "draws": 128,
+      "passed": 128,
+      "lanes": 9600,
+      "per_seed_draws": {
+        "31001": 64,
+        "82279": 32,
+        "93601": 32
+      },
+      "flagged_lanes": 0,
+      "corrected_rows": 31,
+      "max_abs_x_m_y_m_yaw_rad": [
+        4.32468950650744e-08,
+        4.855056870953223e-05,
+        2.3551029304513804e-07
+      ]
+    }
+  },
+  "comparisons_to_preceding_implementations": {
+    "prior": {
+      "rows": 4650,
+      "baseline_and_requested_match": 4650,
+      "realized_xyz_yaw_match": 4644,
+      "changed_rows": [
+        [
+          31001,
+          326,
+          64
+        ],
+        [
+          31001,
+          328,
+          32
+        ],
+        [
+          31001,
+          366,
+          64
+        ],
+        [
+          31001,
+          372,
+          64
+        ],
+        [
+          31001,
+          375,
+          32
+        ],
+        [
+          71173,
+          329,
+          64
+        ]
+      ],
+      "changed_previously_within_tolerance": [],
+      "prior_raw_sha256": "6caaf3d66ce1eb1ebb31601f920212471c52d84113215bbd0efab86a58436e6c"
+    },
+    "candidate": {
+      "rows": 10500,
+      "baseline_and_requested_match": 10500,
+      "realized_xyz_yaw_match": 10497,
+      "changed_rows": [
+        [
+          31001,
+          328,
+          32
+        ],
+        [
+          31001,
+          398,
+          32
+        ],
+        [
+          31001,
+          449,
+          64
+        ]
+      ],
+      "changed_previously_within_tolerance": [],
+      "prior_raw_sha256": "5254317ec0cdbd19ebec63d4e33e1cbbcc18a091e67ebcc1fc1eb0de31f8888d"
+    }
+  }
+}

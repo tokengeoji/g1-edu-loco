@@ -1,0 +1,132 @@
+diff --git a/simulation/isaaclab/stair_reset_readback.py b/simulation/isaaclab/stair_reset_readback.py
+index c3b211f..2f64317 100644
+--- a/simulation/isaaclab/stair_reset_readback.py
++++ b/simulation/isaaclab/stair_reset_readback.py
+@@ -1,4 +1,4 @@
+-"""Validate the realized pose and correct a one-ULP lateral placement miss in a distant lane."""
++"""Validate the realized pose and correct bounded world-coordinate rounding during lateral placement in a distant lane."""
+ import torch
+ 
+ TOLERANCE = 5e-5
+@@ -12,36 +12,75 @@ def reset_error(pose, baseline, deltas):
+     return (measured - deltas).abs()
+ 
+ 
+-def check_reset(env, root, joints, zeros, baseline, deltas):
++def _spacing(value):
++    # Use the coarser neighbour at an exact power of two, also for negative world axes.
++    magnitude = value.abs()
++    return (torch.nextafter(magnitude, torch.full_like(magnitude, torch.inf))-magnitude).double()
++
++
++def check_reset(env, root, joints, zeros, baseline, deltas, turned_root_y, turned_torso_y):
+     pose = env.state["torso_pose"]
+-    error = reset_error(pose, baseline, deltas)
+-    failed = (~torch.isfinite(error) | (error > TOLERANCE)).any(dim=1)
++    initial_error = reset_error(pose, baseline, deltas)
++    failed = (~torch.isfinite(initial_error) | (initial_error > TOLERANCE)).any(dim=1)
+     if not failed.any():
+         return None
+-
+-    ids = torch.nonzero(failed, as_tuple=True)[0]
+-    actual = pose[ids, 1]
+-    target = baseline[ids, 1].double() + deltas[ids, 1].double()
+-    nearest = target.to(actual.dtype)
+-    # The ordinary float32 readback may sit one world-coordinate ULP from the
+-    # best representable torso pose. Do not repair a larger error or any other axis.
+-    recoverable = (torch.isfinite(error[ids]).all(dim=1)
+-        & (error[ids, 0] <= TOLERANCE) & (error[ids, 2] <= TOLERANCE)
+-        & (error[ids, 1] > TOLERANCE) & (actual != nearest)
+-        & (torch.nextafter(nearest, actual) == actual))
+-    if recoverable.all():
++    original_ids = torch.nonzero(failed, as_tuple=True)[0]
++    ids = original_ids
++    target = baseline[:, 1].double() + deltas[:, 1].double()
++    before = pose[:, 1].clone()
++    prior_offset = turned_torso_y.double() - turned_root_y.double()
++    ideal_root = target - prior_offset
++    # Budget the search on the actual before and after coordinate lattices. Each
++    # readback can round independently; a 512 m origin can cross a binade on reset.
++    # This bounds root corrections, never the final acceptance tolerance.
++    coarse = torch.stack([_spacing(v) for v in
++        (baseline[:, 1], turned_torso_y, turned_root_y, root[:, 1], before, target.to(pose.dtype))]).amax(dim=0)
++    correction_budget = 2 * coarse
++    requested = root[:, 1].clone()
++    history = []
++    error = initial_error
++    for _ in range(3):
++        actual = env.state["torso_pose"][ids, 1]
++        measured_root = env.state["root"][ids, 1]
++        offset = actual.double() - measured_root.double()
++        recoverable = (torch.isfinite(error[ids]).all(dim=1)
++            & (error[ids, 0] <= TOLERANCE) & (error[ids, 2] <= TOLERANCE)
++            & (measured_root == requested[ids]) & (error[ids, 1] <= correction_budget[ids])
++            & ((offset - prior_offset[ids]).abs() <= correction_budget[ids]))
++        if not recoverable.all():
++            break
++        # Re-estimate the fixed, rotated torso-to-root translation at the actual
++        # placement in float64. Try the nearest representable root, then its two
++        # neighbours. No larger search and no second write to an already valid lane.
++        center = (target[ids] - offset).to(actual.dtype)
++        neighbors = torch.stack((center, torch.nextafter(center, torch.full_like(center,-torch.inf)),
++                                torch.nextafter(center, torch.full_like(center,torch.inf))),dim=1)
++        predicted = neighbors.double() + offset[:,None]
++        distance = (predicted - target[ids,None]).abs()
++        valid = ((neighbors.double() - ideal_root[ids,None]).abs() <= correction_budget[ids,None])
++        valid &= (neighbors.double()-root[ids,1,None].double()).abs() <= correction_budget[ids,None]
++        for attempted in [*history,requested]:
++            valid &= neighbors != attempted[ids,None]
++        if not valid.any(dim=1).all():
++            break
++        candidate = neighbors.gather(1, distance.masked_fill(~valid,torch.inf).argmin(dim=1,keepdim=True))[:,0]
++        history.append(requested.clone())
++        requested[ids] = candidate
+         revised = root[ids].clone()
+-        revised[:, 1] = (root[ids, 1].double() + (target-actual.double())).to(root.dtype)
++        revised[:,1] = candidate
+         env._write_state(revised, joints[ids], zeros[ids], zeros, ids)
+         env.state = env._read_state()
+-        final = env.state["torso_pose"]
+-        final_error = reset_error(final, baseline, deltas)
+-        failed = (~torch.isfinite(final_error) | (final_error > TOLERANCE)).any(dim=1)
+-        if not failed.any():
+-            return dict(slots=ids.tolist(), target_world_y_m=target.tolist(), before_world_y_m=actual.tolist(),
+-                        after_world_y_m=final[ids,1].tolist(), before_error_y_m=error[ids,1].tolist(),
+-                        after_error_y_m=final_error[ids,1].tolist(), strict_xy_yaw_tolerance=TOLERANCE)
+-        ids = torch.nonzero(failed, as_tuple=True)[0]
+-        error = final_error
++        error = reset_error(env.state["torso_pose"], baseline, deltas)
++        invalid = (~torch.isfinite(error) | (error > TOLERANCE)).any(dim=1)
++        if (invalid & ~failed).any():
++            ids = torch.nonzero(invalid,as_tuple=True)[0]
++            break
++        ids = torch.nonzero(invalid,as_tuple=True)[0]
++        if not len(ids):
++            ix = original_ids
++            return dict(slots=ix.tolist(), attempts=len(history), target_world_y_m=target[ix].tolist(),
++                        before_world_y_m=before[ix].tolist(), after_world_y_m=env.state["torso_pose"][ix,1].tolist(),
++                        before_error_y_m=initial_error[ix,1].tolist(), after_error_y_m=error[ix,1].tolist(),
++                        coarse_world_ulp_m=coarse[ix].tolist(), strict_xy_yaw_tolerance=TOLERANCE)
+     raise RuntimeError(f"Measured torso pose did not reach the verification reset delta in lanes "
+                        f"{ids.tolist()}: absolute x/y/yaw errors {error[ids].tolist()}")
+diff --git a/simulation/isaaclab/stair_vector_env.py b/simulation/isaaclab/stair_vector_env.py
+index 1f77393..8b0a6a0 100644
+--- a/simulation/isaaclab/stair_vector_env.py
++++ b/simulation/isaaclab/stair_vector_env.py
+@@ -310,12 +310,14 @@ class StairVectorEnv:
+         turn = torch.stack((half_turn.cos(), zero, zero, half_turn.sin()), dim=1)
+         root[:, 3:7] = quat_mul(turn, root[:, 3:7])
+         self._write_state(root, q, zeros, zeros)
+-        turned = self._read_state()["torso_pose"]
++        turned_state = self._read_state()
++        turned = turned_state["torso_pose"]
+         root[:, :2] += baseline[:, :2] + deltas[:, :2] - turned[:, :2]
+         self._write_state(root, q, zeros, zeros)
+         self.state = self._read_state()
+         from simulation.isaaclab.stair_reset_readback import check_reset
+-        self.reset_roundoff_correction = check_reset(self, root, q, zeros, baseline, deltas)
++        self.reset_roundoff_correction = check_reset(self, root, q, zeros, baseline, deltas,
++                                                     turned_state["root"][:, 1], turned[:, 1])
+         return baseline.cpu().tolist()
+ 
+     def observe(self):

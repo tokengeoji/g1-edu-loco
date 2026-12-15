@@ -1,0 +1,173 @@
+{
+  "raw_receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/35ad00f383c00d9017f114130423ae5ed424bee2d72543f7086b06f1211dbb08/receipt.json",
+  "raw_receipt_sha256": "35ad00f383c00d9017f114130423ae5ed424bee2d72543f7086b06f1211dbb08",
+  "dataset_sha256": "a2f5e676d1d517ca54a72678610ca0c7b5e026eaa94a4ccfea509edaa51a9ee8",
+  "policy_mode": "student_mean",
+  "checkpoint_sha256": "c3ecef5ef1c7a0c3eb3b2870055a9442ccff640949577202e202fc9a0d1c7020",
+  "command_protocol": "random-speed-entry-v1",
+  "safe_count": 1,
+  "trials": 75,
+  "covered": [
+    [
+      "down",
+      0.05,
+      0.275
+    ]
+  ],
+  "outcomes": {
+    "loaded_foot_slip": 25,
+    "foot_side_collision": 36,
+    "deadline": 8,
+    "complete": 1,
+    "course_exit": 3,
+    "hardware_limit_exceeded": 2
+  },
+  "pass_strict_complete_conditions": true,
+  "raw_slip_replay_passed": true,
+  "raw_finish_replay": {
+    "verified": true,
+    "accepted_intervals": 500,
+    "first_tick": 3260,
+    "last_tick": 3759,
+    "min_upright": 0.9995343089103699,
+    "min_final_x_m": 2.306043863296509,
+    "max_final_x_m": 2.320152521133423,
+    "min_torso_clearance_above_landing_m": 0.8000990152359009,
+    "min_lateral_boundary_margin_m": 0.10353698730468752,
+    "min_landing_force_n": [
+      182.1407928466797,
+      96.00742721557617
+    ],
+    "max_speed_m_s": 0.09966854006052017,
+    "max_nonfoot_n": 0.0,
+    "threshold_n": 32.70765907287598,
+    "zero_command": true,
+    "geometry_passed": true,
+    "foot_only": true,
+    "no_loaded_floor_top": true,
+    "no_sustained_gait_fault": true,
+    "ordered_support": {
+      "ascent_support_ticks": [],
+      "descent_support_ticks": [
+        [
+          1496,
+          0
+        ],
+        [
+          0,
+          1744
+        ],
+        [
+          1985,
+          0
+        ],
+        [
+          0,
+          2523
+        ]
+      ],
+      "qualified_ascent_levels": 0,
+      "qualified_descent_levels": 4,
+      "upper_support_tick": null,
+      "upper_crossing_tick": null
+    }
+  },
+  "support_threshold_n": 32.70765907287598,
+  "stopped_s": 1.0,
+  "bilateral_stop_contact_s": 1.334,
+  "support_times_by_level_s": [
+    [
+      2.992,
+      null
+    ],
+    [
+      null,
+      3.488
+    ],
+    [
+      3.97,
+      null
+    ],
+    [
+      null,
+      5.046
+    ]
+  ],
+  "landing_first_reached_s": 6.12,
+  "accepted_time_s": 7.518,
+  "min_force_last_500_ticks_n": [
+    182.1407928466797,
+    96.00742721557617
+  ],
+  "max_final_torso_speed_m_s": 0.09966854006052017,
+  "max_forbidden_normal_n": 0.0,
+  "route_exit": 0,
+  "final_bilateral_ticks": 500,
+  "raw_slip": {
+    "slot": 31,
+    "course": "down",
+    "rise_m": 0.05,
+    "going_m": 0.275,
+    "accepted_ticks": 3759,
+    "original_outcome": "complete",
+    "safe_complete": true,
+    "slip_rule_id": "per-foot-loaded-slip-500hz-v1",
+    "slip_checked_ticks": 3759,
+    "slip_violation": null,
+    "slip_max_contiguous_s": [
+      0.012,
+      0.012
+    ],
+    "slip_max_contiguous_path_m": [
+      0.003993743851780892,
+      0.0038513133619705433
+    ],
+    "slip_max_window_excess_m": [
+      0.00394243858704427,
+      0.004508621202904595
+    ],
+    "slip_total_loaded_path_m": [
+      0.04176420301920848,
+      0.04625325103897599
+    ],
+    "slip_loaded_ticks": [
+      2580,
+      2510
+    ]
+  },
+  "slip_thresholds": {
+    "rule_id": "per-foot-loaded-slip-500hz-v1",
+    "dt_s": 0.002,
+    "min_bodyweight_fraction": 0.1,
+    "speed_floor_m_s": 0.06,
+    "max_contiguous_above_floor_s": 0.02,
+    "max_contiguous_above_floor_path_m": 0.009,
+    "window_s": 1.0,
+    "max_window_excess_distance_m": 0.013
+  },
+  "transfer": {
+    "transfer_tick": 2190,
+    "swing_foot": 0,
+    "support": {
+      "tick": 1496,
+      "feet": [
+        "left"
+      ],
+      "terminal_collision_tick": null,
+      "relative_to_terminal_collision": "no_terminal_collision",
+      "first_load_window_tick": 1496,
+      "load_window_relative_to_terminal_collision": "no_terminal_collision"
+    },
+    "same_foot_first_support_tick": 1496,
+    "valid_same_foot": true,
+    "top_loads_at_transfer_n": {
+      "left": {
+        "iic_tread_3": 101.10130310058594
+      },
+      "right": {
+        "iic_tread_3": 239.57723766565323
+      }
+    },
+    "same_foot_current_first_tread_loaded_at_claim": false
+  }
+}

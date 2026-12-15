@@ -1,0 +1,3019 @@
+{
+  "sources": {
+    "v3": {
+      "arm": "random-speed-entry-v3",
+      "update": 225,
+      "seed": 31001,
+      "rollout": 0,
+      "receipt": "/workspace/runs/isaac-g1-random-entry-0225/random-speed-entry-v3/partial-traces/all-rollouts/5072c8fe4e89313c066e194a3d207a2f6d5eabbba1b5add6f1a47eec724e4d88/receipt.json",
+      "receipt_sha256": "5072c8fe4e89313c066e194a3d207a2f6d5eabbba1b5add6f1a47eec724e4d88",
+      "dataset_sha256": "01300d1fac30bbf178301ede73ce464861c6fa16e605072d71382c7076b22f2c",
+      "checkpoint_sha256": "e6536b062a775929147fca5c50a9c9b6e6919dd2d9c21ee2dea32f9a6ed47b1f",
+      "actor_sha256": "96170272225ff750b4222d9783269f4119c7dfff6f2964abe316d2d7c3c2d542"
+    },
+    "sweep": {
+      "arm": "ascent-foot-sweep-eval",
+      "update": 225,
+      "seed": 31001,
+      "rollout": 0,
+      "receipt": "/workspace/runs/isaac-g1-random-entry-0225/ascent-foot-sweep-eval/partial-traces/all-rollouts/2140eb068bbc2184e0acf279ff4fd5f24fff618d61b72929c691886044d9a4fd/receipt.json",
+      "receipt_sha256": "2140eb068bbc2184e0acf279ff4fd5f24fff618d61b72929c691886044d9a4fd",
+      "dataset_sha256": "65257fa33483fad4514200b95ddca49bcf90b8b5eeeb4fec3bac4c1e639ee334",
+      "checkpoint_sha256": "e6536b062a775929147fca5c50a9c9b6e6919dd2d9c21ee2dea32f9a6ed47b1f",
+      "actor_sha256": "96170272225ff750b4222d9783269f4119c7dfff6f2964abe316d2d7c3c2d542"
+    }
+  },
+  "overall": {
+    "v3": {
+      "attempts": 75,
+      "contacted": 47,
+      "first_collisions": 18,
+      "stable_first": 22,
+      "safe_complete": 0,
+      "outcomes": {
+        "loaded_foot_slip": 25,
+        "deadline": 9,
+        "foot_side_collision": 37,
+        "hardware_limit_exceeded": 3,
+        "course_exit": 1
+      },
+      "median_return": -3.568871622285131
+    },
+    "sweep": {
+      "attempts": 75,
+      "contacted": 46,
+      "first_collisions": 16,
+      "stable_first": 22,
+      "safe_complete": 1,
+      "outcomes": {
+        "loaded_foot_slip": 25,
+        "deadline": 10,
+        "foot_side_collision": 35,
+        "hardware_limit_exceeded": 3,
+        "course_exit": 1,
+        "complete": 1
+      },
+      "median_return": -3.5633022498598597
+    },
+    "added_veto_lanes": 4,
+    "identical_first_depth": 75,
+    "identical_full_joint_stream": 39
+  },
+  "by_course": {
+    "up": {
+      "v3": {
+        "attempts": 25,
+        "contacted": 18,
+        "first_collisions": 9,
+        "stable_first": 8,
+        "safe_complete": 0,
+        "outcomes": {
+          "loaded_foot_slip": 5,
+          "deadline": 4,
+          "foot_side_collision": 16
+        },
+        "median_return": -3.568871622285131
+      },
+      "sweep": {
+        "attempts": 25,
+        "contacted": 17,
+        "first_collisions": 8,
+        "stable_first": 8,
+        "safe_complete": 0,
+        "outcomes": {
+          "loaded_foot_slip": 4,
+          "deadline": 5,
+          "foot_side_collision": 16
+        },
+        "median_return": -3.5149717332508392
+      },
+      "added_veto_lanes": 3,
+      "identical_first_depth": 25,
+      "identical_full_joint_stream": 12
+    },
+    "down": {
+      "v3": {
+        "attempts": 25,
+        "contacted": 13,
+        "first_collisions": 4,
+        "stable_first": 7,
+        "safe_complete": 0,
+        "outcomes": {
+          "loaded_foot_slip": 11,
+          "foot_side_collision": 10,
+          "hardware_limit_exceeded": 3,
+          "course_exit": 1
+        },
+        "median_return": -3.5307046726700353
+      },
+      "sweep": {
+        "attempts": 25,
+        "contacted": 13,
+        "first_collisions": 4,
+        "stable_first": 7,
+        "safe_complete": 1,
+        "outcomes": {
+          "loaded_foot_slip": 11,
+          "foot_side_collision": 9,
+          "hardware_limit_exceeded": 3,
+          "course_exit": 1,
+          "complete": 1
+        },
+        "median_return": -3.5307046726700353
+      },
+      "added_veto_lanes": 0,
+      "identical_first_depth": 25,
+      "identical_full_joint_stream": 18
+    },
+    "continuous": {
+      "v3": {
+        "attempts": 25,
+        "contacted": 16,
+        "first_collisions": 5,
+        "stable_first": 7,
+        "safe_complete": 0,
+        "outcomes": {
+          "loaded_foot_slip": 9,
+          "foot_side_collision": 11,
+          "deadline": 5
+        },
+        "median_return": -3.7513357410550587
+      },
+      "sweep": {
+        "attempts": 25,
+        "contacted": 16,
+        "first_collisions": 4,
+        "stable_first": 7,
+        "safe_complete": 0,
+        "outcomes": {
+          "loaded_foot_slip": 10,
+          "foot_side_collision": 10,
+          "deadline": 5
+        },
+        "median_return": -3.7493255143659807
+      },
+      "added_veto_lanes": 1,
+      "identical_first_depth": 25,
+      "identical_full_joint_stream": 9
+    }
+  },
+  "first_veto_any_lane_tick": 1140,
+  "different_before_first_veto_any_lane": {
+    "command": 0,
+    "raw_action": 0,
+    "depth_history_sha256": 0
+  },
+  "note": "Pre-veto equality uses all shared active ticks up to the first candidate-only hold; full-stream equality includes any different episode lengths.",
+  "lanes": [
+    {
+      "slot": 0,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.25,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.717983081496877,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.717983081496877,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 1,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.25,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.7220273480190493,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.7220273480190493,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 2,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.25,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.967149396195563,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.967149396195563,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 3,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "v3": {
+        "outcome": "deadline",
+        "reward": -3.1744767995807663,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "deadline",
+        "reward": -3.1717404835921457,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1190,
+        "raw_action": 1190,
+        "depth_history_sha256": 1190
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 4,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.077108511240657,
+        "first_stair_observed": true,
+        "first_contact_tick": 1461,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.0767905440219825,
+        "first_stair_observed": true,
+        "first_contact_tick": 1461,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": 1490,
+        "depth_history_sha256": 1490
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 5,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.7513357410550587,
+        "first_stair_observed": true,
+        "first_contact_tick": 1467,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.7493255143659807,
+        "first_stair_observed": true,
+        "first_contact_tick": 1470,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1280,
+        "raw_action": 1280,
+        "depth_history_sha256": 1290
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 6,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.25,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.0280666003897485,
+        "first_stair_observed": true,
+        "first_contact_tick": 1425,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.0260397705589486,
+        "first_stair_observed": true,
+        "first_contact_tick": 1424,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1180,
+        "raw_action": 1180,
+        "depth_history_sha256": 1190
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 7,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.25,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.5412427148381065,
+        "first_stair_observed": true,
+        "first_contact_tick": 1578,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.5412427148381065,
+        "first_stair_observed": true,
+        "first_contact_tick": 1578,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 8,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.25,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.8113388229648346,
+        "first_stair_observed": true,
+        "first_contact_tick": 1510,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.8113388229648346,
+        "first_stair_observed": true,
+        "first_contact_tick": 1510,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 9,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.25,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.063493064055808,
+        "first_stair_observed": true,
+        "first_contact_tick": 1468,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.0623433539684815,
+        "first_stair_observed": true,
+        "first_contact_tick": 1467,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1210,
+        "raw_action": 1210,
+        "depth_history_sha256": 1220
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 10,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.25,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.5633022498598597,
+        "first_stair_observed": true,
+        "first_contact_tick": 1560,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.5633022498598597,
+        "first_stair_observed": true,
+        "first_contact_tick": 1560,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 11,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.25,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.9701693414029404,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.9701693414029404,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 12,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.678176635517862,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.678176635517862,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 13,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.733097113101838,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.733097113101838,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 14,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.8396027490265134,
+        "first_stair_observed": true,
+        "first_contact_tick": 1542,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_2",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.8396027490265134,
+        "first_stair_observed": true,
+        "first_contact_tick": 1542,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_2",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 15,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.568871622285131,
+        "first_stair_observed": true,
+        "first_contact_tick": 1351,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.568962268342126,
+        "first_stair_observed": true,
+        "first_contact_tick": 1350,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": 1330,
+      "incremental_veto_count": 2,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1190,
+        "raw_action": 1190,
+        "depth_history_sha256": 1200
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 16,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.6724709646885008,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.6724709646885008,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 17,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "v3": {
+        "outcome": "deadline",
+        "reward": -3.4083677553718483,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "deadline",
+        "reward": -3.4094304414103913,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1330,
+        "raw_action": 1320,
+        "depth_history_sha256": 1340
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 18,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.5699131392871912,
+        "first_stair_observed": true,
+        "first_contact_tick": 1330,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.5699131392871912,
+        "first_stair_observed": true,
+        "first_contact_tick": 1330,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 19,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.7181003633381007,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.7181003633381007,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 20,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.9461589579374317,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.9461589579374317,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 21,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.5149717332508392,
+        "first_stair_observed": true,
+        "first_contact_tick": 1437,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.5149717332508392,
+        "first_stair_observed": true,
+        "first_contact_tick": 1437,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 22,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.5062992272276237,
+        "first_stair_observed": true,
+        "first_contact_tick": 1273,
+        "first_collision": true,
+        "first_surfaces": "iic_upper_approach",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.5062992272276237,
+        "first_stair_observed": true,
+        "first_contact_tick": 1273,
+        "first_collision": true,
+        "first_surfaces": "iic_upper_approach",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 23,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.7524190177681636,
+        "first_stair_observed": true,
+        "first_contact_tick": 1519,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.7524190177681636,
+        "first_stair_observed": true,
+        "first_contact_tick": 1519,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 24,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.596735187532119,
+        "first_stair_observed": true,
+        "first_contact_tick": 1549,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_2",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.596735187532119,
+        "first_stair_observed": true,
+        "first_contact_tick": 1549,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_2",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 25,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "v3": {
+        "outcome": "hardware_limit_exceeded",
+        "reward": -3.510004067808419,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "hardware_limit_exceeded",
+        "reward": -3.510004067808419,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 26,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.5432710065420743,
+        "first_stair_observed": true,
+        "first_contact_tick": 1468,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.538902527019594,
+        "first_stair_observed": true,
+        "first_contact_tick": 1466,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1200,
+        "raw_action": 1200,
+        "depth_history_sha256": 1200
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 27,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.6742279836020635,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.6742279836020635,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 28,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.612698310349565,
+        "first_stair_observed": true,
+        "first_contact_tick": 1320,
+        "first_collision": true,
+        "first_surfaces": "iic_upper_approach",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.612698310349565,
+        "first_stair_observed": true,
+        "first_contact_tick": 1320,
+        "first_collision": true,
+        "first_surfaces": "iic_upper_approach",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 29,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.923973917586681,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.923973917586681,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 30,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.5741398532400694,
+        "first_stair_observed": true,
+        "first_contact_tick": 1345,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.5741398532400694,
+        "first_stair_observed": true,
+        "first_contact_tick": 1345,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 31,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "v3": {
+        "outcome": "course_exit",
+        "reward": -1.681628434366069,
+        "first_stair_observed": true,
+        "first_contact_tick": 1431,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "course_exit",
+        "reward": -1.685985342311976,
+        "first_stair_observed": true,
+        "first_contact_tick": 1431,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": 1440,
+        "depth_history_sha256": 1440
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 32,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "v3": {
+        "outcome": "deadline",
+        "reward": -3.4253900411205938,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "deadline",
+        "reward": -3.425344124482619,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1200,
+        "raw_action": 1200,
+        "depth_history_sha256": 1200
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 33,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.027099929857895,
+        "first_stair_observed": true,
+        "first_contact_tick": 1393,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.021006856089187,
+        "first_stair_observed": true,
+        "first_contact_tick": 1393,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1200,
+        "raw_action": 1190,
+        "depth_history_sha256": 1200
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 34,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.1052463791106275,
+        "first_stair_observed": true,
+        "first_contact_tick": 1460,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "complete",
+        "reward": 5.833189849153181,
+        "first_stair_observed": true,
+        "first_contact_tick": 1458,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": true
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1210,
+        "raw_action": 1210,
+        "depth_history_sha256": 1220
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 35,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.8542266133843675,
+        "first_stair_observed": true,
+        "first_contact_tick": 1330,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.8535160615759443,
+        "first_stair_observed": true,
+        "first_contact_tick": 1328,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": 1150,
+      "incremental_veto_count": 1,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1150,
+        "raw_action": 1150,
+        "depth_history_sha256": 1170
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 36,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.076835272731474,
+        "first_stair_observed": true,
+        "first_contact_tick": 1371,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.076835272731474,
+        "first_stair_observed": true,
+        "first_contact_tick": 1371,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 37,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.5198663022947616,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.5198663022947616,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 38,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.7537206548468687,
+        "first_stair_observed": true,
+        "first_contact_tick": 1537,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.754444828965319,
+        "first_stair_observed": true,
+        "first_contact_tick": 1538,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1310,
+        "raw_action": 1310,
+        "depth_history_sha256": 1320
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 39,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "v3": {
+        "outcome": "deadline",
+        "reward": -2.6273475179279773,
+        "first_stair_observed": true,
+        "first_contact_tick": 1426,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "deadline",
+        "reward": -2.6291023160463385,
+        "first_stair_observed": true,
+        "first_contact_tick": 1426,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": 1790,
+        "depth_history_sha256": 1820
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 40,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "v3": {
+        "outcome": "hardware_limit_exceeded",
+        "reward": -3.5276815488070064,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "hardware_limit_exceeded",
+        "reward": -3.5276815488070064,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 41,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.554143820348621,
+        "first_stair_observed": true,
+        "first_contact_tick": 1460,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.5532842518632224,
+        "first_stair_observed": true,
+        "first_contact_tick": 1460,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1470,
+        "raw_action": 1470,
+        "depth_history_sha256": 1470
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 42,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.1064521817727653,
+        "first_stair_observed": true,
+        "first_contact_tick": 1424,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.112530928453298,
+        "first_stair_observed": true,
+        "first_contact_tick": 1418,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1200,
+        "raw_action": 1200,
+        "depth_history_sha256": 1200
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 43,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.611035781140688,
+        "first_stair_observed": true,
+        "first_contact_tick": 1313,
+        "first_collision": true,
+        "first_surfaces": "iic_upper_approach",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.611035781140688,
+        "first_stair_observed": true,
+        "first_contact_tick": 1313,
+        "first_collision": true,
+        "first_surfaces": "iic_upper_approach",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 44,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.549111092322846,
+        "first_stair_observed": true,
+        "first_contact_tick": 1400,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.5474816742148483,
+        "first_stair_observed": true,
+        "first_contact_tick": 1400,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1410,
+        "raw_action": 1410,
+        "depth_history_sha256": 1420
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 45,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.6456103580636787,
+        "first_stair_observed": true,
+        "first_contact_tick": 4544,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.647461951457033,
+        "first_stair_observed": true,
+        "first_contact_tick": 4500,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1200,
+        "raw_action": 1200,
+        "depth_history_sha256": 1200
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 46,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.7338238245987507,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.7338238245987507,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 47,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "v3": {
+        "outcome": "deadline",
+        "reward": -3.483810513172617,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "deadline",
+        "reward": -3.47735362098634,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1180,
+        "raw_action": 1180,
+        "depth_history_sha256": 1190
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 48,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.626273748037289,
+        "first_stair_observed": true,
+        "first_contact_tick": 1304,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "deadline",
+        "reward": -3.1621593280622378,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": 1140,
+      "incremental_veto_count": 1,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1140,
+        "raw_action": 1140,
+        "depth_history_sha256": 1150
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 49,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -2.557087893247811,
+        "first_stair_observed": true,
+        "first_contact_tick": 1601,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.0550152646974302,
+        "first_stair_observed": true,
+        "first_contact_tick": 1595,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1180,
+        "raw_action": 1180,
+        "depth_history_sha256": 1190
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 50,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.515732401867615,
+        "first_stair_observed": true,
+        "first_contact_tick": 1406,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.515732401867615,
+        "first_stair_observed": true,
+        "first_contact_tick": 1406,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 51,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.036035504463074,
+        "first_stair_observed": true,
+        "first_contact_tick": 1426,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.0387384775053548,
+        "first_stair_observed": true,
+        "first_contact_tick": 1427,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1200,
+        "raw_action": 1200,
+        "depth_history_sha256": 1220
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 52,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "v3": {
+        "outcome": "hardware_limit_exceeded",
+        "reward": -3.5307046726700353,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "hardware_limit_exceeded",
+        "reward": -3.5307046726700353,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 53,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.8509112611878598,
+        "first_stair_observed": true,
+        "first_contact_tick": 1322,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.85167796252544,
+        "first_stair_observed": true,
+        "first_contact_tick": 1321,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1200,
+        "raw_action": 1200,
+        "depth_history_sha256": 1200
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 54,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.6404342258299045,
+        "first_stair_observed": true,
+        "first_contact_tick": 1358,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.6404342258299045,
+        "first_stair_observed": true,
+        "first_contact_tick": 1358,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 55,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.1341957232536126,
+        "first_stair_observed": true,
+        "first_contact_tick": 1553,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.1375137550471854,
+        "first_stair_observed": true,
+        "first_contact_tick": 1553,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": 1560,
+        "depth_history_sha256": 1570
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 56,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.864340962391582,
+        "first_stair_observed": true,
+        "first_contact_tick": 1325,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.864340962391582,
+        "first_stair_observed": true,
+        "first_contact_tick": 1325,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 57,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "v3": {
+        "outcome": "deadline",
+        "reward": -3.1672268222359303,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "deadline",
+        "reward": -3.165624294672717,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1800,
+        "raw_action": 1790,
+        "depth_history_sha256": 1820
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 58,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.7276003809807214,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.7276003809807214,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 59,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.859278753099748,
+        "first_stair_observed": true,
+        "first_contact_tick": 1655,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_2",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.8646798209575386,
+        "first_stair_observed": true,
+        "first_contact_tick": 1656,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1350,
+        "raw_action": 1350,
+        "depth_history_sha256": 1350
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 60,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.5860951114174267,
+        "first_stair_observed": true,
+        "first_contact_tick": 1346,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.5870076808762708,
+        "first_stair_observed": true,
+        "first_contact_tick": 1342,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": 1320,
+      "incremental_veto_count": 3,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1190,
+        "raw_action": 1190,
+        "depth_history_sha256": 1190
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 61,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.7063310261158815,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.7063310261158815,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 62,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "v3": {
+        "outcome": "deadline",
+        "reward": -3.4630312624025974,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "deadline",
+        "reward": -3.4565848771751524,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1200,
+        "raw_action": 1200,
+        "depth_history_sha256": 1200
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 63,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.033259500867993,
+        "first_stair_observed": true,
+        "first_contact_tick": 1375,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.033259500867993,
+        "first_stair_observed": true,
+        "first_contact_tick": 1375,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 64,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.1023814727423438,
+        "first_stair_observed": true,
+        "first_contact_tick": 1442,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -1.744170867673045,
+        "first_stair_observed": true,
+        "first_contact_tick": 1442,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": 1470,
+        "depth_history_sha256": 1470
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 65,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.570884084550425,
+        "first_stair_observed": true,
+        "first_contact_tick": 1636,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.5718151120631023,
+        "first_stair_observed": true,
+        "first_contact_tick": 1639,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1430,
+        "raw_action": 1430,
+        "depth_history_sha256": 1440
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 66,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.3,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.7572270427653676,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.7572270427653676,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 67,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.3,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -2.6574332030251115,
+        "first_stair_observed": true,
+        "first_contact_tick": 1291,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -2.6520126148759124,
+        "first_stair_observed": true,
+        "first_contact_tick": 1291,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": 1760,
+        "depth_history_sha256": 1770
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 68,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.3,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.530336558438127,
+        "first_stair_observed": true,
+        "first_contact_tick": 1426,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.5168094310129185,
+        "first_stair_observed": true,
+        "first_contact_tick": 1432,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1210,
+        "raw_action": 1210,
+        "depth_history_sha256": 1220
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 69,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.6195106673573827,
+        "first_stair_observed": true,
+        "first_contact_tick": 1506,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.6195106673573827,
+        "first_stair_observed": true,
+        "first_contact_tick": 1506,
+        "first_collision": true,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 70,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "v3": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.521079974610216,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "loaded_foot_slip",
+        "reward": -3.521079974610216,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 71,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.60204849027315,
+        "first_stair_observed": true,
+        "first_contact_tick": 1631,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.6006458174074845,
+        "first_stair_observed": true,
+        "first_contact_tick": 1631,
+        "first_collision": false,
+        "first_surfaces": "iic_tread_1",
+        "stable_first_support": true,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1430,
+        "raw_action": 1430,
+        "depth_history_sha256": 1440
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 72,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "v3": {
+        "outcome": "deadline",
+        "reward": -3.1722100201186016,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "deadline",
+        "reward": -3.1725597826967156,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1200,
+        "raw_action": 1200,
+        "depth_history_sha256": 1200
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 73,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "v3": {
+        "outcome": "foot_side_collision",
+        "reward": -3.6128809416889243,
+        "first_stair_observed": true,
+        "first_contact_tick": 1303,
+        "first_collision": true,
+        "first_surfaces": "iic_upper_approach",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "foot_side_collision",
+        "reward": -3.6128809416889243,
+        "first_stair_observed": true,
+        "first_contact_tick": 1303,
+        "first_collision": true,
+        "first_surfaces": "iic_upper_approach",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": null,
+        "raw_action": null,
+        "depth_history_sha256": null
+      },
+      "same_commands_before_first_veto": true,
+      "same_joint_actions_before_first_veto": true,
+      "identical_full_joint_stream": true,
+      "same_initial_state_and_scoring": true
+    },
+    {
+      "slot": 74,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "v3": {
+        "outcome": "deadline",
+        "reward": -3.4550769206405456,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "sweep": {
+        "outcome": "deadline",
+        "reward": -3.459635467319626,
+        "first_stair_observed": false,
+        "first_contact_tick": null,
+        "first_collision": false,
+        "first_surfaces": "",
+        "stable_first_support": false,
+        "safe_complete": false
+      },
+      "identical_initial_depth": true,
+      "first_incremental_veto_tick": null,
+      "incremental_veto_count": 0,
+      "first_exact_difference_in_shared_ticks": {
+        "command": 1800,
+        "raw_action": 1790,
+        "depth_history_sha256": 1800
+      },
+      "same_commands_before_first_veto": false,
+      "same_joint_actions_before_first_veto": false,
+      "identical_full_joint_stream": false,
+      "same_initial_state_and_scoring": true
+    }
+  ]
+}

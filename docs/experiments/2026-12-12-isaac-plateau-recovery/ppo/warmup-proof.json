@@ -1,0 +1,93 @@
+{
+  "baseline_sha256": "268040a94d8fdb031802bf235dc4fa7cd4a007f2f18b06439e8ab083eb15d10e",
+  "candidate_sha256": "61a552c915e9b0a65ade294efd8b73f4cf9d6eecff892b35068407d840721083",
+  "first_ppo_updates": 1,
+  "transitions": 10365,
+  "bootstrap_adam_states": 0,
+  "updated_adam_states": 6,
+  "optimizer_steps": 20,
+  "adam_steps": [
+    20,
+    20,
+    20,
+    20,
+    20,
+    20
+  ],
+  "per_tensor_max_abs_change": {
+    "actor": {
+      "actor.0.weight": 0.0,
+      "actor.0.bias": 0.0,
+      "actor.2.weight": 0.0,
+      "actor.2.bias": 0.0,
+      "actor.4.weight": 0.0,
+      "actor.4.bias": 0.0,
+      "actor.6.weight": 0.0,
+      "actor.6.bias": 0.0
+    },
+    "encoder": {
+      "encoder.0.weight": 0.0,
+      "encoder.0.bias": 0.0,
+      "encoder.3.weight": 0.0,
+      "encoder.3.bias": 0.0,
+      "encoder.5.weight": 0.0,
+      "encoder.5.bias": 0.0,
+      "encoder.7.weight": 0.0,
+      "encoder.7.bias": 0.0
+    },
+    "critic": {
+      "0.weight": 0.006022259593009949,
+      "0.bias": 0.0035781394690275192,
+      "2.weight": 0.005477435886859894,
+      "2.bias": 0.0015563685446977615,
+      "4.weight": 0.004534699022769928,
+      "4.bias": 0.0010292567312717438
+    },
+    "log_std": {
+      "log_std": 0.0
+    }
+  },
+  "adam_moments": {
+    "critic.0.weight": {
+      "exp_avg_max_abs": 0.001071888254955411,
+      "exp_avg_sq_max": 1.8604440583658288e-06,
+      "finite": true
+    },
+    "critic.0.bias": {
+      "exp_avg_max_abs": 0.00022467062808573246,
+      "exp_avg_sq_max": 1.860443603618478e-06,
+      "finite": true
+    },
+    "critic.2.weight": {
+      "exp_avg_max_abs": 0.0005020530079491436,
+      "exp_avg_sq_max": 4.80718426842941e-07,
+      "finite": true
+    },
+    "critic.2.bias": {
+      "exp_avg_max_abs": 0.00027688933187164366,
+      "exp_avg_sq_max": 3.7357833662099438e-06,
+      "finite": true
+    },
+    "critic.4.weight": {
+      "exp_avg_max_abs": 0.0037102794740349054,
+      "exp_avg_sq_max": 1.0899238077399787e-05,
+      "finite": true
+    },
+    "critic.4.bias": {
+      "exp_avg_max_abs": 0.0012320062378421426,
+      "exp_avg_sq_max": 0.0004896310274489224,
+      "finite": true
+    }
+  },
+  "post_update_exact_kl": 0.0,
+  "kl_limit": 0.01,
+  "initial_lr": 3e-05,
+  "accepted_lr": 1e-05,
+  "next_learning_rate": 1e-05,
+  "rejected_ppo_candidates": [],
+  "first_update_role": "critic_warmup",
+  "updated_components": [
+    "critic"
+  ],
+  "passed": true
+}

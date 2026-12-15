@@ -1,0 +1,215 @@
+{
+  "incident": "effeb66db5bb39494099",
+  "intervention": "descent_departure_lip_side_impulse_v1",
+  "parent": {
+    "checkpoint_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/effeb66db5bb39494099/investigation/ab/parent-0055.pt",
+    "checkpoint_sha256": "ecfe422c0d44a4f1015f524373bb73eabef4f30b4baee2a78c4db8cabd838af2",
+    "ppo_update": 55,
+    "adam_step": 1085,
+    "transitions": 593142,
+    "policy_digest": "a4557674be7502be04378711827183e8da497919d17bb03107c77da945d97023",
+    "initialization_sha256": "5a5ac3e9342ef4077d984ebc91cec8100c3db4832f9ba55573adfdcfb44e22ae"
+  },
+  "rollout": {
+    "index": 56,
+    "policy_mode": "ppo_sample",
+    "seed": 31001,
+    "lanes": 75,
+    "transitions": 10803,
+    "raw_archive_sha256": "f70c675442a65f4bfbd10acea8ceeb4085c1dfe270d7e116830975e0613a7937",
+    "sample_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/effeb66db5bb39494099/investigation/ab/rollout-0056.npz",
+    "sample_sha256": "b25bc53c52300ab484a712a47eb9c7a103004c3448915c9734bee33949e2f581",
+    "verified_columns": [
+      "slot",
+      "episode_tick",
+      "accepted_tick",
+      "raw_action",
+      "body_history",
+      "depth_history"
+    ],
+    "outcomes": {
+      "foot_side_collision": 56,
+      "course_exit": 5,
+      "loaded_foot_slip": 12,
+      "hardware_limit_exceeded": 2
+    }
+  },
+  "minibatch_seed": 73001,
+  "optimizer_device": "cpu",
+  "learning_rate": 1.875e-06,
+  "matched_steps": 20,
+  "teacher": false,
+  "total_reward_delta": -0.004470728537143357,
+  "nonzero_reward_events": 7,
+  "delta_first_applied_to": "reward only, followed by exact recomputation of GAE/returns from the same bootstraps",
+  "attempts": [
+    {
+      "attempt": 0,
+      "initial_rate": 1.875e-06,
+      "arms": {
+        "control": {
+          "steps": 20,
+          "kl": 0.007739388849586248,
+          "rate": 1.875e-06,
+          "backtracks": 0
+        },
+        "treatment": {
+          "steps": 20,
+          "kl": 0.007739043794572353,
+          "rate": 1.875e-06,
+          "backtracks": 0
+        }
+      }
+    }
+  ],
+  "children": {
+    "control": {
+      "checkpoint_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/effeb66db5bb39494099/investigation/ab/control.pt",
+      "checkpoint_sha256": "52258f5633a760a104892324dd5116bc929e74b934d5f85bd729cf852b5fe245",
+      "policy_digest": "05c7d5f2383902440e54c2b149014dd262e04f98ebc5e967802c3aa8e82810b5",
+      "adam_parameter_states": 23,
+      "adam_step": 1105,
+      "ppo_update": 56,
+      "transitions": 603945,
+      "stats": {
+        "policy_loss": -0.008940967463422567,
+        "value_loss": 0.294527567923069,
+        "entropy": -45.7117618560791,
+        "approx_kl": 0.005287636176456456,
+        "ratio_clip_fraction": 0.06540839484659955,
+        "grad_norm": 39.85769634246826,
+        "optimizer_steps": 20,
+        "target_kl_reached": false,
+        "pre_update_log_prob_max_abs_error": 0.0001373291015625,
+        "pre_update_chunk_log_prob_max_abs_error": 0.0001373291015625,
+        "pre_update_log_prob_replay": "batched",
+        "post_update_exact_kl": 0.007739388849586248,
+        "rejected_ppo_candidates": [],
+        "learning_rate": 1.875e-06,
+        "next_learning_rate": 1.875e-06,
+        "max_actor_head_change": 4.102429375052452e-05,
+        "mean_action_std": 0.050026461482048035
+      }
+    },
+    "treatment": {
+      "checkpoint_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/effeb66db5bb39494099/investigation/ab/treatment.pt",
+      "checkpoint_sha256": "98322137a73645f1e574523c766c5c12e5d25ade13e3385fee553f9b7b5b1130",
+      "policy_digest": "a455c1b2a6930630cda0bc11ad4c8a2e90f4152925b54e5eab1b2bd724667ddb",
+      "adam_parameter_states": 23,
+      "adam_step": 1105,
+      "ppo_update": 56,
+      "transitions": 603945,
+      "stats": {
+        "policy_loss": -0.008941084149410018,
+        "value_loss": 0.2945390254259109,
+        "entropy": -45.7117618560791,
+        "approx_kl": 0.005287344510236746,
+        "ratio_clip_fraction": 0.06540839484659955,
+        "grad_norm": 39.85768165588379,
+        "optimizer_steps": 20,
+        "target_kl_reached": false,
+        "pre_update_log_prob_max_abs_error": 0.0001373291015625,
+        "pre_update_chunk_log_prob_max_abs_error": 0.0001373291015625,
+        "pre_update_log_prob_replay": "batched",
+        "post_update_exact_kl": 0.007739043794572353,
+        "rejected_ppo_candidates": [],
+        "learning_rate": 1.875e-06,
+        "next_learning_rate": 1.875e-06,
+        "max_actor_head_change": 4.102429375052452e-05,
+        "mean_action_std": 0.050026461482048035
+      }
+    }
+  },
+  "model_changes": {
+    "control": {
+      "actor": {
+        "tensors": 8,
+        "changed_tensors": 8,
+        "max_absolute_parameter_difference": 6.891787052154541e-05
+      },
+      "encoder": {
+        "tensors": 8,
+        "changed_tensors": 8,
+        "max_absolute_parameter_difference": 0.00014763441868126392
+      },
+      "critic": {
+        "tensors": 6,
+        "changed_tensors": 6,
+        "max_absolute_parameter_difference": 0.00010663829743862152
+      },
+      "log_std": {
+        "tensors": 1,
+        "changed_tensors": 1,
+        "max_absolute_parameter_difference": 2.2649765014648438e-05
+      }
+    },
+    "treatment": {
+      "actor": {
+        "tensors": 8,
+        "changed_tensors": 8,
+        "max_absolute_parameter_difference": 6.891787052154541e-05
+      },
+      "encoder": {
+        "tensors": 8,
+        "changed_tensors": 8,
+        "max_absolute_parameter_difference": 0.00014763488434255123
+      },
+      "critic": {
+        "tensors": 6,
+        "changed_tensors": 6,
+        "max_absolute_parameter_difference": 0.00010664016008377075
+      },
+      "log_std": {
+        "tensors": 1,
+        "changed_tensors": 1,
+        "max_absolute_parameter_difference": 2.2649765014648438e-05
+      }
+    }
+  },
+  "treatment_vs_control_parameter_differences": {
+    "actor": {
+      "tensors": 8,
+      "changed_tensors": 8,
+      "max_absolute_parameter_difference": 1.1920928955078125e-07
+    },
+    "encoder": {
+      "tensors": 8,
+      "changed_tensors": 7,
+      "max_absolute_parameter_difference": 5.960464477539063e-08
+    },
+    "critic": {
+      "tensors": 6,
+      "changed_tensors": 5,
+      "max_absolute_parameter_difference": 2.60770320892334e-08
+    },
+    "log_std": {
+      "tensors": 1,
+      "changed_tensors": 0,
+      "max_absolute_parameter_difference": 0.0
+    }
+  },
+  "validation": {
+    "test_command": "/isaac-sim/python.sh -m unittest simulation.isaaclab.test_stair_departure_lip_reward simulation.isaaclab.test_stair_official",
+    "tests_passed": 5,
+    "exit_code": 0,
+    "sources": {
+      "simulation/isaaclab/stair_departure_lip_reward.py": "099d63012158acf02d9c75b045ef4bdf9d179dfeea40ee07ad4acf568aa98c99",
+      "simulation/isaaclab/stair_official_reward_ab.py": "2c6e913553e8ae5260a695442483ab68121dea3076fdef52d5633e477ebe19b5",
+      "simulation/isaaclab/test_stair_departure_lip_reward.py": "67d5fa9ef156eda8bbe3823b40ec55da9cfcd6cf2d65424e6e5ba87ad2e4034e"
+    }
+  },
+  "evidence": {
+    "capture.json": {
+      "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/effeb66db5bb39494099/investigation/ab/capture.json",
+      "sha256": "e244a9e7b82c63d229f41a46d54997f5a482f20fb8c6999778e73d190d7a09d1"
+    },
+    "paired-training.json": {
+      "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/effeb66db5bb39494099/investigation/ab/paired-training.json",
+      "sha256": "05ae53a548f34f40da41231b11cfde89949087c56f0bc0ae1613fbc784601f5f"
+    },
+    "preregistration.json": {
+      "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/effeb66db5bb39494099/investigation/ab/preregistration.json",
+      "sha256": "a5947c43899c1abf2c4809f3fd9aa3ac5449faf7e6e4daa9ba803eaa29c0a034"
+    }
+  }
+}

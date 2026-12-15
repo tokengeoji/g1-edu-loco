@@ -1,0 +1,53 @@
+{
+  "run": "isaac-g1-official-stair-material-round2-v5",
+  "seed": 31001,
+  "rollout": 322,
+  "checkpoint_update": 321,
+  "slot": 64,
+  "signed_attestation_sha256": "9154ef4eba244e4f19b6ee59e5e2132893a1868090f5c0b00230e61e51110a4e",
+  "baseline_receipt_sha256": "d9b03e9dfb4f4e0f5d6c41922748997f7f5c8f7c3aa6368617cb2883512cb4a2",
+  "native_record_source": "/workspace/runs/isaac-g1-official-stair-material-round2-v5/trainer.log",
+  "native_failure_json_line_sha256": "8ea1d2292cb30fafd047d35e67d3515c08746b1198115d2e376391358101548f",
+  "native_error": "RuntimeError: Measured torso pose did not reach the verification reset delta in lanes [64]: absolute x/y/yaw errors [[7.450580596923828e-09, 7.270276546478271e-05, 1.6763806343078613e-08]]",
+  "baseline_y_m": 512.0,
+  "source_y_m": 0.08863471494883604,
+  "source_yaw_rad": 0.02812959449701563,
+  "requested_y_m_float32": 0.08863471448421478,
+  "target_world_y_m_float64": 512.0886347144842,
+  "nearest_world_y_m_float32": 512.088623046875,
+  "ulp_world_y_m": 6.103515625e-05,
+  "inferred_actual_world_y_m": 512.0885620117188,
+  "inferred_actual_reason": "Unique nearby float32 world position matching the reported absolute residual; failed raw pose not saved.",
+  "before_abs_error_m": 7.270276546478271e-05,
+  "nearest_abs_error_m": 1.1667609214782715e-05,
+  "final_tolerance_m": 5e-05,
+  "cpu_test": "11 passed in 2.70s including isolated indexed rectification, with all other original bounds",
+  "subsequent_native_validation": {
+    "receipt": "/workspace/runs/isaac-g1-official-stair-material-round2-v5/training/partial-traces/all-rollouts/f36463ac56e87ac5c7b5706ac517a723052d70fceffb3e2ec865b5e8ed763c3d/receipt.json",
+    "receipt_sha256": "f36463ac56e87ac5c7b5706ac517a723052d70fceffb3e2ec865b5e8ed763c3d",
+    "raw_sha256": "9b238dec8aa5791e0b739aa932611a671da62410efeafd6e50d32c047d87e3b4",
+    "run_id": "isaac-g1-official-stair-material-round2-v5/rollout-00000322-primary",
+    "lanes": 75,
+    "recorded_readback": {
+      "after_error_y_m": [
+        1.1667609214782715e-05
+      ],
+      "after_world_y_m": [
+        512.088623046875
+      ],
+      "before_error_y_m": [
+        7.270276546478271e-05
+      ],
+      "before_world_y_m": [
+        512.0885620117188
+      ],
+      "slots": [
+        64
+      ],
+      "strict_xy_yaw_tolerance": 5e-05,
+      "target_world_y_m": [
+        512.0886347144842
+      ]
+    }
+  }
+}

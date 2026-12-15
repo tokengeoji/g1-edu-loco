@@ -1,0 +1,754 @@
+{
+  "method": "500Hz sealed physics from all 75 cases. Course-coordinate same-side residual after a complete L-R-L or R-L-R cycle; both receiving feet independently unloaded 40 ms and advanced at least 2 cm. Growth observed only across three full same-anchor cycles in the same forward window. Ordinary cyclic motion and retained lateral/roll displacement are separated. Approach credit is the original weighted term, summed over actual accepted decisions. The total episode reward was independently reconstructed from all recorded action reward terms and compared to the recorded return. Early failures remain in overall denominators.",
+  "panels": {
+    "native130": {
+      "dataset_sha256": "595aca04982fb3d71f56380096e574b1f700da6bf94f8682c42d7b38421888b3",
+      "source_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/0e89e2c95fde3581819f616e5748c94cbb72f813b7acf43c4158771a90feeec9/receipt.json",
+      "trials": 75,
+      "original_lookahead_free_approach_credit_on_trials_without_a_qualified_first_support": {
+        "trials": 49,
+        "earned_positive": 49,
+        "earned": {
+          "n": 49,
+          "median": 0.16365783996855468,
+          "min": 0.1561953151347746,
+          "max": 0.25
+        },
+        "actual_return": {
+          "n": 49,
+          "median": -3.59730497896164,
+          "min": -3.8427200268518766,
+          "max": -3.5042585983827457
+        },
+        "maximum_credit_example": {
+          "slot": 4,
+          "course": "down",
+          "rise_m": 0.065,
+          "going_m": 0.25,
+          "terminated": "foot_side_collision",
+          "safe": 0,
+          "before_first_ordered_support": true,
+          "broad_first_contact_collision": 0,
+          "actual_first_support_tick": null,
+          "mean_policy_total_return": -3.5062996134485203,
+          "original_approach_reward": 0.25,
+          "approach_credit_before_first_support_action": 0.25,
+          "advancing_cycles": 0,
+          "median_advancing_roll_abs_residual_deg": null,
+          "median_advancing_y_abs_residual_m": null,
+          "full_cycles": 1,
+          "alternating_transfers": 3,
+          "bilateral_unloaded_cycles": 1,
+          "growth_eligible_windows": 0,
+          "first_forward_interval_observed": true,
+          "last_tick": 1244,
+          "settled_roll_deg": 0.08622508732362735,
+          "settled_lane_offset_m": 0.011959075927734375,
+          "terminal_lane_offset_m": 0.09323501586914062,
+          "torso_y_terminal_minus_settled_m": 0.08127593994140625,
+          "roll_terminal_minus_settled_deg": -0.20605667011888829,
+          "median_cycle_y_abs_residual_m": 0.016063690185546875,
+          "median_cycle_signed_y_residual_m": 0.016063690185546875,
+          "median_cycle_roll_abs_residual_deg": 0.6117144724593939,
+          "median_cycle_signed_roll_residual_deg": -0.6117144724593939,
+          "median_cycle_roll_amplitude_deg": 0.6451346348783106,
+          "median_cycle_y_amplitude_m": 0.021450042724609375,
+          "median_cycle_forward_m": 0.20991164445877075
+        }
+      },
+      "maximum_total_return_trial": {
+        "slot": 31,
+        "course": "down",
+        "rise_m": 0.05,
+        "going_m": 0.275,
+        "terminated": "course_exit",
+        "safe": 0,
+        "before_first_ordered_support": false,
+        "broad_first_contact_collision": 0,
+        "actual_first_support_tick": 1249,
+        "mean_policy_total_return": -1.7237389359893165,
+        "original_approach_reward": 0.25,
+        "approach_credit_before_first_support_action": 0.25,
+        "advancing_cycles": 4,
+        "median_advancing_roll_abs_residual_deg": 0.3382767991875598,
+        "median_advancing_y_abs_residual_m": 0.1021881103515625,
+        "full_cycles": 5,
+        "alternating_transfers": 10,
+        "bilateral_unloaded_cycles": 5,
+        "growth_eligible_windows": 1,
+        "first_forward_interval_observed": true,
+        "last_tick": 2849,
+        "settled_roll_deg": 0.11248222842056194,
+        "settled_lane_offset_m": 0.01094818115234375,
+        "terminal_lane_offset_m": 0.497772216796875,
+        "torso_y_terminal_minus_settled_m": 0.48682403564453125,
+        "roll_terminal_minus_settled_deg": -0.6757932486043792,
+        "median_cycle_y_abs_residual_m": 0.0629425048828125,
+        "median_cycle_signed_y_residual_m": 0.0629425048828125,
+        "median_cycle_roll_abs_residual_deg": 0.3800371401014906,
+        "median_cycle_signed_roll_residual_deg": 0.002797913661748419,
+        "median_cycle_roll_amplitude_deg": 1.3997702501842189,
+        "median_cycle_y_amplitude_m": 0.0721893310546875,
+        "median_cycle_forward_m": 0.5769475698471069
+      },
+      "full_advancing_cycles_on_both_feet": {
+        "eligible": 27,
+        "out_of": 75,
+        "per_trial_median_abs_same_foot_roll_change_deg": {
+          "n": 27,
+          "median": 0.37902188850815344,
+          "min": 0.11150031686577128,
+          "max": 0.8972977724391011
+        },
+        "per_trial_median_abs_same_foot_lateral_change_m": {
+          "n": 27,
+          "median": 0.1199951171875,
+          "min": 0.03155517578125,
+          "max": 0.1373748779296875
+        }
+      },
+      "forward_windows_showing_three_or_more_same_anchor_cycles": {
+        "n": 4,
+        "distinct_trials": 4,
+        "observed_any": 75,
+        "lateral_amplitude_growth_m_per_cycle": {
+          "n": 4,
+          "median": 0.03594970703125,
+          "min": 0.0244659423828125,
+          "max": 0.04176025390625
+        },
+        "roll_amplitude_growth_deg_per_cycle": {
+          "n": 4,
+          "median": 0.07748123771713905,
+          "min": 0.044565908474272956,
+          "max": 0.1343267951220489
+        }
+      },
+      "observed_terminal_absolute_lane_displacement_m": {
+        "n": 75,
+        "median": 0.133697509765625,
+        "min": 0.091827392578125,
+        "max": 0.550048828125
+      },
+      "alternating_support_transfers_with_ge_2cm_foot_vertical_excursion_and_torso_zero_or_negative_forward_delta": {
+        "half_step_count": 0,
+        "episode_count": 0,
+        "total_observed_half_steps": 280
+      }
+    },
+    "native180": {
+      "dataset_sha256": "22ab7543af3f67d59516de645adbed7cf1c92375417a274dcfdf76be6987b2ed",
+      "source_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/18db9ac81a7694571c0fc77efadabdc9234566ee4868777786550abe6b87e865/receipt.json",
+      "trials": 75,
+      "original_lookahead_free_approach_credit_on_trials_without_a_qualified_first_support": {
+        "trials": 56,
+        "earned_positive": 56,
+        "earned": {
+          "n": 56,
+          "median": 0.16129947840054842,
+          "min": 0.1551228351372335,
+          "max": 0.25
+        },
+        "actual_return": {
+          "n": 56,
+          "median": -3.597056449275966,
+          "min": -3.841165481078576,
+          "max": -3.5052862473627844
+        },
+        "maximum_credit_example": {
+          "slot": 6,
+          "course": "up",
+          "rise_m": 0.1,
+          "going_m": 0.25,
+          "terminated": "loaded_foot_slip",
+          "safe": 0,
+          "before_first_ordered_support": true,
+          "broad_first_contact_collision": 0,
+          "actual_first_support_tick": null,
+          "mean_policy_total_return": -3.5052862473627844,
+          "original_approach_reward": 0.25,
+          "approach_credit_before_first_support_action": 0.25,
+          "advancing_cycles": 0,
+          "median_advancing_roll_abs_residual_deg": null,
+          "median_advancing_y_abs_residual_m": null,
+          "full_cycles": 1,
+          "alternating_transfers": 3,
+          "bilateral_unloaded_cycles": 1,
+          "growth_eligible_windows": 0,
+          "first_forward_interval_observed": true,
+          "last_tick": 1256,
+          "settled_roll_deg": -0.3778908552963326,
+          "settled_lane_offset_m": 0.018795013427734375,
+          "terminal_lane_offset_m": 0.15340423583984375,
+          "torso_y_terminal_minus_settled_m": 0.13460922241210938,
+          "roll_terminal_minus_settled_deg": 0.11320693666601,
+          "median_cycle_y_abs_residual_m": 0.01540374755859375,
+          "median_cycle_signed_y_residual_m": 0.01540374755859375,
+          "median_cycle_roll_abs_residual_deg": 0.5280057161228947,
+          "median_cycle_signed_roll_residual_deg": -0.5280057161228947,
+          "median_cycle_roll_amplitude_deg": 0.6355304761404291,
+          "median_cycle_y_amplitude_m": 0.021087646484375,
+          "median_cycle_forward_m": 0.19446278363466263
+        }
+      },
+      "maximum_total_return_trial": {
+        "slot": 34,
+        "course": "down",
+        "rise_m": 0.065,
+        "going_m": 0.275,
+        "terminated": "foot_side_collision",
+        "safe": 0,
+        "before_first_ordered_support": false,
+        "broad_first_contact_collision": 0,
+        "actual_first_support_tick": 1272,
+        "mean_policy_total_return": -2.148708248899073,
+        "original_approach_reward": 0.25,
+        "approach_credit_before_first_support_action": 0.25,
+        "advancing_cycles": 2,
+        "median_advancing_roll_abs_residual_deg": 0.2698142480380056,
+        "median_advancing_y_abs_residual_m": 0.0788726806640625,
+        "full_cycles": 3,
+        "alternating_transfers": 6,
+        "bilateral_unloaded_cycles": 3,
+        "growth_eligible_windows": 1,
+        "first_forward_interval_observed": true,
+        "last_tick": 2068,
+        "settled_roll_deg": 0.08120911663580019,
+        "settled_lane_offset_m": 0.0110626220703125,
+        "terminal_lane_offset_m": 0.30194091796875,
+        "torso_y_terminal_minus_settled_m": 0.2908782958984375,
+        "roll_terminal_minus_settled_deg": -1.0922696461699413,
+        "median_cycle_y_abs_residual_m": 0.069183349609375,
+        "median_cycle_signed_y_residual_m": 0.069183349609375,
+        "median_cycle_roll_abs_residual_deg": 0.5174666209047433,
+        "median_cycle_signed_roll_residual_deg": 0.022161875171267914,
+        "median_cycle_roll_amplitude_deg": 1.134018418546809,
+        "median_cycle_y_amplitude_m": 0.076446533203125,
+        "median_cycle_forward_m": 0.5717989504337311
+      },
+      "full_advancing_cycles_on_both_feet": {
+        "eligible": 21,
+        "out_of": 75,
+        "per_trial_median_abs_same_foot_roll_change_deg": {
+          "n": 21,
+          "median": 0.5042621947942927,
+          "min": 0.08108594852298717,
+          "max": 1.353252013510424
+        },
+        "per_trial_median_abs_same_foot_lateral_change_m": {
+          "n": 21,
+          "median": 0.1294403076171875,
+          "min": 0.03753662109375,
+          "max": 0.1494140625
+        }
+      },
+      "forward_windows_showing_three_or_more_same_anchor_cycles": {
+        "n": 2,
+        "distinct_trials": 2,
+        "observed_any": 75,
+        "lateral_amplitude_growth_m_per_cycle": {
+          "n": 2,
+          "median": 0.031226491928100585,
+          "min": 0.0307464599609375,
+          "max": 0.03170652389526367
+        },
+        "roll_amplitude_growth_deg_per_cycle": {
+          "n": 2,
+          "median": 0.49656480203570685,
+          "min": 0.18432338116260188,
+          "max": 0.8088062229088118
+        }
+      },
+      "observed_terminal_absolute_lane_displacement_m": {
+        "n": 75,
+        "median": 0.137847900390625,
+        "min": 0.099609375,
+        "max": 0.5153322219848633
+      },
+      "alternating_support_transfers_with_ge_2cm_foot_vertical_excursion_and_torso_zero_or_negative_forward_delta": {
+        "half_step_count": 0,
+        "episode_count": 0,
+        "total_observed_half_steps": 258
+      }
+    },
+    "native200": {
+      "dataset_sha256": "78a561c3dbfa1aed30da236eb7ecbadbb3991e80f5dbbae85de7aa79a55f987c",
+      "source_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/0b4500e6f1bc779c8517c8330da911fa6d57c09ad991c38be8b05946fe81b30b/receipt.json",
+      "trials": 75,
+      "original_lookahead_free_approach_credit_on_trials_without_a_qualified_first_support": {
+        "trials": 58,
+        "earned_positive": 58,
+        "earned": {
+          "n": 58,
+          "median": 0.16014771399638067,
+          "min": 0.15428693555639802,
+          "max": 0.25
+        },
+        "actual_return": {
+          "n": 58,
+          "median": -3.600889114712589,
+          "min": -3.84310885237118,
+          "max": -3.5067921690391737
+        },
+        "maximum_credit_example": {
+          "slot": 16,
+          "course": "down",
+          "rise_m": 0.05,
+          "going_m": 0.26,
+          "terminated": "foot_side_collision",
+          "safe": 0,
+          "before_first_ordered_support": true,
+          "broad_first_contact_collision": 0,
+          "actual_first_support_tick": null,
+          "mean_policy_total_return": -3.5067921690391737,
+          "original_approach_reward": 0.25,
+          "approach_credit_before_first_support_action": 0.25,
+          "advancing_cycles": 0,
+          "median_advancing_roll_abs_residual_deg": null,
+          "median_advancing_y_abs_residual_m": null,
+          "full_cycles": 1,
+          "alternating_transfers": 3,
+          "bilateral_unloaded_cycles": 1,
+          "growth_eligible_windows": 0,
+          "first_forward_interval_observed": true,
+          "last_tick": 1250,
+          "settled_roll_deg": 0.13682100594929758,
+          "settled_lane_offset_m": 0.00962066650390625,
+          "terminal_lane_offset_m": 0.1275482177734375,
+          "torso_y_terminal_minus_settled_m": 0.11792755126953125,
+          "roll_terminal_minus_settled_deg": -0.2815554934688167,
+          "median_cycle_y_abs_residual_m": 0.026153564453125,
+          "median_cycle_signed_y_residual_m": 0.026153564453125,
+          "median_cycle_roll_abs_residual_deg": 0.7022903095388672,
+          "median_cycle_signed_roll_residual_deg": -0.7022903095388672,
+          "median_cycle_roll_amplitude_deg": 0.7022903095388672,
+          "median_cycle_y_amplitude_m": 0.028564453125,
+          "median_cycle_forward_m": 0.2190747857093811
+        }
+      },
+      "maximum_total_return_trial": {
+        "slot": 49,
+        "course": "down",
+        "rise_m": 0.065,
+        "going_m": 0.29,
+        "terminated": "course_exit",
+        "safe": 0,
+        "before_first_ordered_support": false,
+        "broad_first_contact_collision": 0,
+        "actual_first_support_tick": 1266,
+        "mean_policy_total_return": -1.7052443833426054,
+        "original_approach_reward": 0.25,
+        "approach_credit_before_first_support_action": 0.25,
+        "advancing_cycles": 3,
+        "median_advancing_roll_abs_residual_deg": 0.19598988830432124,
+        "median_advancing_y_abs_residual_m": 0.116363525390625,
+        "full_cycles": 4,
+        "alternating_transfers": 8,
+        "bilateral_unloaded_cycles": 4,
+        "growth_eligible_windows": 1,
+        "first_forward_interval_observed": true,
+        "last_tick": 2436,
+        "settled_roll_deg": 0.14188376168897715,
+        "settled_lane_offset_m": 0.0129241943359375,
+        "terminal_lane_offset_m": 0.51885986328125,
+        "torso_y_terminal_minus_settled_m": 0.5059356689453125,
+        "roll_terminal_minus_settled_deg": -0.47564006698414063,
+        "median_cycle_y_abs_residual_m": 0.100555419921875,
+        "median_cycle_signed_y_residual_m": 0.100555419921875,
+        "median_cycle_roll_abs_residual_deg": 0.36054445691306214,
+        "median_cycle_signed_roll_residual_deg": 0.0032346077456912453,
+        "median_cycle_roll_amplitude_deg": 1.4059156130790371,
+        "median_cycle_y_amplitude_m": 0.101165771484375,
+        "median_cycle_forward_m": 0.60761359333992
+      },
+      "full_advancing_cycles_on_both_feet": {
+        "eligible": 23,
+        "out_of": 75,
+        "per_trial_median_abs_same_foot_roll_change_deg": {
+          "n": 23,
+          "median": 0.42561644683256117,
+          "min": 0.17404859050416083,
+          "max": 0.9792692757478438
+        },
+        "per_trial_median_abs_same_foot_lateral_change_m": {
+          "n": 23,
+          "median": 0.099395751953125,
+          "min": 0.037567138671875,
+          "max": 0.1583709716796875
+        }
+      },
+      "forward_windows_showing_three_or_more_same_anchor_cycles": {
+        "n": 3,
+        "distinct_trials": 3,
+        "observed_any": 75,
+        "lateral_amplitude_growth_m_per_cycle": {
+          "n": 3,
+          "median": 0.0471832275390625,
+          "min": 0.042520332336425784,
+          "max": 0.061962890625
+        },
+        "roll_amplitude_growth_deg_per_cycle": {
+          "n": 3,
+          "median": 0.15991715504422632,
+          "min": 0.12499921147275143,
+          "max": 0.3592329454927422
+        }
+      },
+      "observed_terminal_absolute_lane_displacement_m": {
+        "n": 75,
+        "median": 0.154296875,
+        "min": 0.11798477172851562,
+        "max": 0.6393280029296875
+      },
+      "alternating_support_transfers_with_ge_2cm_foot_vertical_excursion_and_torso_zero_or_negative_forward_delta": {
+        "half_step_count": 0,
+        "episode_count": 0,
+        "total_observed_half_steps": 260
+      }
+    },
+    "native205": {
+      "dataset_sha256": "356fcdd298d1fcd43bd68f4140faeb45c945bda00867b761643a64a86d9116bc",
+      "source_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/be6c412a8e878089150a45ea4a536526665799247f196405a8dfd2e5c5993602/receipt.json",
+      "trials": 75,
+      "original_lookahead_free_approach_credit_on_trials_without_a_qualified_first_support": {
+        "trials": 63,
+        "earned_positive": 63,
+        "earned": {
+          "n": 63,
+          "median": 0.15936789969428689,
+          "min": 0.1531440403050681,
+          "max": 0.25
+        },
+        "actual_return": {
+          "n": 63,
+          "median": -3.600009594298932,
+          "min": -3.846077261905446,
+          "max": -3.5022086201925795
+        },
+        "maximum_credit_example": {
+          "slot": 1,
+          "course": "down",
+          "rise_m": 0.05,
+          "going_m": 0.25,
+          "terminated": "foot_side_collision",
+          "safe": 0,
+          "before_first_ordered_support": true,
+          "broad_first_contact_collision": 0,
+          "actual_first_support_tick": null,
+          "mean_policy_total_return": -3.5022086201925795,
+          "original_approach_reward": 0.25,
+          "approach_credit_before_first_support_action": 0.25,
+          "advancing_cycles": 0,
+          "median_advancing_roll_abs_residual_deg": null,
+          "median_advancing_y_abs_residual_m": null,
+          "full_cycles": 1,
+          "alternating_transfers": 3,
+          "bilateral_unloaded_cycles": 1,
+          "growth_eligible_windows": 0,
+          "first_forward_interval_observed": true,
+          "last_tick": 1234,
+          "settled_roll_deg": 0.09027741663829889,
+          "settled_lane_offset_m": 0.011425495147705078,
+          "terminal_lane_offset_m": 0.12355995178222656,
+          "torso_y_terminal_minus_settled_m": 0.11213445663452148,
+          "roll_terminal_minus_settled_deg": -0.16249986896277102,
+          "median_cycle_y_abs_residual_m": 0.02217388153076172,
+          "median_cycle_signed_y_residual_m": 0.02217388153076172,
+          "median_cycle_roll_abs_residual_deg": 0.6510683258555056,
+          "median_cycle_signed_roll_residual_deg": -0.6510683258555056,
+          "median_cycle_roll_amplitude_deg": 0.7120175880419626,
+          "median_cycle_y_amplitude_m": 0.025083541870117188,
+          "median_cycle_forward_m": 0.2126963771879673
+        }
+      },
+      "maximum_total_return_trial": {
+        "slot": 49,
+        "course": "down",
+        "rise_m": 0.065,
+        "going_m": 0.29,
+        "terminated": "foot_side_collision",
+        "safe": 0,
+        "before_first_ordered_support": false,
+        "broad_first_contact_collision": 0,
+        "actual_first_support_tick": 1269,
+        "mean_policy_total_return": -2.1564255882850967,
+        "original_approach_reward": 0.25,
+        "approach_credit_before_first_support_action": 0.25,
+        "advancing_cycles": 2,
+        "median_advancing_roll_abs_residual_deg": 0.16683800208102761,
+        "median_advancing_y_abs_residual_m": 0.101654052734375,
+        "full_cycles": 3,
+        "alternating_transfers": 6,
+        "bilateral_unloaded_cycles": 3,
+        "growth_eligible_windows": 1,
+        "first_forward_interval_observed": true,
+        "last_tick": 2053,
+        "settled_roll_deg": 0.04494323328556195,
+        "settled_lane_offset_m": 0.0106964111328125,
+        "terminal_lane_offset_m": 0.385223388671875,
+        "torso_y_terminal_minus_settled_m": 0.3745269775390625,
+        "roll_terminal_minus_settled_deg": -1.0377876393611583,
+        "median_cycle_y_abs_residual_m": 0.09136962890625,
+        "median_cycle_signed_y_residual_m": 0.09136962890625,
+        "median_cycle_roll_abs_residual_deg": 0.20261103835772956,
+        "median_cycle_signed_roll_residual_deg": 0.1310649658043257,
+        "median_cycle_roll_amplitude_deg": 1.0645759357196023,
+        "median_cycle_y_amplitude_m": 0.091949462890625,
+        "median_cycle_forward_m": 0.5785180330276489
+      },
+      "full_advancing_cycles_on_both_feet": {
+        "eligible": 19,
+        "out_of": 75,
+        "per_trial_median_abs_same_foot_roll_change_deg": {
+          "n": 19,
+          "median": 0.43834070978744716,
+          "min": 0.003652823415686901,
+          "max": 0.8627003410282559
+        },
+        "per_trial_median_abs_same_foot_lateral_change_m": {
+          "n": 19,
+          "median": 0.09637451171875,
+          "min": 0.036163330078125,
+          "max": 0.15985107421875
+        }
+      },
+      "forward_windows_showing_three_or_more_same_anchor_cycles": {
+        "n": 1,
+        "distinct_trials": 1,
+        "observed_any": 75,
+        "lateral_amplitude_growth_m_per_cycle": {
+          "n": 1,
+          "median": 0.040252685546875,
+          "min": 0.040252685546875,
+          "max": 0.040252685546875
+        },
+        "roll_amplitude_growth_deg_per_cycle": {
+          "n": 1,
+          "median": 0.6146258953383104,
+          "min": 0.6146258953383104,
+          "max": 0.6146258953383104
+        }
+      },
+      "observed_terminal_absolute_lane_displacement_m": {
+        "n": 75,
+        "median": 0.14666748046875,
+        "min": 0.116058349609375,
+        "max": 0.385223388671875
+      },
+      "alternating_support_transfers_with_ge_2cm_foot_vertical_excursion_and_torso_zero_or_negative_forward_delta": {
+        "half_step_count": 0,
+        "episode_count": 0,
+        "total_observed_half_steps": 239
+      }
+    },
+    "isolated205": {
+      "dataset_sha256": "56d5fadbb8c96fd8781e4614aef50a58f892d06c673e3794f11fab6155ed7f82",
+      "source_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/367ff94fb5a176505141/investigation/eval-independent-0205/partial-traces/all-rollouts/0aa693516b76086e5d7b5f4400a21d59ae1d86485f216f4d53122317938380a8/receipt.json",
+      "trials": 75,
+      "original_lookahead_free_approach_credit_on_trials_without_a_qualified_first_support": {
+        "trials": 58,
+        "earned_positive": 58,
+        "earned": {
+          "n": 58,
+          "median": 0.1579606553366285,
+          "min": 0.15341550132827575,
+          "max": 0.25
+        },
+        "actual_return": {
+          "n": 58,
+          "median": -3.600520006258511,
+          "min": -3.843821930524628,
+          "max": -3.5121967143573722
+        },
+        "maximum_credit_example": {
+          "slot": 34,
+          "course": "down",
+          "rise_m": 0.065,
+          "going_m": 0.275,
+          "terminated": "foot_side_collision",
+          "safe": 0,
+          "before_first_ordered_support": true,
+          "broad_first_contact_collision": 0,
+          "actual_first_support_tick": null,
+          "mean_policy_total_return": -3.5130002882236453,
+          "original_approach_reward": 0.25,
+          "approach_credit_before_first_support_action": 0.25,
+          "advancing_cycles": 0,
+          "median_advancing_roll_abs_residual_deg": null,
+          "median_advancing_y_abs_residual_m": null,
+          "full_cycles": 1,
+          "alternating_transfers": 3,
+          "bilateral_unloaded_cycles": 1,
+          "growth_eligible_windows": 0,
+          "first_forward_interval_observed": true,
+          "last_tick": 1259,
+          "settled_roll_deg": 0.13614747811370725,
+          "settled_lane_offset_m": 0.0111541748046875,
+          "terminal_lane_offset_m": 0.133331298828125,
+          "torso_y_terminal_minus_settled_m": 0.1221771240234375,
+          "roll_terminal_minus_settled_deg": -0.3401708805328775,
+          "median_cycle_y_abs_residual_m": 0.029876708984375,
+          "median_cycle_signed_y_residual_m": 0.029876708984375,
+          "median_cycle_roll_abs_residual_deg": 0.4785439346050613,
+          "median_cycle_signed_roll_residual_deg": -0.4785439346050613,
+          "median_cycle_roll_amplitude_deg": 0.5737597996766287,
+          "median_cycle_y_amplitude_m": 0.030792236328125,
+          "median_cycle_forward_m": 0.2191455215215683
+        }
+      },
+      "maximum_total_return_trial": {
+        "slot": 64,
+        "course": "down",
+        "rise_m": 0.065,
+        "going_m": 0.3,
+        "terminated": "course_exit",
+        "safe": 0,
+        "before_first_ordered_support": false,
+        "broad_first_contact_collision": 0,
+        "actual_first_support_tick": 1284,
+        "mean_policy_total_return": -1.7152805133626676,
+        "original_approach_reward": 0.25,
+        "approach_credit_before_first_support_action": 0.25,
+        "advancing_cycles": 3,
+        "median_advancing_roll_abs_residual_deg": 0.26266083234692317,
+        "median_advancing_y_abs_residual_m": 0.1103515625,
+        "full_cycles": 4,
+        "alternating_transfers": 8,
+        "bilateral_unloaded_cycles": 4,
+        "growth_eligible_windows": 1,
+        "first_forward_interval_observed": true,
+        "last_tick": 2418,
+        "settled_roll_deg": 0.129139954255303,
+        "settled_lane_offset_m": 0.00927734375,
+        "terminal_lane_offset_m": 0.52911376953125,
+        "torso_y_terminal_minus_settled_m": 0.51983642578125,
+        "roll_terminal_minus_settled_deg": -0.32923983760124786,
+        "median_cycle_y_abs_residual_m": 0.099212646484375,
+        "median_cycle_signed_y_residual_m": 0.099212646484375,
+        "median_cycle_roll_abs_residual_deg": 0.28962835870547665,
+        "median_cycle_signed_roll_residual_deg": 0.2541702166799784,
+        "median_cycle_roll_amplitude_deg": 1.2460751242161423,
+        "median_cycle_y_amplitude_m": 0.099700927734375,
+        "median_cycle_forward_m": 0.5986471474170685
+      },
+      "full_advancing_cycles_on_both_feet": {
+        "eligible": 21,
+        "out_of": 75,
+        "per_trial_median_abs_same_foot_roll_change_deg": {
+          "n": 21,
+          "median": 0.3914153700196042,
+          "min": 0.011451045843529017,
+          "max": 1.0454192898681645
+        },
+        "per_trial_median_abs_same_foot_lateral_change_m": {
+          "n": 21,
+          "median": 0.0996856689453125,
+          "min": 0.03692626953125,
+          "max": 0.1621551513671875
+        }
+      },
+      "forward_windows_showing_three_or_more_same_anchor_cycles": {
+        "n": 2,
+        "distinct_trials": 2,
+        "observed_any": 75,
+        "lateral_amplitude_growth_m_per_cycle": {
+          "n": 2,
+          "median": 0.04972991943359375,
+          "min": 0.0342864990234375,
+          "max": 0.06517333984375
+        },
+        "roll_amplitude_growth_deg_per_cycle": {
+          "n": 2,
+          "median": 0.41105163450084,
+          "min": 0.31556440441330413,
+          "max": 0.5065388645883758
+        }
+      },
+      "observed_terminal_absolute_lane_displacement_m": {
+        "n": 75,
+        "median": 0.14801025390625,
+        "min": 0.112548828125,
+        "max": 0.52911376953125
+      },
+      "alternating_support_transfers_with_ge_2cm_foot_vertical_excursion_and_torso_zero_or_negative_forward_delta": {
+        "half_step_count": 0,
+        "episode_count": 0,
+        "total_observed_half_steps": 249
+      }
+    }
+  },
+  "paired": [
+    {
+      "reference": "native130",
+      "comparison": "native205",
+      "all_pairs": 75,
+      "both_completed_left_and_right_advancing_cycle": 14,
+      "change_per_episode_median_abs_roll_deg": {
+        "n": 14,
+        "median": -0.05610614451996332,
+        "min": -0.6080075718686675,
+        "max": 0.3268403929216759
+      },
+      "change_per_episode_median_abs_lateral_m": {
+        "n": 14,
+        "median": -0.031162261962890625,
+        "min": -0.097442626953125,
+        "max": 0.027099609375
+      }
+    },
+    {
+      "reference": "native180",
+      "comparison": "native205",
+      "all_pairs": 75,
+      "both_completed_left_and_right_advancing_cycle": 14,
+      "change_per_episode_median_abs_roll_deg": {
+        "n": 14,
+        "median": -0.07210017535872945,
+        "min": -0.5926151667735209,
+        "max": 0.10964515137076741
+      },
+      "change_per_episode_median_abs_lateral_m": {
+        "n": 14,
+        "median": -0.014738082885742188,
+        "min": -0.10040283203125,
+        "max": 0.0293121337890625
+      }
+    },
+    {
+      "reference": "native200",
+      "comparison": "native205",
+      "all_pairs": 75,
+      "both_completed_left_and_right_advancing_cycle": 17,
+      "change_per_episode_median_abs_roll_deg": {
+        "n": 17,
+        "median": -0.015138811460197965,
+        "min": -0.6899790751774102,
+        "max": 0.1737601367497732
+      },
+      "change_per_episode_median_abs_lateral_m": {
+        "n": 17,
+        "median": -0.002349853515625,
+        "min": -0.062496185302734375,
+        "max": 0.00323486328125
+      }
+    },
+    {
+      "reference": "native205",
+      "comparison": "isolated205",
+      "all_pairs": 75,
+      "both_completed_left_and_right_advancing_cycle": 18,
+      "change_per_episode_median_abs_roll_deg": {
+        "n": 18,
+        "median": -0.0001698324727748557,
+        "min": -0.215655726449471,
+        "max": 0.7147566634520852
+      },
+      "change_per_episode_median_abs_lateral_m": {
+        "n": 18,
+        "median": 0.002422332763671875,
+        "min": -0.01153564453125,
+        "max": 0.063751220703125
+      }
+    }
+  ]
+}

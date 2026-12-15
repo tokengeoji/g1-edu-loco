@@ -1,0 +1,206 @@
+{
+  "incident": "effeb66db5bb39494099",
+  "feature": "descent_departure_lip_side_impulse_v1",
+  "documented_scope": {
+    "file": "docs/experiments/2026-12-10-continuous-stairs/reward/README.md",
+    "line": 27
+  },
+  "prior_implementation": "CourseTracker._collect_contacts charges positive non-top sole force only on a named stair tread. A departure-platform side collision already terminates the lane and gets the existing hazard and unfinished penalties.",
+  "treatment": "Extend the same side impulse coefficient to positive non-top forward-facing sole points at the standalone downward departure lip. Sum all selected points on both feet exactly once on their generating action. Physics, termination and success checks retain the original contract.",
+  "formula": "-0.25 * summed positive selected normal force [N] * 0.002 [s] / bodyweight [N]",
+  "reconciliation": {
+    "per_tick": "Total and top normal force on every foot and surface from raw point data vs archived physics arrays",
+    "force_rtol": 2e-06,
+    "force_atol_n": 1e-06,
+    "per_action": "Every existing weighted side impulse reconstructed from non-top contacts on named treads, including zero action rewards",
+    "reward_rtol": 2e-06,
+    "reward_atol": 1e-08
+  },
+  "cohorts": {
+    "fixed_0035": {
+      "run_id": "isaac-g1-official-stair-ft-v1/update-00000035-0650d274800b-primary",
+      "role": "student_mean",
+      "seed": 31001,
+      "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/9c184227cf6bbe05204e56630f6e89964f51b90a56c7b5f65953c82853a5442a/receipt.json",
+      "raw_dataset": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/9c184227cf6bbe05204e56630f6e89964f51b90a56c7b5f65953c82853a5442a/episodes.npz",
+      "archive_sha256": "9c184227cf6bbe05204e56630f6e89964f51b90a56c7b5f65953c82853a5442a",
+      "dataset_sha256": "6e23bb9fc9ddaa2b72a97dd12a5f89113eabb0b792b9077bc420f95ad00b21bf",
+      "checkpoint_sha256": "0650d274800b0dc4776ee3a4d632b39fe064004f81bb7903c9d229ba1dec3cee",
+      "original_action_terms_checked": 10618,
+      "raw_contact_points_checked": 666633,
+      "original_action_term_max_abs_error": 1.0446971196106936e-10,
+      "sampled_episodes": 75,
+      "nonzero_episodes": 10,
+      "total_reward_delta": -0.006467122447266748,
+      "affected_slots": [
+        10,
+        13,
+        25,
+        28,
+        40,
+        43,
+        55,
+        58,
+        70,
+        73
+      ],
+      "affected_original_action_cost_range": [
+        0,
+        0
+      ],
+      "min_event_delta": -0.0009292008016993863,
+      "max_event_delta": -0.00040493207289700743
+    },
+    "fixed_0055": {
+      "run_id": "isaac-g1-official-stair-ft-v1/update-00000055-ecfe422c0d44-primary",
+      "role": "student_mean",
+      "seed": 31001,
+      "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/f610c35dcebc37435cd129c9fcbe87a5c5c19a19aea948bb5d02db077e8facd2/receipt.json",
+      "raw_dataset": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/f610c35dcebc37435cd129c9fcbe87a5c5c19a19aea948bb5d02db077e8facd2/episodes.npz",
+      "archive_sha256": "f610c35dcebc37435cd129c9fcbe87a5c5c19a19aea948bb5d02db077e8facd2",
+      "dataset_sha256": "a264dcca733c30e450d275beb22989d5e5f3d86b3c2548d701c1580ba90d137f",
+      "checkpoint_sha256": "ecfe422c0d44a4f1015f524373bb73eabef4f30b4baee2a78c4db8cabd838af2",
+      "original_action_terms_checked": 10051,
+      "raw_contact_points_checked": 641230,
+      "original_action_term_max_abs_error": 6.1081351131545e-11,
+      "sampled_episodes": 75,
+      "nonzero_episodes": 19,
+      "total_reward_delta": -0.01587935360216434,
+      "affected_slots": [
+        7,
+        10,
+        13,
+        19,
+        22,
+        25,
+        28,
+        34,
+        37,
+        40,
+        43,
+        49,
+        52,
+        55,
+        58,
+        64,
+        67,
+        70,
+        73
+      ],
+      "affected_original_action_cost_range": [
+        0,
+        0
+      ],
+      "min_event_delta": -0.0014366553434476395,
+      "max_event_delta": -0.00023423220121413372
+    },
+    "sample_0055": {
+      "run_id": "isaac-g1-official-stair-ft-v1/rollout-00000055-primary",
+      "role": "ppo_sample",
+      "seed": 31001,
+      "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/27833c4b7a044ed27e42d7c714699ecca06fb5fff207c36c57aa8df2dc97cf49/receipt.json",
+      "raw_dataset": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/27833c4b7a044ed27e42d7c714699ecca06fb5fff207c36c57aa8df2dc97cf49/episodes.npz",
+      "archive_sha256": "27833c4b7a044ed27e42d7c714699ecca06fb5fff207c36c57aa8df2dc97cf49",
+      "dataset_sha256": "edab603bf3f40ad69bece30434a4335d8842bcd63e42c13fcb7682bb428f83ae",
+      "checkpoint_sha256": "3e9f2541e76bf730b973b1d44fead837097843c7f2b34475d60b42521dc5641a",
+      "original_action_terms_checked": 10581,
+      "raw_contact_points_checked": 668984,
+      "original_action_term_max_abs_error": 8.672948297039351e-11,
+      "sampled_episodes": 75,
+      "nonzero_episodes": 11,
+      "total_reward_delta": -0.008939264002869436,
+      "affected_slots": [
+        4,
+        7,
+        13,
+        22,
+        25,
+        40,
+        43,
+        55,
+        67,
+        70,
+        73
+      ],
+      "affected_original_action_cost_range": [
+        0,
+        0
+      ],
+      "min_event_delta": -0.0012889917109104667,
+      "max_event_delta": -0.0003083820210898042
+    },
+    "sample_0056": {
+      "run_id": "isaac-g1-official-stair-ft-v1/rollout-00000056-primary",
+      "role": "ppo_sample",
+      "seed": 31001,
+      "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/f70c675442a65f4bfbd10acea8ceeb4085c1dfe270d7e116830975e0613a7937/receipt.json",
+      "raw_dataset": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/f70c675442a65f4bfbd10acea8ceeb4085c1dfe270d7e116830975e0613a7937/episodes.npz",
+      "archive_sha256": "f70c675442a65f4bfbd10acea8ceeb4085c1dfe270d7e116830975e0613a7937",
+      "dataset_sha256": "31441f4457e2434b4bb170eef8ea687381ff4d73f66397083e301eeba8a9f5bd",
+      "checkpoint_sha256": "ecfe422c0d44a4f1015f524373bb73eabef4f30b4baee2a78c4db8cabd838af2",
+      "original_action_terms_checked": 10803,
+      "raw_contact_points_checked": 681061,
+      "original_action_term_max_abs_error": 1.0046209046946086e-10,
+      "sampled_episodes": 75,
+      "nonzero_episodes": 7,
+      "total_reward_delta": -0.004470728537143357,
+      "affected_slots": [
+        25,
+        28,
+        34,
+        43,
+        55,
+        58,
+        70
+      ],
+      "affected_original_action_cost_range": [
+        0,
+        0
+      ],
+      "min_event_delta": -0.0011197702655916068,
+      "max_event_delta": -4.522710548449296e-05
+    }
+  },
+  "evidence": {
+    "physical-impulse-audit.json": {
+      "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/effeb66db5bb39494099/investigation/ab/physical-impulse-audit.json",
+      "sha256": "fdaf67130353ace751923b2433b90299fd1d15d25734c53bd7f98479499c8a5d"
+    },
+    "selected-reward-events.json": {
+      "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/effeb66db5bb39494099/investigation/ab/selected-reward-events.json",
+      "sha256": "551f1f1884600cc33e968d6d965f211a1cb9cb3f3e0e43b2b0ace3c65a8fc7fe"
+    }
+  },
+  "retained_archive_compatibility": [
+    {
+      "archive": "nested_only",
+      "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/reliability/condition-repeats/cases/down-065-300-421b018fb19b73efc9b25a5a934c50b51fe86d95c65eb223606b27dcf9c03a6e/block-00/traces/all-rollouts/f63998604529209feef6bb23bed4ce608db9319853391e05f78160370c51df3a/receipt.json",
+      "archive_sha256": "f63998604529209feef6bb23bed4ce608db9319853391e05f78160370c51df3a",
+      "dataset_sha256": "15e4c96f9ca07f15b1834836b2b4e909fd951fb0de07aee44158686801ec7514",
+      "original_action_terms_checked": 3767,
+      "original_action_term_max_abs_error": 1.6336135569283705e-11,
+      "sampled_episodes": 20,
+      "nonzero_episodes": 7,
+      "goings": [
+        0.265,
+        0.285,
+        0.3
+      ]
+    },
+    {
+      "archive": "mixed_approach",
+      "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/reliability/condition-repeats/cases/down-100-290-13df5c586677a93f1f7fa3411f1b298bc2b5b9b5891d4b54cc4b71c005b1e44e/block-03/traces/all-rollouts/2278909166eafc443cf072b337a2ea0bde68a248f130dd116e479f7731f7f29d/receipt.json",
+      "archive_sha256": "2278909166eafc443cf072b337a2ea0bde68a248f130dd116e479f7731f7f29d",
+      "dataset_sha256": "970d428e1f23bf9ec79c8d8bed85903387434edbcb9c7699396a9dc4c4d02c29",
+      "original_action_terms_checked": 2670,
+      "original_action_term_max_abs_error": 1.9778187984945128e-11,
+      "sampled_episodes": 20,
+      "nonzero_episodes": 10,
+      "goings": [
+        0.265,
+        0.285,
+        0.29
+      ]
+    }
+  ]
+}

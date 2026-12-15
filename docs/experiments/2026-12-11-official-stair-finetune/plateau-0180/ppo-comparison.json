@@ -1,0 +1,1573 @@
+{
+  "preregistration": {
+    "hypothesis": "A single extra reward for the first legal loaded foothold may help a policy that often hits the departure lip or the following riser. Existing ordered support is divided among a flight's treads. The experiment isolates the weight attached to the first stable foothold.",
+    "parent_sha256": "42da649566a15e527d1cd104bcb123468233c5f8c7c934eeea4706612a359239",
+    "rollout": 181,
+    "simulation_seed": 31001,
+    "minibatch_seed": 73001,
+    "treatment_bonus": 0.5,
+    "eligibility": "Earliest independently reconstructed legal first tread support, 20 consecutive accepted 2ms ticks on the same foot, recorded online time verified. Suppress credit if any other tread has positive contact up to and including the qualifying tick. At most one payout per lane.",
+    "comparison": "Same official parent and Adam, same released PPO batch, seed, epochs and minibatches. Only immediate reward of the action owning that tick changes, with GAE and value target recomputed. Both candidates use baseline reward for evaluation.",
+    "evaluation": "75 matched nominal lanes and held-out 20cm with normal, rerendered, masked and swapped depth at varied friction, delay and starting distance. Denominator and arrival at first stair contact reported per mode. No promotion unless fixed safe finishes and first-contact collision jointly improve, without new failure tradeoffs in held-out evaluation."
+  },
+  "source": {
+    "initialization_provenance_sha256": "5a5ac3e9342ef4077d984ebc91cec8100c3db4832f9ba55573adfdcfb44e22ae",
+    "provenance_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/checkpoint-0000.provenance.json",
+    "parent_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/trace-checkpoints/42da649566a15e527d1cd104bcb123468233c5f8c7c934eeea4706612a359239.pt",
+    "parent_sha256": "42da649566a15e527d1cd104bcb123468233c5f8c7c934eeea4706612a359239",
+    "sample_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/e79c2b92bc2c9388f219/investigation/ab/rollout-0181.npz",
+    "sample_sha256": "357bf0e0dff7d4b65af663e45d390993ebc8480e58778ca1df2b2c0da3545dec",
+    "receipt_path": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/1b96a4a0afe60765d5fb37d2e0929e897785ec1d722c2025e4c4d844fa4402cd/receipt.json",
+    "receipt_sha256": "1b96a4a0afe60765d5fb37d2e0929e897785ec1d722c2025e4c4d844fa4402cd",
+    "dataset_sha256": "4db2de78809db5d804ef6c371929223c7da16cfd98fce558fb3bf7f90046719b",
+    "rollout": 181,
+    "parent_ppo_updates": 180,
+    "parent_optimizer_steps": 3578,
+    "landmark_checkpoint_sha256": "268040a94d8fdb031802bf235dc4fa7cd4a007f2f18b06439e8ab083eb15d10e",
+    "transitions": 10920,
+    "lanes": 75,
+    "physics_seed": 31001,
+    "behavior_policy_sha256": "53fd75348393f353a187deca9b2ceffc8d7bbc4d9ec466a8b8959c4145c54ded",
+    "verified_columns": [
+      "slot",
+      "episode_tick",
+      "accepted_tick",
+      "raw_action",
+      "body_history",
+      "depth_history"
+    ],
+    "outcomes": {
+      "foot_side_collision": 52,
+      "course_exit": 3,
+      "loaded_foot_slip": 19,
+      "hardware_limit_exceeded": 1
+    }
+  },
+  "fit": {
+    "parent_sha256": "42da649566a15e527d1cd104bcb123468233c5f8c7c934eeea4706612a359239",
+    "sample_sha256": "357bf0e0dff7d4b65af663e45d390993ebc8480e58778ca1df2b2c0da3545dec",
+    "receipt_sha256": "1b96a4a0afe60765d5fb37d2e0929e897785ec1d722c2025e4c4d844fa4402cd",
+    "first_ordered_landing_bonus": 0.5,
+    "transitions": 10920,
+    "lanes": 75,
+    "teacher": false,
+    "minibatch_seed": 73001,
+    "optimizer_device": "cuda:0",
+    "shared_accepted_lr": 4.6875e-07,
+    "parent_optimizer_steps": 3578,
+    "matched_steps": 20,
+    "feature": "first_ordered_landing",
+    "total_reward_delta": 15.0,
+    "nonzero_events": 30,
+    "attempts": [
+      {
+        "attempt": 0,
+        "initial_rate": 4.6875e-07,
+        "arms": {
+          "control": {
+            "steps": 20,
+            "kl": 0.0033422023989260197,
+            "rate": 4.6875e-07,
+            "backtracks": 0
+          },
+          "treatment": {
+            "steps": 20,
+            "kl": 0.003057917347177863,
+            "rate": 4.6875e-07,
+            "backtracks": 0
+          }
+        }
+      }
+    ],
+    "children": {
+      "control": {
+        "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/e79c2b92bc2c9388f219/investigation/ab/control.pt",
+        "checkpoint_sha256": "46d1535feec46c88c45478bcfa3db1dd0128a2906be4ec5706007354573b39c2",
+        "actor_sha256": "4e2ec429088af0291d5479f34c7da1618132f4eabb99cc4bda9cdca425239400",
+        "stats": {
+          "policy_loss": -0.003549489303986775,
+          "value_loss": 0.1753377117216587,
+          "entropy": -45.70246181488037,
+          "approx_kl": 0.0008662098871418794,
+          "ratio_clip_fraction": 0.0028571428949362597,
+          "grad_norm": 41.87942123413086,
+          "optimizer_steps": 20,
+          "target_kl_reached": false,
+          "pre_update_log_prob_max_abs_error": 9.1552734375e-05,
+          "pre_update_chunk_log_prob_max_abs_error": 9.1552734375e-05,
+          "pre_update_log_prob_replay": "batched",
+          "post_update_exact_kl": 0.0033422023989260197,
+          "rejected_ppo_candidates": [],
+          "learning_rate": 4.6875e-07,
+          "next_learning_rate": 4.6875e-07,
+          "max_actor_head_change": 1.222267746925354e-05,
+          "mean_action_std": 0.05004243552684784
+        }
+      },
+      "treatment": {
+        "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/e79c2b92bc2c9388f219/investigation/ab/treatment.pt",
+        "checkpoint_sha256": "61388508a2a8ed905f2b1b38feac68f158053c9bf554cf433e3927dde7711c2d",
+        "actor_sha256": "87ba961b3f501a5c69f4799a292bee0eaef8226d8d2d7cb583f3eda0c778afb4",
+        "stats": {
+          "policy_loss": -0.003525800888019148,
+          "value_loss": 0.17760614156723023,
+          "entropy": -45.702462387084964,
+          "approx_kl": 0.0008275607215701104,
+          "ratio_clip_fraction": 0.002692307738470845,
+          "grad_norm": 42.45294322967529,
+          "optimizer_steps": 20,
+          "target_kl_reached": false,
+          "pre_update_log_prob_max_abs_error": 9.1552734375e-05,
+          "pre_update_chunk_log_prob_max_abs_error": 9.1552734375e-05,
+          "pre_update_log_prob_replay": "batched",
+          "post_update_exact_kl": 0.003057917347177863,
+          "rejected_ppo_candidates": [],
+          "learning_rate": 4.6875e-07,
+          "next_learning_rate": 4.6875e-07,
+          "max_actor_head_change": 1.2103468179702759e-05,
+          "mean_action_std": 0.05004243180155754
+        }
+      }
+    }
+  },
+  "physics_rewards": {
+    "archive_sha256": "1b96a4a0afe60765d5fb37d2e0929e897785ec1d722c2025e4c4d844fa4402cd",
+    "dataset_sha256": "4db2de78809db5d804ef6c371929223c7da16cfd98fce558fb3bf7f90046719b",
+    "checkpoint_sha256": "42da649566a15e527d1cd104bcb123468233c5f8c7c934eeea4706612a359239",
+    "lanes": [
+      {
+        "slot": 0,
+        "course": "up",
+        "rise_m": 0.05,
+        "going_m": 0.25,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1191,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 1,
+        "course": "down",
+        "rise_m": 0.05,
+        "going_m": 0.25,
+        "outcome": "course_exit",
+        "first_support": {
+          "tick": 1325,
+          "feet": [
+            "right"
+          ],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_terminal_collision",
+          "first_load_window_tick": 1325,
+          "load_window_relative_to_terminal_collision": "no_terminal_collision"
+        },
+        "farther_contact_before_or_at_support": true,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 2,
+        "course": "continuous",
+        "rise_m": 0.05,
+        "going_m": 0.25,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1213,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 3,
+        "course": "up",
+        "rise_m": 0.065,
+        "going_m": 0.25,
+        "outcome": "loaded_foot_slip",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 4,
+        "course": "down",
+        "rise_m": 0.065,
+        "going_m": 0.25,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1268,
+          "feet": [
+            "right"
+          ],
+          "terminal_collision_tick": 1772,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1268,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1268,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 5,
+        "course": "continuous",
+        "rise_m": 0.065,
+        "going_m": 0.25,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1426,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 6,
+        "course": "up",
+        "rise_m": 0.1,
+        "going_m": 0.25,
+        "outcome": "loaded_foot_slip",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 7,
+        "course": "down",
+        "rise_m": 0.1,
+        "going_m": 0.25,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1471,
+          "feet": [
+            "right"
+          ],
+          "terminal_collision_tick": 1584,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1471,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1471,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 8,
+        "course": "continuous",
+        "rise_m": 0.1,
+        "going_m": 0.25,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1263,
+          "feet": [
+            "right"
+          ],
+          "terminal_collision_tick": 1446,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1263,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1263,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 9,
+        "course": "up",
+        "rise_m": 0.15,
+        "going_m": 0.25,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1318,
+          "feet": [
+            "right"
+          ],
+          "terminal_collision_tick": 1782,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1318,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1318,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 10,
+        "course": "down",
+        "rise_m": 0.15,
+        "going_m": 0.25,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1313,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 11,
+        "course": "continuous",
+        "rise_m": 0.15,
+        "going_m": 0.25,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1309,
+          "feet": [
+            "right"
+          ],
+          "terminal_collision_tick": 1478,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1309,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1309,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 12,
+        "course": "up",
+        "rise_m": 0.2,
+        "going_m": 0.25,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1219,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 13,
+        "course": "down",
+        "rise_m": 0.2,
+        "going_m": 0.25,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1540,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 14,
+        "course": "continuous",
+        "rise_m": 0.2,
+        "going_m": 0.25,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1310,
+          "feet": [
+            "right"
+          ],
+          "terminal_collision_tick": 1508,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1310,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1310,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 15,
+        "course": "up",
+        "rise_m": 0.05,
+        "going_m": 0.26,
+        "outcome": "loaded_foot_slip",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 16,
+        "course": "down",
+        "rise_m": 0.05,
+        "going_m": 0.26,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1501,
+          "feet": [
+            "left"
+          ],
+          "terminal_collision_tick": 1758,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1501,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1501,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 17,
+        "course": "continuous",
+        "rise_m": 0.05,
+        "going_m": 0.26,
+        "outcome": "loaded_foot_slip",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 18,
+        "course": "up",
+        "rise_m": 0.065,
+        "going_m": 0.26,
+        "outcome": "loaded_foot_slip",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 19,
+        "course": "down",
+        "rise_m": 0.065,
+        "going_m": 0.26,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1187,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 20,
+        "course": "continuous",
+        "rise_m": 0.065,
+        "going_m": 0.26,
+        "outcome": "loaded_foot_slip",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 21,
+        "course": "up",
+        "rise_m": 0.1,
+        "going_m": 0.26,
+        "outcome": "loaded_foot_slip",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 22,
+        "course": "down",
+        "rise_m": 0.1,
+        "going_m": 0.26,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1358,
+          "feet": [
+            "right"
+          ],
+          "terminal_collision_tick": 1825,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1358,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1358,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 23,
+        "course": "continuous",
+        "rise_m": 0.1,
+        "going_m": 0.26,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1414,
+          "feet": [
+            "left"
+          ],
+          "terminal_collision_tick": 1487,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1414,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1414,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 24,
+        "course": "up",
+        "rise_m": 0.15,
+        "going_m": 0.26,
+        "outcome": "loaded_foot_slip",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 25,
+        "course": "down",
+        "rise_m": 0.15,
+        "going_m": 0.26,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1311,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 26,
+        "course": "continuous",
+        "rise_m": 0.15,
+        "going_m": 0.26,
+        "outcome": "loaded_foot_slip",
+        "first_support": {
+          "tick": 1455,
+          "feet": [
+            "left"
+          ],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_terminal_collision",
+          "first_load_window_tick": 1455,
+          "load_window_relative_to_terminal_collision": "no_terminal_collision"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1455,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 27,
+        "course": "up",
+        "rise_m": 0.2,
+        "going_m": 0.26,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1184,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 28,
+        "course": "down",
+        "rise_m": 0.2,
+        "going_m": 0.26,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1316,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 29,
+        "course": "continuous",
+        "rise_m": 0.2,
+        "going_m": 0.26,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1234,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 30,
+        "course": "up",
+        "rise_m": 0.05,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1154,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 31,
+        "course": "down",
+        "rise_m": 0.05,
+        "going_m": 0.275,
+        "outcome": "loaded_foot_slip",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 32,
+        "course": "continuous",
+        "rise_m": 0.05,
+        "going_m": 0.275,
+        "outcome": "loaded_foot_slip",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 33,
+        "course": "up",
+        "rise_m": 0.065,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1191,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 34,
+        "course": "down",
+        "rise_m": 0.065,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1500,
+          "feet": [
+            "left"
+          ],
+          "terminal_collision_tick": 2044,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1500,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1500,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 35,
+        "course": "continuous",
+        "rise_m": 0.065,
+        "going_m": 0.275,
+        "outcome": "loaded_foot_slip",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 36,
+        "course": "up",
+        "rise_m": 0.1,
+        "going_m": 0.275,
+        "outcome": "loaded_foot_slip",
+        "first_support": {
+          "tick": 1267,
+          "feet": [
+            "right"
+          ],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_terminal_collision",
+          "first_load_window_tick": 1267,
+          "load_window_relative_to_terminal_collision": "no_terminal_collision"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1267,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 37,
+        "course": "down",
+        "rise_m": 0.1,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1406,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 38,
+        "course": "continuous",
+        "rise_m": 0.1,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1188,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 39,
+        "course": "up",
+        "rise_m": 0.15,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1261,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 40,
+        "course": "down",
+        "rise_m": 0.15,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1329,
+          "feet": [
+            "right"
+          ],
+          "terminal_collision_tick": 1560,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1329,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1329,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 41,
+        "course": "continuous",
+        "rise_m": 0.15,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1205,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 42,
+        "course": "up",
+        "rise_m": 0.2,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1510,
+          "feet": [
+            "left"
+          ],
+          "terminal_collision_tick": 1696,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1510,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1510,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 43,
+        "course": "down",
+        "rise_m": 0.2,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1308,
+          "feet": [
+            "right"
+          ],
+          "terminal_collision_tick": 1469,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1308,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1308,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 44,
+        "course": "continuous",
+        "rise_m": 0.2,
+        "going_m": 0.275,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1205,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 45,
+        "course": "up",
+        "rise_m": 0.05,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1210,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 46,
+        "course": "down",
+        "rise_m": 0.05,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1220,
+          "feet": [
+            "right"
+          ],
+          "terminal_collision_tick": 1939,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1220,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1220,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 47,
+        "course": "continuous",
+        "rise_m": 0.05,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1202,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 48,
+        "course": "up",
+        "rise_m": 0.065,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1235,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 49,
+        "course": "down",
+        "rise_m": 0.065,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1449,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 50,
+        "course": "continuous",
+        "rise_m": 0.065,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1438,
+          "feet": [
+            "left"
+          ],
+          "terminal_collision_tick": 1515,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1438,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1438,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 51,
+        "course": "up",
+        "rise_m": 0.1,
+        "going_m": 0.29,
+        "outcome": "loaded_foot_slip",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 52,
+        "course": "down",
+        "rise_m": 0.1,
+        "going_m": 0.29,
+        "outcome": "course_exit",
+        "first_support": {
+          "tick": 1292,
+          "feet": [
+            "right"
+          ],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_terminal_collision",
+          "first_load_window_tick": 1292,
+          "load_window_relative_to_terminal_collision": "no_terminal_collision"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1292,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 53,
+        "course": "continuous",
+        "rise_m": 0.1,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1275,
+          "feet": [
+            "right"
+          ],
+          "terminal_collision_tick": 1622,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1275,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1275,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 54,
+        "course": "up",
+        "rise_m": 0.15,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1502,
+          "feet": [
+            "left"
+          ],
+          "terminal_collision_tick": 1572,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1502,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1502,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 55,
+        "course": "down",
+        "rise_m": 0.15,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1318,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 56,
+        "course": "continuous",
+        "rise_m": 0.15,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1473,
+          "feet": [
+            "left"
+          ],
+          "terminal_collision_tick": 1545,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1473,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1473,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 57,
+        "course": "up",
+        "rise_m": 0.2,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1485,
+          "feet": [
+            "left"
+          ],
+          "terminal_collision_tick": 1671,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1485,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1485,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 58,
+        "course": "down",
+        "rise_m": 0.2,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1288,
+          "feet": [
+            "right"
+          ],
+          "terminal_collision_tick": 1477,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1288,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1288,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 59,
+        "course": "continuous",
+        "rise_m": 0.2,
+        "going_m": 0.29,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1226,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 60,
+        "course": "up",
+        "rise_m": 0.05,
+        "going_m": 0.3,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1164,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 61,
+        "course": "down",
+        "rise_m": 0.05,
+        "going_m": 0.3,
+        "outcome": "hardware_limit_exceeded",
+        "first_support": {
+          "tick": 1523,
+          "feet": [
+            "left"
+          ],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_terminal_collision",
+          "first_load_window_tick": 1523,
+          "load_window_relative_to_terminal_collision": "no_terminal_collision"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1523,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 62,
+        "course": "continuous",
+        "rise_m": 0.05,
+        "going_m": 0.3,
+        "outcome": "loaded_foot_slip",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 63,
+        "course": "up",
+        "rise_m": 0.065,
+        "going_m": 0.3,
+        "outcome": "loaded_foot_slip",
+        "first_support": {
+          "tick": 1298,
+          "feet": [
+            "right"
+          ],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_terminal_collision",
+          "first_load_window_tick": 1298,
+          "load_window_relative_to_terminal_collision": "no_terminal_collision"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1298,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 64,
+        "course": "down",
+        "rise_m": 0.065,
+        "going_m": 0.3,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1254,
+          "feet": [
+            "right"
+          ],
+          "terminal_collision_tick": 1485,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1254,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1254,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 65,
+        "course": "continuous",
+        "rise_m": 0.065,
+        "going_m": 0.3,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1215,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 66,
+        "course": "up",
+        "rise_m": 0.1,
+        "going_m": 0.3,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1294,
+          "feet": [
+            "right"
+          ],
+          "terminal_collision_tick": 1638,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1294,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1294,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 67,
+        "course": "down",
+        "rise_m": 0.1,
+        "going_m": 0.3,
+        "outcome": "course_exit",
+        "first_support": {
+          "tick": 1563,
+          "feet": [
+            "left"
+          ],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_terminal_collision",
+          "first_load_window_tick": 1563,
+          "load_window_relative_to_terminal_collision": "no_terminal_collision"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1563,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 68,
+        "course": "continuous",
+        "rise_m": 0.1,
+        "going_m": 0.3,
+        "outcome": "loaded_foot_slip",
+        "first_support": {
+          "tick": 1263,
+          "feet": [
+            "right"
+          ],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_terminal_collision",
+          "first_load_window_tick": 1263,
+          "load_window_relative_to_terminal_collision": "no_terminal_collision"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1263,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 69,
+        "course": "up",
+        "rise_m": 0.15,
+        "going_m": 0.3,
+        "outcome": "loaded_foot_slip",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 70,
+        "course": "down",
+        "rise_m": 0.15,
+        "going_m": 0.3,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1308,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 71,
+        "course": "continuous",
+        "rise_m": 0.15,
+        "going_m": 0.3,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": 1272,
+          "feet": [
+            "right"
+          ],
+          "terminal_collision_tick": 1456,
+          "relative_to_terminal_collision": "before",
+          "first_load_window_tick": 1272,
+          "load_window_relative_to_terminal_collision": "before"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": 1272,
+        "reward_delta": 0.5
+      },
+      {
+        "slot": 72,
+        "course": "up",
+        "rise_m": 0.2,
+        "going_m": 0.3,
+        "outcome": "loaded_foot_slip",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": null,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 73,
+        "course": "down",
+        "rise_m": 0.2,
+        "going_m": 0.3,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1297,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      },
+      {
+        "slot": 74,
+        "course": "continuous",
+        "rise_m": 0.2,
+        "going_m": 0.3,
+        "outcome": "foot_side_collision",
+        "first_support": {
+          "tick": null,
+          "feet": [],
+          "terminal_collision_tick": 1199,
+          "relative_to_terminal_collision": "no_support",
+          "first_load_window_tick": null,
+          "load_window_relative_to_terminal_collision": "no_support"
+        },
+        "farther_contact_before_or_at_support": false,
+        "credit_tick": null,
+        "reward_delta": 0.0
+      }
+    ],
+    "reward_feature": "first_ordered_landing",
+    "nonzero_episodes": 30,
+    "total_reward_delta": 15.0
+  },
+  "between_child_weights_max_abs": {
+    "encoder.0.weight": 4.731118679046631e-07,
+    "encoder.0.bias": 3.203749656677246e-07,
+    "encoder.3.weight": 2.4236738681793213e-05,
+    "encoder.3.bias": 1.5366822481155396e-06,
+    "encoder.5.weight": 4.842877388000488e-06,
+    "encoder.5.bias": 1.4416873455047607e-06,
+    "encoder.7.weight": 6.087124347686768e-06,
+    "encoder.7.bias": 2.0705629140138626e-06,
+    "actor.0.weight": 1.0982155799865723e-05,
+    "actor.0.bias": 3.084540367126465e-06,
+    "actor.2.weight": 4.052533768117428e-06,
+    "actor.2.bias": 2.16066837310791e-06,
+    "actor.4.weight": 2.5760382413864136e-06,
+    "actor.4.bias": 1.4156103134155273e-06,
+    "actor.6.weight": 1.55717134475708e-06,
+    "actor.6.bias": 1.0505318641662598e-06
+  }
+}

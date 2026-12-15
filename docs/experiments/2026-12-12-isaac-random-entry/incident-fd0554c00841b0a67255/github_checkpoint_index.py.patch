@@ -1,0 +1,25 @@
+--- a/github_checkpoint_index.py
++++ b/github_checkpoint_index.py
+@@ -9,0 +10 @@
++import sys
+@@ -11,0 +13,2 @@
++sys.path.insert(0, '/workspace/g1-official-finetune')
++from simulation.isaaclab.stair_checkpoint_provenance import public_command_fields
+@@ -37 +40,3 @@
+-                private_backup_status="sha256_verified")
++                private_backup_status="sha256_verified", **public_command_fields(receipt),
++                **({"weights_checkpoint_sequence": receipt["weights_checkpoint_sequence"]}
++                   if "weights_checkpoint_sequence" in receipt else {}))
+@@ -71,2 +76,10 @@
+-        return "identical"
+-    if current["ppo_updates"] > record["ppo_updates"]:
++        # Backfill omitted phase identity once without reuploading the binary. Reject
++        # conflicting populated fields and preserve richer records from a newer worker.
++        phase_keys = ("training_command_protocol", "training_command_curriculum", "weights_checkpoint_sequence")
++        for key in phase_keys:
++            if key in current and key in record and current[key] != record[key]:
++                raise ValueError("Conflicting remote checkpoint command provenance")
++        if not any(key in record and key not in current for key in phase_keys):
++            return "identical"
++        record = {**current, **record}
++    if current["ppo_updates"] > record["ppo_updates"] and not record["checkpoint_name"].endswith("-final.pt"):

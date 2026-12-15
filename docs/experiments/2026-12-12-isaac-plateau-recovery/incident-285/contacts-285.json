@@ -1,0 +1,5747 @@
+{
+  "schema": "material-slip-prefix-audit-v1",
+  "source": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/curriculum-evaluations/random-speed-entry-v3/00000285-11805faf272f73d949e6c8c18b44f4b96b3e78069f21555a0a5c87b5edbc611d.json",
+  "source_sha256": "6dd84705159be0276f351851ae883bf2b50bf92288c43ce547da5a5a9202978a",
+  "update": 285,
+  "raw": {
+    "receipt_path": "all-rollouts/3117716b9e011d21a73a1e147380eb27130759d4890135d04161c4f44c28d572/receipt.json",
+    "receipt_sha256": "3117716b9e011d21a73a1e147380eb27130759d4890135d04161c4f44c28d572",
+    "dataset_sha256": "f9e705d1e4410d6930c04518a3bfd4ae3ff7ec28aa4a15b5e23ff7a374953cb4",
+    "run_id": "isaac-g1-official-stair-ft-v1/random-speed-entry-v3-00000285-11805faf272f",
+    "policy_mode": "student_mean",
+    "checkpoint_sha256": "11805faf272f73d949e6c8c18b44f4b96b3e78069f21555a0a5c87b5edbc611d",
+    "behavior_policy_sha256": "aa6857fb702cf9f39a898607337809fb61ae2c26db7a4ff05a0baa69f5d10240",
+    "started_slots": 75,
+    "outcomes": {
+      "loaded_foot_slip": 20,
+      "deadline": 11,
+      "complete": 2,
+      "foot_side_collision": 38,
+      "hardware_limit_exceeded": 3,
+      "course_exit": 1
+    },
+    "status": "recorded",
+    "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/3117716b9e011d21a73a1e147380eb27130759d4890135d04161c4f44c28d572/receipt.json"
+  },
+  "seed": 31001,
+  "gait_rule": "impact-free-balanced-route-slip-v3",
+  "material_criteria": {
+    "rule_id": "per-foot-loaded-slip-500hz-material-displacement-v2",
+    "dt_s": 0.002,
+    "min_bodyweight_fraction": 0.1,
+    "speed_floor_m_s": 0.06,
+    "max_contiguous_above_floor_s": 0.02,
+    "max_contiguous_above_floor_path_m": 0.009,
+    "window_s": 1.0,
+    "max_window_excess_distance_m": 0.013
+  },
+  "courses": {
+    "all": {
+      "trials": 75,
+      "reached": 50,
+      "first_collisions": 21,
+      "stable_first": 22,
+      "recorded_outcomes": {
+        "loaded_foot_slip": 20,
+        "deadline": 11,
+        "complete": 2,
+        "foot_side_collision": 38,
+        "hardware_limit_exceeded": 3,
+        "course_exit": 1
+      },
+      "material_prefix_outcomes": {
+        "loaded_foot_slip": 14,
+        "deadline": 9,
+        "complete": 1,
+        "foot_side_collision": 36,
+        "censored_at_legacy_slip": 11,
+        "hardware_limit_exceeded": 3,
+        "course_exit": 1
+      },
+      "collision_surfaces": {
+        "iic_tread_1": 21,
+        "iic_tread_3": 1,
+        "iic_upper_approach": 7,
+        "iic_tread_2": 9
+      }
+    },
+    "up": {
+      "trials": 25,
+      "reached": 17,
+      "first_collisions": 9,
+      "stable_first": 8,
+      "recorded_outcomes": {
+        "loaded_foot_slip": 4,
+        "deadline": 5,
+        "foot_side_collision": 16
+      },
+      "material_prefix_outcomes": {
+        "loaded_foot_slip": 1,
+        "deadline": 5,
+        "foot_side_collision": 16,
+        "censored_at_legacy_slip": 3
+      },
+      "collision_surfaces": {
+        "iic_tread_1": 11,
+        "iic_tread_2": 5
+      }
+    },
+    "down": {
+      "trials": 25,
+      "reached": 14,
+      "first_collisions": 6,
+      "stable_first": 7,
+      "recorded_outcomes": {
+        "loaded_foot_slip": 8,
+        "complete": 2,
+        "foot_side_collision": 11,
+        "hardware_limit_exceeded": 3,
+        "course_exit": 1
+      },
+      "material_prefix_outcomes": {
+        "loaded_foot_slip": 5,
+        "complete": 1,
+        "foot_side_collision": 11,
+        "censored_at_legacy_slip": 4,
+        "hardware_limit_exceeded": 3,
+        "course_exit": 1
+      },
+      "collision_surfaces": {
+        "iic_tread_3": 1,
+        "iic_upper_approach": 7,
+        "iic_tread_2": 1,
+        "iic_tread_1": 2
+      }
+    },
+    "continuous": {
+      "trials": 25,
+      "reached": 19,
+      "first_collisions": 6,
+      "stable_first": 7,
+      "recorded_outcomes": {
+        "deadline": 6,
+        "loaded_foot_slip": 8,
+        "foot_side_collision": 11
+      },
+      "material_prefix_outcomes": {
+        "deadline": 4,
+        "loaded_foot_slip": 8,
+        "censored_at_legacy_slip": 4,
+        "foot_side_collision": 9
+      },
+      "collision_surfaces": {
+        "iic_tread_2": 3,
+        "iic_tread_1": 8
+      }
+    }
+  },
+  "slips_on_identical_prefixes": {
+    "prior=1,material=1": 9,
+    "prior=0,material=0": 50,
+    "prior=1,material=0": 11,
+    "prior=0,material=1": 5
+  },
+  "rows": [
+    {
+      "slot": 0,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "recorded_ticks": 794,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 794,
+        "time_s": 1.588,
+        "foot": "left",
+        "speed_m_s": 1.1591663860501247,
+        "top_load_n": 42.897254943847656,
+        "contiguous_ticks": 4,
+        "contiguous_path_m": 0.011007550926615239,
+        "rolling_excess_path_m": 0.010527550926615238,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_approach": 42.897254943847656
+        }
+      },
+      "slip_material": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 794,
+        "time_s": 1.588,
+        "foot": "left",
+        "speed_m_s": 1.089054826422266,
+        "top_load_n": 42.897254943847656,
+        "contiguous_ticks": 4,
+        "contiguous_path_m": 0.009276178607815072,
+        "rolling_excess_path_m": 0.00879617860781507,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_approach": 42.897254943847656
+        }
+      },
+      "material_max_path_mm": [
+        9.276178607815073,
+        0.0
+      ],
+      "material_max_duration_ms": [
+        8,
+        0
+      ],
+      "material_max_window_mm": [
+        8.79617860781507,
+        0.0
+      ],
+      "prefix_outcome": "loaded_foot_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": {
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 794,
+          "time_s": 1.588,
+          "foot": "left",
+          "speed_m_s": 1.0890545611097648,
+          "top_load_n": 42.897254943847656,
+          "contiguous_ticks": 4,
+          "contiguous_path_m": 0.009276178682823107,
+          "rolling_excess_path_m": 0.008796178682823105,
+          "exceeded": [
+            "contiguous_path"
+          ]
+        },
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 10.005153923845462,
+            "net_tangent_xy_mm": [
+              8.977437079683588,
+              2.67763929695643
+            ]
+          },
+          "right": {
+            "path_mm": 1.1205591546002416,
+            "net_tangent_xy_mm": [
+              -0.052176260231462955,
+              -0.1558641293454313
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 1,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "recorded_ticks": 788,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 788,
+        "time_s": 1.576,
+        "foot": "left",
+        "speed_m_s": 1.1411797781674102,
+        "top_load_n": 58.15934753417969,
+        "contiguous_ticks": 4,
+        "contiguous_path_m": 0.010981953672899905,
+        "rolling_excess_path_m": 0.010501953672899907,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_upper_approach": 58.15934753417969
+        }
+      },
+      "slip_material": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 788,
+        "time_s": 1.576,
+        "foot": "left",
+        "speed_m_s": 1.080235534131134,
+        "top_load_n": 58.15934753417969,
+        "contiguous_ticks": 4,
+        "contiguous_path_m": 0.009659434770434626,
+        "rolling_excess_path_m": 0.009179434770434626,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_upper_approach": 58.15934753417969
+        }
+      },
+      "material_max_path_mm": [
+        9.659434770434626,
+        0.9505189213950331
+      ],
+      "material_max_duration_ms": [
+        8,
+        6
+      ],
+      "material_max_window_mm": [
+        9.179434770434627,
+        0.5905189213950331
+      ],
+      "prefix_outcome": "loaded_foot_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": {
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 788,
+          "time_s": 1.576,
+          "foot": "left",
+          "speed_m_s": 1.0802354244356798,
+          "top_load_n": 58.15934753417969,
+          "contiguous_ticks": 4,
+          "contiguous_path_m": 0.009659434604704756,
+          "rolling_excess_path_m": 0.009179434604704755,
+          "exceeded": [
+            "contiguous_path"
+          ]
+        },
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 11.670633975297832,
+            "net_tangent_xy_mm": [
+              9.456128255239808,
+              2.2585284836207746
+            ]
+          },
+          "right": {
+            "path_mm": 2.9918118514143157,
+            "net_tangent_xy_mm": [
+              0.6823317710179403,
+              -0.25138015392734836
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 2,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.25,
+      "outcome": "deadline",
+      "recorded_ticks": 12000,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.7061552759610971,
+        0.44828624716147325
+      ],
+      "material_max_duration_ms": [
+        6,
+        2
+      ],
+      "material_max_window_mm": [
+        0.34615527596109696,
+        0.3899281887881277
+      ],
+      "prefix_outcome": "deadline",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 42.21292500048278,
+            "net_tangent_xy_mm": [
+              1.1051935855115675,
+              -0.23058276380201484
+            ]
+          },
+          "right": {
+            "path_mm": 34.09422330532934,
+            "net_tangent_xy_mm": [
+              0.5326255643543342,
+              0.002064554952982719
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 3,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "outcome": "deadline",
+      "recorded_ticks": 6000,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.5778843280117407,
+        0.17605115610638325
+      ],
+      "material_max_duration_ms": [
+        4,
+        2
+      ],
+      "material_max_window_mm": [
+        0.3378843280117407,
+        0.056051156106383254
+      ],
+      "prefix_outcome": "deadline",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 24.17978125135034,
+            "net_tangent_xy_mm": [
+              0.7200731485998492,
+              -0.0032575368107276145
+            ]
+          },
+          "right": {
+            "path_mm": 23.204024324821347,
+            "net_tangent_xy_mm": [
+              0.28349757844287254,
+              0.2658030293119008
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 4,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "outcome": "complete",
+      "recorded_ticks": 3710,
+      "first_contact_tick": 1481,
+      "collision_on_first_contact": false,
+      "stable_first": true,
+      "ascent_levels": 0,
+      "descent_levels": 4,
+      "stopped_s": 1.0,
+      "bilateral_s": 1.244,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        1.5691430301713059,
+        2.2066597093861158
+      ],
+      "material_max_duration_ms": [
+        6,
+        6
+      ],
+      "material_max_window_mm": [
+        1.3109261036094317,
+        2.0210309254283034
+      ],
+      "prefix_outcome": "complete",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 24.149605426845184,
+            "net_tangent_xy_mm": [
+              2.847568964136684,
+              0.6696217607014047
+            ]
+          },
+          "right": {
+            "path_mm": 25.109084483077766,
+            "net_tangent_xy_mm": [
+              3.6462607035570525,
+              2.89713607825901
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 5,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "recorded_ticks": 1481,
+      "first_contact_tick": 1478,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 1481,
+        "time_s": 2.962,
+        "foot": "right",
+        "speed_m_s": 1.0625305823198647,
+        "top_load_n": 105.21173858642578,
+        "contiguous_ticks": 4,
+        "contiguous_path_m": 0.010318120159178977,
+        "rolling_excess_path_m": 0.010833473515086678,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_tread_1": 105.21173858642578
+        }
+      },
+      "slip_material": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 1481,
+        "time_s": 2.962,
+        "foot": "right",
+        "speed_m_s": 0.9699040544435753,
+        "top_load_n": 105.21173858642578,
+        "contiguous_ticks": 4,
+        "contiguous_path_m": 0.009484258294390896,
+        "rolling_excess_path_m": 0.009684666284745715,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_tread_1": 105.21173858642578
+        }
+      },
+      "material_max_path_mm": [
+        1.158974874338751,
+        9.484258294390896
+      ],
+      "material_max_duration_ms": [
+        6,
+        12
+      ],
+      "material_max_window_mm": [
+        0.7989748743387506,
+        9.684666284745715
+      ],
+      "prefix_outcome": "loaded_foot_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": {
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 1481,
+          "time_s": 2.962,
+          "foot": "right",
+          "speed_m_s": 0.9699040014230778,
+          "top_load_n": 105.21173858642578,
+          "contiguous_ticks": 4,
+          "contiguous_path_m": 0.009484257075149742,
+          "rolling_excess_path_m": 0.009684665094431619,
+          "exceeded": [
+            "contiguous_path"
+          ]
+        },
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 12.19622717868903,
+            "net_tangent_xy_mm": [
+              1.3164698192944808,
+              -0.26414169097866447
+            ]
+          },
+          "right": {
+            "path_mm": 27.121315752070505,
+            "net_tangent_xy_mm": [
+              17.05478988663912,
+              1.2083034899317275
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 6,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1448,
+      "first_contact_tick": 1393,
+      "collision_on_first_contact": false,
+      "stable_first": true,
+      "ascent_levels": 1,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        2.872858759384105,
+        0.32197561049308254
+      ],
+      "material_max_duration_ms": [
+        8,
+        2
+      ],
+      "material_max_window_mm": [
+        2.392858759384105,
+        0.20197561049308257
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 12.289573626768828,
+            "net_tangent_xy_mm": [
+              2.9721692817426586,
+              0.579976306904758
+            ]
+          },
+          "right": {
+            "path_mm": 11.207281013479136,
+            "net_tangent_xy_mm": [
+              0.23112262894315624,
+              0.10368367807561912
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1448,
+        "cause": "foot_side_collision",
+        "link": "left_ankle_roll_link",
+        "normal_n": 297.7955322265625,
+        "normal_w": [
+          -0.31611067056655884,
+          2.8598346034414135e-05,
+          0.9487223029136658
+        ],
+        "point_w": [
+          0.8500000238418579,
+          48.18449783325195,
+          0.10000000149011612
+        ],
+        "separation_m": -3.942805051337928e-06,
+        "surface": "iic_tread_1",
+        "time_s": 2.896,
+        "horizontal_normal_force_n": 94.1363457691035
+      }
+    },
+    {
+      "slot": 7,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 2310,
+      "first_contact_tick": 1598,
+      "collision_on_first_contact": false,
+      "stable_first": true,
+      "ascent_levels": 0,
+      "descent_levels": 2,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        2.002410446150308,
+        2.088159748685197
+      ],
+      "material_max_duration_ms": [
+        14,
+        8
+      ],
+      "material_max_window_mm": [
+        2.139908266303807,
+        1.608159748685197
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 20.815635147457506,
+            "net_tangent_xy_mm": [
+              -1.0399853507403956,
+              -1.2809426705226745
+            ]
+          },
+          "right": {
+            "path_mm": 22.250294232711408,
+            "net_tangent_xy_mm": [
+              4.957855719171757,
+              0.8510742851445968
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 2310,
+        "cause": "foot_side_collision",
+        "link": "left_ankle_roll_link",
+        "normal_n": 547.4270629882812,
+        "normal_w": [
+          0.9999999403953552,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          1.600000023841858,
+          56.13551712036133,
+          0.0341062918305397
+        ],
+        "separation_m": 0.0002285274676978588,
+        "surface": "iic_tread_3",
+        "time_s": 4.62,
+        "horizontal_normal_force_n": 547.4270303590856
+      }
+    },
+    {
+      "slot": 8,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "recorded_ticks": 1512,
+      "first_contact_tick": 1510,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 1512,
+        "time_s": 3.024,
+        "foot": "right",
+        "speed_m_s": 2.0065187972720437,
+        "top_load_n": 112.97513580322266,
+        "contiguous_ticks": 3,
+        "contiguous_path_m": 0.012687635857203769,
+        "rolling_excess_path_m": 0.012586047157989635,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_tread_1": 112.97513580322266
+        }
+      },
+      "slip_material": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 1512,
+        "time_s": 3.024,
+        "foot": "right",
+        "speed_m_s": 1.9101516250848347,
+        "top_load_n": 112.97513580322266,
+        "contiguous_ticks": 3,
+        "contiguous_path_m": 0.012028267729143411,
+        "rolling_excess_path_m": 0.0116801558535869,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_tread_1": 112.97513580322266
+        }
+      },
+      "material_max_path_mm": [
+        0.1930414621153605,
+        12.028267729143412
+      ],
+      "material_max_duration_ms": [
+        2,
+        6
+      ],
+      "material_max_window_mm": [
+        0.0730414621153605,
+        11.6801558535869
+      ],
+      "prefix_outcome": "loaded_foot_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": {
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 1512,
+          "time_s": 3.024,
+          "foot": "right",
+          "speed_m_s": 1.9101522730508487,
+          "top_load_n": 112.97513580322266,
+          "contiguous_ticks": 3,
+          "contiguous_path_m": 0.012028267853865885,
+          "rolling_excess_path_m": 0.011680155731658561,
+          "exceeded": [
+            "contiguous_path"
+          ]
+        },
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 15.88360581392188,
+            "net_tangent_xy_mm": [
+              0.3267225407262242,
+              0.07083770350128339
+            ]
+          },
+          "right": {
+            "path_mm": 24.882531793176884,
+            "net_tangent_xy_mm": [
+              12.232657458368195,
+              0.06919877522746186
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 9,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "recorded_ticks": 1801,
+      "first_contact_tick": 1478,
+      "collision_on_first_contact": false,
+      "stable_first": true,
+      "ascent_levels": 1,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 1801,
+        "time_s": 3.602,
+        "foot": "right",
+        "speed_m_s": 1.0599895486491089,
+        "top_load_n": 517.7012939453125,
+        "contiguous_ticks": 9,
+        "contiguous_path_m": 0.010704693026892071,
+        "rolling_excess_path_m": 0.009658533635072835,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_tread_2": 517.7012939453125
+        }
+      },
+      "slip_material": null,
+      "material_max_path_mm": [
+        4.056223693843115,
+        6.10740621648163
+      ],
+      "material_max_duration_ms": [
+        12,
+        12
+      ],
+      "material_max_window_mm": [
+        3.3362236938431136,
+        5.897647570650894
+      ],
+      "prefix_outcome": "censored_at_legacy_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 24.61702217928564,
+            "net_tangent_xy_mm": [
+              -0.35487754695990736,
+              3.5027791821318472
+            ]
+          },
+          "right": {
+            "path_mm": 25.010485460901876,
+            "net_tangent_xy_mm": [
+              5.957699695555604,
+              0.04694656328103425
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 10,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1578,
+      "first_contact_tick": 1574,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.2928164409260484,
+        5.116044495564034
+      ],
+      "material_max_duration_ms": [
+        2,
+        16
+      ],
+      "material_max_window_mm": [
+        0.30515280944073075,
+        4.156044495564033
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 18.33289835964144,
+            "net_tangent_xy_mm": [
+              0.610996540114268,
+              -0.1951916943923262
+            ]
+          },
+          "right": {
+            "path_mm": 24.069427485379173,
+            "net_tangent_xy_mm": [
+              4.577364984353067,
+              0.23901678465155946
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1578,
+        "cause": "foot_side_collision",
+        "link": "left_ankle_roll_link",
+        "normal_n": 667.15625,
+        "normal_w": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          0.8500000238418579,
+          80.22406005859375,
+          0.5014106035232544
+        ],
+        "separation_m": 0.0008761836215853691,
+        "surface": "iic_upper_approach",
+        "time_s": 3.156,
+        "horizontal_normal_force_n": 667.15625
+      }
+    },
+    {
+      "slot": 11,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "recorded_ticks": 1585,
+      "first_contact_tick": 1579,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 1585,
+        "time_s": 3.17,
+        "foot": "left",
+        "speed_m_s": 0.48577347129043524,
+        "top_load_n": 127.36465454101562,
+        "contiguous_ticks": 7,
+        "contiguous_path_m": 0.009858589769964355,
+        "rolling_excess_path_m": 0.009595872682610126,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_tread_1": 127.36465454101562
+        }
+      },
+      "slip_material": null,
+      "material_max_path_mm": [
+        8.723645547085008,
+        6.129625502103564
+      ],
+      "material_max_duration_ms": [
+        14,
+        12
+      ],
+      "material_max_window_mm": [
+        7.883645547085007,
+        9.59224582561925
+      ],
+      "prefix_outcome": "censored_at_legacy_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 29.329897597546022,
+            "net_tangent_xy_mm": [
+              9.770280132179217,
+              3.0533439239521725
+            ]
+          },
+          "right": {
+            "path_mm": 31.46533385173928,
+            "net_tangent_xy_mm": [
+              11.943288303154626,
+              -0.04279512408391683
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 12,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "recorded_ticks": 851,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 851,
+        "time_s": 1.702,
+        "foot": "left",
+        "speed_m_s": 0.9424361830073453,
+        "top_load_n": 149.49668884277344,
+        "contiguous_ticks": 4,
+        "contiguous_path_m": 0.009527610166947354,
+        "rolling_excess_path_m": 0.009047610166947353,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_approach": 149.49668884277344
+        }
+      },
+      "slip_material": null,
+      "material_max_path_mm": [
+        8.172954936750495,
+        0.0
+      ],
+      "material_max_duration_ms": [
+        8,
+        0
+      ],
+      "material_max_window_mm": [
+        7.692954936750495,
+        0.0
+      ],
+      "prefix_outcome": "censored_at_legacy_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 19.75659201210605,
+            "net_tangent_xy_mm": [
+              8.005132581085654,
+              1.1380487590074622
+            ]
+          },
+          "right": {
+            "path_mm": 13.9131341809344,
+            "net_tangent_xy_mm": [
+              1.5496756564718204,
+              -0.07702962833716254
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 13,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "outcome": "loaded_foot_slip",
+      "recorded_ticks": 782,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 782,
+        "time_s": 1.564,
+        "foot": "left",
+        "speed_m_s": 0.9060232673417908,
+        "top_load_n": 61.975311279296875,
+        "contiguous_ticks": 4,
+        "contiguous_path_m": 0.00922422155248215,
+        "rolling_excess_path_m": 0.00874422155248215,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_upper_approach": 61.975311279296875
+        }
+      },
+      "slip_material": null,
+      "material_max_path_mm": [
+        7.364814770459304,
+        0.0
+      ],
+      "material_max_duration_ms": [
+        8,
+        0
+      ],
+      "material_max_window_mm": [
+        6.884814770459303,
+        0.0
+      ],
+      "prefix_outcome": "censored_at_legacy_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 19.096345348414157,
+            "net_tangent_xy_mm": [
+              7.617293784837276,
+              -0.8202561880907094
+            ]
+          },
+          "right": {
+            "path_mm": 12.579561179200278,
+            "net_tangent_xy_mm": [
+              0.6290534100321203,
+              -0.02899009358774468
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 14,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.25,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1534,
+      "first_contact_tick": 1534,
+      "collision_on_first_contact": true,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        1.808255104499987,
+        4.912613381620924
+      ],
+      "material_max_duration_ms": [
+        8,
+        14
+      ],
+      "material_max_window_mm": [
+        1.4056736769147105,
+        6.321242531415736
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 23.9903310877948,
+            "net_tangent_xy_mm": [
+              1.8122970811317924,
+              -0.30125931864905714
+            ]
+          },
+          "right": {
+            "path_mm": 26.056423913109303,
+            "net_tangent_xy_mm": [
+              7.636771615300925,
+              -0.5005145770805559
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1534,
+        "cause": "foot_side_collision",
+        "link": "right_ankle_roll_link",
+        "normal_n": 903.3399658203125,
+        "normal_w": [
+          -0.9999999403953552,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          1.100000023841858,
+          112.05175018310547,
+          0.23243211209774017
+        ],
+        "separation_m": 0.001110787969082594,
+        "surface": "iic_tread_2",
+        "time_s": 3.068,
+        "horizontal_normal_force_n": 903.3399119770547
+      }
+    },
+    {
+      "slot": 15,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1503,
+      "first_contact_tick": 1503,
+      "collision_on_first_contact": true,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.0,
+        0.8142342591393125
+      ],
+      "material_max_duration_ms": [
+        0,
+        4
+      ],
+      "material_max_window_mm": [
+        0.0,
+        0.5742342591393126
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 18.5697897685955,
+            "net_tangent_xy_mm": [
+              0.10844168763595147,
+              0.07789960748399133
+            ]
+          },
+          "right": {
+            "path_mm": 17.156043866270288,
+            "net_tangent_xy_mm": [
+              0.6868754670472694,
+              0.42948872666638915
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1503,
+        "cause": "foot_side_collision",
+        "link": "right_ankle_roll_link",
+        "normal_n": 889.938720703125,
+        "normal_w": [
+          -0.6031833291053772,
+          0.0,
+          0.7976025938987732
+        ],
+        "point_w": [
+          0.8500000238418579,
+          119.99522399902344,
+          0.05000000074505806
+        ],
+        "separation_m": 2.3451168090105057e-05,
+        "surface": "iic_tread_1",
+        "time_s": 3.0060000000000002,
+        "horizontal_normal_force_n": 536.7962002534914
+      }
+    },
+    {
+      "slot": 16,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "recorded_ticks": 785,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 785,
+        "time_s": 1.57,
+        "foot": "right",
+        "speed_m_s": 1.5459591034710038,
+        "top_load_n": 52.669456481933594,
+        "contiguous_ticks": 3,
+        "contiguous_path_m": 0.010075754797518321,
+        "rolling_excess_path_m": 0.00971575479751832,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_upper_approach": 52.669456481933594
+        }
+      },
+      "slip_material": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 785,
+        "time_s": 1.57,
+        "foot": "right",
+        "speed_m_s": 1.4162076574243117,
+        "top_load_n": 52.669456481933594,
+        "contiguous_ticks": 3,
+        "contiguous_path_m": 0.009062764824020453,
+        "rolling_excess_path_m": 0.008702764824020454,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_upper_approach": 52.669456481933594
+        }
+      },
+      "material_max_path_mm": [
+        0.26262155276988974,
+        9.062764824020453
+      ],
+      "material_max_duration_ms": [
+        4,
+        6
+      ],
+      "material_max_window_mm": [
+        0.022621552769889797,
+        8.702764824020454
+      ],
+      "prefix_outcome": "loaded_foot_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": {
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 785,
+          "time_s": 1.57,
+          "foot": "right",
+          "speed_m_s": 1.4162077198005745,
+          "top_load_n": 52.669456481933594,
+          "contiguous_ticks": 3,
+          "contiguous_path_m": 0.009062764835435177,
+          "rolling_excess_path_m": 0.008702764835435178,
+          "exceeded": [
+            "contiguous_path"
+          ]
+        },
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 18.44791762057012,
+            "net_tangent_xy_mm": [
+              0.09863752290788491,
+              -0.2822093278981091
+            ]
+          },
+          "right": {
+            "path_mm": 22.227780939509678,
+            "net_tangent_xy_mm": [
+              9.858081170122164,
+              -1.096440447233947
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 17,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1348,
+      "first_contact_tick": 1347,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        2.8613421941120345,
+        0.83968071423244
+      ],
+      "material_max_duration_ms": [
+        2,
+        6
+      ],
+      "material_max_window_mm": [
+        2.837189576824087,
+        0.5232887683558206
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 29.177034613679915,
+            "net_tangent_xy_mm": [
+              3.1682954210741907,
+              1.1731603834348898
+            ]
+          },
+          "right": {
+            "path_mm": 24.560809898833618,
+            "net_tangent_xy_mm": [
+              0.6840566357752693,
+              0.4123937325967964
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1348,
+        "cause": "foot_side_collision",
+        "link": "left_ankle_roll_link",
+        "normal_n": 511.3750915527344,
+        "normal_w": [
+          -0.33658716082572937,
+          0.0,
+          0.941652238368988
+        ],
+        "point_w": [
+          0.8500000238418579,
+          136.13967895507812,
+          0.05000000074505806
+        ],
+        "separation_m": -0.00020027952268719673,
+        "surface": "iic_tread_1",
+        "time_s": 2.696,
+        "horizontal_normal_force_n": 172.12229018273229
+      }
+    },
+    {
+      "slot": 18,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1337,
+      "first_contact_tick": 1337,
+      "collision_on_first_contact": true,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.156573325174614,
+        0.27655408314275437
+      ],
+      "material_max_duration_ms": [
+        2,
+        2
+      ],
+      "material_max_window_mm": [
+        0.03769402891945478,
+        0.15862448131971726
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 25.67030298545456,
+            "net_tangent_xy_mm": [
+              0.04176628353971125,
+              0.2286688849725145
+            ]
+          },
+          "right": {
+            "path_mm": 24.38298939150577,
+            "net_tangent_xy_mm": [
+              0.14680168126761511,
+              -0.16987869396650332
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1337,
+        "cause": "foot_side_collision",
+        "link": "left_ankle_roll_link",
+        "normal_n": 529.0170288085938,
+        "normal_w": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          0.8500000238418579,
+          144.19898986816406,
+          0.020187299698591232
+        ],
+        "separation_m": 0.0004885746166110039,
+        "surface": "iic_tread_1",
+        "time_s": 2.674,
+        "horizontal_normal_force_n": 529.0170288085938
+      }
+    },
+    {
+      "slot": 19,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "recorded_ticks": 752,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 752,
+        "time_s": 1.504,
+        "foot": "right",
+        "speed_m_s": 0.9457666828519332,
+        "top_load_n": 116.29178810119629,
+        "contiguous_ticks": 3,
+        "contiguous_path_m": 0.006157703333361577,
+        "rolling_excess_path_m": 0.013485233386877954,
+        "exceeded": [
+          "rolling_excess_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_upper_approach": 116.29178810119629
+        }
+      },
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.26047092650303955,
+        5.725441425252794
+      ],
+      "material_max_duration_ms": [
+        4,
+        6
+      ],
+      "material_max_window_mm": [
+        0.020470926503039544,
+        12.208322825818774
+      ],
+      "prefix_outcome": "censored_at_legacy_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 17.77854072883951,
+            "net_tangent_xy_mm": [
+              0.09897353151394596,
+              -0.12356542024148864
+            ]
+          },
+          "right": {
+            "path_mm": 28.853526441482966,
+            "net_tangent_xy_mm": [
+              13.085354225383513,
+              -1.6638553198801835
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 20,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "recorded_ticks": 806,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 806,
+        "time_s": 1.612,
+        "foot": "left",
+        "speed_m_s": 1.0933326366197242,
+        "top_load_n": 37.79751968383789,
+        "contiguous_ticks": 4,
+        "contiguous_path_m": 0.010540572559413632,
+        "rolling_excess_path_m": 0.01006057255941363,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_approach": 37.79751968383789
+        }
+      },
+      "slip_material": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 806,
+        "time_s": 1.612,
+        "foot": "left",
+        "speed_m_s": 1.0172152944574573,
+        "top_load_n": 37.79751968383789,
+        "contiguous_ticks": 4,
+        "contiguous_path_m": 0.009286643596727654,
+        "rolling_excess_path_m": 0.008809534415594497,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_approach": 37.79751968383789
+        }
+      },
+      "material_max_path_mm": [
+        9.286643596727654,
+        0.13398505300264305
+      ],
+      "material_max_duration_ms": [
+        8,
+        2
+      ],
+      "material_max_window_mm": [
+        8.809534415594497,
+        0.01398505300264305
+      ],
+      "prefix_outcome": "loaded_foot_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": {
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 806,
+          "time_s": 1.612,
+          "foot": "left",
+          "speed_m_s": 1.017215439179958,
+          "top_load_n": 37.79751968383789,
+          "contiguous_ticks": 4,
+          "contiguous_path_m": 0.00928664432425772,
+          "rolling_excess_path_m": 0.008809535163351994,
+          "exceeded": [
+            "contiguous_path"
+          ]
+        },
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 27.946797342572886,
+            "net_tangent_xy_mm": [
+              8.933630842194082,
+              2.758349844008533
+            ]
+          },
+          "right": {
+            "path_mm": 20.123737986911635,
+            "net_tangent_xy_mm": [
+              0.8052838632224439,
+              -0.5922554872452086
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 21,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1641,
+      "first_contact_tick": 1426,
+      "collision_on_first_contact": false,
+      "stable_first": true,
+      "ascent_levels": 1,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.25186428824517715,
+        1.2198558746527552
+      ],
+      "material_max_duration_ms": [
+        2,
+        6
+      ],
+      "material_max_window_mm": [
+        0.14502509603007432,
+        1.0277508438313558
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 34.603891003974255,
+            "net_tangent_xy_mm": [
+              0.38835147910724904,
+              0.6570893852182825
+            ]
+          },
+          "right": {
+            "path_mm": 33.24765058218675,
+            "net_tangent_xy_mm": [
+              0.8781999405042118,
+              0.538708469809706
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1641,
+        "cause": "foot_side_collision",
+        "link": "right_ankle_roll_link",
+        "normal_n": 1148.662841796875,
+        "normal_w": [
+          -1.0000001192092896,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          1.1100000143051147,
+          168.0302276611328,
+          0.16711518168449402
+        ],
+        "separation_m": 0.0004438110627233982,
+        "surface": "iic_tread_2",
+        "time_s": 3.282,
+        "horizontal_normal_force_n": 1148.6629787281563
+      }
+    },
+    {
+      "slot": 22,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1276,
+      "first_contact_tick": 1276,
+      "collision_on_first_contact": true,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.7771897722455251,
+        1.0285032511288996
+      ],
+      "material_max_duration_ms": [
+        4,
+        6
+      ],
+      "material_max_window_mm": [
+        0.7397889011464195,
+        1.088661653486047
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 28.94035728710526,
+            "net_tangent_xy_mm": [
+              0.7128696398422923,
+              0.5568475863947158
+            ]
+          },
+          "right": {
+            "path_mm": 26.68007430976899,
+            "net_tangent_xy_mm": [
+              0.24967594260481699,
+              1.2963890195438599
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1276,
+        "cause": "foot_side_collision",
+        "link": "right_ankle_roll_link",
+        "normal_n": 527.3988647460938,
+        "normal_w": [
+          0.3787270188331604,
+          -0.024256406351923943,
+          0.9251904487609863
+        ],
+        "point_w": [
+          0.8499999642372131,
+          175.97317504882812,
+          0.4000000059604645
+        ],
+        "separation_m": -0.0005673622363246977,
+        "surface": "iic_upper_approach",
+        "time_s": 2.552,
+        "horizontal_normal_force_n": 200.14945208646856
+      }
+    },
+    {
+      "slot": 23,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "recorded_ticks": 1517,
+      "first_contact_tick": 1514,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 1517,
+        "time_s": 3.0340000000000003,
+        "foot": "right",
+        "speed_m_s": 0.9898821824395843,
+        "top_load_n": 182.2476348876953,
+        "contiguous_ticks": 4,
+        "contiguous_path_m": 0.01072612566691104,
+        "rolling_excess_path_m": 0.01104556467768055,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_tread_1": 182.2476348876953
+        }
+      },
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.5759422976924522,
+        8.905947989915152
+      ],
+      "material_max_duration_ms": [
+        4,
+        8
+      ],
+      "material_max_window_mm": [
+        0.3719256795970139,
+        9.03587362378971
+      ],
+      "prefix_outcome": "censored_at_legacy_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 35.04798679776064,
+            "net_tangent_xy_mm": [
+              0.7707232720390219,
+              0.04965679782079454
+            ]
+          },
+          "right": {
+            "path_mm": 40.64487644204459,
+            "net_tangent_xy_mm": [
+              10.85018986049439,
+              -0.17123821619911547
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 24,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1551,
+      "first_contact_tick": 1551,
+      "collision_on_first_contact": true,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.8194655666091293,
+        1.4791377802086083
+      ],
+      "material_max_duration_ms": [
+        4,
+        4
+      ],
+      "material_max_window_mm": [
+        0.6871236250769672,
+        1.6928615706052261
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 35.519080507725775,
+            "net_tangent_xy_mm": [
+              0.8955024882693038,
+              -0.22024710853948357
+            ]
+          },
+          "right": {
+            "path_mm": 33.34724810390709,
+            "net_tangent_xy_mm": [
+              2.482589018487933,
+              0.17865259219492552
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1551,
+        "cause": "foot_side_collision",
+        "link": "right_ankle_roll_link",
+        "normal_n": 929.8506469726562,
+        "normal_w": [
+          -0.9999999403953552,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          1.1100000143051147,
+          191.9661102294922,
+          0.23253720998764038
+        ],
+        "separation_m": 0.0037403060123324394,
+        "surface": "iic_tread_2",
+        "time_s": 3.102,
+        "horizontal_normal_force_n": 929.8505915492387
+      }
+    },
+    {
+      "slot": 25,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "outcome": "hardware_limit_exceeded",
+      "recorded_ticks": 1496,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        1.9245556245810789,
+        0.5241070009333124
+      ],
+      "material_max_duration_ms": [
+        6,
+        4
+      ],
+      "material_max_window_mm": [
+        1.564555624581079,
+        0.5732041742088266
+      ],
+      "prefix_outcome": "hardware_limit_exceeded",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 31.208134067170693,
+            "net_tangent_xy_mm": [
+              1.4691180360927465,
+              0.3644677314509669
+            ]
+          },
+          "right": {
+            "path_mm": 32.894401049056825,
+            "net_tangent_xy_mm": [
+              0.4379276193336609,
+              0.08917057115248071
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 26,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1586,
+      "first_contact_tick": 1458,
+      "collision_on_first_contact": false,
+      "stable_first": true,
+      "ascent_levels": 1,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.34733399320136843,
+        0.25567082905388144
+      ],
+      "material_max_duration_ms": [
+        4,
+        4
+      ],
+      "material_max_window_mm": [
+        0.34594864998482483,
+        0.18679719107186446
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 33.21059354087343,
+            "net_tangent_xy_mm": [
+              0.2922562205633046,
+              0.13751184889570883
+            ]
+          },
+          "right": {
+            "path_mm": 35.64125902782688,
+            "net_tangent_xy_mm": [
+              0.2138174799818789,
+              0.049683258628349485
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1586,
+        "cause": "foot_side_collision",
+        "link": "left_ankle_roll_link",
+        "normal_n": 101.63705444335938,
+        "normal_w": [
+          -0.8520984053611755,
+          0.0,
+          0.5233815312385559
+        ],
+        "point_w": [
+          0.8500000238418579,
+          208.25912475585938,
+          0.15000000596046448
+        ],
+        "separation_m": 2.934783697128296e-05,
+        "surface": "iic_tread_1",
+        "time_s": 3.172,
+        "horizontal_normal_force_n": 86.6047720167935
+      }
+    },
+    {
+      "slot": 27,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 2061,
+      "first_contact_tick": 1773,
+      "collision_on_first_contact": false,
+      "stable_first": true,
+      "ascent_levels": 1,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        4.083035401971753,
+        3.936297711310438
+      ],
+      "material_max_duration_ms": [
+        10,
+        2
+      ],
+      "material_max_window_mm": [
+        3.950239011097966,
+        3.8947900273822764
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 52.824070546891384,
+            "net_tangent_xy_mm": [
+              5.679233025204363,
+              1.173016065277982
+            ]
+          },
+          "right": {
+            "path_mm": 49.1325652144607,
+            "net_tangent_xy_mm": [
+              5.4768371481074585,
+              -1.1251174531854988
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 2061,
+        "cause": "foot_side_collision",
+        "link": "left_ankle_roll_link",
+        "normal_n": 440.580810546875,
+        "normal_w": [
+          -0.5296284556388855,
+          -0.03064393438398838,
+          0.8476759791374207
+        ],
+        "point_w": [
+          0.8500000238418579,
+          216.1122589111328,
+          0.20000001788139343
+        ],
+        "separation_m": -4.175612048129551e-06,
+        "surface": "iic_tread_1",
+        "time_s": 4.122,
+        "horizontal_normal_force_n": 233.73439091524452
+      }
+    },
+    {
+      "slot": 28,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1312,
+      "first_contact_tick": 1312,
+      "collision_on_first_contact": true,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.7368382039320341,
+        0.33779092734125266
+      ],
+      "material_max_duration_ms": [
+        4,
+        4
+      ],
+      "material_max_window_mm": [
+        0.5492544347558442,
+        0.32249820642880195
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 31.856706981101087,
+            "net_tangent_xy_mm": [
+              0.1195064214806696,
+              0.17569248566965923
+            ]
+          },
+          "right": {
+            "path_mm": 25.88283629921139,
+            "net_tangent_xy_mm": [
+              0.054311385202259366,
+              -0.0897555955532159
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1312,
+        "cause": "foot_side_collision",
+        "link": "right_ankle_roll_link",
+        "normal_n": 169.24002075195312,
+        "normal_w": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          0.8500000238418579,
+          223.99032592773438,
+          0.7325325608253479
+        ],
+        "separation_m": 0.001857156865298748,
+        "surface": "iic_upper_approach",
+        "time_s": 2.624,
+        "horizontal_normal_force_n": 169.24002075195312
+      }
+    },
+    {
+      "slot": 29,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.26,
+      "outcome": "loaded_foot_slip",
+      "recorded_ticks": 848,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 848,
+        "time_s": 1.696,
+        "foot": "left",
+        "speed_m_s": 0.8945522534994245,
+        "top_load_n": 245.45497512817383,
+        "contiguous_ticks": 4,
+        "contiguous_path_m": 0.00918007717314024,
+        "rolling_excess_path_m": 0.008700688722070379,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_approach": 245.45497512817383
+        }
+      },
+      "slip_material": null,
+      "material_max_path_mm": [
+        6.609263875874983,
+        0.12080141390931254
+      ],
+      "material_max_duration_ms": [
+        8,
+        2
+      ],
+      "material_max_window_mm": [
+        6.196220131317743,
+        0.0008014139093125427
+      ],
+      "prefix_outcome": "censored_at_legacy_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 23.590445307038877,
+            "net_tangent_xy_mm": [
+              6.616398914050036,
+              0.8453563542550946
+            ]
+          },
+          "right": {
+            "path_mm": 20.40896176054987,
+            "net_tangent_xy_mm": [
+              1.3894103514588885,
+              -0.49649773850241746
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 30,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1321,
+      "first_contact_tick": 1321,
+      "collision_on_first_contact": true,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.5445266025994464,
+        0.8651108660138442
+      ],
+      "material_max_duration_ms": [
+        8,
+        4
+      ],
+      "material_max_window_mm": [
+        0.08750055899361635,
+        0.8770974305778715
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 28.36522508070251,
+            "net_tangent_xy_mm": [
+              0.14537743093203645,
+              -0.8265100004142665
+            ]
+          },
+          "right": {
+            "path_mm": 28.831910686358306,
+            "net_tangent_xy_mm": [
+              0.8914969409663837,
+              -0.015977549133698234
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1321,
+        "cause": "foot_side_collision",
+        "link": "left_ankle_roll_link",
+        "normal_n": 753.0150146484375,
+        "normal_w": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          0.8500000238418579,
+          240.1597442626953,
+          0.0412726104259491
+        ],
+        "separation_m": 9.701680392026901e-05,
+        "surface": "iic_tread_1",
+        "time_s": 2.642,
+        "horizontal_normal_force_n": 753.0150146484375
+      }
+    },
+    {
+      "slot": 31,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "outcome": "course_exit",
+      "recorded_ticks": 2931,
+      "first_contact_tick": 1451,
+      "collision_on_first_contact": false,
+      "stable_first": true,
+      "ascent_levels": 0,
+      "descent_levels": 4,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        1.9055678831407274,
+        2.573306399569746
+      ],
+      "material_max_duration_ms": [
+        8,
+        8
+      ],
+      "material_max_window_mm": [
+        2.238028773925411,
+        2.195290220228904
+      ],
+      "prefix_outcome": "course_exit",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 73.51919066938257,
+            "net_tangent_xy_mm": [
+              3.223823525696456,
+              -0.5694673796320551
+            ]
+          },
+          "right": {
+            "path_mm": 76.6601669610605,
+            "net_tangent_xy_mm": [
+              5.283606846675351,
+              2.911874173077517
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 32,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.275,
+      "outcome": "deadline",
+      "recorded_ticks": 12000,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        1.515648200107732,
+        0.44496569603055064
+      ],
+      "material_max_duration_ms": [
+        8,
+        4
+      ],
+      "material_max_window_mm": [
+        1.892348449925167,
+        0.3061899782180604
+      ],
+      "prefix_outcome": "deadline",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 353.2526187247354,
+            "net_tangent_xy_mm": [
+              2.9458014630162817,
+              0.8837781809086612
+            ]
+          },
+          "right": {
+            "path_mm": 310.99337693902646,
+            "net_tangent_xy_mm": [
+              -0.2827314262814932,
+              -1.5393186445766787
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 33,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "outcome": "deadline",
+      "recorded_ticks": 6000,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.6042707567688289,
+        0.9887200879050355
+      ],
+      "material_max_duration_ms": [
+        6,
+        8
+      ],
+      "material_max_window_mm": [
+        1.3017933035115807,
+        1.5188765237530661
+      ],
+      "prefix_outcome": "deadline",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 201.58688060533638,
+            "net_tangent_xy_mm": [
+              0.8176424839756977,
+              -1.0909682909049707
+            ]
+          },
+          "right": {
+            "path_mm": 191.56726732612367,
+            "net_tangent_xy_mm": [
+              1.349750863506574,
+              -1.6472947878752522
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 34,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1926,
+      "first_contact_tick": 1461,
+      "collision_on_first_contact": false,
+      "stable_first": true,
+      "ascent_levels": 0,
+      "descent_levels": 1,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        1.2422150573407087,
+        2.379700875987989
+      ],
+      "material_max_duration_ms": [
+        6,
+        10
+      ],
+      "material_max_window_mm": [
+        1.9541611251825564,
+        3.663638548127703
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 62.373041655733644,
+            "net_tangent_xy_mm": [
+              1.377587733800063,
+              0.8262356598074546
+            ]
+          },
+          "right": {
+            "path_mm": 72.90990758266435,
+            "net_tangent_xy_mm": [
+              4.673336263971712,
+              1.5500635237341986
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1926,
+        "cause": "foot_side_collision",
+        "link": "left_ankle_roll_link",
+        "normal_n": 559.8989868164062,
+        "normal_w": [
+          0.31158047914505005,
+          0.04067503288388252,
+          0.9493488073348999
+        ],
+        "point_w": [
+          1.4000000953674316,
+          272.2159729003906,
+          0.12999999523162842
+        ],
+        "separation_m": -8.203848665289115e-06,
+        "surface": "iic_tread_2",
+        "time_s": 3.852,
+        "horizontal_normal_force_n": 175.9338160408602
+      }
+    },
+    {
+      "slot": 35,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1322,
+      "first_contact_tick": 1322,
+      "collision_on_first_contact": true,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.39905195085746936,
+        0.4870983016829714
+      ],
+      "material_max_duration_ms": [
+        6,
+        6
+      ],
+      "material_max_window_mm": [
+        0.9460201526103161,
+        0.8224941475475308
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 44.59089961800316,
+            "net_tangent_xy_mm": [
+              0.10067872579699505,
+              0.08030458761739862
+            ]
+          },
+          "right": {
+            "path_mm": 41.61154152756818,
+            "net_tangent_xy_mm": [
+              0.6464293507567419,
+              0.12712262473510233
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1322,
+        "cause": "foot_side_collision",
+        "link": "left_ankle_roll_link",
+        "normal_n": 696.2550048828125,
+        "normal_w": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          0.8500000238418579,
+          280.218017578125,
+          0.02681301161646843
+        ],
+        "separation_m": 0.0008909506723284721,
+        "surface": "iic_tread_1",
+        "time_s": 2.644,
+        "horizontal_normal_force_n": 696.2550048828125
+      }
+    },
+    {
+      "slot": 36,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1653,
+      "first_contact_tick": 1418,
+      "collision_on_first_contact": false,
+      "stable_first": true,
+      "ascent_levels": 1,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.7476114216162884,
+        0.5494567939985512
+      ],
+      "material_max_duration_ms": [
+        8,
+        6
+      ],
+      "material_max_window_mm": [
+        1.556540607909143,
+        1.3834057088078808
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 59.629462647630156,
+            "net_tangent_xy_mm": [
+              0.6979990055581671,
+              0.8466497711888198
+            ]
+          },
+          "right": {
+            "path_mm": 49.287185304755994,
+            "net_tangent_xy_mm": [
+              -0.16275479882911376,
+              0.2682277173067521
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1653,
+        "cause": "foot_side_collision",
+        "link": "right_ankle_roll_link",
+        "normal_n": 680.4198608398438,
+        "normal_w": [
+          -0.9999999403953552,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          1.125,
+          288.0860290527344,
+          0.16911646723747253
+        ],
+        "separation_m": 0.001176993828266859,
+        "surface": "iic_tread_2",
+        "time_s": 3.306,
+        "horizontal_normal_force_n": 680.4198202836596
+      }
+    },
+    {
+      "slot": 37,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "outcome": "loaded_foot_slip",
+      "recorded_ticks": 1504,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 1504,
+        "time_s": 3.008,
+        "foot": "right",
+        "speed_m_s": 0.0648064749585898,
+        "top_load_n": 220.72778129577637,
+        "contiguous_ticks": 11,
+        "contiguous_path_m": 0.0015853627494674908,
+        "rolling_excess_path_m": 0.002122238019782856,
+        "exceeded": [
+          "contiguous_duration"
+        ],
+        "loaded_surfaces_n": {
+          "iic_upper_approach": 220.72778129577637
+        }
+      },
+      "slip_material": null,
+      "material_max_path_mm": [
+        1.6772886916577452,
+        0.5561499072462522
+      ],
+      "material_max_duration_ms": [
+        10,
+        4
+      ],
+      "material_max_window_mm": [
+        2.892746861737471,
+        1.307581448806462
+      ],
+      "prefix_outcome": "censored_at_legacy_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 51.8481983358365,
+            "net_tangent_xy_mm": [
+              1.4463372568182278,
+              -0.06246287942439069
+            ]
+          },
+          "right": {
+            "path_mm": 51.221950796156364,
+            "net_tangent_xy_mm": [
+              2.055083511030338,
+              -0.9030395417142496
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 38,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1504,
+      "first_contact_tick": 1504,
+      "collision_on_first_contact": true,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.8007311946446254,
+        1.3929784745019917
+      ],
+      "material_max_duration_ms": [
+        8,
+        6
+      ],
+      "material_max_window_mm": [
+        1.7427407965543087,
+        2.0637183140550124
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 53.35063071791488,
+            "net_tangent_xy_mm": [
+              0.7048964201668165,
+              0.754427031594729
+            ]
+          },
+          "right": {
+            "path_mm": 48.698567739437,
+            "net_tangent_xy_mm": [
+              1.3031213656501455,
+              -0.39628236569322856
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1504,
+        "cause": "foot_side_collision",
+        "link": "right_ankle_roll_link",
+        "normal_n": 775.5841064453125,
+        "normal_w": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          0.8500000238418579,
+          303.9444580078125,
+          0.09645196795463562
+        ],
+        "separation_m": 0.0012918515130877495,
+        "surface": "iic_tread_1",
+        "time_s": 3.008,
+        "horizontal_normal_force_n": 775.5841064453125
+      }
+    },
+    {
+      "slot": 39,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1308,
+      "first_contact_tick": 1308,
+      "collision_on_first_contact": true,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.5729920256395337,
+        1.073503297440148
+      ],
+      "material_max_duration_ms": [
+        6,
+        6
+      ],
+      "material_max_window_mm": [
+        1.4696911857332644,
+        1.7128198022916568
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 43.53667664008405,
+            "net_tangent_xy_mm": [
+              0.3309861382581528,
+              0.44542875611619226
+            ]
+          },
+          "right": {
+            "path_mm": 47.2865142396057,
+            "net_tangent_xy_mm": [
+              0.6634189860304512,
+              0.43666802978510777
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1308,
+        "cause": "foot_side_collision",
+        "link": "left_ankle_roll_link",
+        "normal_n": 1045.6563720703125,
+        "normal_w": [
+          -0.9999999403953552,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          0.8500000238418579,
+          312.24627685546875,
+          0.05011913925409317
+        ],
+        "separation_m": 0.0022892761044204235,
+        "surface": "iic_tread_1",
+        "time_s": 2.616,
+        "horizontal_normal_force_n": 1045.6563097443359
+      }
+    },
+    {
+      "slot": 40,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "outcome": "hardware_limit_exceeded",
+      "recorded_ticks": 1301,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        1.0706146310883091,
+        0.9966824058159269
+      ],
+      "material_max_duration_ms": [
+        4,
+        10
+      ],
+      "material_max_window_mm": [
+        1.7722496620856865,
+        1.9391018356621552
+      ],
+      "prefix_outcome": "hardware_limit_exceeded",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 47.944266598787905,
+            "net_tangent_xy_mm": [
+              1.0642636362730065,
+              1.0694703595634996
+            ]
+          },
+          "right": {
+            "path_mm": 38.72547958550202,
+            "net_tangent_xy_mm": [
+              0.9165686844972072,
+              0.11113334901879966
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 41,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.275,
+      "outcome": "loaded_foot_slip",
+      "recorded_ticks": 1780,
+      "first_contact_tick": 1465,
+      "collision_on_first_contact": false,
+      "stable_first": true,
+      "ascent_levels": 1,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 1780,
+        "time_s": 3.56,
+        "foot": "right",
+        "speed_m_s": 0.4728208423153624,
+        "top_load_n": 139.62486267089844,
+        "contiguous_ticks": 6,
+        "contiguous_path_m": 0.009888152935290337,
+        "rolling_excess_path_m": 0.009391369851478797,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_tread_2": 139.62486267089844
+        }
+      },
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.5930255830782635,
+        8.14040189551492
+      ],
+      "material_max_duration_ms": [
+        8,
+        12
+      ],
+      "material_max_window_mm": [
+        1.408329110653769,
+        8.167573242363268
+      ],
+      "prefix_outcome": "censored_at_legacy_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 69.46211121698397,
+            "net_tangent_xy_mm": [
+              0.19002008872232104,
+              0.5269315966166886
+            ]
+          },
+          "right": {
+            "path_mm": 62.91517769856071,
+            "net_tangent_xy_mm": [
+              8.626250006753434,
+              0.378536045863889
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 42,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1573,
+      "first_contact_tick": 1429,
+      "collision_on_first_contact": false,
+      "stable_first": true,
+      "ascent_levels": 1,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        1.472151863828657,
+        0.6922832670638174
+      ],
+      "material_max_duration_ms": [
+        8,
+        8
+      ],
+      "material_max_window_mm": [
+        1.9591806492391286,
+        2.3640106760174007
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 54.1726768917514,
+            "net_tangent_xy_mm": [
+              -0.6761660188347746,
+              1.332254279220101
+            ]
+          },
+          "right": {
+            "path_mm": 56.97177459591748,
+            "net_tangent_xy_mm": [
+              0.6564456643815233,
+              1.3080013227952083
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1573,
+        "cause": "foot_side_collision",
+        "link": "right_ankle_roll_link",
+        "normal_n": 132.9791717529297,
+        "normal_w": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          0.8500000238418579,
+          336.116943359375,
+          0.19693534076213837
+        ],
+        "separation_m": 0.0012405319139361382,
+        "surface": "iic_tread_1",
+        "time_s": 3.146,
+        "horizontal_normal_force_n": 132.9791717529297
+      }
+    },
+    {
+      "slot": 43,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1307,
+      "first_contact_tick": 1307,
+      "collision_on_first_contact": true,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.6476301993278155,
+        0.6627647381189062
+      ],
+      "material_max_duration_ms": [
+        8,
+        8
+      ],
+      "material_max_window_mm": [
+        0.9890492880597881,
+        1.7837872854906023
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 45.993768604505874,
+            "net_tangent_xy_mm": [
+              0.3211403855585865,
+              1.2279928379685712
+            ]
+          },
+          "right": {
+            "path_mm": 38.63396856787767,
+            "net_tangent_xy_mm": [
+              -0.21121873686965964,
+              0.3622292174967051
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1307,
+        "cause": "foot_side_collision",
+        "link": "right_ankle_roll_link",
+        "normal_n": 475.991943359375,
+        "normal_w": [
+          0.9999999403953552,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          0.8500000238418579,
+          343.9888916015625,
+          0.7435659766197205
+        ],
+        "separation_m": 0.0012778597883880138,
+        "surface": "iic_upper_approach",
+        "time_s": 2.614,
+        "horizontal_normal_force_n": 475.9919149880443
+      }
+    },
+    {
+      "slot": 44,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.275,
+      "outcome": "deadline",
+      "recorded_ticks": 12000,
+      "first_contact_tick": 1363,
+      "collision_on_first_contact": false,
+      "stable_first": true,
+      "ascent_levels": 1,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 3025,
+        "time_s": 6.05,
+        "foot": "left",
+        "speed_m_s": 0.06853946415635412,
+        "top_load_n": 165.27143096923828,
+        "contiguous_ticks": 11,
+        "contiguous_path_m": 0.001728621627691318,
+        "rolling_excess_path_m": 0.0008501416237274891,
+        "exceeded": [
+          "contiguous_duration"
+        ],
+        "loaded_surfaces_n": {
+          "iic_tread_1": 165.27143096923828
+        }
+      },
+      "material_max_path_mm": [
+        2.332960552975592,
+        2.40764866587161
+      ],
+      "material_max_duration_ms": [
+        24,
+        14
+      ],
+      "material_max_window_mm": [
+        4.585602231959095,
+        3.2092983749376462
+      ],
+      "prefix_outcome": "loaded_foot_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": {
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 3025,
+          "time_s": 6.05,
+          "foot": "left",
+          "speed_m_s": 0.06853939351245376,
+          "top_load_n": 165.27143096923828,
+          "contiguous_ticks": 11,
+          "contiguous_path_m": 0.0017286224843669911,
+          "rolling_excess_path_m": 0.0008501448401604814,
+          "exceeded": [
+            "contiguous_duration"
+          ]
+        },
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 451.7780819684347,
+            "net_tangent_xy_mm": [
+              2.376465913147047,
+              5.168233882675408
+            ]
+          },
+          "right": {
+            "path_mm": 331.23454230464455,
+            "net_tangent_xy_mm": [
+              -2.2883330591128006,
+              3.0084022742527496
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 45,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "outcome": "deadline",
+      "recorded_ticks": 6000,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        2.090812784858601,
+        1.248053695231257
+      ],
+      "material_max_duration_ms": [
+        8,
+        14
+      ],
+      "material_max_window_mm": [
+        2.433320395995644,
+        2.3601938850100748
+      ],
+      "prefix_outcome": "deadline",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 204.55571464586203,
+            "net_tangent_xy_mm": [
+              2.125737495386937,
+              1.2574953298031506
+            ]
+          },
+          "right": {
+            "path_mm": 195.66683549453344,
+            "net_tangent_xy_mm": [
+              0.0542391753161381,
+              -1.0544524655199337
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 46,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "outcome": "loaded_foot_slip",
+      "recorded_ticks": 814,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 814,
+        "time_s": 1.6280000000000001,
+        "foot": "right",
+        "speed_m_s": 0.6349717745920914,
+        "top_load_n": 171.51261138916016,
+        "contiguous_ticks": 4,
+        "contiguous_path_m": 0.007166766116413587,
+        "rolling_excess_path_m": 0.013277148858938383,
+        "exceeded": [
+          "rolling_excess_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_upper_approach": 171.51261138916016
+        }
+      },
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.5073890151030981,
+        5.876899921498608
+      ],
+      "material_max_duration_ms": [
+        6,
+        8
+      ],
+      "material_max_window_mm": [
+        0.5112485310051595,
+        11.375544874531192
+      ],
+      "prefix_outcome": "censored_at_legacy_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 32.67912073869998,
+            "net_tangent_xy_mm": [
+              0.18161769375625048,
+              0.428860879883379
+            ]
+          },
+          "right": {
+            "path_mm": 40.49620707101356,
+            "net_tangent_xy_mm": [
+              12.33549472200324,
+              0.18335440249956003
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 47,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 5975,
+      "first_contact_tick": 5912,
+      "collision_on_first_contact": false,
+      "stable_first": true,
+      "ascent_levels": 1,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        2.9887904336965447,
+        1.2631099970916815
+      ],
+      "material_max_duration_ms": [
+        10,
+        8
+      ],
+      "material_max_window_mm": [
+        3.643331765001748,
+        1.8587847237942343
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 212.77599879363152,
+            "net_tangent_xy_mm": [
+              5.652621920095725,
+              0.11923413480759136
+            ]
+          },
+          "right": {
+            "path_mm": 200.08593608915612,
+            "net_tangent_xy_mm": [
+              0.1915037203058119,
+              -0.21373109671705337
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 5975,
+        "cause": "foot_side_collision",
+        "link": "right_ankle_roll_link",
+        "normal_n": 155.05856323242188,
+        "normal_w": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          0.8500000238418579,
+          376.02459716796875,
+          0.038036707788705826
+        ],
+        "separation_m": 0.0004005236551165581,
+        "surface": "iic_tread_1",
+        "time_s": 11.950000000000001,
+        "horizontal_normal_force_n": 155.05856323242188
+      }
+    },
+    {
+      "slot": 48,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1190,
+      "first_contact_tick": 1190,
+      "collision_on_first_contact": true,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.4273604253471612,
+        1.1061171356134432
+      ],
+      "material_max_duration_ms": [
+        6,
+        10
+      ],
+      "material_max_window_mm": [
+        0.9573902294704608,
+        3.4942704551037918
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 42.43232218227524,
+            "net_tangent_xy_mm": [
+              0.023581332429258563,
+              -0.36793975300594706
+            ]
+          },
+          "right": {
+            "path_mm": 39.67798815573376,
+            "net_tangent_xy_mm": [
+              0.9377604780268052,
+              0.5023325521715308
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1190,
+        "cause": "foot_side_collision",
+        "link": "right_ankle_roll_link",
+        "normal_n": 536.425048828125,
+        "normal_w": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          0.8500000238418579,
+          384.0117492675781,
+          0.02123638242483139
+        ],
+        "separation_m": 0.0007824101485311985,
+        "surface": "iic_tread_1",
+        "time_s": 2.38,
+        "horizontal_normal_force_n": 536.425048828125
+      }
+    },
+    {
+      "slot": 49,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1474,
+      "first_contact_tick": 1474,
+      "collision_on_first_contact": true,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        1.6269435470825055,
+        1.6383249146661492
+      ],
+      "material_max_duration_ms": [
+        10,
+        8
+      ],
+      "material_max_window_mm": [
+        2.611856040284988,
+        3.2101673264456356
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 53.97396940863239,
+            "net_tangent_xy_mm": [
+              1.7394107567183565,
+              0.7666646815612999
+            ]
+          },
+          "right": {
+            "path_mm": 61.55672818536996,
+            "net_tangent_xy_mm": [
+              3.0060449299717447,
+              1.4982175935030042
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1474,
+        "cause": "foot_side_collision",
+        "link": "left_ankle_roll_link",
+        "normal_n": 153.59844970703125,
+        "normal_w": [
+          0.31267791986465454,
+          1.1327982065267861e-05,
+          0.9498592019081116
+        ],
+        "point_w": [
+          0.8500000238418579,
+          392.23297119140625,
+          0.25999996066093445
+        ],
+        "separation_m": 3.4191310760434135e-07,
+        "surface": "iic_upper_approach",
+        "time_s": 2.948,
+        "horizontal_normal_force_n": 48.02684378034873
+      }
+    },
+    {
+      "slot": 50,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.29,
+      "outcome": "deadline",
+      "recorded_ticks": 12000,
+      "first_contact_tick": 1422,
+      "collision_on_first_contact": false,
+      "stable_first": true,
+      "ascent_levels": 1,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        4.219623347142748,
+        0.8133482983802003
+      ],
+      "material_max_duration_ms": [
+        12,
+        10
+      ],
+      "material_max_window_mm": [
+        6.46019807842521,
+        2.9355278791526316
+      ],
+      "prefix_outcome": "deadline",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 368.7797890676717,
+            "net_tangent_xy_mm": [
+              4.86890943486442,
+              1.406930634433349
+            ]
+          },
+          "right": {
+            "path_mm": 296.7600735992261,
+            "net_tangent_xy_mm": [
+              -5.152201993427107,
+              -6.802707692691452
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 51,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1660,
+      "first_contact_tick": 1422,
+      "collision_on_first_contact": false,
+      "stable_first": true,
+      "ascent_levels": 1,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.6582837544216029,
+        0.805978612154811
+      ],
+      "material_max_duration_ms": [
+        8,
+        8
+      ],
+      "material_max_window_mm": [
+        1.8889759950816105,
+        1.615977719210835
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 63.94743917590916,
+            "net_tangent_xy_mm": [
+              0.3574335242738093,
+              0.40838465212016284
+            ]
+          },
+          "right": {
+            "path_mm": 53.14174165806476,
+            "net_tangent_xy_mm": [
+              0.22494008053961373,
+              0.03246609349075785
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1660,
+        "cause": "foot_side_collision",
+        "link": "right_ankle_roll_link",
+        "normal_n": 645.2593994140625,
+        "normal_w": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          1.1399999856948853,
+          408.0867004394531,
+          0.18385735154151917
+        ],
+        "separation_m": 0.0017934693023562431,
+        "surface": "iic_tread_2",
+        "time_s": 3.3200000000000003,
+        "horizontal_normal_force_n": 645.2593994140625
+      }
+    },
+    {
+      "slot": 52,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "outcome": "hardware_limit_exceeded",
+      "recorded_ticks": 1555,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.6949971730774472,
+        4.157229022513114
+      ],
+      "material_max_duration_ms": [
+        6,
+        12
+      ],
+      "material_max_window_mm": [
+        2.045967639697803,
+        4.954986048356522
+      ],
+      "prefix_outcome": "hardware_limit_exceeded",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 59.20397799281168,
+            "net_tangent_xy_mm": [
+              0.9795018617666171,
+              1.0043427398418832
+            ]
+          },
+          "right": {
+            "path_mm": 67.04846746764873,
+            "net_tangent_xy_mm": [
+              4.28729095726484,
+              1.5625745224482914
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 53,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.29,
+      "outcome": "loaded_foot_slip",
+      "recorded_ticks": 1321,
+      "first_contact_tick": 1318,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 1321,
+        "time_s": 2.642,
+        "foot": "left",
+        "speed_m_s": 1.1047108677695403,
+        "top_load_n": 125.59142303466797,
+        "contiguous_ticks": 4,
+        "contiguous_path_m": 0.009656041954984228,
+        "rolling_excess_path_m": 0.00944226968741153,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_tread_1": 125.59142303466797
+        }
+      },
+      "slip_material": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 1321,
+        "time_s": 2.642,
+        "foot": "left",
+        "speed_m_s": 1.0820725792249342,
+        "top_load_n": 125.59142303466797,
+        "contiguous_ticks": 4,
+        "contiguous_path_m": 0.009289155410511354,
+        "rolling_excess_path_m": 0.009616329625520255,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_tread_1": 125.59142303466797
+        }
+      },
+      "material_max_path_mm": [
+        9.289155410511354,
+        0.9799467800561941
+      ],
+      "material_max_duration_ms": [
+        8,
+        8
+      ],
+      "material_max_window_mm": [
+        9.616329625520255,
+        2.7494931446526865
+      ],
+      "prefix_outcome": "loaded_foot_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": {
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 1321,
+          "time_s": 2.642,
+          "foot": "left",
+          "speed_m_s": 1.0820727249469917,
+          "top_load_n": 125.59142303466797,
+          "contiguous_ticks": 4,
+          "contiguous_path_m": 0.009289156399391627,
+          "rolling_excess_path_m": 0.009616327811166534,
+          "exceeded": [
+            "contiguous_path"
+          ]
+        },
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 55.633295528570414,
+            "net_tangent_xy_mm": [
+              8.842349593536111,
+              2.801954725049592
+            ]
+          },
+          "right": {
+            "path_mm": 47.50580087759461,
+            "net_tangent_xy_mm": [
+              1.1994685616459395,
+              0.5837523761851595
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 54,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1672,
+      "first_contact_tick": 1442,
+      "collision_on_first_contact": false,
+      "stable_first": true,
+      "ascent_levels": 1,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.6085512205762847,
+        0.6650228912920977
+      ],
+      "material_max_duration_ms": [
+        6,
+        8
+      ],
+      "material_max_window_mm": [
+        1.862290682973614,
+        1.5450745224617664
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 64.72811888322536,
+            "net_tangent_xy_mm": [
+              0.3328104936419945,
+              1.4395148931678197
+            ]
+          },
+          "right": {
+            "path_mm": 54.28461824166036,
+            "net_tangent_xy_mm": [
+              0.062343482400564976,
+              -0.07445982151078764
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1672,
+        "cause": "foot_side_collision",
+        "link": "right_ankle_roll_link",
+        "normal_n": 324.7308044433594,
+        "normal_w": [
+          -0.9999999403953552,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          1.1399999856948853,
+          431.97271728515625,
+          0.27929073572158813
+        ],
+        "separation_m": 0.0006435918621718884,
+        "surface": "iic_tread_2",
+        "time_s": 3.344,
+        "horizontal_normal_force_n": 324.73078508789513
+      }
+    },
+    {
+      "slot": 55,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1849,
+      "first_contact_tick": 1550,
+      "collision_on_first_contact": false,
+      "stable_first": true,
+      "ascent_levels": 0,
+      "descent_levels": 1,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        3.352694842572202,
+        3.691074896325971
+      ],
+      "material_max_duration_ms": [
+        20,
+        12
+      ],
+      "material_max_window_mm": [
+        3.21274369396836,
+        6.038553737525799
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 72.91617603774617,
+            "net_tangent_xy_mm": [
+              -3.1051230321507814,
+              -1.0394285869894946
+            ]
+          },
+          "right": {
+            "path_mm": 68.38260490548534,
+            "net_tangent_xy_mm": [
+              1.9349738062948632,
+              0.3671920236928668
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1849,
+        "cause": "foot_side_collision",
+        "link": "right_ankle_roll_link",
+        "normal_n": 197.6837921142578,
+        "normal_w": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          1.1399999856948853,
+          440.0815124511719,
+          0.3283754587173462
+        ],
+        "separation_m": 0.0004691882058978081,
+        "surface": "iic_tread_1",
+        "time_s": 3.698,
+        "horizontal_normal_force_n": 197.6837921142578
+      }
+    },
+    {
+      "slot": 56,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1318,
+      "first_contact_tick": 1318,
+      "collision_on_first_contact": true,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.7456861734618296,
+        0.5200554728521977
+      ],
+      "material_max_duration_ms": [
+        10,
+        6
+      ],
+      "material_max_window_mm": [
+        2.030870129535816,
+        2.053023286455183
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 47.58106360756928,
+            "net_tangent_xy_mm": [
+              0.29027526166627704,
+              -0.46496408650175336
+            ]
+          },
+          "right": {
+            "path_mm": 47.28642552908997,
+            "net_tangent_xy_mm": [
+              0.6193533761040467,
+              -1.1362362046262637
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1318,
+        "cause": "foot_side_collision",
+        "link": "left_ankle_roll_link",
+        "normal_n": 1172.072509765625,
+        "normal_w": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          0.8500000238418579,
+          448.2272033691406,
+          0.06911301612854004
+        ],
+        "separation_m": 0.0023004217073321342,
+        "surface": "iic_tread_1",
+        "time_s": 2.636,
+        "horizontal_normal_force_n": 1172.072509765625
+      }
+    },
+    {
+      "slot": 57,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "outcome": "deadline",
+      "recorded_ticks": 6000,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.6391382363793332,
+        1.1600473296426255
+      ],
+      "material_max_duration_ms": [
+        8,
+        8
+      ],
+      "material_max_window_mm": [
+        1.6878054707588115,
+        2.225883701031023
+      ],
+      "prefix_outcome": "deadline",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 231.81235055714498,
+            "net_tangent_xy_mm": [
+              0.13530173549388466,
+              2.7963612329697467
+            ]
+          },
+          "right": {
+            "path_mm": 195.74242731937233,
+            "net_tangent_xy_mm": [
+              0.856892079514653,
+              -1.458391427592394
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 58,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "outcome": "loaded_foot_slip",
+      "recorded_ticks": 681,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 681,
+        "time_s": 1.362,
+        "foot": "right",
+        "speed_m_s": 0.15615480212167845,
+        "top_load_n": 93.88475799560547,
+        "contiguous_ticks": 11,
+        "contiguous_path_m": 0.005199806549075887,
+        "rolling_excess_path_m": 0.005392236220941787,
+        "exceeded": [
+          "contiguous_duration"
+        ],
+        "loaded_surfaces_n": {
+          "iic_upper_approach": 93.88475799560547
+        }
+      },
+      "slip_material": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 681,
+        "time_s": 1.362,
+        "foot": "right",
+        "speed_m_s": 0.1130338719521957,
+        "top_load_n": 93.88475799560547,
+        "contiguous_ticks": 11,
+        "contiguous_path_m": 0.004739734095234597,
+        "rolling_excess_path_m": 0.00474657261324033,
+        "exceeded": [
+          "contiguous_duration"
+        ],
+        "loaded_surfaces_n": {
+          "iic_upper_approach": 93.88475799560547
+        }
+      },
+      "material_max_path_mm": [
+        0.5904742055837849,
+        4.7397340952345965
+      ],
+      "material_max_duration_ms": [
+        6,
+        22
+      ],
+      "material_max_window_mm": [
+        0.8360841505404293,
+        4.74657261324033
+      ],
+      "prefix_outcome": "loaded_foot_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": {
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 681,
+          "time_s": 1.362,
+          "foot": "right",
+          "speed_m_s": 0.11303367616037428,
+          "top_load_n": 93.88475799560547,
+          "contiguous_ticks": 11,
+          "contiguous_path_m": 0.004739733985630239,
+          "rolling_excess_path_m": 0.004746572484620579,
+          "exceeded": [
+            "contiguous_duration"
+          ]
+        },
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 27.53885547486048,
+            "net_tangent_xy_mm": [
+              0.17420614568684128,
+              0.3127835180796179
+            ]
+          },
+          "right": {
+            "path_mm": 29.592033318895012,
+            "net_tangent_xy_mm": [
+              6.1746542359102286,
+              2.4296049625386136
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 59,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.29,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1656,
+      "first_contact_tick": 1656,
+      "collision_on_first_contact": true,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        1.330765143576754,
+        2.489607154918995
+      ],
+      "material_max_duration_ms": [
+        12,
+        12
+      ],
+      "material_max_window_mm": [
+        2.970457388664416,
+        3.4383180318344326
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 70.84618051979011,
+            "net_tangent_xy_mm": [
+              0.27674771527572056,
+              0.5342579595933467
+            ]
+          },
+          "right": {
+            "path_mm": 51.7880399316074,
+            "net_tangent_xy_mm": [
+              2.6339570011838993,
+              0.17121572944240737
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1656,
+        "cause": "foot_side_collision",
+        "link": "right_ankle_roll_link",
+        "normal_n": 758.731201171875,
+        "normal_w": [
+          -0.9999999403953552,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          1.1399999856948853,
+          471.77264404296875,
+          0.2328990250825882
+        ],
+        "separation_m": 0.0026845745742321014,
+        "surface": "iic_tread_2",
+        "time_s": 3.3120000000000003,
+        "horizontal_normal_force_n": 758.7311559479713
+      }
+    },
+    {
+      "slot": 60,
+      "course": "up",
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1346,
+      "first_contact_tick": 1346,
+      "collision_on_first_contact": true,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.8980517071600947,
+        2.1839255563793554
+      ],
+      "material_max_duration_ms": [
+        10,
+        8
+      ],
+      "material_max_window_mm": [
+        1.9180872082498608,
+        3.5852550951068176
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 50.6528364156775,
+            "net_tangent_xy_mm": [
+              1.0608743557547593,
+              0.8262516796389681
+            ]
+          },
+          "right": {
+            "path_mm": 51.12562384855564,
+            "net_tangent_xy_mm": [
+              2.0652594369924553,
+              0.13934952630239694
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1346,
+        "cause": "foot_side_collision",
+        "link": "left_ankle_roll_link",
+        "normal_n": 693.9048461914062,
+        "normal_w": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          0.8500000238418579,
+          480.1618957519531,
+          0.035303205251693726
+        ],
+        "separation_m": 0.0005940450355410576,
+        "surface": "iic_tread_1",
+        "time_s": 2.692,
+        "horizontal_normal_force_n": 693.9048461914062
+      }
+    },
+    {
+      "slot": 61,
+      "course": "down",
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "outcome": "loaded_foot_slip",
+      "recorded_ticks": 781,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 781,
+        "time_s": 1.562,
+        "foot": "right",
+        "speed_m_s": 1.495106464441074,
+        "top_load_n": 35.63050079345703,
+        "contiguous_ticks": 3,
+        "contiguous_path_m": 0.009896514472388044,
+        "rolling_excess_path_m": 0.009554583365556295,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_upper_approach": 35.63050079345703
+        }
+      },
+      "slip_material": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 781,
+        "time_s": 1.562,
+        "foot": "right",
+        "speed_m_s": 1.4196965365067649,
+        "top_load_n": 35.63050079345703,
+        "contiguous_ticks": 3,
+        "contiguous_path_m": 0.0094275406170564,
+        "rolling_excess_path_m": 0.009242697953259462,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_upper_approach": 35.63050079345703
+        }
+      },
+      "material_max_path_mm": [
+        0.6014657533099077,
+        9.427540617056401
+      ],
+      "material_max_duration_ms": [
+        6,
+        6
+      ],
+      "material_max_window_mm": [
+        0.8749779038606382,
+        9.242697953259462
+      ],
+      "prefix_outcome": "loaded_foot_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": {
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 781,
+          "time_s": 1.562,
+          "foot": "right",
+          "speed_m_s": 1.4196965809482978,
+          "top_load_n": 35.63050079345703,
+          "contiguous_ticks": 3,
+          "contiguous_path_m": 0.00942754037703531,
+          "rolling_excess_path_m": 0.009242698326823312,
+          "exceeded": [
+            "contiguous_path"
+          ]
+        },
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 35.28472209176079,
+            "net_tangent_xy_mm": [
+              0.14978564324143384,
+              -0.14994115098975727
+            ]
+          },
+          "right": {
+            "path_mm": 36.38387910440214,
+            "net_tangent_xy_mm": [
+              9.589657154274464,
+              -0.5052532197742297
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 62,
+      "course": "continuous",
+      "rise_m": 0.05,
+      "going_m": 0.3,
+      "outcome": "deadline",
+      "recorded_ticks": 12000,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        4.385700216695077,
+        1.057354854633231
+      ],
+      "material_max_duration_ms": [
+        12,
+        14
+      ],
+      "material_max_window_mm": [
+        4.700788914319761,
+        4.1560566724815695
+      ],
+      "prefix_outcome": "deadline",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 370.37015109257936,
+            "net_tangent_xy_mm": [
+              6.029186143291972,
+              -0.7323028562650075
+            ]
+          },
+          "right": {
+            "path_mm": 410.4313655648556,
+            "net_tangent_xy_mm": [
+              0.17344708802071965,
+              -1.0104893480777362
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 63,
+      "course": "up",
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1346,
+      "first_contact_tick": 1346,
+      "collision_on_first_contact": true,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        0.4187865723937477,
+        0.6738850627400329
+      ],
+      "material_max_duration_ms": [
+        6,
+        8
+      ],
+      "material_max_window_mm": [
+        1.3810788983083642,
+        2.5359594935674488
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 49.57210292857489,
+            "net_tangent_xy_mm": [
+              0.03541761270593019,
+              -0.5748227356365665
+            ]
+          },
+          "right": {
+            "path_mm": 54.73938569173053,
+            "net_tangent_xy_mm": [
+              0.25354833036618046,
+              -0.09476631785061065
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1346,
+        "cause": "foot_side_collision",
+        "link": "left_ankle_roll_link",
+        "normal_n": 661.332275390625,
+        "normal_w": [
+          -0.9999999403953552,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          0.8500000238418579,
+          504.2021484375,
+          0.04407764971256256
+        ],
+        "separation_m": 0.001321177463978529,
+        "surface": "iic_tread_1",
+        "time_s": 2.692,
+        "horizontal_normal_force_n": 661.3322359721496
+      }
+    },
+    {
+      "slot": 64,
+      "course": "down",
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "outcome": "complete",
+      "recorded_ticks": 3736,
+      "first_contact_tick": 1453,
+      "collision_on_first_contact": false,
+      "stable_first": true,
+      "ascent_levels": 0,
+      "descent_levels": 4,
+      "stopped_s": 1.0,
+      "bilateral_s": 1.268,
+      "slip_old": null,
+      "slip_material": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 161,
+        "time_s": 0.322,
+        "foot": "left",
+        "speed_m_s": 0.1238563058696388,
+        "top_load_n": 129.49319458007812,
+        "contiguous_ticks": 11,
+        "contiguous_path_m": 0.0017828054606099154,
+        "rolling_excess_path_m": 0.002282283664427838,
+        "exceeded": [
+          "contiguous_duration"
+        ],
+        "loaded_surfaces_n": {
+          "iic_upper_approach": 129.49319458007812
+        }
+      },
+      "material_max_path_mm": [
+        1.9245608934849228,
+        2.8221624712922098
+      ],
+      "material_max_duration_ms": [
+        24,
+        20
+      ],
+      "material_max_window_mm": [
+        10.035569288546338,
+        10.236126689363076
+      ],
+      "prefix_outcome": "loaded_foot_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": {
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 161,
+          "time_s": 0.322,
+          "foot": "left",
+          "speed_m_s": 0.12385623279524337,
+          "top_load_n": 129.49319458007812,
+          "contiguous_ticks": 11,
+          "contiguous_path_m": 0.0017828055095608052,
+          "rolling_excess_path_m": 0.0022822829206887284,
+          "exceeded": [
+            "contiguous_duration"
+          ]
+        },
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 225.97063370120543,
+            "net_tangent_xy_mm": [
+              3.2520838371322873,
+              -1.9501078685928395
+            ]
+          },
+          "right": {
+            "path_mm": 184.87072706866616,
+            "net_tangent_xy_mm": [
+              1.7003794815407915,
+              5.722697365043921
+            ]
+          }
+        },
+        "witness_burst": {
+          "ticks": [
+            151,
+            161
+          ],
+          "duration_s": 0.022,
+          "steps": [
+            {
+              "tick": 151,
+              "load_n": 143.83465003967285,
+              "speed_m_s": 0.06581526881129117,
+              "vx_m_s": 0.0004882926696223063,
+              "vy_m_s": 0.06581257210456017
+            },
+            {
+              "tick": 152,
+              "load_n": 142.38457107543945,
+              "speed_m_s": 0.06751269728302998,
+              "vx_m_s": -0.001098383716879211,
+              "vy_m_s": -0.06750373488595306
+            },
+            {
+              "tick": 153,
+              "load_n": 131.33093214035034,
+              "speed_m_s": 0.06723508568415619,
+              "vx_m_s": 0.0008746064241798088,
+              "vy_m_s": 0.06722936433893825
+            },
+            {
+              "tick": 154,
+              "load_n": 142.0614242553711,
+              "speed_m_s": 0.06631684927693418,
+              "vx_m_s": -0.0009582383077133732,
+              "vy_m_s": -0.06630989047640838
+            },
+            {
+              "tick": 155,
+              "load_n": 135.3952465057373,
+              "speed_m_s": 0.06610619579007676,
+              "vx_m_s": 0.0013543192787409868,
+              "vy_m_s": 0.06609207883180324
+            },
+            {
+              "tick": 156,
+              "load_n": 140.08217239379883,
+              "speed_m_s": 0.06634660640212155,
+              "vx_m_s": -0.0014034793881886791,
+              "vy_m_s": -0.06633172452782071
+            },
+            {
+              "tick": 157,
+              "load_n": 131.11669731140137,
+              "speed_m_s": 0.06639551457689331,
+              "vx_m_s": 0.0015153793095243411,
+              "vy_m_s": 0.06637811967666238
+            },
+            {
+              "tick": 158,
+              "load_n": 139.97995376586914,
+              "speed_m_s": 0.1273733432406587,
+              "vx_m_s": -0.0014302848541417204,
+              "vy_m_s": -0.1273652975330337
+            },
+            {
+              "tick": 159,
+              "load_n": 122.15827178955078,
+              "speed_m_s": 0.1099264627898416,
+              "vx_m_s": 0.002466452177439517,
+              "vy_m_s": 0.10975641464781788
+            },
+            {
+              "tick": 160,
+              "load_n": 153.66350555419922,
+              "speed_m_s": 0.06451849813015575,
+              "vx_m_s": 0.0004300558606446736,
+              "vy_m_s": -0.06451706421536124
+            },
+            {
+              "tick": 161,
+              "load_n": 129.49319458007812,
+              "speed_m_s": 0.12385623279524337,
+              "vx_m_s": 0.0008776182817995553,
+              "vy_m_s": 0.1238531204472754
+            }
+          ],
+          "net_tangent_xy_mm": [
+            0.0062326754700564105,
+            0.21418791681696045
+          ],
+          "weighted_path_mm": 1.782805509560805
+        },
+        "float32_bounds": {
+          "net_xy_mm": [
+            0.006232654395084383,
+            0.2141879245541964
+          ],
+          "conservative_net_xy_low_mm": [
+            -0.6656172209792424,
+            -0.4576619508201303
+          ],
+          "conservative_net_xy_high_mm": [
+            0.6780825297694111,
+            0.8860377999285232
+          ],
+          "guaranteed_y_sign_by_tick": [
+            1,
+            -1,
+            1,
+            -1,
+            1,
+            -1,
+            1,
+            -1,
+            1,
+            -1,
+            1
+          ],
+          "min_reversals_on_adjacent_ticks": 10,
+          "source": "Final float32 rounding intervals only; upstream simulation, solver and transform errors are unbounded here.",
+          "start_tick": 151,
+          "end_tick": 161,
+          "speed_floor_m_s": 0.06,
+          "ticks_whose_lower_bound_exceeds_floor": [
+            158,
+            159,
+            161
+          ],
+          "steps": [
+            {
+              "tick": 151,
+              "weighted_speed_m_s": 0.06581522412369849,
+              "lower_m_s": 0.03527836659275,
+              "upper_m_s": 0.09635208732386388,
+              "force_n": 143.83465003967285,
+              "net_xy_mm": [
+                0.0009766176798221948,
+                0.13162505474453123
+              ],
+              "component_error_mm": 0.061073726400248655,
+              "post_twist_speed_m_s": 0.012476667176378096,
+              "y_world_m": 512.074462890625,
+              "y_f32_spacing_mm": 0.06103515625,
+              "y_delta_pose_mm": 0.1220703125,
+              "foot_roll_deg": -0.00101485809185664,
+              "foot_roll_rate_world_x_rad_s": -0.06212346628308296
+            },
+            {
+              "tick": 152,
+              "weighted_speed_m_s": 0.06751273115441384,
+              "lower_m_s": 0.03697256882451953,
+              "upper_m_s": 0.09805289839366382,
+              "force_n": 142.38457107543945,
+              "net_xy_mm": [
+                -0.002196726449811956,
+                -0.13500753818533018
+              ],
+              "component_error_mm": 0.061080334478497804,
+              "post_twist_speed_m_s": 0.009171708771368598,
+              "y_world_m": 512.0743408203125,
+              "y_f32_spacing_mm": 0.06103515625,
+              "y_delta_pose_mm": -0.1220703125,
+              "foot_roll_deg": -0.020351915652640502,
+              "foot_roll_rate_world_x_rad_s": 0.13328729569911957
+            },
+            {
+              "tick": 153,
+              "weighted_speed_m_s": 0.06723517109916276,
+              "lower_m_s": 0.0366944017774371,
+              "upper_m_s": 0.09777594596526593,
+              "force_n": 131.33093214035034,
+              "net_xy_mm": [
+                0.0017491434351420826,
+                0.13445890039692363
+              ],
+              "component_error_mm": 0.06108154973220335,
+              "post_twist_speed_m_s": 0.005481836755657892,
+              "y_world_m": 512.074462890625,
+              "y_f32_spacing_mm": 0.06103515625,
+              "y_delta_pose_mm": 0.1220703125,
+              "foot_roll_deg": -0.0013111050091612004,
+              "foot_roll_rate_world_x_rad_s": 0.04884171113371849
+            },
+            {
+              "tick": 154,
+              "weighted_speed_m_s": 0.06631683268354045,
+              "lower_m_s": 0.03577890794235329,
+              "upper_m_s": 0.09685476234489039,
+              "force_n": 142.0614242553711,
+              "net_xy_mm": [
+                -0.0019164972453545623,
+                -0.13261974746731492
+              ],
+              "component_error_mm": 0.06107585932269702,
+              "post_twist_speed_m_s": 0.0105384220728104,
+              "y_world_m": 512.0743408203125,
+              "y_f32_spacing_mm": 0.06103515625,
+              "y_delta_pose_mm": -0.1220703125,
+              "foot_roll_deg": -0.01641540001149416,
+              "foot_roll_rate_world_x_rad_s": 0.1823241114616394
+            },
+            {
+              "tick": 155,
+              "weighted_speed_m_s": 0.06610613531890044,
+              "lower_m_s": 0.035568015615374655,
+              "upper_m_s": 0.09664426061502077,
+              "force_n": 135.3952465057373,
+              "net_xy_mm": [
+                0.0027086850194168845,
+                0.13218403582246363
+              ],
+              "component_error_mm": 0.06107625059221844,
+              "post_twist_speed_m_s": 0.009006766077886637,
+              "y_world_m": 512.074462890625,
+              "y_f32_spacing_mm": 0.06103515625,
+              "y_delta_pose_mm": 0.1220703125,
+              "foot_roll_deg": -0.0022746758786355665,
+              "foot_roll_rate_world_x_rad_s": 0.021775294095277786
+            },
+            {
+              "tick": 156,
+              "weighted_speed_m_s": 0.06634659634365982,
+              "lower_m_s": 0.03580851680262406,
+              "upper_m_s": 0.09688468087439987,
+              "force_n": 140.08217239379883,
+              "net_xy_mm": [
+                -0.00280697105404555,
+                -0.13266342867641956
+              ],
+              "component_error_mm": 0.06107616906147718,
+              "post_twist_speed_m_s": 0.00982287805397973,
+              "y_world_m": 512.0743408203125,
+              "y_f32_spacing_mm": 0.06103515625,
+              "y_delta_pose_mm": -0.1220703125,
+              "foot_roll_deg": -0.01764449044703828,
+              "foot_roll_rate_world_x_rad_s": 0.16651074588298798
+            },
+            {
+              "tick": 157,
+              "weighted_speed_m_s": 0.06639546940112004,
+              "lower_m_s": 0.03585654666555464,
+              "upper_m_s": 0.09693439768978702,
+              "force_n": 131.11669731140137,
+              "net_xy_mm": [
+                0.0030307948197319245,
+                0.13275614818156298
+              ],
+              "component_error_mm": 0.06107785657732491,
+              "post_twist_speed_m_s": 0.0074957132356845485,
+              "y_world_m": 512.074462890625,
+              "y_f32_spacing_mm": 0.06103515625,
+              "y_delta_pose_mm": 0.1220703125,
+              "foot_roll_deg": -0.0020819335565913323,
+              "foot_roll_rate_world_x_rad_s": 0.04019962251186371
+            },
+            {
+              "tick": 158,
+              "weighted_speed_m_s": 0.12737329070088088,
+              "lower_m_s": 0.09683526923888201,
+              "upper_m_s": 0.1579113171562191,
+              "force_n": 139.97995376586914,
+              "net_xy_mm": [
+                -0.002860633197799971,
+                -0.25473048927098846
+              ],
+              "component_error_mm": 0.06107605291067513,
+              "post_twist_speed_m_s": 0.010338002382156892,
+              "y_world_m": 512.07421875,
+              "y_f32_spacing_mm": 0.06103515625,
+              "y_delta_pose_mm": -0.244140625,
+              "foot_roll_deg": -0.017335372390158185,
+              "foot_roll_rate_world_x_rad_s": 0.17245063185691833
+            },
+            {
+              "tick": 159,
+              "weighted_speed_m_s": 0.10992644449730489,
+              "lower_m_s": 0.07937924386293706,
+              "upper_m_s": 0.14047364990118044,
+              "force_n": 122.15827178955078,
+              "net_xy_mm": [
+                0.004932914633494572,
+                0.21951279171167143
+              ],
+              "component_error_mm": 0.061094410796638916,
+              "post_twist_speed_m_s": 0.04576011905694269,
+              "y_world_m": 512.074462890625,
+              "y_f32_spacing_mm": 0.06103515625,
+              "y_delta_pose_mm": 0.244140625,
+              "foot_roll_deg": -0.0036496381241506943,
+              "foot_roll_rate_world_x_rad_s": 0.1689573973417282
+            },
+            {
+              "tick": 160,
+              "weighted_speed_m_s": 0.06451852911263624,
+              "lower_m_s": 0.03398286240798015,
+              "upper_m_s": 0.09505420188161572,
+              "force_n": 153.66350555419922,
+              "net_xy_mm": [
+                0.0008601477561983215,
+                -0.12903419015644452
+              ],
+              "component_error_mm": 0.06107134553795889,
+              "post_twist_speed_m_s": 0.0019678362732092856,
+              "y_world_m": 512.0743408203125,
+              "y_f32_spacing_mm": 0.06103515625,
+              "y_delta_pose_mm": -0.1220703125,
+              "foot_roll_deg": -0.014594316207302359,
+              "foot_roll_rate_world_x_rad_s": 0.013156557455658913
+            },
+            {
+              "tick": 161,
+              "weighted_speed_m_s": 0.12385630586964116,
+              "lower_m_s": 0.09332315128420154,
+              "upper_m_s": 0.15438946585183447,
+              "force_n": 129.49319458007812,
+              "net_xy_mm": [
+                0.001755178998290442,
+                0.24770638745354115
+              ],
+              "component_error_mm": 0.06106631996438633,
+              "post_twist_speed_m_s": 0.008204370140778431,
+              "y_world_m": 512.0745849609375,
+              "y_f32_spacing_mm": 0.06103515625,
+              "y_delta_pose_mm": 0.244140625,
+              "foot_roll_deg": -0.010508363457688621,
+              "foot_roll_rate_world_x_rad_s": 0.0008479126845486462
+            }
+          ]
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 65,
+      "course": "continuous",
+      "rise_m": 0.065,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1454,
+      "first_contact_tick": 1454,
+      "collision_on_first_contact": true,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 1207,
+        "time_s": 2.414,
+        "foot": "right",
+        "speed_m_s": 0.08857403087298876,
+        "top_load_n": 289.3180809020996,
+        "contiguous_ticks": 4,
+        "contiguous_path_m": 0.0007171272699943933,
+        "rolling_excess_path_m": 0.013026322308058955,
+        "exceeded": [
+          "rolling_excess_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_approach": 289.3180809020996
+        }
+      },
+      "material_max_path_mm": [
+        1.3570001551741824,
+        5.683236551980836
+      ],
+      "material_max_duration_ms": [
+        14,
+        16
+      ],
+      "material_max_window_mm": [
+        8.612303438764444,
+        13.270810417763782
+      ],
+      "prefix_outcome": "loaded_foot_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": {
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 1207,
+          "time_s": 2.414,
+          "foot": "right",
+          "speed_m_s": 0.0885740620442479,
+          "top_load_n": 289.3180809020996,
+          "contiguous_ticks": 4,
+          "contiguous_path_m": 0.0007171274535142486,
+          "rolling_excess_path_m": 0.0130263225261098,
+          "exceeded": [
+            "rolling_excess_path"
+          ]
+        },
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 89.92982326671726,
+            "net_tangent_xy_mm": [
+              1.7590601861256832,
+              1.063491698960783
+            ]
+          },
+          "right": {
+            "path_mm": 79.11762670307357,
+            "net_tangent_xy_mm": [
+              7.118866334948886,
+              1.492255269100334
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1454,
+        "cause": "foot_side_collision",
+        "link": "right_ankle_roll_link",
+        "normal_n": 1288.0511474609375,
+        "normal_w": [
+          -0.9202349185943604,
+          0.0,
+          0.39136651158332825
+        ],
+        "point_w": [
+          0.8500000238418579,
+          519.9800415039062,
+          0.06499999761581421
+        ],
+        "separation_m": -3.830529749393463e-05,
+        "surface": "iic_tread_1",
+        "time_s": 2.908,
+        "horizontal_normal_force_n": 1185.3096428290883
+      }
+    },
+    {
+      "slot": 66,
+      "course": "up",
+      "rise_m": 0.1,
+      "going_m": 0.3,
+      "outcome": "loaded_foot_slip",
+      "recorded_ticks": 836,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 836,
+        "time_s": 1.672,
+        "foot": "left",
+        "speed_m_s": 0.3813612119146032,
+        "top_load_n": 161.9488067626953,
+        "contiguous_ticks": 6,
+        "contiguous_path_m": 0.009097463400656406,
+        "rolling_excess_path_m": 0.008787267518573411,
+        "exceeded": [
+          "contiguous_path"
+        ],
+        "loaded_surfaces_n": {
+          "iic_approach": 161.9488067626953
+        }
+      },
+      "slip_material": null,
+      "material_max_path_mm": [
+        7.206322582968191,
+        1.103672638646183
+      ],
+      "material_max_duration_ms": [
+        18,
+        12
+      ],
+      "material_max_window_mm": [
+        10.15814377631133,
+        5.015848396676234
+      ],
+      "prefix_outcome": "censored_at_legacy_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 57.95760936452556,
+            "net_tangent_xy_mm": [
+              7.304185854295738,
+              0.8126022117763613
+            ]
+          },
+          "right": {
+            "path_mm": 54.16003240694197,
+            "net_tangent_xy_mm": [
+              0.9490816428840027,
+              -1.4678451290365213
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 67,
+      "course": "down",
+      "rise_m": 0.1,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1823,
+      "first_contact_tick": 1306,
+      "collision_on_first_contact": false,
+      "stable_first": true,
+      "ascent_levels": 0,
+      "descent_levels": 2,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        1.3490672322906214,
+        1.5317764908982645
+      ],
+      "material_max_duration_ms": [
+        12,
+        14
+      ],
+      "material_max_window_mm": [
+        7.646047232230832,
+        8.398111004841711
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 104.81611458055391,
+            "net_tangent_xy_mm": [
+              -0.0979530081615132,
+              0.7364111161512652
+            ]
+          },
+          "right": {
+            "path_mm": 94.98112463902072,
+            "net_tangent_xy_mm": [
+              -0.1122702259388527,
+              3.2473136307485864
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1823,
+        "cause": "foot_side_collision",
+        "link": "left_ankle_roll_link",
+        "normal_n": 19.824140548706055,
+        "normal_w": [
+          0.9999999403953552,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          1.149999976158142,
+          536.1275634765625,
+          0.21205541491508484
+        ],
+        "separation_m": 0.00013908324763178825,
+        "surface": "iic_tread_1",
+        "time_s": 3.646,
+        "horizontal_normal_force_n": 19.8241393670952
+      }
+    },
+    {
+      "slot": 68,
+      "course": "continuous",
+      "rise_m": 0.1,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1634,
+      "first_contact_tick": 1426,
+      "collision_on_first_contact": false,
+      "stable_first": true,
+      "ascent_levels": 1,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 474,
+        "time_s": 0.9480000000000001,
+        "foot": "left",
+        "speed_m_s": 0.0644233119009562,
+        "top_load_n": 182.46029663085938,
+        "contiguous_ticks": 11,
+        "contiguous_path_m": 0.0014090490915293604,
+        "rolling_excess_path_m": 0.003123137782375412,
+        "exceeded": [
+          "contiguous_duration"
+        ],
+        "loaded_surfaces_n": {
+          "iic_approach": 182.46029663085938
+        }
+      },
+      "material_max_path_mm": [
+        2.302452060608233,
+        1.893518275751173
+      ],
+      "material_max_duration_ms": [
+        34,
+        18
+      ],
+      "material_max_window_mm": [
+        7.0532195484416205,
+        7.397483208535845
+      ],
+      "prefix_outcome": "loaded_foot_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": {
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 474,
+          "time_s": 0.9480000000000001,
+          "foot": "left",
+          "speed_m_s": 0.06442329182968703,
+          "top_load_n": 182.46029663085938,
+          "contiguous_ticks": 11,
+          "contiguous_path_m": 0.0014090492162263074,
+          "rolling_excess_path_m": 0.0031231375400922736,
+          "exceeded": [
+            "contiguous_duration"
+          ]
+        },
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 97.63638063081821,
+            "net_tangent_xy_mm": [
+              0.6859263100907793,
+              0.06485896221712667
+            ]
+          },
+          "right": {
+            "path_mm": 83.89729996298382,
+            "net_tangent_xy_mm": [
+              0.9709846477940904,
+              0.29795447514253715
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1634,
+        "cause": "foot_side_collision",
+        "link": "right_ankle_roll_link",
+        "normal_n": 1146.2198486328125,
+        "normal_w": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          1.149999976158142,
+          544.0211791992188,
+          0.16894863545894623
+        ],
+        "separation_m": 0.0023148907348513603,
+        "surface": "iic_tread_2",
+        "time_s": 3.2680000000000002,
+        "horizontal_normal_force_n": 1146.2198486328125
+      }
+    },
+    {
+      "slot": 69,
+      "course": "up",
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1504,
+      "first_contact_tick": 1504,
+      "collision_on_first_contact": true,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        1.2371676962976135,
+        2.1591277096129162
+      ],
+      "material_max_duration_ms": [
+        12,
+        16
+      ],
+      "material_max_window_mm": [
+        7.997746262253205,
+        8.830688339668535
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 99.7173107022889,
+            "net_tangent_xy_mm": [
+              0.43094772696715394,
+              0.5598259160434834
+            ]
+          },
+          "right": {
+            "path_mm": 85.14060173820198,
+            "net_tangent_xy_mm": [
+              1.5764179743913642,
+              0.9481009940989784
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1504,
+        "cause": "foot_side_collision",
+        "link": "right_ankle_roll_link",
+        "normal_n": 685.5419311523438,
+        "normal_w": [
+          -0.9999999403953552,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          0.8500000238418579,
+          551.9199829101562,
+          0.10600984841585159
+        ],
+        "separation_m": 0.0026559485122561455,
+        "surface": "iic_tread_1",
+        "time_s": 3.008,
+        "horizontal_normal_force_n": 685.5418902908605
+      }
+    },
+    {
+      "slot": 70,
+      "course": "down",
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1300,
+      "first_contact_tick": 1300,
+      "collision_on_first_contact": true,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        1.382974401330056,
+        1.2556017257242345
+      ],
+      "material_max_duration_ms": [
+        10,
+        12
+      ],
+      "material_max_window_mm": [
+        7.47436239450895,
+        5.134159659539881
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 81.7536553866901,
+            "net_tangent_xy_mm": [
+              0.28441444362919993,
+              -1.0847894057334106
+            ]
+          },
+          "right": {
+            "path_mm": 57.52831386755172,
+            "net_tangent_xy_mm": [
+              0.6884513185101989,
+              -2.6498381908340387
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1300,
+        "cause": "foot_side_collision",
+        "link": "right_ankle_roll_link",
+        "normal_n": 203.3219757080078,
+        "normal_w": [
+          0.31241077184677124,
+          -0.014741393737494946,
+          0.9498327374458313
+        ],
+        "point_w": [
+          0.8500000238418579,
+          559.9215087890625,
+          0.5999999642372131
+        ],
+        "separation_m": -2.1940663827990647e-06,
+        "surface": "iic_upper_approach",
+        "time_s": 2.6,
+        "horizontal_normal_force_n": 63.59065004896761
+      }
+    },
+    {
+      "slot": 71,
+      "course": "continuous",
+      "rise_m": 0.15,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1720,
+      "first_contact_tick": 1670,
+      "collision_on_first_contact": false,
+      "stable_first": true,
+      "ascent_levels": 1,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        1.6399577562315222,
+        2.7375755778419557
+      ],
+      "material_max_duration_ms": [
+        16,
+        14
+      ],
+      "material_max_window_mm": [
+        7.407857737822308,
+        11.274175084704083
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 102.39591963973461,
+            "net_tangent_xy_mm": [
+              1.9101661782102117,
+              -0.07243182992053737
+            ]
+          },
+          "right": {
+            "path_mm": 112.75708961131656,
+            "net_tangent_xy_mm": [
+              5.912987325145022,
+              -0.3102061250724556
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1720,
+        "cause": "foot_side_collision",
+        "link": "right_ankle_roll_link",
+        "normal_n": 54.873329162597656,
+        "normal_w": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          0.8500000238418579,
+          568.0476684570312,
+          0.0280255489051342
+        ],
+        "separation_m": 0.0004154099151492119,
+        "surface": "iic_tread_1",
+        "time_s": 3.44,
+        "horizontal_normal_force_n": 54.873329162597656
+      }
+    },
+    {
+      "slot": 72,
+      "course": "up",
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "outcome": "deadline",
+      "recorded_ticks": 6000,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        1.5260287591505053,
+        1.2471703847004885
+      ],
+      "material_max_duration_ms": [
+        12,
+        14
+      ],
+      "material_max_window_mm": [
+        7.5171562035868575,
+        7.260812554620534
+      ],
+      "prefix_outcome": "deadline",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 333.54533461707445,
+            "net_tangent_xy_mm": [
+              3.22562541427211,
+              2.507666711305246
+            ]
+          },
+          "right": {
+            "path_mm": 308.38087841736683,
+            "net_tangent_xy_mm": [
+              -0.5247106106989444,
+              4.4798524725360895
+            ]
+          }
+        }
+      },
+      "contact": null
+    },
+    {
+      "slot": 73,
+      "course": "down",
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "outcome": "foot_side_collision",
+      "recorded_ticks": 1289,
+      "first_contact_tick": 1289,
+      "collision_on_first_contact": true,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": null,
+      "material_max_path_mm": [
+        1.5469847955352274,
+        1.076069242465967
+      ],
+      "material_max_duration_ms": [
+        12,
+        10
+      ],
+      "material_max_window_mm": [
+        4.706397976870921,
+        5.49683533577597
+      ],
+      "prefix_outcome": "foot_side_collision",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": null,
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 69.59363547960909,
+            "net_tangent_xy_mm": [
+              0.34658889677814575,
+              -0.15810284046929468
+            ]
+          },
+          "right": {
+            "path_mm": 59.99074014318578,
+            "net_tangent_xy_mm": [
+              0.17741126546601216,
+              0.6524450159800549
+            ]
+          }
+        }
+      },
+      "contact": {
+        "accepted_tick": 1289,
+        "cause": "foot_side_collision",
+        "link": "right_ankle_roll_link",
+        "normal_n": 311.0543518066406,
+        "normal_w": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "point_w": [
+          0.8500000238418579,
+          583.9717407226562,
+          0.7934109568595886
+        ],
+        "separation_m": 0.0006344867870211601,
+        "surface": "iic_upper_approach",
+        "time_s": 2.578,
+        "horizontal_normal_force_n": 311.0543518066406
+      }
+    },
+    {
+      "slot": 74,
+      "course": "continuous",
+      "rise_m": 0.2,
+      "going_m": 0.3,
+      "outcome": "deadline",
+      "recorded_ticks": 12000,
+      "first_contact_tick": null,
+      "collision_on_first_contact": false,
+      "stable_first": false,
+      "ascent_levels": 0,
+      "descent_levels": 0,
+      "stopped_s": 0.0,
+      "bilateral_s": 0.0,
+      "slip_old": null,
+      "slip_material": {
+        "cause": "loaded_foot_slip",
+        "accepted_tick": 3448,
+        "time_s": 6.896,
+        "foot": "left",
+        "speed_m_s": 0.06483753028834674,
+        "top_load_n": 164.43100929260254,
+        "contiguous_ticks": 11,
+        "contiguous_path_m": 0.0018125165511142169,
+        "rolling_excess_path_m": 0.005610160961477781,
+        "exceeded": [
+          "contiguous_duration"
+        ],
+        "loaded_surfaces_n": {
+          "iic_approach": 164.43100929260254
+        }
+      },
+      "material_max_path_mm": [
+        2.524990328162873,
+        1.5453660503554063
+      ],
+      "material_max_duration_ms": [
+        30,
+        12
+      ],
+      "material_max_window_mm": [
+        8.268165878677218,
+        7.297047995974649
+      ],
+      "prefix_outcome": "loaded_foot_slip",
+      "motion": {
+        "loaded_force_threshold_n": 32.70765907287598,
+        "first_witness": {
+          "cause": "loaded_foot_slip",
+          "accepted_tick": 3448,
+          "time_s": 6.896,
+          "foot": "left",
+          "speed_m_s": 0.06483732736877473,
+          "top_load_n": 164.43100929260254,
+          "contiguous_ticks": 11,
+          "contiguous_path_m": 0.001812514122612678,
+          "rolling_excess_path_m": 0.005610153077576452,
+          "exceeded": [
+            "contiguous_duration"
+          ]
+        },
+        "integrals_over_recorded_loaded_samples": {
+          "left": {
+            "path_mm": 669.6650234404614,
+            "net_tangent_xy_mm": [
+              2.306274537666265,
+              1.6931017012368412
+            ]
+          },
+          "right": {
+            "path_mm": 575.7943870773222,
+            "net_tangent_xy_mm": [
+              -1.3698959753518516,
+              -7.164135177056598
+            ]
+          }
+        }
+      },
+      "contact": null
+    }
+  ]
+}

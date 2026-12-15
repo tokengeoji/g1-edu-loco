@@ -1,0 +1,171 @@
+{
+  "schedule": "official-split-adaptive-v2",
+  "migrations": [
+    {
+      "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/optimizer-migration-v2/checkpoint-319.pt",
+      "sha256": "f8035af7ca9e1ab9fc77403a8430336826fcf2e5c5acc44c8b5d3b6ca19bb316",
+      "old_groups": 1,
+      "new_roles": [
+        "actor_encoder",
+        "critic",
+        "log_std"
+      ],
+      "new_rates": [
+        1e-05,
+        0.0003,
+        0.001
+      ],
+      "exact_adam_state_count": 23,
+      "all_moment_sha256": "bfe3c5664e8ca2d55591180b291c883dcfed043d685aaf6bf3b47fcdc3308ede",
+      "update": 319,
+      "warmup_remaining": 3
+    },
+    {
+      "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/recovery-roadmap/ppo/adaptive-273.pt",
+      "sha256": "946fca25faa40125d82fc36c467bc9c649bfd1580f4a7273d27df6195f7fe318",
+      "old_groups": 2,
+      "new_roles": [
+        "actor_encoder",
+        "critic",
+        "log_std"
+      ],
+      "new_rates": [
+        1e-05,
+        0.0003,
+        0.001
+      ],
+      "exact_adam_state_count": 23,
+      "all_moment_sha256": "bad0b5c017662642724ce90887552a18e4f507b316bb30516c3f86f06f700cc0",
+      "update": 273,
+      "warmup_remaining": 3
+    },
+    {
+      "path": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/378968e429da7069a3ed/investigation/optimizer/parent-309.pt",
+      "sha256": "0e927bebf561b39c4be9d4a8149b498f7c4a33af6aa707b7c6dbcff765c8aeb0",
+      "old_groups": 1,
+      "new_roles": [
+        "actor_encoder",
+        "critic",
+        "log_std"
+      ],
+      "new_rates": [
+        1e-05,
+        0.0003,
+        0.001
+      ],
+      "exact_adam_state_count": 23,
+      "all_moment_sha256": "0aa245de0cfc36a6f6f1319920865aa55d6602e8e0e6d15827c011cc75f4f488",
+      "update": 309,
+      "warmup_remaining": 3
+    }
+  ],
+  "samples": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/378968e429da7069a3ed/investigation/optimizer/rollout-310.npz",
+  "samples_sha256": "63099a15b2399c6718ae1f062ebb7e81b2af876ad3b36e430aa4336a23d588e2",
+  "decisions": 14898,
+  "cpu_minibatch_seed": 310,
+  "replay": [
+    {
+      "replay_index": 1,
+      "component_max_abs_change": {
+        "actor": 0.0,
+        "encoder": 0.0,
+        "critic": 0.022926392033696175,
+        "log_std": 0.0
+      },
+      "critic_only": true,
+      "optimizer_steps": 20,
+      "warmup_rollouts_remaining": 2,
+      "post_update_exact_kl": 0.0,
+      "learning_rate": 1e-05,
+      "next_learning_rate": 1e-05,
+      "critic_lr": 0.0003,
+      "accepted_log_std_lr": 0.001,
+      "next_log_std_lr": 0.001,
+      "min_action_std": 0.05003920942544937,
+      "max_action_std": 0.05006637051701546,
+      "rejected_ppo_candidates": [],
+      "restored_checkpoint": "/workspace/runs/isaac-g1-official-stair-ft-v1/optimizer-migration-v2/offline-verify/after-one-warmup.pt",
+      "restored_checkpoint_sha256": "d2d823868d1b8d9bb186019027ae0469faffb8c7c9ce250856e722e574e15996"
+    },
+    {
+      "replay_index": 2,
+      "component_max_abs_change": {
+        "actor": 0.0,
+        "encoder": 0.0,
+        "critic": 0.020031478255987167,
+        "log_std": 0.0
+      },
+      "critic_only": true,
+      "optimizer_steps": 20,
+      "warmup_rollouts_remaining": 1,
+      "post_update_exact_kl": 0.0,
+      "learning_rate": 1e-05,
+      "next_learning_rate": 1e-05,
+      "critic_lr": 0.0003,
+      "accepted_log_std_lr": 0.001,
+      "next_log_std_lr": 0.001,
+      "min_action_std": 0.05003920942544937,
+      "max_action_std": 0.05006637051701546,
+      "rejected_ppo_candidates": []
+    },
+    {
+      "replay_index": 3,
+      "component_max_abs_change": {
+        "actor": 0.0,
+        "encoder": 0.0,
+        "critic": 0.018528256565332413,
+        "log_std": 0.0
+      },
+      "critic_only": true,
+      "optimizer_steps": 20,
+      "warmup_rollouts_remaining": 0,
+      "post_update_exact_kl": 0.0,
+      "learning_rate": 1e-05,
+      "next_learning_rate": 1e-05,
+      "critic_lr": 0.0003,
+      "accepted_log_std_lr": 0.001,
+      "next_log_std_lr": 0.001,
+      "min_action_std": 0.05003920942544937,
+      "max_action_std": 0.05006637051701546,
+      "rejected_ppo_candidates": []
+    },
+    {
+      "replay_index": 4,
+      "component_max_abs_change": {
+        "actor": 0.00019675865769386292,
+        "encoder": 0.0001742243766784668,
+        "critic": 0.01690741255879402,
+        "log_std": 0.018649578094482422
+      },
+      "critic_only": false,
+      "optimizer_steps": 20,
+      "warmup_rollouts_remaining": 0,
+      "post_update_exact_kl": 0.009053930640220642,
+      "learning_rate": 2.5e-06,
+      "next_learning_rate": 6.6666666666666675e-06,
+      "critic_lr": 0.0003,
+      "accepted_log_std_lr": 0.00025,
+      "next_log_std_lr": 0.001,
+      "min_action_std": 0.04964209720492363,
+      "max_action_std": 0.05099443718791008,
+      "rejected_ppo_candidates": [
+        {
+          "learning_rate": 1e-05,
+          "reason": "minibatch_kl",
+          "exact_kl": null,
+          "minibatch_kl": 0.02621268481016159,
+          "discarded_minibatches": 3,
+          "log_std_lr": 0.001
+        },
+        {
+          "learning_rate": 5e-06,
+          "reason": "full_rollout_kl",
+          "exact_kl": 0.012158297002315521,
+          "discarded_minibatches": 20,
+          "log_std_lr": 0.0005
+        }
+      ]
+    }
+  ],
+  "scope": "Four offline optimizer calls on the same sealed PPO310 batch to test warm-up and resume, without physics recollection."
+}

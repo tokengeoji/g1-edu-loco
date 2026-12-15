@@ -1,0 +1,150 @@
+{
+  "update": 220,
+  "run_id": "isaac-g1-official-stair-ft-v1/update-00000220-2427c059f513-primary",
+  "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/591c4dfb30ac2d9fcc516d34fa469e23d5fd0527db95a94aace8b0ef5f416acd/receipt.json",
+  "raw_archive": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/591c4dfb30ac2d9fcc516d34fa469e23d5fd0527db95a94aace8b0ef5f416acd/episodes.npz",
+  "checkpoint": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/trace-checkpoints/2427c059f513fdf92cd67cd01dfbf8249a8e1bc7ff3e372d0f8e9e3327bb516b.pt",
+  "sha256": {
+    "checkpoint": "2427c059f513fdf92cd67cd01dfbf8249a8e1bc7ff3e372d0f8e9e3327bb516b",
+    "receipt": "591c4dfb30ac2d9fcc516d34fa469e23d5fd0527db95a94aace8b0ef5f416acd",
+    "archive": "7ce2e923620b0f1497fb4c41c4ca33e14158e9d25247b32b4a85e8e452eeaaec",
+    "behavior_policy": "c2d18e1f8b1c1d34842f3fafd634a7501a053226674d078251849038e61396f6"
+  },
+  "seed": 31001,
+  "initialization_mode": "author-stair-onnx-finetune-v1",
+  "checkpoint_actor_encoder_equal_archived_policy": true,
+  "optimizer_steps": 4378,
+  "training_transitions": 2340252,
+  "deterministic_mean_equal_all_actions": true,
+  "all_action_commands_verified": true,
+  "physics_dt_s": 0.002,
+  "initial_states_compact_sorted_json_sha256": "e76fbcc505b9926a159cffbd8b7b1e1517ac3966b910342bfe2b93b58a734e2f",
+  "unique_course_conditions": 75,
+  "initial_torso_to_riser_m": [
+    0.8539634914137423,
+    0.8539634914137423
+  ],
+  "accepted_tick_time_convention": "tick k ends at k * 0.002 s; velocity average uses k-50,...,k-1; group median across lanes",
+  "first_contact_definition": "Earliest positive load on any tread or the descending departure lip, simultaneous contacts grouped",
+  "first_contact_time_s": [
+    2.336,
+    2.622
+  ],
+  "first_contact_observed": 75,
+  "forward_command_counts_at_first_contact_m_s": {
+    "0.5": 75
+  },
+  "all": {
+    "attempts": 75,
+    "collision_on_first": {
+      "n": 56,
+      "median_pre100ms_mean_torso_vx_m_s": 0.5241978138685226
+    },
+    "cleared_first_contact": {
+      "n": 19,
+      "median_pre100ms_mean_torso_vx_m_s": 0.6431192827224731
+    },
+    "stable_first_support": 14,
+    "safe_complete": 0,
+    "outcomes": {
+      "foot_side_collision": 71,
+      "course_exit": 2,
+      "loaded_foot_slip": 2
+    }
+  },
+  "by_course": {
+    "up": {
+      "attempts": 25,
+      "collision_on_first": {
+        "n": 19,
+        "median_pre100ms_mean_torso_vx_m_s": 0.5125043731927872
+      },
+      "cleared_first_contact": {
+        "n": 6,
+        "median_pre100ms_mean_torso_vx_m_s": 0.6363543355464936
+      },
+      "stable_first_support": 6,
+      "safe_complete": 0,
+      "outcomes": {
+        "foot_side_collision": 25
+      }
+    },
+    "down": {
+      "attempts": 25,
+      "collision_on_first": {
+        "n": 20,
+        "median_pre100ms_mean_torso_vx_m_s": 0.640451374053955
+      },
+      "cleared_first_contact": {
+        "n": 5,
+        "median_pre100ms_mean_torso_vx_m_s": 0.7320194578170777
+      },
+      "stable_first_support": 2,
+      "safe_complete": 0,
+      "outcomes": {
+        "course_exit": 2,
+        "foot_side_collision": 23
+      }
+    },
+    "continuous": {
+      "attempts": 25,
+      "collision_on_first": {
+        "n": 17,
+        "median_pre100ms_mean_torso_vx_m_s": 0.5175462257862091
+      },
+      "cleared_first_contact": {
+        "n": 8,
+        "median_pre100ms_mean_torso_vx_m_s": 0.6397185897827149
+      },
+      "stable_first_support": 6,
+      "safe_complete": 0,
+      "outcomes": {
+        "foot_side_collision": 23,
+        "loaded_foot_slip": 2
+      }
+    }
+  },
+  "production_clock": {
+    "forward_intervals_s": [
+      [
+        1.0,
+        5.9
+      ],
+      [
+        7.9,
+        12.3
+      ]
+    ],
+    "horizon_s": {
+      "up": [
+        12.0
+      ],
+      "down": [
+        12.0
+      ],
+      "continuous": [
+        24.0
+      ]
+    },
+    "stable_stop_s": 1.0,
+    "latest_stable_stop_start_s_for_standalone_after_stepping": 6.9
+  },
+  "baseline_reward": {
+    "safe_finish": 4.0,
+    "time_per_s": -0.02,
+    "failed_trials_time_cost": {
+      "up": [
+        -0.24
+      ],
+      "down": [
+        -0.24
+      ],
+      "continuous": [
+        -0.48
+      ]
+    },
+    "unfinished": -3.0,
+    "hazard": -0.5
+  },
+  "last_accepted_termination_s": 5.628
+}

@@ -1,0 +1,140 @@
+{
+  "raw": "/workspace/runs/isaac-g1-official-stair-ft-v1/recovery-roadmap/dynamics/domain/readback.json",
+  "sha256": "234ca63e7eaa5f988b4ee01b783c905c9b9b3656c08195afb5dce74a929aa1ae",
+  "lanes": 4,
+  "layout": "centered",
+  "seed": 31001,
+  "profiles": {
+    "terrain-friction-v1": {
+      "sample_sha256": "7e042486dd5567aa75f0f3ddbce88975e536ec91cf19fab6d3691f72b747f3fa",
+      "seed": 31001,
+      "rollout": 12,
+      "repeat_identical": true,
+      "restored_profile": "nominal",
+      "static_dynamic_train": [
+        [
+          1.1431218385696411,
+          1.1431218385696411
+        ],
+        [
+          0.768222451210022,
+          0.768222451210022
+        ],
+        [
+          0.73096764087677,
+          0.73096764087677
+        ],
+        [
+          0.611081063747406,
+          0.611081063747406
+        ]
+      ],
+      "static_dynamic_nominal": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ]
+    },
+    "link-mass-v1": {
+      "sample_sha256": "c785746b58531385aed7fe6a75afafe142bcae5180bf0a8ebdf293867a074d8f",
+      "seed": 31001,
+      "rollout": 12,
+      "repeat_identical": true,
+      "restored_profile": "nominal",
+      "measured_mass_factor_min_max": [
+        0.9011862733726724,
+        1.0998121154475338
+      ],
+      "max_inertia_error_kg_m2": 2.9802322387695312e-08,
+      "articulations_links": [
+        4,
+        30
+      ]
+    },
+    "link-com-v1": {
+      "sample_sha256": "d5a0afa58740882d3db5d98bb2477e5ba80f5596e614f292be6516d5ea7a43c3",
+      "seed": 31001,
+      "rollout": 12,
+      "repeat_identical": true,
+      "restored_profile": "nominal",
+      "measured_com_scale_min_max": [
+        0.9003388330983633,
+        1.0992472225761607
+      ],
+      "max_horizontal_offset_change_m": 0.006287674247664741
+    },
+    "pd-gains-v1": {
+      "sample_sha256": "887a049be85cf0b13884b5aa3bf783d7bd19114bf2892e5daf72c35ca04b76cb",
+      "seed": 31001,
+      "rollout": 12,
+      "repeat_identical": true,
+      "restored_profile": "nominal",
+      "explicit_kp_factor_min_max": [
+        0.9021702084120375,
+        1.0974939697185986
+      ],
+      "explicit_kd_factor_min_max": [
+        0.9064091680173321,
+        1.099524764803451
+      ],
+      "max_requested_vs_engine_pd_torque_error_nm": 0.0
+    },
+    "entry-pose-v1": {
+      "sample_sha256": "ed14e14b2e17fcdde0b1a5febac79ce78eadf5c4a6bcca97199d2a1131a73736",
+      "seed": 31001,
+      "rollout": 12,
+      "repeat_identical": true,
+      "restored_profile": "nominal",
+      "measured_y_m": [
+        0.03455010362085886,
+        -0.026015758514404297,
+        -0.023563861846923828,
+        0.08160972595214844
+      ],
+      "measured_yaw_deg": [
+        4.362425241884725,
+        -0.9369335288131709,
+        -3.1979369240363087,
+        -2.103369222884148
+      ]
+    },
+    "lateral-push-v1": {
+      "sample_sha256": "d27282354a6b7c139128ad53b73442d8f03ba77aa2cc2fab1077c06193778087",
+      "seed": 31001,
+      "rollout": 12,
+      "repeat_identical": true,
+      "restored_profile": "nominal",
+      "measured_horizontal_momentum_kg_m_s": [
+        7.209139951669385e-10,
+        0.031499508768320084,
+        -3.0462921074558835e-10,
+        2.9674307455707094e-10
+      ],
+      "requested_horizontal_impulse_ns": [
+        -0.0,
+        0.031499523860468,
+        -0.0,
+        -0.0
+      ],
+      "applied_push_ticks": [
+        0,
+        1,
+        0,
+        0
+      ]
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "applicable_episode_ids": "lab-episodes.csv:episode_id",
+  "origin": "derived from recorded parameters and recorded rollout implementation",
+  "projection": "pixels indexed from 0 at pixel centres: u=cx-fx*y_left/x_forward, v=cy-fy*z_up/x_forward",
+  "camera_manifest_fields": {
+    "policy_grid_px": [
+      64,
+      36
+    ],
+    "policy_grid_fov_deg": [
+      89.51,
+      58.29
+    ],
+    "nominal_mount_xyz_m": [
+      0.0487988662332928,
+      0.01,
+      0.4378029937970051
+    ],
+    "nominal_mount_quat_wxyz": [
+      0.9135367613482678,
+      0.004363309284746571,
+      0.4067366430758002,
+      0.0
+    ],
+    "physical_working_axial_range_m": [
+      0.3,
+      3.0
+    ],
+    "depth_unit_m": 0.001,
+    "capture_hz": 30,
+    "inference_hz": 50.0,
+    "encoder_saturation_m": 2.5
+  },
+  "policy_grid_intrinsics_px": {
+    "fx": 32.27484455274346,
+    "fy": 32.27993035302263,
+    "cx": 31.5,
+    "cy": 17.5
+  },
+  "encoder_crop_intrinsics_px": {
+    "fx": 32.27484455274346,
+    "fy": 32.27993035302263,
+    "cx": 15.5,
+    "cy": -0.5
+  },
+  "threshold_source": "simulation/policy/rollout.py; source hashes in each original manifest",
+  "evaluator": {
+    "fall_if_torso_z_below_m": 0.4,
+    "fall_if_torso_up_z_below": 0.5,
+    "fall_if_any_nonfinite_qpos": true,
+    "landing_x_closed_interval": [
+      "course.finish_x_m",
+      "course.landing_end_x_m"
+    ],
+    "landing_abs_y_below": "course.width_m/2",
+    "landing_torso_up_z_above": 0.8,
+    "landing_torso_z_above": "course.landing_z_m + 0.5 m",
+    "both_feet_most_recent_landing_contact_age_below_s": 0.5,
+    "continuous_on_top_at_least_s": 0.25,
+    "scoring_tick_s": 0.02,
+    "hold_requires_both_feet_current_landing_contact": true,
+    "hold_world_horizontal_torso_speed_at_most_m_s": 0.1,
+    "required_hold_s": "manifest.landing_hold_s",
+    "rollout_limit_s": "manifest.duration_limit_s"
+  }
+}

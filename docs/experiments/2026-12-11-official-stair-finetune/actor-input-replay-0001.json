@@ -1,0 +1,67 @@
+{
+  "checkpoint_sha256": "0768a385dde14c886af318be453cce2a13fa12f33ecd0fc3d415bfbebf0af163",
+  "dataset_sha256": "43c45aef70b0333bb32e8da50058603dcaf109125994b4fad17463fbc1ac3195",
+  "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/training/partial-traces/all-rollouts/3a760db563ab401380657a496972d78391810826ab1fb8d7173287b0ab119034/receipt.json",
+  "policy_mode": "student_mean",
+  "action_rows": 10801,
+  "lanes": 75,
+  "command_protocol": "operator-clock-v1",
+  "operator_clock_active_rows_per_phase": [
+    3708,
+    7093,
+    0,
+    0,
+    0
+  ],
+  "body_channels_per_tick": [
+    [
+      "base_ang_vel",
+      3
+    ],
+    [
+      "projected_gravity",
+      3
+    ],
+    [
+      "velocity_commands",
+      3
+    ],
+    [
+      "joint_pos",
+      29
+    ],
+    [
+      "joint_vel",
+      29
+    ],
+    [
+      "actions",
+      29
+    ]
+  ],
+  "body_history_shape": [
+    8,
+    96
+  ],
+  "body_packing": "term-major",
+  "depth_shape": [
+    8,
+    18,
+    32
+  ],
+  "body_max_abs": 0.0,
+  "mean_action_replay_max_abs": 3.337860107421875e-06,
+  "mean_action_replay_rmse": 1.7307851436240998e-07,
+  "critic": {
+    "dim": 776,
+    "shared_with_actor": "768 proprioceptive history channels",
+    "privileged": [
+      "remaining time",
+      "three course flags",
+      "rise/0.15",
+      "normalized torso x, y, z"
+    ],
+    "input_to_actor": false
+  },
+  "training_only": "The generic trainer supports privileged approach-teacher masking. It does not enter this actor. Official fine-tuning requires teacher-free PPO."
+}

@@ -1,0 +1,1994 @@
+{
+  "method": "A PhysX contact point is transformed into the impact foot link frame at the terminal accepted tick, held fixed in that frame, and projected by the archived earlier poses. Horizontal velocity is the finite difference between the last two strictly pre-impact ticks. Translation and rotation terms are kinematic contributions, not causal effects of a single joint.",
+  "reports": {
+    "treatment": {
+      "receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/367ff94fb5a176505141/investigation/ab/treatment/partial-traces/all-rollouts/b3b59b81220017e2f70764153020153cfbcec329694d7558ab106cc2796b0af0/receipt.json",
+      "receipt_sha256": "b3b59b81220017e2f70764153020153cfbcec329694d7558ab106cc2796b0af0",
+      "dataset_sha256": "c4ef809b4eef796f90c5fd240687fe11bb0986521100da3a488213e8ec841100",
+      "checkpoint_sha256": "4cf6b3eb5eeac6e941a740fe5d691478ca5e89d4bfcb867e26757d7d9a3d8ccc",
+      "trials": 75,
+      "descent_trials": 25,
+      "accepted_guard_witness_validation": "stair_first_contact.analyze on recorded raw contact points",
+      "summary": {
+        "lip_impacts": 21,
+        "right_foot": 21,
+        "impact_behind_ankle": 21,
+        "striking_ankle_ahead_of_other": 21,
+        "first_forward_crossing_over_lip": 21,
+        "moving_backward_before_impact": 21,
+        "below_lip_before_impact": 21,
+        "translation_dominates_reverse": 21,
+        "rotation_dominates_reverse": 0,
+        "seconds_from_peak_forward_reach_to_impact": {
+          "n": 21,
+          "min": 0.024,
+          "median": 0.068,
+          "max": 0.088
+        },
+        "leading_ankle_distance_m": {
+          "n": 21,
+          "min": 0.3187229633331299,
+          "median": 0.33370810747146606,
+          "max": 0.3804190754890442
+        },
+        "back_projected_witness_vx_m_s": {
+          "n": 21,
+          "min": -1.0674317490075302,
+          "median": -0.579883988794827,
+          "max": -0.08353104737851558
+        },
+        "ankle_translation_vx_m_s": {
+          "n": 21,
+          "min": -1.0363459587097168,
+          "median": -0.5720853805541992,
+          "max": -0.13905763626098633
+        },
+        "rotation_contribution_vx_m_s": {
+          "n": 21,
+          "min": -0.031085790297848137,
+          "median": -0.01026343654785683,
+          "max": 0.12169310751937445
+        },
+        "corrected_toe_clearance_at_lip_m": {
+          "n": 21,
+          "min": 0.05702414403974887,
+          "median": 0.07903155256956984,
+          "max": 0.08188904078344117
+        },
+        "back_projected_witness_clearance_at_forward_crossing_m": {
+          "n": 21,
+          "min": 0.01702547854972527,
+          "median": 0.06433877933897691,
+          "max": 0.09694684862826672
+        }
+      },
+      "cases": [
+        {
+          "foot": "right",
+          "impact_tick": 1230,
+          "generating_policy_action_tick": 1220,
+          "contact_point_in_ankle_frame_m": [
+            -0.05520123473696216,
+            0.02474447277647829,
+            -0.02973156677847235
+          ],
+          "first_preimpact_forward_crossing": {
+            "bracket_ticks": [
+              1200,
+              1201
+            ],
+            "clearance_m": 0.031140986602124398
+          },
+          "last_preimpact": {
+            "tick": 1229,
+            "x_from_edge_m": 0.000168619297860384,
+            "z_from_lip_m": -0.0008534369013290521,
+            "striking_minus_other_ankle_x_m": 0.3320077061653137,
+            "max_prior_x_from_edge_m": 0.004065188186315627,
+            "max_prior_x_tick": 1215,
+            "vx_m_s": -0.2545758263791664,
+            "ankle_translation_vx_m_s": -0.2466440200805664,
+            "ankle_rotation_contribution_vx_m_s": -0.007931806298579203
+          },
+          "witness_z_from_lip_m": -0.0021252131462097257,
+          "slot": 4,
+          "rise_m": 0.065,
+          "going_m": 0.25,
+          "pre_first_contact_toe_clearance_m": 0.06699007180096667,
+          "old_reported_edge_clearance_m": 0.13199007180096667
+        },
+        {
+          "foot": "right",
+          "impact_tick": 1268,
+          "generating_policy_action_tick": 1260,
+          "contact_point_in_ankle_frame_m": [
+            -0.05529656066086208,
+            0.024922402337163474,
+            -0.029873606137100443
+          ],
+          "first_preimpact_forward_crossing": {
+            "bracket_ticks": [
+              1211,
+              1212
+            ],
+            "clearance_m": 0.06281940416996194
+          },
+          "last_preimpact": {
+            "tick": 1267,
+            "x_from_edge_m": 0.0006645008114288808,
+            "z_from_lip_m": -0.021903005832918765,
+            "striking_minus_other_ankle_x_m": 0.3336760997772217,
+            "max_prior_x_from_edge_m": 0.020772200586501754,
+            "max_prior_x_tick": 1236,
+            "vx_m_s": -0.5678736539360685,
+            "ankle_translation_vx_m_s": -0.559777021408081,
+            "ankle_rotation_contribution_vx_m_s": -0.008096632527987424
+          },
+          "witness_z_from_lip_m": -0.023510330915451072,
+          "slot": 7,
+          "rise_m": 0.1,
+          "going_m": 0.25,
+          "pre_first_contact_toe_clearance_m": 0.08036993075119164,
+          "old_reported_edge_clearance_m": 0.18036993075119162
+        },
+        {
+          "foot": "right",
+          "impact_tick": 1288,
+          "generating_policy_action_tick": 1280,
+          "contact_point_in_ankle_frame_m": [
+            -0.055354249973150325,
+            0.02512138333016481,
+            -0.03009393033689202
+          ],
+          "first_preimpact_forward_crossing": {
+            "bracket_ticks": [
+              1221,
+              1222
+            ],
+            "clearance_m": 0.07795768502803971
+          },
+          "last_preimpact": {
+            "tick": 1287,
+            "x_from_edge_m": 0.0005392340742158552,
+            "z_from_lip_m": -0.04040430972807996,
+            "striking_minus_other_ankle_x_m": 0.3563811779022217,
+            "max_prior_x_from_edge_m": 0.03137814369138503,
+            "max_prior_x_tick": 1251,
+            "vx_m_s": -0.7521240628929893,
+            "ankle_translation_vx_m_s": -0.7371604442596436,
+            "ankle_rotation_contribution_vx_m_s": -0.014963618633366538
+          },
+          "witness_z_from_lip_m": -0.04218546152114866,
+          "slot": 10,
+          "rise_m": 0.15,
+          "going_m": 0.25,
+          "pre_first_contact_toe_clearance_m": 0.0802109613970784,
+          "old_reported_edge_clearance_m": 0.23021096139707842
+        },
+        {
+          "foot": "right",
+          "impact_tick": 1298,
+          "generating_policy_action_tick": 1290,
+          "contact_point_in_ankle_frame_m": [
+            -0.05559017505089009,
+            0.025258312384542677,
+            -0.02942382319711405
+          ],
+          "first_preimpact_forward_crossing": {
+            "bracket_ticks": [
+              1221,
+              1222
+            ],
+            "clearance_m": 0.09694684862826672
+          },
+          "last_preimpact": {
+            "tick": 1297,
+            "x_from_edge_m": 0.0019533325303769944,
+            "z_from_lip_m": -0.06605617969508126,
+            "striking_minus_other_ankle_x_m": 0.38037991523742676,
+            "max_prior_x_from_edge_m": 0.05356364403106373,
+            "max_prior_x_tick": 1254,
+            "vx_m_s": -1.0674317490075302,
+            "ankle_translation_vx_m_s": -1.0363459587097168,
+            "ankle_rotation_contribution_vx_m_s": -0.031085790297848137
+          },
+          "witness_z_from_lip_m": -0.06858520507812504,
+          "slot": 13,
+          "rise_m": 0.2,
+          "going_m": 0.25,
+          "pre_first_contact_toe_clearance_m": 0.08009880249723988,
+          "old_reported_edge_clearance_m": 0.28009880249723984
+        },
+        {
+          "foot": "right",
+          "impact_tick": 1243,
+          "generating_policy_action_tick": 1240,
+          "contact_point_in_ankle_frame_m": [
+            -0.05518526364536071,
+            0.025295725636093835,
+            -0.02823114915472122
+          ],
+          "first_preimpact_forward_crossing": {
+            "bracket_ticks": [
+              1200,
+              1201
+            ],
+            "clearance_m": 0.02550746395133267
+          },
+          "last_preimpact": {
+            "tick": 1242,
+            "x_from_edge_m": 0.0002874935116542465,
+            "z_from_lip_m": -0.024718878679819534,
+            "striking_minus_other_ankle_x_m": 0.3187229633331299,
+            "max_prior_x_from_edge_m": 0.0067209329098927295,
+            "max_prior_x_tick": 1219,
+            "vx_m_s": -0.1658098965546806,
+            "ankle_translation_vx_m_s": -0.2875030040740967,
+            "ankle_rotation_contribution_vx_m_s": 0.12169310751937445
+          },
+          "witness_z_from_lip_m": -0.027019557356834423,
+          "slot": 16,
+          "rise_m": 0.05,
+          "going_m": 0.26,
+          "pre_first_contact_toe_clearance_m": 0.05942192391566353,
+          "old_reported_edge_clearance_m": 0.10942192391566352
+        },
+        {
+          "foot": "right",
+          "impact_tick": 1231,
+          "generating_policy_action_tick": 1230,
+          "contact_point_in_ankle_frame_m": [
+            -0.05520975144930649,
+            0.024637082908699686,
+            -0.02966482097374251
+          ],
+          "first_preimpact_forward_crossing": {
+            "bracket_ticks": [
+              1203,
+              1204
+            ],
+            "clearance_m": 0.030363543338407857
+          },
+          "last_preimpact": {
+            "tick": 1230,
+            "x_from_edge_m": 0.0004790489975285972,
+            "z_from_lip_m": -9.595829970454606e-05,
+            "striking_minus_other_ankle_x_m": 0.332769513130188,
+            "max_prior_x_from_edge_m": 0.003999226708577774,
+            "max_prior_x_tick": 1216,
+            "vx_m_s": -0.24205715166669695,
+            "ankle_translation_vx_m_s": -0.2333521842956543,
+            "ankle_rotation_contribution_vx_m_s": -0.008704967371077343
+          },
+          "witness_z_from_lip_m": -0.0014217591285705655,
+          "slot": 19,
+          "rise_m": 0.065,
+          "going_m": 0.26,
+          "pre_first_contact_toe_clearance_m": 0.06649539717107456,
+          "old_reported_edge_clearance_m": 0.13149539717107456
+        },
+        {
+          "foot": "right",
+          "impact_tick": 1274,
+          "generating_policy_action_tick": 1270,
+          "contact_point_in_ankle_frame_m": [
+            -0.05540659085525318,
+            0.024922635750853062,
+            -0.029688130862969703
+          ],
+          "first_preimpact_forward_crossing": {
+            "bracket_ticks": [
+              1212,
+              1213
+            ],
+            "clearance_m": 0.06433877933897691
+          },
+          "last_preimpact": {
+            "tick": 1273,
+            "x_from_edge_m": 0.0011882256491250187,
+            "z_from_lip_m": -0.025733165872699804,
+            "striking_minus_other_ankle_x_m": 0.32719892263412476,
+            "max_prior_x_from_edge_m": 0.024046033899556396,
+            "max_prior_x_tick": 1239,
+            "vx_m_s": -0.579883988794827,
+            "ankle_translation_vx_m_s": -0.5720853805541992,
+            "ankle_rotation_contribution_vx_m_s": -0.007798608240620897
+          },
+          "witness_z_from_lip_m": -0.02752935290336611,
+          "slot": 22,
+          "rise_m": 0.1,
+          "going_m": 0.26,
+          "pre_first_contact_toe_clearance_m": 0.08115624889800721,
+          "old_reported_edge_clearance_m": 0.1811562488980072
+        },
+        {
+          "foot": "right",
+          "impact_tick": 1283,
+          "generating_policy_action_tick": 1280,
+          "contact_point_in_ankle_frame_m": [
+            -0.05538497000446182,
+            0.0249888001898176,
+            -0.029998286999989902
+          ],
+          "first_preimpact_forward_crossing": {
+            "bracket_ticks": [
+              1222,
+              1223
+            ],
+            "clearance_m": 0.07334670315304215
+          },
+          "last_preimpact": {
+            "tick": 1282,
+            "x_from_edge_m": 0.0007350174787208452,
+            "z_from_lip_m": -0.03166487575680332,
+            "striking_minus_other_ankle_x_m": 0.3605791926383972,
+            "max_prior_x_from_edge_m": 0.024622683498598752,
+            "max_prior_x_tick": 1249,
+            "vx_m_s": -0.6786210360654743,
+            "ankle_translation_vx_m_s": -0.6688237190246582,
+            "ankle_rotation_contribution_vx_m_s": -0.009797317040857734
+          },
+          "witness_z_from_lip_m": -0.0334897994995117,
+          "slot": 25,
+          "rise_m": 0.15,
+          "going_m": 0.26,
+          "pre_first_contact_toe_clearance_m": 0.0781447412158306,
+          "old_reported_edge_clearance_m": 0.22814474121583062
+        },
+        {
+          "foot": "right",
+          "impact_tick": 1294,
+          "generating_policy_action_tick": 1290,
+          "contact_point_in_ankle_frame_m": [
+            -0.05576505668233325,
+            0.025169763546813696,
+            -0.029452427705823323
+          ],
+          "first_preimpact_forward_crossing": {
+            "bracket_ticks": [
+              1222,
+              1223
+            ],
+            "clearance_m": 0.09098698454212278
+          },
+          "last_preimpact": {
+            "tick": 1293,
+            "x_from_edge_m": 0.001932354628391253,
+            "z_from_lip_m": -0.055194388933104355,
+            "striking_minus_other_ankle_x_m": 0.3804190754890442,
+            "max_prior_x_from_edge_m": 0.044433763553169414,
+            "max_prior_x_tick": 1254,
+            "vx_m_s": -0.9482702420989808,
+            "ankle_translation_vx_m_s": -0.9203553199768066,
+            "ankle_rotation_contribution_vx_m_s": -0.02791492212217417
+          },
+          "witness_z_from_lip_m": -0.05775706768035893,
+          "slot": 28,
+          "rise_m": 0.2,
+          "going_m": 0.26,
+          "pre_first_contact_toe_clearance_m": 0.07903155256956984,
+          "old_reported_edge_clearance_m": 0.2790315525695698
+        },
+        {
+          "foot": "right",
+          "impact_tick": 1237,
+          "generating_policy_action_tick": 1230,
+          "contact_point_in_ankle_frame_m": [
+            -0.05520609049689086,
+            0.024932632968546024,
+            -0.029623288552373606
+          ],
+          "first_preimpact_forward_crossing": {
+            "bracket_ticks": [
+              1201,
+              1202
+            ],
+            "clearance_m": 0.03180233123976186
+          },
+          "last_preimpact": {
+            "tick": 1236,
+            "x_from_edge_m": 0.00011268858814761362,
+            "z_from_lip_m": -0.008230939353395472,
+            "striking_minus_other_ankle_x_m": 0.3327410817146301,
+            "max_prior_x_from_edge_m": 0.005621171415606807,
+            "max_prior_x_tick": 1218,
+            "vx_m_s": -0.29693641508377056,
+            "ankle_translation_vx_m_s": -0.28324127197265625,
+            "ankle_rotation_contribution_vx_m_s": -0.013695143111124713
+          },
+          "witness_z_from_lip_m": -0.009626874923706064,
+          "slot": 34,
+          "rise_m": 0.065,
+          "going_m": 0.275,
+          "pre_first_contact_toe_clearance_m": 0.06624173057277316,
+          "old_reported_edge_clearance_m": 0.13124173057277316
+        },
+        {
+          "foot": "right",
+          "impact_tick": 1264,
+          "generating_policy_action_tick": 1260,
+          "contact_point_in_ankle_frame_m": [
+            -0.055333095866084675,
+            0.024822679353173675,
+            -0.029661080819186385
+          ],
+          "first_preimpact_forward_crossing": {
+            "bracket_ticks": [
+              1208,
+              1209
+            ],
+            "clearance_m": 0.06259248428431836
+          },
+          "last_preimpact": {
+            "tick": 1263,
+            "x_from_edge_m": 0.001091881840795783,
+            "z_from_lip_m": -0.019255296952620626,
+            "striking_minus_other_ankle_x_m": 0.33370810747146606,
+            "max_prior_x_from_edge_m": 0.02004166710261457,
+            "max_prior_x_tick": 1232,
+            "vx_m_s": -0.5389363398303204,
+            "ankle_translation_vx_m_s": -0.5328655242919922,
+            "ankle_rotation_contribution_vx_m_s": -0.006070815538293528
+          },
+          "witness_z_from_lip_m": -0.021023476123809837,
+          "slot": 37,
+          "rise_m": 0.1,
+          "going_m": 0.275,
+          "pre_first_contact_toe_clearance_m": 0.08054151651574581,
+          "old_reported_edge_clearance_m": 0.1805415165157458
+        },
+        {
+          "foot": "right",
+          "impact_tick": 1291,
+          "generating_policy_action_tick": 1290,
+          "contact_point_in_ankle_frame_m": [
+            -0.055369513323679335,
+            0.0250063225250342,
+            -0.03002469344578135
+          ],
+          "first_preimpact_forward_crossing": {
+            "bracket_ticks": [
+              1224,
+              1225
+            ],
+            "clearance_m": 0.0766002289521157
+          },
+          "last_preimpact": {
+            "tick": 1290,
+            "x_from_edge_m": 0.0007184438188634346,
+            "z_from_lip_m": -0.03885618779683697,
+            "striking_minus_other_ankle_x_m": 0.3551286458969116,
+            "max_prior_x_from_edge_m": 0.02911843008084858,
+            "max_prior_x_tick": 1254,
+            "vx_m_s": -0.7116603250246767,
+            "ankle_translation_vx_m_s": -0.7008612155914307,
+            "ankle_rotation_contribution_vx_m_s": -0.010799109433211329
+          },
+          "witness_z_from_lip_m": -0.04064259529113767,
+          "slot": 40,
+          "rise_m": 0.15,
+          "going_m": 0.275,
+          "pre_first_contact_toe_clearance_m": 0.08108376755478175,
+          "old_reported_edge_clearance_m": 0.23108376755478177
+        },
+        {
+          "foot": "right",
+          "impact_tick": 1293,
+          "generating_policy_action_tick": 1290,
+          "contact_point_in_ankle_frame_m": [
+            -0.05548963108485852,
+            0.025156561717649344,
+            -0.029818711905897605
+          ],
+          "first_preimpact_forward_crossing": {
+            "bracket_ticks": [
+              1221,
+              1222
+            ],
+            "clearance_m": 0.08906064904223475
+          },
+          "last_preimpact": {
+            "tick": 1292,
+            "x_from_edge_m": 0.0012054494033443275,
+            "z_from_lip_m": -0.05228216188532897,
+            "striking_minus_other_ankle_x_m": 0.3772848844528198,
+            "max_prior_x_from_edge_m": 0.04060393506745463,
+            "max_prior_x_tick": 1252,
+            "vx_m_s": -0.9008457341503351,
+            "ankle_translation_vx_m_s": -0.8767843246459961,
+            "ankle_rotation_contribution_vx_m_s": -0.02406140950435981
+          },
+          "witness_z_from_lip_m": -0.05441867113113408,
+          "slot": 43,
+          "rise_m": 0.2,
+          "going_m": 0.275,
+          "pre_first_contact_toe_clearance_m": 0.07804231579745535,
+          "old_reported_edge_clearance_m": 0.2780423157974553
+        },
+        {
+          "foot": "right",
+          "impact_tick": 1231,
+          "generating_policy_action_tick": 1230,
+          "contact_point_in_ankle_frame_m": [
+            -0.055269770305430094,
+            0.02518709143069204,
+            -0.028645159595754175
+          ],
+          "first_preimpact_forward_crossing": {
+            "bracket_ticks": [
+              1196,
+              1197
+            ],
+            "clearance_m": 0.023654657258991067
+          },
+          "last_preimpact": {
+            "tick": 1230,
+            "x_from_edge_m": 0.0004069724505442185,
+            "z_from_lip_m": -0.012683798286573872,
+            "striking_minus_other_ankle_x_m": 0.32308429479599,
+            "max_prior_x_from_edge_m": 0.004628394484929799,
+            "max_prior_x_tick": 1214,
+            "vx_m_s": -0.08353104737851558,
+            "ankle_translation_vx_m_s": -0.13905763626098633,
+            "ankle_rotation_contribution_vx_m_s": 0.055526588882449934
+          },
+          "witness_z_from_lip_m": -0.014897939562797557,
+          "slot": 46,
+          "rise_m": 0.05,
+          "going_m": 0.29,
+          "pre_first_contact_toe_clearance_m": 0.0592110465682294,
+          "old_reported_edge_clearance_m": 0.10921104656822939
+        },
+        {
+          "foot": "right",
+          "impact_tick": 1265,
+          "generating_policy_action_tick": 1260,
+          "contact_point_in_ankle_frame_m": [
+            -0.05529948446923674,
+            0.02495870591441094,
+            -0.029677682795280685
+          ],
+          "first_preimpact_forward_crossing": {
+            "bracket_ticks": [
+              1209,
+              1210
+            ],
+            "clearance_m": 0.05881287171886818
+          },
+          "last_preimpact": {
+            "tick": 1264,
+            "x_from_edge_m": 0.0010115465715242467,
+            "z_from_lip_m": -0.019513430368284623,
+            "striking_minus_other_ankle_x_m": 0.33130383491516113,
+            "max_prior_x_from_edge_m": 0.018277518261869963,
+            "max_prior_x_tick": 1233,
+            "vx_m_s": -0.5079430866282708,
+            "ankle_translation_vx_m_s": -0.5010664463043213,
+            "ankle_rotation_contribution_vx_m_s": -0.006876640323963401
+          },
+          "witness_z_from_lip_m": -0.021222764253616355,
+          "slot": 52,
+          "rise_m": 0.1,
+          "going_m": 0.29,
+          "pre_first_contact_toe_clearance_m": 0.0791019812433078,
+          "old_reported_edge_clearance_m": 0.17910198124330778
+        },
+        {
+          "foot": "right",
+          "impact_tick": 1289,
+          "generating_policy_action_tick": 1280,
+          "contact_point_in_ankle_frame_m": [
+            -0.0553281509962606,
+            0.02506714596277143,
+            -0.03005842660017526
+          ],
+          "first_preimpact_forward_crossing": {
+            "bracket_ticks": [
+              1223,
+              1224
+            ],
+            "clearance_m": 0.07583806088436264
+          },
+          "last_preimpact": {
+            "tick": 1288,
+            "x_from_edge_m": 0.0006886830496785068,
+            "z_from_lip_m": -0.03679268989860929,
+            "striking_minus_other_ankle_x_m": 0.35340142250061035,
+            "max_prior_x_from_edge_m": 0.027908385218617604,
+            "max_prior_x_tick": 1253,
+            "vx_m_s": -0.6807299295528146,
+            "ankle_translation_vx_m_s": -0.6701648235321045,
+            "ankle_rotation_contribution_vx_m_s": -0.010565106020730963
+          },
+          "witness_z_from_lip_m": -0.03848705291748045,
+          "slot": 55,
+          "rise_m": 0.15,
+          "going_m": 0.29,
+          "pre_first_contact_toe_clearance_m": 0.08188904078344117,
+          "old_reported_edge_clearance_m": 0.2318890407834412
+        },
+        {
+          "foot": "right",
+          "impact_tick": 1289,
+          "generating_policy_action_tick": 1280,
+          "contact_point_in_ankle_frame_m": [
+            -0.05534504553927245,
+            0.025176657583066343,
+            -0.030195867510413036
+          ],
+          "first_preimpact_forward_crossing": {
+            "bracket_ticks": [
+              1219,
+              1220
+            ],
+            "clearance_m": 0.08451645130339969
+          },
+          "last_preimpact": {
+            "tick": 1288,
+            "x_from_edge_m": 0.0005246288364731955,
+            "z_from_lip_m": -0.05038601706597223,
+            "striking_minus_other_ankle_x_m": 0.36949628591537476,
+            "max_prior_x_from_edge_m": 0.03813246517662838,
+            "max_prior_x_tick": 1249,
+            "vx_m_s": -0.8600993781759936,
+            "ankle_translation_vx_m_s": -0.8371174335479736,
+            "ankle_rotation_contribution_vx_m_s": -0.022981944628013007
+          },
+          "witness_z_from_lip_m": -0.05213783979415898,
+          "slot": 58,
+          "rise_m": 0.2,
+          "going_m": 0.29,
+          "pre_first_contact_toe_clearance_m": 0.07753674926440424,
+          "old_reported_edge_clearance_m": 0.2775367492644042
+        },
+        {
+          "foot": "right",
+          "impact_tick": 1231,
+          "generating_policy_action_tick": 1230,
+          "contact_point_in_ankle_frame_m": [
+            -0.05515905544133347,
+            0.02497308182826829,
+            -0.029535950356425606
+          ],
+          "first_preimpact_forward_crossing": {
+            "bracket_ticks": [
+              1207,
+              1208
+            ],
+            "clearance_m": 0.01702547854972527
+          },
+          "last_preimpact": {
+            "tick": 1230,
+            "x_from_edge_m": 8.46879379566845e-05,
+            "z_from_lip_m": -0.005419469821082407,
+            "striking_minus_other_ankle_x_m": 0.31943798065185547,
+            "max_prior_x_from_edge_m": 0.002433753748524614,
+            "max_prior_x_tick": 1219,
+            "vx_m_s": -0.2119252001959726,
+            "ankle_translation_vx_m_s": -0.18897652626037598,
+            "ankle_rotation_contribution_vx_m_s": -0.02294867393560704
+          },
+          "witness_z_from_lip_m": -0.006675657629966747,
+          "slot": 61,
+          "rise_m": 0.05,
+          "going_m": 0.3,
+          "pre_first_contact_toe_clearance_m": 0.05702414403974887,
+          "old_reported_edge_clearance_m": 0.10702414403974886
+        },
+        {
+          "foot": "right",
+          "impact_tick": 1266,
+          "generating_policy_action_tick": 1260,
+          "contact_point_in_ankle_frame_m": [
+            -0.05529623325977384,
+            0.025013173677646192,
+            -0.0297040631550184
+          ],
+          "first_preimpact_forward_crossing": {
+            "bracket_ticks": [
+              1208,
+              1209
+            ],
+            "clearance_m": 0.06128072246694931
+          },
+          "last_preimpact": {
+            "tick": 1265,
+            "x_from_edge_m": 0.0007830825122694396,
+            "z_from_lip_m": -0.02292857125666592,
+            "striking_minus_other_ankle_x_m": 0.3331485390663147,
+            "max_prior_x_from_edge_m": 0.020896870393774747,
+            "max_prior_x_tick": 1233,
+            "vx_m_s": -0.5391057570113822,
+            "ankle_translation_vx_m_s": -0.529170036315918,
+            "ankle_rotation_contribution_vx_m_s": -0.009935720695443406
+          },
+          "witness_z_from_lip_m": -0.024634325504303,
+          "slot": 67,
+          "rise_m": 0.1,
+          "going_m": 0.3,
+          "pre_first_contact_toe_clearance_m": 0.08049225607712202,
+          "old_reported_edge_clearance_m": 0.180492256077122
+        },
+        {
+          "foot": "right",
+          "impact_tick": 1290,
+          "generating_policy_action_tick": 1280,
+          "contact_point_in_ankle_frame_m": [
+            -0.05534269504557942,
+            0.025065830770349053,
+            -0.030015258842424324
+          ],
+          "first_preimpact_forward_crossing": {
+            "bracket_ticks": [
+              1223,
+              1224
+            ],
+            "clearance_m": 0.07519526426445432
+          },
+          "last_preimpact": {
+            "tick": 1289,
+            "x_from_edge_m": 0.0008629632678344157,
+            "z_from_lip_m": -0.038217355423291854,
+            "striking_minus_other_ankle_x_m": 0.35119128227233887,
+            "max_prior_x_from_edge_m": 0.028843314655417673,
+            "max_prior_x_tick": 1253,
+            "vx_m_s": -0.6778354580322388,
+            "ankle_translation_vx_m_s": -0.667572021484375,
+            "ankle_rotation_contribution_vx_m_s": -0.01026343654785683
+          },
+          "witness_z_from_lip_m": -0.03994528055191038,
+          "slot": 70,
+          "rise_m": 0.15,
+          "going_m": 0.3,
+          "pre_first_contact_toe_clearance_m": 0.0816648936069092,
+          "old_reported_edge_clearance_m": 0.23166489360690923
+        },
+        {
+          "foot": "right",
+          "impact_tick": 1288,
+          "generating_policy_action_tick": 1280,
+          "contact_point_in_ankle_frame_m": [
+            -0.05550954441011077,
+            0.025186584714574443,
+            -0.02974345916747671
+          ],
+          "first_preimpact_forward_crossing": {
+            "bracket_ticks": [
+              1217,
+              1218
+            ],
+            "clearance_m": 0.08585652087636653
+          },
+          "last_preimpact": {
+            "tick": 1287,
+            "x_from_edge_m": 0.0015913259791674461,
+            "z_from_lip_m": -0.04940433357163332,
+            "striking_minus_other_ankle_x_m": 0.3700055480003357,
+            "max_prior_x_from_edge_m": 0.038578129462678024,
+            "max_prior_x_tick": 1248,
+            "vx_m_s": -0.8208833773686308,
+            "ankle_translation_vx_m_s": -0.8010268211364746,
+            "ankle_rotation_contribution_vx_m_s": -0.019856556232114575
+          },
+          "witness_z_from_lip_m": -0.05164335966110234,
+          "slot": 73,
+          "rise_m": 0.2,
+          "going_m": 0.3,
+          "pre_first_contact_toe_clearance_m": 0.07885912603323464,
+          "old_reported_edge_clearance_m": 0.2788591260332346
+        }
+      ]
+    }
+  },
+  "scorer_real_probe": {
+    "directory": "/workspace/runs/isaac-g1-official-stair-ft-v1/evaluation/official-zero/nominal0",
+    "raw_sha256": "5bef7565a47741a556c4fe62dcfd67b5bf2dde660565068d0879e492738e15cb",
+    "trials": 75,
+    "observed_foot_crossings": {
+      "down": 24,
+      "other": 25
+    },
+    "cases": [
+      {
+        "case_id": "nominal0/continuous/0.05/0.26/90413/normal",
+        "slot": 0,
+        "course": "continuous",
+        "rise_cm": 5.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.05/0.25/90413/normal",
+        "slot": 1,
+        "course": "down",
+        "rise_cm": 5.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 9.898714595860298,
+            "corrected_cm": 4.898714595860298
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.1/0.25/90413/normal",
+        "slot": 2,
+        "course": "up",
+        "rise_cm": 10.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 8.961060736364965,
+            "corrected_cm": 8.961060736364965
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.2/0.275/90413/normal",
+        "slot": 3,
+        "course": "up",
+        "rise_cm": 20.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.15/0.25/90413/normal",
+        "slot": 4,
+        "course": "up",
+        "rise_cm": 15.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 10.540874146464182,
+            "corrected_cm": 10.540874146464182
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.05/0.26/90413/normal",
+        "slot": 5,
+        "course": "up",
+        "rise_cm": 5.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.065/0.29/90413/normal",
+        "slot": 6,
+        "course": "up",
+        "rise_cm": 6.5,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": -2.1929783745280393,
+            "corrected_cm": -2.1929783745280393
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.15/0.3/90413/normal",
+        "slot": 7,
+        "course": "up",
+        "rise_cm": 15.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.05/0.3/90413/normal",
+        "slot": 8,
+        "course": "continuous",
+        "rise_cm": 5.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.065/0.3/90413/normal",
+        "slot": 9,
+        "course": "down",
+        "rise_cm": 6.5,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 12.025422775429101,
+            "corrected_cm": 5.525422775429101
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.1/0.275/90413/normal",
+        "slot": 10,
+        "course": "down",
+        "rise_cm": 10.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 16.84814587931131,
+            "corrected_cm": 6.848145879311312
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.1/0.3/90413/normal",
+        "slot": 11,
+        "course": "down",
+        "rise_cm": 10.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 16.56839148429789,
+            "corrected_cm": 6.568391484297892
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.1/0.275/90413/normal",
+        "slot": 12,
+        "course": "continuous",
+        "rise_cm": 10.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 9.44423277155991,
+            "corrected_cm": 9.44423277155991
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.2/0.3/90413/normal",
+        "slot": 13,
+        "course": "down",
+        "rise_cm": 20.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 27.381296053737646,
+            "corrected_cm": 7.3812960537376515
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.2/0.3/90413/normal",
+        "slot": 14,
+        "course": "up",
+        "rise_cm": 20.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.1/0.29/90413/normal",
+        "slot": 15,
+        "course": "down",
+        "rise_cm": 10.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 16.539621699466494,
+            "corrected_cm": 6.539621699466497
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.1/0.3/90413/normal",
+        "slot": 16,
+        "course": "continuous",
+        "rise_cm": 10.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 0.4505998612936657,
+            "corrected_cm": 0.4505998612936657
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.15/0.25/90413/normal",
+        "slot": 17,
+        "course": "continuous",
+        "rise_cm": 15.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 9.788735400459494,
+            "corrected_cm": 9.788735400459494
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.05/0.275/90413/normal",
+        "slot": 18,
+        "course": "up",
+        "rise_cm": 5.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.065/0.26/90413/normal",
+        "slot": 19,
+        "course": "up",
+        "rise_cm": 6.5,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": -2.4975719041147393,
+            "corrected_cm": -2.4975719041147393
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.065/0.275/90413/normal",
+        "slot": 20,
+        "course": "down",
+        "rise_cm": 6.5,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 12.069997922546676,
+            "corrected_cm": 5.569997922546676
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.065/0.29/90413/normal",
+        "slot": 21,
+        "course": "continuous",
+        "rise_cm": 6.5,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.05/0.25/90413/normal",
+        "slot": 22,
+        "course": "continuous",
+        "rise_cm": 5.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.15/0.275/90413/normal",
+        "slot": 23,
+        "course": "down",
+        "rise_cm": 15.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 22.003093466126945,
+            "corrected_cm": 7.003093466126941
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.065/0.26/90413/normal",
+        "slot": 24,
+        "course": "continuous",
+        "rise_cm": 6.5,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.1/0.25/90413/normal",
+        "slot": 25,
+        "course": "down",
+        "rise_cm": 10.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 16.805080111345838,
+            "corrected_cm": 6.80508011134584
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.065/0.3/90413/normal",
+        "slot": 26,
+        "course": "up",
+        "rise_cm": 6.5,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.2/0.275/90413/normal",
+        "slot": 27,
+        "course": "continuous",
+        "rise_cm": 20.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 7.785023582162359,
+            "corrected_cm": 7.785023582162359
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.15/0.26/90413/normal",
+        "slot": 28,
+        "course": "up",
+        "rise_cm": 15.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 9.810467117688399,
+            "corrected_cm": 9.810467117688399
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.065/0.26/90413/normal",
+        "slot": 29,
+        "course": "down",
+        "rise_cm": 6.5,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.05/0.26/90413/normal",
+        "slot": 30,
+        "course": "down",
+        "rise_cm": 5.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 9.78463643079416,
+            "corrected_cm": 4.784636430794162
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.15/0.3/90413/normal",
+        "slot": 31,
+        "course": "continuous",
+        "rise_cm": 15.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": 6.610323316579144,
+            "corrected_cm": 6.610323316579144
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.05/0.29/90413/normal",
+        "slot": 32,
+        "course": "down",
+        "rise_cm": 5.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 9.810623553577482,
+            "corrected_cm": 4.810623553577484
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.2/0.29/90413/normal",
+        "slot": 33,
+        "course": "up",
+        "rise_cm": 20.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": 4.589394678427553,
+            "corrected_cm": 4.589394678427553
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.065/0.29/90413/normal",
+        "slot": 34,
+        "course": "down",
+        "rise_cm": 6.5,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 12.084270767699168,
+            "corrected_cm": 5.584270767699167
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.1/0.29/90413/normal",
+        "slot": 35,
+        "course": "continuous",
+        "rise_cm": 10.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.2/0.275/90413/normal",
+        "slot": 36,
+        "course": "down",
+        "rise_cm": 20.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 27.59369144511732,
+            "corrected_cm": 7.593691445117323
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.2/0.29/90413/normal",
+        "slot": 37,
+        "course": "down",
+        "rise_cm": 20.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 27.231575805862253,
+            "corrected_cm": 7.231575805862256
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.065/0.275/90413/normal",
+        "slot": 38,
+        "course": "up",
+        "rise_cm": 6.5,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.1/0.3/90413/normal",
+        "slot": 39,
+        "course": "up",
+        "rise_cm": 10.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 7.271225176449275,
+            "corrected_cm": 7.271225176449275
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.2/0.25/90413/normal",
+        "slot": 40,
+        "course": "down",
+        "rise_cm": 20.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 27.727789213078502,
+            "corrected_cm": 7.727789213078506
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.2/0.26/90413/normal",
+        "slot": 41,
+        "course": "up",
+        "rise_cm": 20.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 10.050033097204441,
+            "corrected_cm": 10.050033097204441
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.1/0.26/90413/normal",
+        "slot": 42,
+        "course": "up",
+        "rise_cm": 10.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 9.063794184834004,
+            "corrected_cm": 9.063794184834004
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.065/0.275/90413/normal",
+        "slot": 43,
+        "course": "continuous",
+        "rise_cm": 6.5,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.1/0.26/90413/normal",
+        "slot": 44,
+        "course": "continuous",
+        "rise_cm": 10.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.1/0.25/90413/normal",
+        "slot": 45,
+        "course": "continuous",
+        "rise_cm": 10.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 4.025823017875702,
+            "corrected_cm": 4.025823017875702
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.15/0.29/90413/normal",
+        "slot": 46,
+        "course": "up",
+        "rise_cm": 15.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": 7.3012839538098895,
+            "corrected_cm": 7.3012839538098895
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.065/0.25/90413/normal",
+        "slot": 47,
+        "course": "up",
+        "rise_cm": 6.5,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": -2.8772957191098194,
+            "corrected_cm": -2.8772957191098194
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.1/0.29/90413/normal",
+        "slot": 48,
+        "course": "up",
+        "rise_cm": 10.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 8.813935421798003,
+            "corrected_cm": 8.813935421798003
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.15/0.29/90413/normal",
+        "slot": 49,
+        "course": "down",
+        "rise_cm": 15.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 21.936237117344902,
+            "corrected_cm": 6.936237117344901
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.15/0.275/90413/normal",
+        "slot": 50,
+        "course": "up",
+        "rise_cm": 15.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 2.390416586280461,
+            "corrected_cm": 2.390416586280461
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.065/0.25/90413/normal",
+        "slot": 51,
+        "course": "continuous",
+        "rise_cm": 6.5,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.2/0.25/90413/normal",
+        "slot": 52,
+        "course": "up",
+        "rise_cm": 20.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 10.369316579046872,
+            "corrected_cm": 10.369316579046872
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.2/0.26/90413/normal",
+        "slot": 53,
+        "course": "down",
+        "rise_cm": 20.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 27.732133337787303,
+            "corrected_cm": 7.732133337787306
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.065/0.3/90413/normal",
+        "slot": 54,
+        "course": "continuous",
+        "rise_cm": 6.5,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.05/0.3/90413/normal",
+        "slot": 55,
+        "course": "up",
+        "rise_cm": 5.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": -0.8364266051169661,
+            "corrected_cm": -0.8364266051169661
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.1/0.275/90413/normal",
+        "slot": 56,
+        "course": "up",
+        "rise_cm": 10.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.15/0.26/90413/normal",
+        "slot": 57,
+        "course": "continuous",
+        "rise_cm": 15.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 8.370191798906559,
+            "corrected_cm": 8.370191798906559
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.15/0.29/90413/normal",
+        "slot": 58,
+        "course": "continuous",
+        "rise_cm": 15.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.2/0.25/90413/normal",
+        "slot": 59,
+        "course": "continuous",
+        "rise_cm": 20.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 11.1356510018706,
+            "corrected_cm": 11.1356510018706
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.05/0.25/90413/normal",
+        "slot": 60,
+        "course": "up",
+        "rise_cm": 5.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": -0.8983335523087228,
+            "corrected_cm": -0.8983335523087228
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.15/0.26/90413/normal",
+        "slot": 61,
+        "course": "down",
+        "rise_cm": 15.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 22.30978554681814,
+            "corrected_cm": 7.309785546818137
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.15/0.25/90413/normal",
+        "slot": 62,
+        "course": "down",
+        "rise_cm": 15.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 22.23882132999515,
+            "corrected_cm": 7.238821329995149
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.2/0.26/90413/normal",
+        "slot": 63,
+        "course": "continuous",
+        "rise_cm": 20.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.05/0.29/90413/normal",
+        "slot": 64,
+        "course": "continuous",
+        "rise_cm": 5.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.05/0.3/90413/normal",
+        "slot": 65,
+        "course": "down",
+        "rise_cm": 5.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 9.980393461645246,
+            "corrected_cm": 4.980393461645247
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.05/0.275/90413/normal",
+        "slot": 66,
+        "course": "continuous",
+        "rise_cm": 5.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/up/0.05/0.29/90413/normal",
+        "slot": 67,
+        "course": "up",
+        "rise_cm": 5.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.1/0.26/90413/normal",
+        "slot": 68,
+        "course": "down",
+        "rise_cm": 10.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 16.795512470685527,
+            "corrected_cm": 6.795512470685527
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.2/0.3/90413/normal",
+        "slot": 69,
+        "course": "continuous",
+        "rise_cm": 20.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.2/0.29/90413/normal",
+        "slot": 70,
+        "course": "continuous",
+        "rise_cm": 20.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.065/0.25/90413/normal",
+        "slot": 71,
+        "course": "down",
+        "rise_cm": 6.5,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 12.182123831497893,
+            "corrected_cm": 5.682123831497893
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.05/0.275/90413/normal",
+        "slot": 72,
+        "course": "down",
+        "rise_cm": 5.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 9.973820878429592,
+            "corrected_cm": 4.973820878429594
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/down/0.15/0.3/90413/normal",
+        "slot": 73,
+        "course": "down",
+        "rise_cm": 15.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 21.92574704872322,
+            "corrected_cm": 6.925747048723219
+          }
+        }
+      },
+      {
+        "case_id": "nominal0/continuous/0.15/0.275/90413/normal",
+        "slot": 74,
+        "course": "continuous",
+        "rise_cm": 15.0,
+        "by_foot": {
+          "left": {
+            "reported_before_cm": null,
+            "corrected_cm": null
+          },
+          "right": {
+            "reported_before_cm": 4.740168033242364,
+            "corrected_cm": 4.740168033242364
+          }
+        }
+      }
+    ]
+  }
+}

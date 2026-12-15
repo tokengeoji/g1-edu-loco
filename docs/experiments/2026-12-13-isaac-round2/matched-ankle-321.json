@@ -1,0 +1,114 @@
+{
+  "scope": "Exact same Round2 main 321 batch, weights, v4 optimizer, 778-column critic, seed and reconstructed native minibatch order. Only reward/GAE/value targets change. This fitted comparison is CPU-only; the live twin has separate trajectories.",
+  "source_commit": "89ea2b27fc8263ffcf5ecdd814d31bad57a35bcc",
+  "attestation_sha256": "9154ef4eba244e4f19b6ee59e5e2132893a1868090f5c0b00230e61e51110a4e",
+  "seed": 31001,
+  "transitions": 10879,
+  "lanes": 75,
+  "source_files": {
+    "/workspace/runs/isaac-g1-official-stair-material-round2-v5/training/trace-checkpoints/f552d92d07ee300bd1702bb73901ee6442a5754617c164aee98a5d9db538d261.pt": "f552d92d07ee300bd1702bb73901ee6442a5754617c164aee98a5d9db538d261",
+    "/workspace/runs/g1-round2-ankle-comparison-cache/sealed-main/checkpoint-321.pt": "ea506e709d1ad968047dbf88585fe5c5dac876c3aabf28deb17b12a64a27c395",
+    "/workspace/runs/g1-round2-ankle-comparison-cache/sealed-main/samples-321.npz": "ed6ee845660f7f6b4c945c944f1ae67472a811432c31739683e7fc291616e3e0"
+  },
+  "receipt": "/workspace/runs/isaac-g1-official-stair-material-round2-v5/training/partial-traces/all-rollouts/d98646bed55dde95f3c1dec7e6a1ca52096027eb2ec36fe7435bb0592f8a7633/receipt.json",
+  "receipt_sha256": "d98646bed55dde95f3c1dec7e6a1ca52096027eb2ec36fe7435bb0592f8a7633",
+  "raw_sha256": "c30cfec0f0867db7bad1672574ae66a294322ca5ab53678f58acb80d79e672d0",
+  "terminal_outcomes": {
+    "loaded_foot_slip": 28,
+    "foot_side_collision": 37,
+    "entry_reacquisition_failed": 8,
+    "hardware_limit_exceeded": 2
+  },
+  "identical_epoch_transition_hashes": [
+    "61168e863261bfca1a65685ba87b8ef04d57d78e424c06aabf384d475944978d",
+    "b9e580ef3c5ee5289f93146243b440bb8cc48cff02bfa1ff0cfe563634f8dc5a",
+    "6e3e74c78b22412f12264ea3821e7f41b55d604f8e21d05e4f5826eb961469c1",
+    "372d18be64bb3eee05e2f44d17cb2213c3c32096837219ebfdca78e3f6ad6fc9",
+    "b3807e38ff94002078e830b8175063586f49ff3aa25c0361ef6de2a26a63fa75"
+  ],
+  "tied_sort_keys": [
+    [],
+    [],
+    [],
+    [],
+    []
+  ],
+  "signal": {
+    "affected_slots": [
+      {
+        "slot": 7,
+        "course": "down",
+        "rise_m": 0.1,
+        "going_m": 0.25,
+        "changed_physics_ticks": 4,
+        "delta": -0.000279097318649292
+      }
+    ],
+    "total_ankle_delta": -0.00027909731864929197,
+    "changed_physics_ticks": 4,
+    "changed_reward_rows": 1,
+    "changed_advantage_rows": 179,
+    "changed_value_target_rows": 159,
+    "max_abs_advantage_delta": 0.0002791881561279297,
+    "max_abs_control_term_replay_error": 5.421010862427522e-20
+  },
+  "gradient_first_minibatch": {
+    "rows": 2720,
+    "control_l2": 28.929862076723474,
+    "difference_l2": 0.0019350483187756476,
+    "relative_difference": 6.68875749785395e-05
+  },
+  "ppo": {
+    "main": {
+      "optimizer_steps": 20,
+      "post_update_exact_kl": 0.007991047576069832,
+      "learning_rate": 3.0864197530864204e-06,
+      "accepted_log_std_lr": 0.00025,
+      "policy_loss": -0.010944798782293218,
+      "value_loss": 0.030996162537485362,
+      "symmetry_normalized_mse": 13.719253918808802,
+      "rejected_ppo_candidates": []
+    },
+    "counterfactual_ankle": {
+      "optimizer_steps": 20,
+      "post_update_exact_kl": 0.007993192411959171,
+      "learning_rate": 3.0864197530864204e-06,
+      "accepted_log_std_lr": 0.00025,
+      "policy_loss": -0.01094482684857212,
+      "value_loss": 0.030996436905115842,
+      "symmetry_normalized_mse": 13.719254776773804,
+      "rejected_ppo_candidates": []
+    }
+  },
+  "between_child_weight_deltas": {
+    "actor": {
+      "max_abs": 2.384185791015625e-07,
+      "rms": 1.0569481069511075e-08
+    },
+    "encoder": {
+      "max_abs": 1.341104507446289e-07,
+      "rms": 3.1721695786439557e-09
+    },
+    "critic": {
+      "max_abs": 3.5762786865234375e-07,
+      "rms": 4.891198641830972e-08
+    },
+    "log_std": {
+      "max_abs": 7.62939453125e-06,
+      "rms": 2.74922072424091e-06
+    }
+  },
+  "between_child_joint_mean_delta": {
+    "max_abs": 2.4557113647460938e-05,
+    "rms": 3.426113867569288e-06
+  },
+  "between_child_critic_prediction_delta": {
+    "max_abs": 2.0742416381835938e-05,
+    "rms": 2.264706434663555e-06
+  },
+  "native_kl": 0.007990985177457333,
+  "cpu_main_vs_native_joint_mean_delta": {
+    "max_abs": 2.1457672119140625e-06,
+    "rms": 1.165121439565363e-07
+  }
+}

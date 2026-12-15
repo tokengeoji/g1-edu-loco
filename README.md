@@ -3,18 +3,35 @@
 
 | 목적 | 안내 |
 | --- | --- |
-| 실기체 조작과 카메라 | [Real · G1에 USB로 연결한 D435i를 Windows에서 보고 보행 조작하기](https://github.com/tokengeoji/g1-edu-loco/blob/jsj/docs/real/README.md) |
-| 이 PC에서 시뮬레이터 실행 | [MuJoCo 열기](https://github.com/tokengeoji/g1-edu-loco/blob/jsj/docs/sim/README.md) · [내 장면·보행 코드 개발하기](https://github.com/tokengeoji/g1-edu-loco/blob/jsj/docs/sim/development.md) · [환경 버전](https://github.com/tokengeoji/g1-edu-loco/blob/jsj/docs/sim/README.md#sim-versions) |
-| Unitree의 공식 구성 확인 | [G1 모델, 보행 가중치, 공개 학습 설정과 데이터 출처](https://github.com/tokengeoji/g1-edu-loco/blob/jsj/docs/locomotion-training-data.md) |
+| 실기체 조작과 카메라 | [Real · G1에 USB로 연결한 D435i를 Windows에서 보고 보행 조작하기](docs/real/README.md) |
+| 이 PC에서 시뮬레이터 실행 | [MuJoCo 열기](docs/sim/README.md) · [내 장면·보행 코드 개발하기](docs/sim/development.md) · [환경 버전](docs/sim/README.md#sim-versions) |
+| Unitree의 공식 구성 확인 | [G1 모델, 보행 가중치, 공개 학습 설정과 데이터 출처](docs/locomotion-training-data.md) |
 
 <details>
 <summary>실기체 항목 바로 가기</summary>
 
-
-- <a id="pc2"></a>[PC2 설치와 컨테이너 생성](https://github.com/tokengeoji/g1-edu-loco/blob/jsj/docs/real/README.md#pc2)
-- <a id="monitoring"></a>[온도 확인과 키보드 보행 조작](https://github.com/tokengeoji/g1-edu-loco/blob/jsj/docs/real/README.md#monitoring)
-- <a id="camera"></a>[PC2 카메라 송신](https://github.com/tokengeoji/g1-edu-loco/blob/jsj/docs/real/README.md#camera) · [Windows에서 영상 보기](https://github.com/tokengeoji/g1-edu-loco/blob/jsj/docs/windows-development-pc.md#3-windows에서-실시간으로-보기)
-- <a id="geometry"></a>[계단 치수 계산](https://github.com/tokengeoji/g1-edu-loco/blob/jsj/docs/real/README.md#geometry)
-- <a id="sdk"></a>[기능별 공식 SDK](https://github.com/tokengeoji/g1-edu-loco/blob/jsj/docs/real/README.md#sdk) · <a id="resume"></a>[기존 컨테이너 재개와 기록 보관](https://github.com/tokengeoji/g1-edu-loco/blob/jsj/docs/real/README.md#resume)
+- <a id="pc2"></a>[PC2 설치와 컨테이너 생성](docs/real/README.md#pc2)
+- <a id="monitoring"></a>[온도 확인과 키보드 보행 조작](docs/real/README.md#monitoring)
+- <a id="camera"></a>[PC2 카메라 송신](docs/real/README.md#camera) · [Windows에서 영상 보기](docs/windows-development-pc.md#3-windows에서-실시간으로-보기)
+- <a id="geometry"></a>[계단 치수 계산](docs/real/README.md#geometry)
+- <a id="sdk"></a>[기능별 공식 SDK](docs/real/README.md#sdk) · <a id="resume"></a>[기존 컨테이너 재개와 기록 보관](docs/real/README.md#resume)
 
 </details>
+
+## 연구 환경과 실험 결과
+**Hiking in the Wild** 저자들이 공개한 환경을 그대로 사용하려면 [논문 원본 실행 안내](docs/sim/paper-original.md)에서 시작한다. 저자 코드·모델과 중력·노이즈·지연 설정, 이 PC에서 확인한 범위를 함께 기록했다.
+
+| 영역 | 실행 위치와 역할 | 문서·기록 |
+| --- | --- | --- |
+| 강화학습 | A6000 서버 GPU 1번, `jsj-g1-stair-a6000-1` 컨테이너. Isaac Lab 계단 환경과 PyTorch PPO를 실행한다. 코드 작업본은 컨테이너의 `/workspace/g1-stair-isaac`, 학습 로그와 체크포인트는 `/workspace/runs/`에 있다. | [서버 환경](simulation/isaaclab/README.md) · [20개 환경 병렬 PPO 실행 기록](docs/experiments/2026-12-10-isaaclab-ppo/README.md) |
+| MuJoCo 시뮬레이션 | 지정된 별도 Linux Sim PC에서만 실행한다. `g1-sim`으로 가상 기체를 조종하고, `g1 stairs run`으로 공개 정책의 깊이·관절·행동·접촉과 성공·실패를 기록한다. 대용량 원자료는 이 PC의 `/home/jsj/g1-hiking-verification/runs/`에 있다. | [운영](docs/sim/README.md#operator) · [환경 버전](docs/sim/README.md#sim-versions) · [계단 실험](docs/sim/README.md#stairs) · [Unitree 평지 접근과 Stair 전환 시험](docs/experiments/2026-12-12-stair-entry/README.md) · [센서·제어](docs/sim/stair-data.md) · [원자료 색인](docs/experiments/2026-12-09-hiking-data-collection/dataset.md) · [상승·하강 연속 코스](docs/experiments/2026-12-10-continuous-stairs/README.md) |
+| 개발 PC | Linux에서 코드 편집, 원자료 분석과 브라우저 열람을 한다. Windows 수신 절차는 PC2의 USB 카메라 영상을 외부 PC에서 볼 때 사용한다. | [SIM 개발·코드 수정](docs/sim/development.md) · [Linux 개발 환경](docs/development-pc.md) · [Windows 영상 수신](docs/windows-development-pc.md) |
+| 실기체 G1 EDU | 기체 PC2의 `jsj-g1-tools`에서 `g1 teleop`으로 내장 보행기를 조종하고 `g1 camera start`로 USB D435i를 켠다. 실기체에서 확인한 보행 범위는 FSM 501 평지 텔레옵이다. | [실기체 운영](docs/real/README.md) · [FSM 501 현장 기록](docs/teleop-802-501-comparison.md) |
+
+**확인한 결과.** 12월 7일 실기체에서는 FSM 501에서 키보드 전진·후진·정지를 관찰했다. 같은 날 연구실 MuJoCo에서는 5 cm 계단 4단을 5.10초에 올랐고, 시험한 7.5~15 cm의 17개 조건은 관절 한계에서 멈췄다. 실기체에서 논문 정책을 사용한 계단 등반은 아직 시험하지 않았다. [실기체 보행 기록](docs/teleop-802-501-comparison.md) · [연구실 시뮬레이션 18개 조건과 화면](docs/experiments/2026-12-07-stair-policy/README.md)
+
+저자 MuJoCo 환경에서 전용 체크포인트를 실행한 결과, 초기 왼쪽 무릎 목표각 변화가 연구실 기준을 넘어 첫 물리 스텝 전에 멈췄다. 논문 ZIP의 Stair ONNX를 연구실 제어기로 구동한 5 cm 계단 재현에서는 255번의 추론 끝에 상단에 도달했다. [두 실행의 조건·관절 한계·측정값](docs/sim/paper-original.md)
+
+[Unitree 모델·공개 보행 가중치 출처](docs/locomotion-training-data.md) · [G1 EDU 29축 관절 한계](docs/sim/hardware-limits.md) · [센서 유효 범위](docs/sim/sensor-limits.md)
+
+[순차 계단 PPO](simulation/isaaclab/README.md) · [100회 갱신 평가와 ONNX 정책](docs/experiments/2026-12-13-stable-100/README.md)

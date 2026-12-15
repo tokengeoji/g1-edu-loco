@@ -1,0 +1,57 @@
+{
+  "event": "signed_native_gpu_start",
+  "utc": "2026-12-13T07:50:34.635691+00:00",
+  "gpu_admission": {
+    "free_mib": 38478,
+    "device_process_mib": {
+      "1475884": 9425,
+      "1494020": 499
+    }
+  },
+  "parent_native_pid": 931861,
+  "treatment_supervisor": 944693,
+  "treatment_health_watch": 944728,
+  "checkpoint_sha256": "b5027015fe7695da63834869e0ea3a1c38bdc0e716dd2b933e35e1ccde8705b1",
+  "source_commit": "fb95f8402855092024e0fdb98c472969b0809694",
+  "env": {
+    "G1_STAIR_HEADING_PROFILE": "straight-stair-heading-v2",
+    "G1_STAIR_CRITIC_CONTEXT": "heading-v1",
+    "G1_STAIR_STRAIGHT_EXPOSURE": "balanced-half-v1",
+    "G1_STAIR_DOMAIN_PROFILE": "entry-pose-v1",
+    "G1_STAIR_SYMMETRY_PROFILE": "mirror-v1",
+    "G1_STAIR_DENSE_PROFILE": "swing-clearance-v1,heel-past-lip-v1",
+    "G1_STAIR_TRAIN_CONTACT": "first-ascent-lip-v1"
+  },
+  "native_args": [
+    "/isaac-sim/python.sh",
+    "-u",
+    "simulation/isaaclab/stair_train.py",
+    "--headless",
+    "--enable_cameras",
+    "--device",
+    "cuda:0",
+    "--until-complete",
+    "--eval-every",
+    "5",
+    "--vary-training-approach",
+    "--interleave-partial-checks",
+    "--live-port",
+    "8777",
+    "--model",
+    "/workspace/stair-model",
+    "--seed",
+    "31001",
+    "--output",
+    "/workspace/runs/isaac-g1-official-stair-material-round3-ascent/training",
+    "--num-envs",
+    "75",
+    "--resume",
+    "--adaptive-official-ppo",
+    "--optimizer-parent-sha256",
+    "f552d92d07ee300bd1702bb73901ee6442a5754617c164aee98a5d9db538d261"
+  ],
+  "verification_target_ppo": 345,
+  "first_paired_update": 326,
+  "update_budget": 20,
+  "continues_after_panel": true
+}

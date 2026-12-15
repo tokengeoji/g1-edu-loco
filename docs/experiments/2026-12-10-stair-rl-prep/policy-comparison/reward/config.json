@@ -1,0 +1,32 @@
+{
+  "status": "PROPOSED, replay only, zero optimizer updates",
+  "physics_dt_s": 0.002,
+  "policy_dt_s": 0.02,
+  "horizon_s": 12.0,
+  "gamma": 1.0,
+  "sensitivity_gamma": 0.995,
+  "gae_lambda": 0.95,
+  "support_min_bodyweight_fraction": 0.1,
+  "support_contiguous_s": 0.04,
+  "support_max_tangential_speed_m_s": 0.2,
+  "swing_min_s": 0.02,
+  "swing_min_forward_m": 0.05,
+  "hold_s": 1.0,
+  "max_stopped_horizontal_speed_m_s": 0.1,
+  "angle_margin_span_fraction": 0.05,
+  "speed_margin_fraction": 0.2,
+  "weights": {
+    "approach": 0.25,
+    "support": 2.0,
+    "finish": 4.0,
+    "unfinished": -3.0,
+    "hazard": -0.5,
+    "side_impulse_bws": -0.25,
+    "loaded_slip_m": -0.5,
+    "over_bodyweight_s": -0.5,
+    "clip_s": -0.5,
+    "joint_risk_s": -0.2,
+    "support_ankle_risk_s": -0.2,
+    "time_s": -0.02
+  }
+}

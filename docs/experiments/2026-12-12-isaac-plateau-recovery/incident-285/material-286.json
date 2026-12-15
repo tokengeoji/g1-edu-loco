@@ -1,0 +1,55 @@
+{
+  "parent": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/material-parent.pt",
+  "parent_sha256": "2bc813365c80c228294d1d16eae10284886c39da77021e4d19f83118fe71f6f8",
+  "child": "/workspace/runs/isaac-g1-official-stair-ft-v1/health-incidents/0fcc64f148bc88206a9f/investigation/continuity/material-286.pt",
+  "child_sha256": "d955d232b5ef3ea21b59ad4a7bb93997b12d06c86c368d5bdcb3977430012bd2",
+  "bytes": 18613961,
+  "ppo_updates": [
+    285,
+    286
+  ],
+  "adam_steps": [
+    5678,
+    5698
+  ],
+  "new_transitions": 15367,
+  "trainable_parameters": {
+    "actor": {
+      "changed": 8,
+      "tensors": 8,
+      "max_abs_change": 2.5697052478790283e-05
+    },
+    "encoder": {
+      "changed": 8,
+      "tensors": 8,
+      "max_abs_change": 3.368407487869263e-05
+    },
+    "critic": {
+      "changed": 6,
+      "tensors": 6,
+      "max_abs_change": 1.5169382095336914e-05
+    },
+    "log_std": {
+      "changed": 1,
+      "tensors": 1,
+      "max_abs_change": 7.867813110351562e-06
+    }
+  },
+  "gait_rule_id": "impact-free-balanced-route-slip-material-v4",
+  "slip_rule_id": "per-foot-loaded-slip-500hz-material-displacement-v2",
+  "command_protocol": "random-speed-entry-v3",
+  "learning_rate": 4.6875e-07,
+  "exact_kl": 0.003715298604220152,
+  "episodes": 75,
+  "sampled_terminal_reasons": {
+    "foot_side_collision": 40,
+    "course_exit": 2,
+    "loaded_foot_slip": 24,
+    "hardware_limit_exceeded": 6,
+    "deadline": 2,
+    "complete": 1
+  },
+  "episode_receipt": "/workspace/runs/isaac-g1-official-stair-ft-v1-material-v2/training/partial-traces/all-rollouts/f756e3e9029a0ee592fafd6d5596af4fa113a609d851d0b606f6a8150912345c/receipt.json",
+  "receipt_sha256": "f756e3e9029a0ee592fafd6d5596af4fa113a609d851d0b606f6a8150912345c",
+  "dataset_sha256": "7470b7f165db913b0136ab686b7d5cfe5561c5318787476ccab0e4b22910d8d3"
+}
