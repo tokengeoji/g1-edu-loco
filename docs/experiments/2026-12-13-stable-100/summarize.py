@@ -119,7 +119,7 @@ def summarize(run, index, baseline_root, output):
                   periods=period, promotion=promotions, panels=panels, baselines={k:summarize_lanes(v["lanes"]) for k,v in base.items()})
     output.mkdir(parents=True, exist_ok=True)
     with (output / f"updates-{index}.csv").open("w",newline="") as f:
-        writer=csv.DictWriter(f,fieldnames=list(updates[0]))
+        writer=csv.DictWriter(f,fieldnames=list(updates[0]),lineterminator="\n")
         writer.writeheader()
         writer.writerows(updates)
     (output / f"report-{index}.json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
