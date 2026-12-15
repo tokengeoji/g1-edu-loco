@@ -446,8 +446,6 @@ def run_stage(args, env, courses, actor, policy):
                 save_update(checkpoint(root, index), actor, critic, scale, opt, metrics)
             replace_json(root / f"update-{index:06}.json", metrics)
             print(f"stage {args.stage} update {index} mean return {metrics['mean_return']:.2f}", flush=True)
-            if index == args.until_update and not at_promotion:
-                return
         if at_promotion:
             if args.stage == 6:
                 check_24cm(env)
@@ -467,10 +465,6 @@ def supervise(args):
     lock = (root / ".writer.lock").open("a")
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
-    def requested_evaluation_saved():
-        end = args.until_update
-        return end > 0 and (root / f"eval-{end:06}.json").is_file() and (root / f"update-{end:06}.pt").is_file()
-
     def launch(job, width, stage=1):
         log = root / (f"probe-{width}.log" if job == "probe" else f"stage-{stage}.log")
         with log.open("a") as stream:
@@ -481,7 +475,6 @@ def supervise(args):
                     "-m",
                     MODULE,
                     "--ppo50-init" if args.ppo50_init else "--official-init",
-                    "--until-update", str(args.until_update),
                     "--output",
                     str(root),
                     "--ppo50",
@@ -556,15 +549,11 @@ def supervise(args):
                 "criterion": "highest measured lane physics ticks/s, groups of 36 under current shared GPU load",
             },
         )
-    if requested_evaluation_saved():
-        return
     for stage in range(1, 11):
         marker = root / f"stage-{stage}-complete.json"
         if marker.exists():
             continue
         code, log = launch("stage", width, stage)
-        if code == 0 and requested_evaluation_saved():
-            return
         if code or not marker.exists():
             raise RuntimeError(f"Stage {stage} stopped. See {log}")
 
@@ -575,7 +564,6 @@ def main():
     init = parser.add_mutually_exclusive_group(required=True)
     init.add_argument("--official-init", action="store_true")
     init.add_argument("--ppo50-init", action="store_true", help="Start a new run from the specified PPO 50 baseline")
-    parser.add_argument("--until-update", type=int, default=0, help="Stop after this evaluation and checkpoint")
     parser.add_argument("--model", type=Path, default=Path("/workspace/stair-model"))
     parser.add_argument(
         "--ppo50", type=Path, default=Path("/workspace/runs/g1-stable-step-100/update-000050.pt")
@@ -585,8 +573,6 @@ def main():
     parser.add_argument("--job", choices=["probe", "stage"])
     parser.add_argument("--stage", type=int, default=1)
     args = parser.parse_args()
-    if args.until_update < 0 or args.until_update % 50:
-        parser.error("--until-update must be zero or a positive multiple of 50")
     setup()
     args.output.mkdir(parents=True, exist_ok=True)
     if args.job:

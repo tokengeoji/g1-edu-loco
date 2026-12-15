@@ -192,4 +192,4 @@ export PYTHONPATH="$PWD:/workspace/runs/isaac-g1-official-stair-ft-v1/verificati
 
 스모크의 1·2회 업데이트는 본 학습에 포함된다. `update-000002.json`과 `update-000002.pt`가 첫 재개 지점이다. 중단된 실행에 같은 명령을 사용하면 마지막 체크포인트부터 이어간다.
 
-새 출력 디렉터리에서 초기 기준선 PPO 50으로 시작해 첫 자동 평가에서 종료하려면 `--ppo50-init --num-envs 288 --until-update 50`을 사용한다. `eval-000050.json`의 `course_counts`는 상행 4단, 하행 4단, 연속 4+4단, 긴 12단별 레인 수·목적지 도달 수·정상 종료 수를 기록한다. `hardware_terminations`는 종료 레인 수와 위치·토크·속도별 해당 레인 수를 기록하며, 같은 틱에 둘 이상의 유형이 발동하면 각 유형에 한 번씩 집계한다.
+새 출력 디렉터리에서 초기 기준선 PPO 50으로 연속 학습을 시작하려면 `--ppo50-init --num-envs 288`을 사용한다. 50업데이트마다 `eval-*.json`의 `course_counts`에 상행 4단, 하행 4단, 연속 4+4단, 긴 12단별 레인 수·목적지 도달 수·정상 종료 수를 기록한다. `hardware_terminations`는 종료 레인 수와 위치·토크·속도별 해당 레인 수를 기록하며, 같은 틱에 둘 이상의 유형이 발동하면 각 유형에 한 번씩 집계한다.
