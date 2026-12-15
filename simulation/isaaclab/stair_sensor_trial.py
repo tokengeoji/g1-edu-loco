@@ -39,16 +39,19 @@ def masked_blur(crop, far, kernel):
 
 class ActorSensorTrial:
     def __init__(self, device, stage, seed, rollout):
-        modes = {"clean", "train", "noisy-eval", "train-and-noisy-eval"}
+        modes = {"sequential", "clean", "train", "noisy-eval", "train-and-noisy-eval"}
         mode = os.environ.get("G1_STAIR_OBS_NOISE", "clean")
         if mode not in modes:
             raise ValueError(f"Unknown observation noise setting {mode!r}")
+        self.proprio_only = mode == "sequential"
         self.enabled = mode == "train-and-noisy-eval" or (stage == "train" and mode == "train") or (
             stage == "eval" and mode == "noisy-eval")
         self.seed = int.from_bytes(hashlib.sha256(f"stair-sensors-v1/{stage}/{seed}/{rollout}".encode()).digest()[:8], "big")
         self.rng = torch.Generator(device=device).manual_seed(self.seed)
         self.spec = dict(profile="actor-sensor-v1" if self.enabled else "clean", seed=self.seed,
                          stereo_filter=stereo_profile(), stage=stage)
+        if self.proprio_only:
+            self.spec.update(profile="imu-joint-velocity", proprio_uniform_halfwidth=[.2,.05,0.,.5])
         if self.enabled:
             self.spec.update(proprio_uniform_halfwidth=[.2,.05,.01,.5], frame_delay_exposures=[0,1],
                              axial_noise_std_m_per_m2=.002, dropout_fraction=.01,
@@ -59,6 +62,9 @@ class ActorSensorTrial:
 
     def body(self, angular, gravity, q, dq):
         signals = (angular, gravity, q, dq)
+        if self.proprio_only:
+            return (angular + (2*self.uniform(angular)-1)*.2, gravity + (2*self.uniform(gravity)-1)*.05,
+                    q, dq + (2*self.uniform(dq)-1)*.5)
         if not self.enabled:
             return signals
         return tuple(signal + (2*self.uniform(signal)-1)*width for signal, width in zip(signals, (.2,.05,.01,.5)))

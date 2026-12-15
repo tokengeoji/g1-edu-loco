@@ -55,6 +55,8 @@ class StairVectorEnv:
     def __init__(self, courses, cfg, usd, device, *, camera_factory=None, tracker_factory=CourseTracker):
         if not courses:
             raise ValueError("Require at least one course for the shared scene")
+        from simulation.isaaclab.stair_sequential import SequentialTracker
+        self.sequential = tracker_factory is SequentialTracker
         self.slip_estimator = configured_estimator()
         self.tracker_factory = tracker_factory
         self.courses = tuple(courses)
@@ -219,12 +221,27 @@ class StairVectorEnv:
         out_of_bounds = ((q < self.joints.lower) | (q > self.joints.upper)
                          | (dq.abs() > self.joints.speed) | (torque.abs() > self.joints.torque)).any(dim=1)
         all_state = torch.cat([v.reshape(self.count, -1) for v in candidate.values()], dim=1)
+        if self.sequential:
+            if not torch.isfinite(all_state[self.active_t]).all():
+                raise FloatingPointError("Nonfinite simulator state")
+            positions = ((q < self.joints.lower) | (q > self.joints.upper)).any(dim=1)
+            if self.tick:
+                from simulation.isaaclab.stair_sequential import sustained_excess
+                over = torch.stack((torque.abs() > self.joints.torque,
+                                    dq.abs() > self.joints.speed))
+                self.excess = sustained_excess(self.excess, over)
+                return positions | (self.excess >= 50).any(dim=(0, 2))
+            return positions
         return out_of_bounds | ~torch.isfinite(all_state).all(dim=1)
 
     def reset(self, *, reset_profile=None, reset_deltas=None, training_domain=None, training_armature=False):
         if training_domain is not None and self.domain is None:
             raise ValueError("A domain sampling identity was supplied to a nominal simulator")
         domain_receipt = None
+        if self.sequential:
+            self.excess = torch.zeros((2, self.count, 29), dtype=torch.int32, device=self.device)
+            if training_domain is None:
+                training_domain = self.evaluation_identity
         self.dense_signal = None
         self.response_guards = []
         if self.domain is not None:
@@ -350,7 +367,10 @@ class StairVectorEnv:
         joint = self.joints
         mapped = joint.q_default + joint.scale * raw_action[:, joint.mapping] * joint.sign
         position = mapped.clamp(joint.lower, joint.upper)
-        actual = joint.limit_target(position, self.previous_target)
+        if self.sequential:
+            self.old_target = self.previous_target
+            self.delay_ticks = torch.randint(11, (self.count, 1), device=self.device)
+        actual = position if self.sequential else joint.limit_target(position, self.previous_target)
         self.previous_target = torch.where(self.active_t[:, None], actual, self.previous_target)
         return dict(mapped_target=mapped, position_target=position, applied_target=self.previous_target)
 
@@ -421,6 +441,8 @@ class StairVectorEnv:
                     if failed[lane]:
                         continue
                     name = self.terrain_sensor_links[body]
+                    if self.sequential and not (name in ("pelvis", "torso_link") or name.startswith("waist_")):
+                        continue
                     impacts[lane] = peak_body_contact(impacts[lane], name, surfaces[surface], rows[:, 0],
                                                       rows[:, 1:4], rows[:, 4:7], rows[:, 7])
                     load = upward_normal_load(rows[:, 0], rows[:, 6])
@@ -467,11 +489,17 @@ class StairVectorEnv:
         rejected = [None] * self.count
         for _ in range(remaining):
             before = self.state
-            requested = self.joints.kp * (self.previous_target - before["q"]) - self.joints.kd * before["dq"]
+            target = self.previous_target
+            if self.sequential:
+                target = torch.where(self.tick - action_tick < self.delay_ticks, self.old_target, target)
+            requested = self.joints.kp * (target - before["q"]) - self.joints.kd * before["dq"]
             limited = requested.clamp(-self.joints.torque, self.joints.torque)
-            driving = ((before["dq"] >= self.joints.speed) & (limited > 0.)) | (
-                (before["dq"] <= -self.joints.speed) & (limited < 0.))
-            applied = torch.where(self.active_t[:, None] & ~driving, limited, 0.)
+            if self.sequential:
+                applied = torch.where(self.active_t[:, None], limited, 0.)
+            else:
+                driving = ((before["dq"] >= self.joints.speed) & (limited > 0.)) | (
+                    (before["dq"] <= -self.joints.speed) & (limited < 0.))
+                applied = torch.where(self.active_t[:, None] & ~driving, limited, 0.)
             self.view.set_dof_actuation_forces(applied.contiguous(), self.indices)
             if self.domain is not None:
                 self.domain.push(self.tick + 1)
@@ -487,7 +515,7 @@ class StairVectorEnv:
             errors = ()
             if failed.any():
                 bad_ids = self.indices[torch.as_tensor(failed, device=self.device)]
-                errors = self._reject_restore(before, bad_ids)
+                errors = [None] * len(bad_ids) if self.sequential else self._reject_restore(before, bad_ids)
             pose = states["foot_pose"].reshape(self.count, 2, 7)
             foot_xyz = pose[..., :3].copy()
             motion = ContactMotion(self.slip_estimator, states["prior_foot_pose"].reshape(self.count, 2, 7), pose,

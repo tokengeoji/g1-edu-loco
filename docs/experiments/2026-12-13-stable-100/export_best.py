@@ -35,7 +35,7 @@ def export_verify(run, out, config):
     export_checkpoint(run, out, config, best, candidates)
 
 
-def export_checkpoint(run, out, config, best, candidates):
+def export_checkpoint(run, out, config, best, candidates, *, expected_lanes=75, selection_order=None):
     if out.exists():
         raise FileExistsError(out)
     index = best["update"]
@@ -51,7 +51,7 @@ def export_checkpoint(run, out, config, best, candidates):
     if file_sha256(sample_path) != panel["policy_inputs_sha256"]:
         raise ValueError("Measured inputs differ from the strict evaluation receipt")
     with np.load(sample_path, allow_pickle=False) as f:
-        if str(f["checkpoint_sha256"]) != best["checkpoint_sha256"] or len(set(f["slot"])) != 75:
+        if str(f["checkpoint_sha256"]) != best["checkpoint_sha256"] or set(f["slot"]) != set(range(expected_lanes)):
             raise ValueError("Incomplete fixed panel samples or wrong checkpoint")
         body, depth, native = f["body_history"], f["depth_history"], f["raw_action"]
     if body.shape != (len(native), 768) or depth.shape != (len(native), 8, 18, 32) or native.shape[1:] != (29,):
@@ -96,8 +96,8 @@ def export_checkpoint(run, out, config, best, candidates):
         if not all(np.isfinite(v) and v <= TOLERANCE for v in errors.values()):
             raise ValueError(f"ONNX absolute error above {TOLERANCE}: {errors}")
         replace_json(package / "parity.json", dict(update=index, candidates=candidates, checkpoint_sha256=best["checkpoint_sha256"],
-                     mean_policy_sha256=digest, selection_order=["safe", "steps_150", "fewer_first_collisions", "earlier_update"],
-                     inputs_sha256=file_sha256(sample_path), measured_observations=len(body), lanes=75, axes=29,
+                     mean_policy_sha256=digest, selection_order=selection_order or ["safe", "steps_150", "fewer_first_collisions", "earlier_update"],
+                     inputs_sha256=file_sha256(sample_path), measured_observations=len(body), lanes=expected_lanes, axes=29,
                      torch=str(torch.__version__), ort=ort.__version__, opset=17, absolute_tolerance=TOLERANCE,
                      max_abs=errors, per_joint_max_abs={k: v.tolist() for k,v in per_axis.items()}, files=files))
         package.rename(out)

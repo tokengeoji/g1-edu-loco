@@ -1,0 +1,139 @@
+# Author: Codex
+"""Sequential course assignment and six-term stair episode ledger."""
+
+import numpy as np
+
+from simulation.isaaclab.stair_course import Course, CourseTracker, FLOOR, LANDING, SUPPORT_STEPS
+
+GEOMETRIES = tuple((h, g) for h in (0.14, 0.19, 0.24) for g in (0.30, 0.29, 0.28))
+TERMS = ("step", "destination", "standing", "failure", "time", "unfinished")
+
+
+def panel(stage, count):
+    if stage not in range(1, 11) or count < 4 or count % 4 or (stage == 10 and count % 36):
+        raise ValueError("Use groups of four lanes, or groups of 36 for the integrated stage")
+    courses = []
+    for i in range(count):
+        geometry = i % 9 if stage == 10 else stage - 1
+        rep = i // 9 if stage == 10 else i
+        shape = rep % 4
+        kind = ("up", "down", "continuous", ("up", "down")[(rep // 4 + geometry) % 2])[shape]
+        height, going = GEOMETRIES[geometry]
+        c = Course(kind, height, steps=12 if shape == 3 else 4, going_m=going)
+        c.gait_rule_id = "sequential-stairs"
+        c.horizon_s = (10.0, 10.0, 18.0, 20.0)[shape]
+        courses.append(c)
+    return courses
+
+
+class SequentialTracker(CourseTracker):
+    def __init__(self, course, mass, ankles):
+        super().__init__(course, mass, ankles)
+        self.reward_profile = "sequential-six"
+        self.route = course.up_treads + course.down_treads
+        self.level = self.dwell = self.start_hold = self.end_hold = 0
+        self.start_paid = self.departed = False
+        self.slip = None
+
+    def step(
+        self,
+        root_xyz,
+        root_linear_velocity,
+        upright,
+        contacts,
+        joint_risk,
+        clip_fraction,
+        velocity_command,
+        *,
+        foot_xyz,
+        nonfoot_impact,
+        yaw_rate,
+        **unused,
+    ):
+        self.tick += 1
+        reward = dict.fromkeys(TERMS, 0.0)
+        reward["time"] = -0.04 if self.tick % 10 == 1 else 0.0
+        c = self.course
+        if (
+            not c.inside(root_xyz)
+            or any(not c.inside(f) for f in foot_xyz)
+            or any(ct.surface == FLOOR and ct.normal_n > 0 for ct in contacts)
+        ):
+            reason = "course_exit"
+        elif upright < 0.50 or root_xyz[2] < c.support_height(root_xyz) + 0.40:
+            reason = "fall"
+        elif nonfoot_impact:
+            reason = "body_collision"
+        else:
+            reason = None
+        if reason is None:
+            force, speed, _, _ = self._collect_contacts(contacts)
+            self.value_load = force.sum(axis=0)
+            self.value_slip_speed = speed.sum(axis=0) / np.maximum(self.value_load, 1e-9)
+            if self.level < len(self.route):
+                load = force[self.surfaces[self.route[self.level]]].max()
+                self.dwell = self.dwell + 1 if load >= 0.35 * self.weight else 0
+                if self.dwell >= SUPPORT_STEPS:
+                    flight = self.up if self.level < len(c.up_treads) else self.down
+                    flight.levels += 1
+                    self.level += 1
+                    self.dwell = 0
+                    reward["step"] = 15.0
+            landing = force[self.surfaces[LANDING]]
+            if (
+                self.landing_first_reached_s is None
+                and self.level == len(self.route)
+                and c.at_destination(root_xyz)
+                and landing.max() >= self.threshold
+            ):
+                self.landing_first_reached_s = self.elapsed_s
+                reward["destination"] = 40.0
+            arrived = self.landing_first_reached_s is not None
+            still = upright >= 0.8 and np.linalg.norm(root_linear_velocity) <= 0.1 and abs(yaw_rate) <= 0.2
+            self.departed |= self.level > 0 or root_xyz[0] >= c.truth["start_x_m"]
+            start = force[self.surfaces[c.approach_name]]
+            self.start_hold = (
+                self.start_hold + 1 if still and not self.departed and start.min() >= self.threshold else 0
+            )
+            if self.start_hold == 500 and not self.start_paid:
+                self.start_paid = True
+                reward["standing"] = 5.0
+            self.end_hold = (
+                self.end_hold + 1
+                if arrived and still and c.at_destination(root_xyz) and landing.min() >= self.threshold
+                else 0
+            )
+            if self.end_hold == 500:
+                reward["standing"] += 5.0
+                reason = "complete"
+            elif self.tick >= round(c.horizon_s * 500):
+                reason = "deadline"
+        if reason:
+            for key, number in self.terminate(reason).items():
+                reward[key] += number
+        return reward, reason
+
+    def terminate(self, reason):
+        if self.outcome is not None:
+            raise RuntimeError("Episode already ended")
+        self.outcome = reason
+        if reason == "deadline":
+            return {"unfinished": -20.0 if self.landing_first_reached_s is None else 0.0}
+        if reason == "complete":
+            return {}
+        result = {"failure": -100.0}
+        if reason == "hardware_limit_exceeded" and self.tick % 10 == 0:
+            result["time"] = -0.04
+        return result
+
+    def report(self):
+        return dict(
+            max_step_reached=self.level,
+            destination=self.landing_first_reached_s is not None,
+            start_standing=self.start_paid,
+            success_terminated=self.outcome == "complete",
+        )
+
+
+def sustained_excess(previous, over_limit):
+    return (previous + 1) * over_limit

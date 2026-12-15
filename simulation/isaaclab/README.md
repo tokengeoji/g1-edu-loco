@@ -170,3 +170,24 @@ G1_STAIR_LANE_LAYOUT=centered /isaac-sim/python.sh -m simulation.isaaclab.stair_
 ```
 
 [기준선·캘리브레이션·스모크 결과](../../docs/experiments/2026-12-13-stable-step/README.md) · [75레인 PPO 50·100 결과와 ONNX 내보내기](../../docs/experiments/2026-12-13-stable-100/README.md)
+
+## 14·19·24 cm 순차 계단 PPO
+
+**A6000 Isaac Lab 컨테이너 내부**에서 실행한다. 이 컨테이너에 있는 공개 Stair 모델, 기존 PPO 50과 ONNX Runtime을 사용한다.
+
+```bash
+cd /workspace/g1-sequential-stairs
+export PYTHONPATH="$PWD:/workspace/runs/isaac-g1-official-stair-ft-v1/verification/ort-lib"
+/isaac-sim/python.sh -u -m simulation.isaaclab.stair_sequential_train \
+  --official-init --output /workspace/runs/g1-sequential-stairs
+```
+
+기본 실행은 A6000에서 레인 폭을 바꾸며 양안 깊이 렌더링과 PhysX 스텝을 함께 측정한다. 10단계에서 9개 지형을 균등 배치하고 긴 계단 비중 25%를 유지할 수 있도록 36개 단위로 폭을 선택한다. `probe-*.json`은 후보별 실제 시간과 측정 종료 시점의 장치 메모리를, `capacity.json`은 선택된 폭을 기록한다. 처리량은 같은 GPU의 다른 작업에 따라 달라질 수 있다.
+
+1단계의 공개 정책과 PPO 50을 동일한 초기 조건·랜덤 시드에서 한 번씩 평가한다. 레인당 평균 비할인 반환이 높은 정책을 선택하며 동점이면 공개 정책을 사용한다. `baseline.json`에서 결과를 확인한다. 공개 정책으로 시작하면 처음 20회는 Critic만 갱신한다. 앵커 계수는 14 cm에서 0.005, 19 cm부터 0.002이다. `anchor_above_20pct`는 최근 10회 앵커 손실과 절대 정책 손실 비율 중앙값의 점검 표시다.
+
+정책 틱마다 시간 보상 −0.04를 적용한다. 다음 단에서 체중의 35% 이상을 한 발로 40 ms 지지하면 최초 한 번 +15, 전 단 통과 후 마지막 평지 지지 시 +40이다. 양발이 각각 체중의 10% 이상을 지지하고 몸통 속도 ≤0.1 m/s, 요 속도 ≤0.2 rad/s, 몸통 위쪽 축의 수직 성분 ≥0.8이면 안정 정지를 누적한다. 출발·최종 평지 각각 연속 1초에 +5이고, 최종 정지와 같은 물리 틱에 성공 종료한다. 실패는 −100, 기한까지 목적지 미도달은 −20이다. 위치는 매 물리 틱에서, 속도와 적용 토크는 동일 축·동일 항목이 50틱 연속 한계를 넘었을 때 실패로 판정한다. 하드웨어 한계와 24 cm 양발 지지 자세 계산은 [사전 검증 기록](../../docs/experiments/2026-12-14-sequential-stairs/preflight.json)에 있다.
+
+50회마다 평균 행동으로 평가하고 체크포인트를 저장한다. 기존 승급 기준인 첫 단 도달률 ≥80%, 전체 단수 대비 통과율 ≥65%, 성공 종료율 ≥40%를 코스별로 연속 두 번 충족하면 승급한다. 24 cm 진입 전에 정적 자세를 현재 PhysX 관절 한계와 다시 대조한다. 승급 및 10단계 완료 시 실제 평가 입력으로 결합형·분리형 ONNX의 29축 최대 절대 오차 ≤1e−5를 확인한다. 결과는 `stage-*-onnx/parity.json`과 `final-onnx/parity.json`에 저장된다.
+
+스모크의 1·2회 업데이트는 본 학습에 포함된다. `update-000002.json`과 `update-000002.pt`가 첫 재개 지점이다. 중단된 실행에 같은 명령을 사용하면 마지막 체크포인트부터 이어간다.
