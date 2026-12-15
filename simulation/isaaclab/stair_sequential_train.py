@@ -2,13 +2,13 @@
 """Run the G1 sequential stair curriculum in independent Isaac scenes per stage."""
 
 import argparse
-from copy import deepcopy
 import json
 import math
 import os
-from pathlib import Path
 import subprocess
 import sys
+from copy import deepcopy
+from pathlib import Path
 from time import monotonic
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -30,20 +30,27 @@ def setup():
     )
 
 
+def full_input_memory_mib(width):
+    # While stacking a complete 20 s rollout, the collector retains both
+    # the per-decision inputs and their stacks, including inactive rows.
+    return math.ceil(2 * 20 * 50 * width * (768 + 8 * 18 * 32 + 792) * 4 / 2**20)
+
+
 def worker(args):
     import torch
     from isaaclab.app import AppLauncher
-    from simulation.isaaclab.stair_train import check_runtime, replace_json
-    from simulation.isaaclab.stair_sequential import panel, SequentialTracker
+
     from simulation.isaaclab.stair_policy import load_config
+    from simulation.isaaclab.stair_sequential import SequentialTracker, panel
     from simulation.isaaclab.stair_smoke import USD
+    from simulation.isaaclab.stair_train import check_runtime, replace_json
     from simulation.policy.training_prep.stair_network import StairMeanPolicy
 
     check_runtime()
     app = AppLauncher(headless=True, enable_cameras=True, device="cuda:0").app
     try:
-        from simulation.isaaclab.stair_vector_env import StairVectorEnv
         from simulation.isaaclab.stair_vector_depth import VectorStairDepth, VectorStairInputs
+        from simulation.isaaclab.stair_vector_env import StairVectorEnv
 
         torch.manual_seed(args.seed)
         torch.set_num_threads(1)
@@ -61,9 +68,22 @@ def worker(args):
         env.evaluation_identity = (args.seed, 0)
         env.joints.verify_axes(env.robot, env.sim, env.stage, env.robot_prim_path)
         if args.job == "probe":
-            from simulation.isaaclab.stair_vector_collect import collect_vector_rollout
             from simulation.isaaclab.stair_train import make_critic
+            from simulation.isaaclab.stair_vector_collect import collect_vector_rollout
 
+            torch.cuda.empty_cache()
+            free, total = torch.cuda.mem_get_info()
+            if free // 2**20 < full_input_memory_mib(args.num_envs):
+                replace_json(
+                    args.output / f"probe-{args.num_envs}.json",
+                    {
+                        "lanes": args.num_envs,
+                        "device_free_mib": free // 2**20,
+                        "device_used_mib": (total - free) // 2**20,
+                        "trials": [],
+                    },
+                )
+                return
             critic = make_critic("cuda:0")
             scale = torch.full((29,), math.log(0.1), device="cuda")
             rows = []
@@ -75,7 +95,7 @@ def worker(args):
                 torch.cuda.synchronize()
                 seconds = monotonic() - start
                 rows.append(
-                    dict(transitions=len(batch["reward"]), ticks=meta["engine_ticks"], seconds=seconds)
+                    {"transitions": len(batch["reward"]), "ticks": meta["engine_ticks"], "seconds": seconds}
                 )
                 del batch
             torch.cuda.empty_cache()
@@ -83,13 +103,13 @@ def worker(args):
             r = rows[-1]
             replace_json(
                 args.output / f"probe-{args.num_envs}.json",
-                dict(
-                    lanes=args.num_envs,
-                    lane_ticks_per_second=r["transitions"] * 10 / r["seconds"],
-                    trials=rows,
-                    device_used_mib=(total - free) // 2**20,
-                    device_free_mib=free // 2**20,
-                ),
+                {
+                    "lanes": args.num_envs,
+                    "lane_ticks_per_second": r["transitions"] * 10 / r["seconds"],
+                    "trials": rows,
+                    "device_used_mib": (total - free) // 2**20,
+                    "device_free_mib": free // 2**20,
+                },
             )
         else:
             replace_json(
@@ -119,9 +139,11 @@ def worker(args):
 
 
 def evaluate(args, env, courses, actor, policy, capture=False):
+    from collections import defaultdict
+
     import numpy as np
     import torch
-    from collections import defaultdict
+
     from simulation.isaaclab.stair_vector_collect import evaluate_vector_rollout
 
     arrays = defaultdict(list)
@@ -145,24 +167,24 @@ def evaluate(args, env, courses, actor, policy, capture=False):
     for (rise, going, kind, steps), group in groups.items():
         levels = [row["support"]["max_step_reached"] for row in group]
         result.append(
-            dict(
-                rise=rise,
-                going=going,
-                kind=kind,
-                steps=steps,
-                lanes=len(group),
-                first=np.mean(np.array(levels) > 0),
-                fraction=np.mean(levels) / (steps * (2 if kind == "continuous" else 1)),
-                success=np.mean([row["success"] for row in group]),
-            )
+            {
+                "rise": rise,
+                "going": going,
+                "kind": kind,
+                "steps": steps,
+                "lanes": len(group),
+                "first": np.mean(np.array(levels) > 0),
+                "fraction": np.mean(levels) / (steps * (2 if kind == "continuous" else 1)),
+                "success": np.mean([row["success"] for row in group]),
+            }
         )
-    return dict(
-        mean_return=np.mean([row["reward"] for row in rows]),
-        groups=result,
-        successes=meta["successful_lanes"],
-        frames=meta["depth_exposures"],
-        outcomes=[dict(outcome=r["outcome"], reward=r["reward"], **r["support"]) for r in rows],
-    ), arrays
+    return {
+        "mean_return": np.mean([row["reward"] for row in rows]),
+        "groups": result,
+        "successes": meta["successful_lanes"],
+        "frames": meta["depth_exposures"],
+        "outcomes": [dict(outcome=r["outcome"], reward=r["reward"], **r["support"]) for r in rows],
+    }, arrays
 
 
 def check_24cm(env):
@@ -181,8 +203,10 @@ def check_24cm(env):
 
 
 def export(args, ck, index, arrays):
-    import numpy as np
     from runpy import run_path
+
+    import numpy as np
+
     from simulation.isaaclab.stair_train import atomic_write, replace_json
     from simulation.isaaclab.stair_verification import file_digest
 
@@ -195,7 +219,7 @@ def export(args, ck, index, arrays):
             f, checkpoint_sha256=sha, **{k: np.concatenate(v) for k, v in arrays.items()}
         ),
     )
-    replace_json(root / f"fixed-{index:06}.json", dict(policy_inputs_sha256=file_digest(samples)))
+    replace_json(root / f"fixed-{index:06}.json", {"policy_inputs_sha256": file_digest(samples)})
     export_checkpoint = run_path(str(ROOT / "docs/experiments/2026-12-13-stable-100/export_best.py"))[
         "export_checkpoint"
     ]
@@ -204,7 +228,7 @@ def export(args, ck, index, arrays):
         if json.loads((out / "parity.json").read_text())["checkpoint_sha256"] != sha:
             raise ValueError("Export checkpoint mismatch")
         return
-    best = dict(update=index, checkpoint_sha256=sha)
+    best = {"update": index, "checkpoint_sha256": sha}
     export_checkpoint(
         root,
         out,
@@ -219,18 +243,19 @@ def export(args, ck, index, arrays):
 def run_stage(args, env, courses, actor, policy):
     import numpy as np
     import torch
+
+    from simulation.isaaclab.stair_ppo_optimizer import restore_ppo_optimizer, split_official_optimizer
+    from simulation.isaaclab.stair_sequential import TERMS
+    from simulation.isaaclab.stair_stable_train import checkpoint, save_update
     from simulation.isaaclab.stair_train import (
-        make_critic,
         INITIAL_STD,
         PPOUpdateRejected,
+        make_critic,
         ppo_update,
         replace_json,
     )
-    from simulation.isaaclab.stair_stable_train import save_update, checkpoint
-    from simulation.isaaclab.stair_ppo_optimizer import restore_ppo_optimizer, split_official_optimizer
     from simulation.isaaclab.stair_vector_collect import collect_vector_rollout
     from simulation.isaaclab.stair_verification import actor_digest, file_digest
-    from simulation.isaaclab.stair_sequential import TERMS
 
     root = args.output
     ref = deepcopy(actor).eval().requires_grad_(False)
@@ -263,14 +288,14 @@ def run_stage(args, env, courses, actor, policy):
             winner = "ppo50" if ppo["mean_return"] > public["mean_return"] else "official"
             replace_json(
                 baseline,
-                dict(
-                    official=public,
-                    ppo50=ppo,
-                    selected=winner,
-                    lanes=len(courses),
-                    seed=args.seed,
-                    ppo50_sha256=ppo_digest,
-                ),
+                {
+                    "official": public,
+                    "ppo50": ppo,
+                    "selected": winner,
+                    "lanes": len(courses),
+                    "seed": args.seed,
+                    "ppo50_sha256": ppo_digest,
+                },
             )
         record = json.loads(baseline.read_text())
         if record["seed"] != args.seed or record["ppo50_sha256"] != ppo_digest:
@@ -380,7 +405,7 @@ def run_stage(args, env, courses, actor, policy):
                 replace_json(root / f"eval-{index:06}.json", evaluation)
             metrics["streak"] = streak
             if index == 2 or index % 50 == 0:
-                metrics["after"] = dict(actor=actor_digest(actor.state_dict()))
+                metrics["after"] = {"actor": actor_digest(actor.state_dict())}
                 save_update(checkpoint(root, index), actor, critic, scale, opt, metrics)
             replace_json(root / f"update-{index:06}.json", metrics)
             print(f"stage {args.stage} update {index} mean return {metrics['mean_return']:.2f}", flush=True)
@@ -390,12 +415,13 @@ def run_stage(args, env, courses, actor, policy):
             if arrays is None:
                 _, arrays = evaluate(args, env, courses, actor, policy, capture=True)
             export(args, checkpoint(root, index), index, arrays)
-            replace_json(root / f"stage-{args.stage}-complete.json", dict(update=index, stage=args.stage))
+            replace_json(root / f"stage-{args.stage}-complete.json", {"update": index, "stage": args.stage})
             return
 
 
 def supervise(args):
     import fcntl
+
     from simulation.isaaclab.stair_train import replace_json
 
     root = args.output
@@ -427,6 +453,7 @@ def supervise(args):
                     "--job",
                     job,
                 ],
+                check=False,
                 stdout=stream,
                 stderr=subprocess.STDOUT,
             )
@@ -442,13 +469,10 @@ def supervise(args):
                     return None
                 raise RuntimeError(f"Capacity probe failed. See {log}")
         measurement = json.loads(path.read_text())
-        # The lockstep collector retains its input rows while stacking the entire
-        # 20 s horizon. Count just the three large float32 observations twice.
-        horizon = 20 * 50
-        required_mib = math.ceil(2 * horizon * width * (768 + 8*18*32 + 792) * 4 / 2**20)
+        required_mib = full_input_memory_mib(width)
         measurement["full_rollout_input_min_mib"] = required_mib
         measurement["fits_full_rollout_inputs"] = required_mib <= measurement["device_free_mib"]
-        replace_json(path,measurement)
+        replace_json(path, measurement)
         return measurement if measurement["fits_full_rollout_inputs"] else None
 
     if (root / "capacity.json").exists():
@@ -457,7 +481,7 @@ def supervise(args):
         width = args.num_envs
         if width < 36 or width % 36:
             raise ValueError("Lane count must divide evenly across nine geometries and four shapes")
-        replace_json(root / "capacity.json", dict(selected=width, explicit=True))
+        replace_json(root / "capacity.json", {"selected": width, "explicit": True})
     else:
         width = 72
         previous = probe(width)
@@ -472,18 +496,21 @@ def supervise(args):
                 break
             width *= 2
             previous = larger
-        for candidate in range(width + 36, width * 2, 36):
+        upper = width * 2
+        while upper - width > 36:
+            candidate = 36 * ((upper + width) // 72)
             r = probe(candidate)
             if r is None or r["lane_ticks_per_second"] < previous["lane_ticks_per_second"]:
-                break
-            width, previous = candidate, r
+                upper = candidate
+            else:
+                width, previous = candidate, r
         replace_json(
             root / "capacity.json",
-            dict(
-                selected=width,
-                measurement=previous,
-                criterion="highest measured lane physics ticks/s, groups of 36 under current shared GPU load",
-            ),
+            {
+                "selected": width,
+                "measurement": previous,
+                "criterion": "highest measured lane physics ticks/s, groups of 36 under current shared GPU load",
+            },
         )
     for stage in range(1, 11):
         marker = root / f"stage-{stage}-complete.json"

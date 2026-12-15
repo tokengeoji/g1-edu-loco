@@ -1,12 +1,14 @@
 # Author: Codex
 """Contract checks for the sequential stair training profile."""
 
-from collections import Counter
+import itertools
 import unittest
+from collections import Counter
 
 import numpy as np
-from simulation.isaaclab.stair_course import Contact, LANDING
-from simulation.isaaclab.stair_sequential import GEOMETRIES, SequentialTracker, TERMS, panel, sustained_excess
+
+from simulation.isaaclab.stair_course import LANDING, Contact
+from simulation.isaaclab.stair_sequential import GEOMETRIES, TERMS, SequentialTracker, panel, sustained_excess
 
 
 def scenario(outcome, extra_ticks=0):
@@ -83,7 +85,7 @@ class SequentialTest(unittest.TestCase):
         self.assertEqual((t.outcome, missed["unfinished"]), ("deadline", -20.0))
         fallen, _ = scenario("fall")
         totals = [sum(r.values()) for r in (fast, slow, missed, fallen)]
-        self.assertTrue(all(a > b for a, b in zip(totals, totals[1:])))
+        self.assertTrue(all(a > b for a, b in itertools.pairwise(totals)))
         late, _ = scenario("late_fall")
         self.assertEqual((late["step"], late["failure"], late["unfinished"]), (60.0, -100.0, 0.0))
         arrived, t = scenario("arrived_timeout")

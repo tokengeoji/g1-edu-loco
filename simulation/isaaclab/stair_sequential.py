@@ -3,7 +3,7 @@
 
 import numpy as np
 
-from simulation.isaaclab.stair_course import Course, CourseTracker, FLOOR, LANDING, SUPPORT_STEPS
+from simulation.isaaclab.stair_course import FLOOR, LANDING, SUPPORT_STEPS, Course, CourseTracker
 
 GEOMETRIES = tuple((h, g) for h in (0.14, 0.19, 0.24) for g in (0.30, 0.29, 0.28))
 TERMS = ("step", "destination", "standing", "failure", "time", "unfinished")
@@ -127,12 +127,12 @@ class SequentialTracker(CourseTracker):
         return result
 
     def report(self):
-        return dict(
-            max_step_reached=self.level,
-            destination=self.landing_first_reached_s is not None,
-            start_standing=self.start_paid,
-            success_terminated=self.outcome == "complete",
-        )
+        return {
+            "max_step_reached": self.level,
+            "destination": self.landing_first_reached_s is not None,
+            "start_standing": self.start_paid,
+            "success_terminated": self.outcome == "complete",
+        }
 
 
 def sustained_excess(previous, over_limit):

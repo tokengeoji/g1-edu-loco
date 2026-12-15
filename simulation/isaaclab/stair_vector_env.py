@@ -296,8 +296,17 @@ class StairVectorEnv:
             sole = sole_lower_z(self.state["foot_pose"], self.sole_shapes)
             measured = sole.amin(dim=1)
             clearance = (sole - floors[:, None]).tolist()
-        if self._invalid(self.state).any() or (measured - height).abs().max() > 1e-5:
-            raise RuntimeError("Invalid live reset state in the parallel scene")
+        if self._invalid(self.state).any():
+            raise RuntimeError("Invalid live joint state at reset")
+        height_error = (measured - height).abs()
+        height_tolerance = torch.full_like(height_error, 1e-5)
+        if self.sequential and self.elevated:
+            # Root placement and link FK each round once in world coordinates.
+            world_z = (height + self.lane_z_t).abs()
+            ulp = torch.nextafter(world_z, torch.full_like(world_z, torch.inf)) - world_z
+            height_tolerance = torch.maximum(height_tolerance, 2 * ulp)
+        if (height_error > height_tolerance).any():
+            raise RuntimeError(f"Invalid live reset height: max error {height_error.max().item()} m")
         self.reset_metadata = dict(
             profile=reset_profile, dynamics=self.joints.dynamics.copy(), support_height_m=floors.tolist(),
             torso_height_m=self.state["torso_pose"][:, 2].tolist(),
