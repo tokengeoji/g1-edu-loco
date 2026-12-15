@@ -125,6 +125,9 @@ def worker(args):
                     policy_hz=50,
                     depth_hz=30,
                     action_delay_ms=[0, 20],
+                    position_trip_urdf_bounds_rad=env.position_trip_bounds.T.tolist(),
+                    position_trip_immediate_excess_rad=0.05,
+                    sustained_limit_ticks=50,
                     **env.joints.contract(),
                 ),
             )
@@ -136,6 +139,22 @@ def worker(args):
         raise
     finally:
         app.close(wait_for_replicator=False, skip_cleanup=True)
+
+
+def evaluation_counts(rows, courses):
+    shapes = {k: dict(lanes=0, destination=0, success=0) for k in ("up", "down", "continuous", "long_12")}
+    hardware = dict(total=0, position=0, torque=0, speed=0)
+    kinds = {"position_rad": "position", "actuator_torque_nm": "torque", "velocity_rad_s": "speed"}
+    for row, course in zip(rows, courses, strict=True):
+        shape = shapes["long_12" if course.steps == 12 else course.kind]
+        shape["lanes"] += 1
+        shape["destination"] += int(row["support"]["destination"])
+        shape["success"] += int(row["success"])
+        if row["outcome"] == "hardware_limit_exceeded":
+            hardware["total"] += 1
+            for kind in {v["kind"] for v in row["rejected_candidate"]["violations"]}:
+                hardware[kinds[kind]] += 1
+    return {"course_counts": shapes, "hardware_terminations": hardware}
 
 
 def evaluate(args, env, courses, actor, policy, capture=False):
@@ -184,6 +203,7 @@ def evaluate(args, env, courses, actor, policy, capture=False):
         "successes": meta["successful_lanes"],
         "frames": meta["depth_exposures"],
         "outcomes": [dict(outcome=r["outcome"], reward=r["reward"], **r["support"]) for r in rows],
+        **evaluation_counts(rows, courses),
     }, arrays
 
 
@@ -288,6 +308,9 @@ def run_stage(args, env, courses, actor, policy):
         if source["checkpoint_sha256"] != ppo_digest:
             raise ValueError("PPO 50 checkpoint differs from its evaluation receipt")
         parent = torch.load(args.ppo50, map_location="cpu", weights_only=True)
+        if not baseline.exists() and args.ppo50_init:
+            replace_json(baseline, dict(selected="ppo50", selection="explicit", seed=args.seed,
+                                       lanes=len(courses), ppo50_sha256=ppo_digest))
         if not baseline.exists():
             print(f"Evaluating public Stair at 14x30 on {len(courses)} lanes", flush=True)
             public, _ = evaluate(args, env, courses, actor, policy)
@@ -309,6 +332,8 @@ def run_stage(args, env, courses, actor, policy):
         record = json.loads(baseline.read_text())
         if record["seed"] != args.seed or record["ppo50_sha256"] != ppo_digest:
             raise ValueError("Baseline source or seed changed")
+        if args.ppo50_init and record["selected"] != "ppo50":
+            raise ValueError("Existing baseline selects a different policy")
         print(f"Selected {record['selected']} for stage 1", flush=True)
         if record["selected"] == "ppo50":
             saved = parent
@@ -413,12 +438,16 @@ def run_stage(args, env, courses, actor, policy):
                 streak = streak + 1 if passed else 0
                 at_promotion = streak >= 2
                 replace_json(root / f"eval-{index:06}.json", evaluation)
+                print(f"Evaluation {index}: {evaluation['course_counts']} {evaluation['hardware_terminations']}",
+                      flush=True)
             metrics["streak"] = streak
             if index == 2 or index % 50 == 0:
                 metrics["after"] = {"actor": actor_digest(actor.state_dict())}
                 save_update(checkpoint(root, index), actor, critic, scale, opt, metrics)
             replace_json(root / f"update-{index:06}.json", metrics)
             print(f"stage {args.stage} update {index} mean return {metrics['mean_return']:.2f}", flush=True)
+            if index == args.until_update and not at_promotion:
+                return
         if at_promotion:
             if args.stage == 6:
                 check_24cm(env)
@@ -438,6 +467,10 @@ def supervise(args):
     lock = (root / ".writer.lock").open("a")
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
+    def requested_evaluation_saved():
+        end = args.until_update
+        return end > 0 and (root / f"eval-{end:06}.json").is_file() and (root / f"update-{end:06}.pt").is_file()
+
     def launch(job, width, stage=1):
         log = root / (f"probe-{width}.log" if job == "probe" else f"stage-{stage}.log")
         with log.open("a") as stream:
@@ -447,7 +480,8 @@ def supervise(args):
                     "-u",
                     "-m",
                     MODULE,
-                    "--official-init",
+                    "--ppo50-init" if args.ppo50_init else "--official-init",
+                    "--until-update", str(args.until_update),
                     "--output",
                     str(root),
                     "--ppo50",
@@ -522,11 +556,15 @@ def supervise(args):
                 "criterion": "highest measured lane physics ticks/s, groups of 36 under current shared GPU load",
             },
         )
+    if requested_evaluation_saved():
+        return
     for stage in range(1, 11):
         marker = root / f"stage-{stage}-complete.json"
         if marker.exists():
             continue
         code, log = launch("stage", width, stage)
+        if code == 0 and requested_evaluation_saved():
+            return
         if code or not marker.exists():
             raise RuntimeError(f"Stage {stage} stopped. See {log}")
 
@@ -534,7 +572,10 @@ def supervise(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--official-init", action="store_true", required=True)
+    init = parser.add_mutually_exclusive_group(required=True)
+    init.add_argument("--official-init", action="store_true")
+    init.add_argument("--ppo50-init", action="store_true", help="Start a new run from the specified PPO 50 baseline")
+    parser.add_argument("--until-update", type=int, default=0, help="Stop after this evaluation and checkpoint")
     parser.add_argument("--model", type=Path, default=Path("/workspace/stair-model"))
     parser.add_argument(
         "--ppo50", type=Path, default=Path("/workspace/runs/g1-stable-step-100/update-000050.pt")
@@ -544,6 +585,8 @@ def main():
     parser.add_argument("--job", choices=["probe", "stage"])
     parser.add_argument("--stage", type=int, default=1)
     args = parser.parse_args()
+    if args.until_update < 0 or args.until_update % 50:
+        parser.error("--until-update must be zero or a positive multiple of 50")
     setup()
     args.output.mkdir(parents=True, exist_ok=True)
     if args.job:

@@ -116,6 +116,8 @@ class StairVectorEnv:
         self.indices = torch.arange(self.count, device=self.device, dtype=torch.long)
         self.joints = JointControl(cfg, self.robot, device)
         if self.sequential:
+            from simulation.isaaclab.stair_sequential import urdf_position_bounds
+            self.position_trip_bounds = urdf_position_bounds(self.joints.names, self.device)
             cap = self.joints.torque.new_tensor([float(contract[n]["max_torque_nm"]) for n in self.joints.names])
             torch.testing.assert_close(self.joints.torque, cap, rtol=0, atol=0)
             actual = self.view.get_dof_max_forces().to(cap.device)
@@ -235,20 +237,18 @@ class StairVectorEnv:
 
     def _invalid(self, candidate):
         q, dq, torque = candidate["q"], candidate["dq"], candidate["torque"]
-        out_of_bounds = ((q < self.joints.lower) | (q > self.joints.upper)
-                         | (dq.abs() > self.joints.speed) | (torque.abs() > self.joints.torque)).any(dim=1)
         all_state = torch.cat([v.reshape(self.count, -1) for v in candidate.values()], dim=1)
         if self.sequential:
             if not torch.isfinite(all_state[self.active_t]).all():
                 raise FloatingPointError("Nonfinite simulator state")
-            positions = ((q < self.joints.lower) | (q > self.joints.upper)).any(dim=1)
-            if self.tick:
-                from simulation.isaaclab.stair_sequential import sustained_excess
-                over = torch.stack((torque.abs() > self.joints.torque,
-                                    dq.abs() > self.joints.speed))
-                self.excess = sustained_excess(self.excess, over)
-                return positions | (self.excess >= 50).any(dim=(0, 2))
-            return positions
+            from simulation.isaaclab.stair_sequential import hardware_trip
+            counts, self.tripped = hardware_trip(q, dq, torque, self.position_trip_bounds,
+                                                 self.joints.speed, self.joints.torque, self.excess)
+            if self.tick:  # Reset observations are not elapsed physics ticks.
+                self.excess = counts
+            return self.tripped.any(dim=(0, 2))
+        out_of_bounds = ((q < self.joints.lower) | (q > self.joints.upper)
+                         | (dq.abs() > self.joints.speed) | (torque.abs() > self.joints.torque)).any(dim=1)
         return out_of_bounds | ~torch.isfinite(all_state).all(dim=1)
 
     def reset(self, *, reset_profile=None, reset_deltas=None, training_domain=None, training_armature=False):
@@ -256,7 +256,7 @@ class StairVectorEnv:
             raise ValueError("A domain sampling identity was supplied to a nominal simulator")
         domain_receipt = None
         if self.sequential:
-            self.excess = torch.zeros((2, self.count, 29), dtype=torch.int32, device=self.device)
+            self.excess = torch.zeros((3, self.count, 29), dtype=torch.int32, device=self.device)
             if training_domain is None:
                 training_domain = self.evaluation_identity
         self.dense_signal = None
@@ -552,8 +552,9 @@ class StairVectorEnv:
                 groups, motion, failed, point_contacts,
             )
             for index, error in zip(np.flatnonzero(failed), errors):
+                diagnostic = dict(position_bounds=self.position_trip_bounds, tripped=self.tripped[:, index]) if self.sequential else {}
                 violations = self.joints.violations(candidate["q"][index], candidate["dq"][index],
-                                                   candidate["torque"][index])
+                                                   candidate["torque"][index], **diagnostic)
                 rejected[index] = dict(
                     candidate_tick=int(self.accepted_ticks[index] + 1), accepted_tick=int(self.accepted_ticks[index]),
                     candidate={key: value[index].clone() for key, value in candidate.items()},

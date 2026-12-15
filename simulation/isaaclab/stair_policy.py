@@ -325,14 +325,15 @@ class JointControl:
         speed_risk = 1.0 - speed_margin / (0.20 * self.speed)
         return torch.maximum(angle_risk, speed_risk).clamp(0.0, 1.0)
 
-    def violations(self, q_engine, dq_engine, torque_engine):
-        positions = torch.maximum(self.lower - q_engine, q_engine - self.upper)
+    def violations(self, q_engine, dq_engine, torque_engine, *, position_bounds=None, tripped=None):
+        lower, upper = (self.lower, self.upper) if position_bounds is None else position_bounds
+        positions = torch.maximum(lower - q_engine, q_engine - upper)
         limits = torch.stack((positions, dq_engine.abs() - self.speed, torque_engine.abs() - self.torque))
-        failed = (~limits.isfinite()) | (limits > 0)
+        failed = ((~limits.isfinite()) | (limits > 0)) if tripped is None else tripped
         if not failed.any():
             return []
         values = (q_engine, dq_engine, torque_engine)
-        bounds = ((self.lower, self.upper), (-self.speed, self.speed), (-self.torque, self.torque))
+        bounds = ((lower, upper), (-self.speed, self.speed), (-self.torque, self.torque))
         kinds = ("position_rad", "velocity_rad_s", "actuator_torque_nm")
         report = []
         for kind, idx in failed.nonzero().tolist():

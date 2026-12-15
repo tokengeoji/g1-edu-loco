@@ -103,6 +103,48 @@ class SequentialTest(unittest.TestCase):
             counts = sustained_excess(counts, flags)
             self.assertEqual(counts.max() >= 50, i == 99)
 
+    def test_urdf_trip_on_one_joint_for_50_ticks_or_over_margin(self):
+        import torch
+        from simulation.isaaclab.stair_sequential import hardware_trip, urdf_position_bounds
+        from simulation.isaaclab.stair_policy import _contract_rows
+
+        names = list(_contract_rows())
+        bounds = urdf_position_bounds(names, "cpu")
+        j = names.index("left_ankle_roll_joint")
+        self.assertEqual(bounds[:, j].tolist(), [-0.2618, 0.2618])
+        self.assertEqual(bounds[0, names.index("left_knee_joint")].item(), -0.087267)
+        # The closest in-range PhysX float must remain inside the source decimal.
+        q = bounds.mean(dim=0).expand(5, -1).clone()
+        q[0, j] = torch.tensor(0.26179999113082886, dtype=torch.float32)
+        q[1, j] = bounds[1, j] + 0.05
+        q[2, j] = bounds[0, j] - 0.050001
+        q[3, j] = bounds[0, j] - 0.001
+        v, t = torch.zeros_like(q), torch.zeros_like(q)
+        v[4, j], t[4, j] = 2, -2
+        cap = torch.ones(len(names))
+        counts = torch.zeros(3, *q.shape, dtype=torch.int32)
+        for tick in range(1, 52):
+            if tick == 49:
+                q[3, j] = bounds[0, j]
+            if tick == 50:
+                q[3, j] -= 0.001
+            counts, trips = hardware_trip(q, v, t, bounds, cap, cap, counts)
+            self.assertEqual(trips.any(dim=(0, 2)).tolist(), [False, tick >= 50, True, False, tick >= 50])
+        self.assertEqual(trips[:, 4, j].tolist(), [False, True, True])
+
+    def test_evaluation_counts_use_actual_triggers_and_disjoint_courses(self):
+        from simulation.isaaclab.stair_sequential_train import evaluation_counts
+
+        courses = panel(1, 8)
+        rows = [dict(outcome="complete", success=True, support={"destination": True}) for _ in courses]
+        rows[3].update(outcome="hardware_limit_exceeded", success=False,
+                       rejected_candidate={"violations": [{"kind": k} for k in
+                                           ("position_rad", "position_rad", "velocity_rad_s")]})
+        summary = evaluation_counts(rows, courses)
+        self.assertEqual(summary["hardware_terminations"], dict(total=1, position=1, torque=0, speed=1))
+        self.assertEqual(summary["course_counts"]["long_12"], dict(lanes=2, destination=2, success=1))
+        self.assertEqual(sum(group["lanes"] for group in summary["course_counts"].values()), 8)
+
 
 if __name__ == "__main__":
     unittest.main()

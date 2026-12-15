@@ -1,6 +1,9 @@
 # Author: Codex
 """Sequential course assignment and six-term stair episode ledger."""
 
+import json
+from pathlib import Path
+
 import numpy as np
 
 from simulation.isaaclab.stair_course import FLOOR, LANDING, SUPPORT_STEPS, Course, CourseTracker
@@ -137,3 +140,26 @@ class SequentialTracker(CourseTracker):
 
 def sustained_excess(previous, over_limit):
     return (previous + 1) * over_limit
+
+
+def urdf_position_bounds(names, device):
+    import torch
+
+    source = Path(__file__).with_name("g1_29dof_urdf_position_limits.json")
+    limits = json.loads(source.read_text())["limits_rad"]
+    if set(names) != limits.keys() or len(names) != 29:
+        raise ValueError("Expected the 29 named G1 URDF joints")
+    return torch.tensor([limits[n] for n in names], device=device, dtype=torch.float64).T
+
+
+def hardware_trip(q, dq, torque, bounds, speed_cap, torque_cap, counts):
+    import torch
+
+    lower, upper = bounds
+    position = q.double()
+    over = torch.stack(((position < lower) | (position > upper),
+                        dq.abs() > speed_cap, torque.abs() > torque_cap))
+    counts = sustained_excess(counts, over)
+    tripped = counts >= 50
+    tripped[0] |= (position < lower - 0.05) | (position > upper + 0.05)
+    return counts, tripped
