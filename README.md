@@ -1,7 +1,7 @@
 <!-- Author: Codex (IIC) -->
 # Unitree G1 EDU
 
-**2026-12-15 · `dev-gpu0`** — GPU 0용 4단 계단 실험 컨테이너를 생성했다. Unitree 설치 중 누락된 `argcomplete`를 공급하도록 수정했고, 별도 환경에서 오프라인 설치를 검증했다. GPU 0에서 설치가 끝나고 학습이 시작됐는지는 아직 확인하지 못했다. [GPU별 진행 상황과 설치 재개 방법](simulation/isaaclab/README.md#gpu0-status)
+**2026-12-15 · `dev-gpu0`** — GPU 0에서 17 cm × 33 cm 고정 4단 PPO 학습을 시작했다. 4레인 PhysX 판정 비교와 288레인 스모크 2회가 통과했다. 학습 전 PPO 50 평균 행동 완주율은 상행 38.19%, 하행 33.33%다. [검증 결과](docs/experiments/2026-12-15-gpu0-17x33/README.md) · [상태 조회](simulation/isaaclab/README.md#상태-조회)
 
 | 목적 | 안내 |
 | --- | --- |

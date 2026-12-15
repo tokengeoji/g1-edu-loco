@@ -1,5 +1,5 @@
 <!-- Author: Codex (IIC) -->
-# GPU 0에서 G1 4단 계단 학습 준비하기
+# GPU 0에서 G1 4단 계단 학습하기
 
 `dev-gpu0`의 기본 학습은 **4단 오르기와 4단 내려가기** 두 조건만 사용한다. 한 단의 높이는 17 cm, 진행 방향 발판 깊이는 33 cm다. 총 높이 차는 68 cm, 발판 네 개의 수평 길이는 132 cm다. 두 코스는 각자 출발 평지와 도착 평지가 있다.
 
@@ -9,14 +9,14 @@
 
 | 호스트 장치 | 역할 | 확인한 상태 |
 | --- | --- | --- |
-| GPU 0 · PCI `19:00.0` | `jsj-g1-stair-a6000-0`에서 4단 상행 144개와 하행 144개를 실행하도록 설정 | 호스트 실행 기록에서 컨테이너 생성·시작과 초기 GPU 검사 통과를 확인했다. Unitree 설치 중 `argcomplete`가 없어 중단됐다. |
+| GPU 0 · PCI `19:00.0` | `jsj-g1-stair-a6000-0`에서 4단 상행 144개와 하행 144개를 실행하도록 설정 | 설치 복구와 CPU·PhysX·스모크 검증 후 PPO 50 기준선을 저장하고 학습 수집에 진입했다. [검증 기록](../../docs/experiments/2026-12-15-gpu0-17x33/README.md) |
 | GPU 1 · PCI `67:00.0` | `jsj-g1-stair-a6000-1`에서 기존 순차 계단 PPO를 실행하고 새 환경에 설치 파일을 제공 | 10:43 UTC에 기존 학습 프로세스가 실행 중이었다. 해당 시점의 최신 기록은 `g1-sequential-vector-continuous/update-000016.json`으로, 1단계 288개 레인에서 120,960개 전이를 수집했다. |
 
 아래 명령의 `gpu1` 변수는 **복사 원본 컨테이너**를 가리킨다. [시작 스크립트](start_gpu0.sh)는 `--gpus device=0`으로 새 컨테이너에 호스트 GPU 0만 할당한다. 각 컨테이너 안에서는 한 장씩 보이므로 둘 다 `cuda:0`이다. 물리 장치는 위 표의 PCI 주소로 구분한다.
 
 **설치 오류와 복구.** [최초 구성](https://github.com/tokengeoji/g1-edu-loco/commit/ae6ca1fca820268c6a0c1fac09b74f916cbe5700)에서 오프라인 설치에 필요한 파일 하나가 빠졌다. [수정 커밋](https://github.com/tokengeoji/g1-edu-loco/commit/0531683a6da407c5c4a8e973986e2353232363ff)에서는 GPU 1의 pip 캐시에서 SHA-256을 확인한 `argcomplete 3.8.0` 설치 파일을 따로 전송한다. 별도 환경에서 같은 오류를 재현한 뒤 의존성 검사를 켠 채 `argcomplete 3.8.0`과 `unitree_rl_lab 0.2.1`의 오프라인 설치를 확인했다. 시작·재시도 관련 테스트 13개가 통과했다.
 
-**다음 확인 항목.** 아래 1절을 다시 실행하면 기존 GPU 0 컨테이너에서 설치를 이어간다. `Ready on` 메시지와 PCI `00000000:19:00.0`이 표시되면 설치와 초기 검사를 마친 상태다. 이 기록 시점에는 GPU 0에서의 복구 완료, PhysX 실행 및 PPO 학습 시작을 확인하지 못했다. 학습은 [별도 명령](#sequential-stair-ppo)으로 시작한다.
+**준비된 GPU 0 컨테이너**에서는 [고정 4단 실험](#sequential-stair-ppo)과 [상태 조회](#상태-조회)를 사용한다. 아래 최초 설치 절차는 이 실험에서 다시 실행하지 않는다.
 
 ## 1. 학습 서버에서 GPU 0 터미널 열기
 
@@ -107,6 +107,8 @@ codex
 codex --sandbox danger-full-access --ask-for-approval on-request
 ```
 
+<a id="gpu0-runtime"></a>
+
 ## 2. GPU·정책·Unitree 자산 확인
 
 **작업 컨테이너 내부**에서 셸이 열리면 실행한다. 1절의 복사 방식은 첫 실행 때 GPU 정책 재생까지 자동으로 확인한다.
@@ -114,10 +116,13 @@ codex --sandbox danger-full-access --ask-for-approval on-request
 ```bash
 set -e
 cd /workspace/g1-edu-loco
+source simulation/isaaclab/workspace_gpu.sh
 nvidia-smi --query-gpu=uuid,name,pci.bus_id,driver_version,memory.total --format=csv
+cat /isaac-sim/VERSION /workspace/isaaclab/VERSION
+PYTHONPATH="/workspace/ort-lib:${PYTHONPATH:-}" /isaac-sim/python.sh -c 'import argcomplete, onnxruntime, importlib.metadata as m; print(m.version("argcomplete"), onnxruntime.__version__)'
 session_dir=$(mktemp -d /workspace/stair-check.XXXXXXXX)
 echo "$session_dir"
-/isaac-sim/python.sh simulation/isaaclab/preflight.py \
+G1_SOURCE_COMMIT=$(git rev-parse HEAD) /isaac-sim/python.sh simulation/isaaclab/preflight.py \
   --output "$session_dir/runtime.json"
 /isaac-sim/python.sh docs/experiments/2026-12-10-stair-rl-prep/preflight/isaac_asset_probe.py \
   --headless --device cuda:0 \
@@ -157,27 +162,83 @@ docker inspect --format 'image={{.Config.Image}} gpu={{json .HostConfig.DeviceRe
 
 ## 4단 오르기와 내려가기 PPO
 
-**1절의 GPU 0 컨테이너 내부**에서 아래 명령으로 학습을 시작한다. 기본 288개 레인 중 짝수 인덱스 144개는 상행, 홀수 인덱스 144개는 하행이다. 각각 10초 기한이며 리셋과 평가에도 같은 방향과 치수를 유지한다. 높이 변경, 연속 왕복, 12단 코스와 추가 단계는 없다.
+[2026-12-15 GPU 0의 검증 수치와 PPO 50 기준선](../../docs/experiments/2026-12-15-gpu0-17x33/README.md)
+
+이미 준비된 **GPU 0 컨테이너 내부**에서 실행한다. 작업본의 [실행 파일](train_gpu0.sh)을 직접 지정한다. 기존 설치본의 `g1-train`에는 과거 출력 경로가 남아 있을 수 있다. 이 실험에서는 다른 컨테이너에서 파일을 가져오지 않는다.
+
+한 번의 업데이트에서 **상행 144개와 하행 144개**를 420틱씩 진행한다. 짝수 레인은 상행, 홀수 레인은 하행으로 고정하며 리셋과 평가에도 같은 배치를 쓴다. 한 단은 0.17 m × 0.33 m, 네 단 합계는 0.68 m × 1.32 m다. 한 에피소드의 기한은 10초다. PPO의 공개 정책 앵커 계수는 0.005다. Actor는 기존 신체 이력 768개와 깊이 이력 8 × 18 × 32를 받아 행동 29개를 출력한다. Critic 전용 입력은 792개다.
+
+### 보상과 지표
+
+[CPU 판정](stair_sequential.py)과 [GPU 판정](stair_gpu_judge.py)은 계수를 공유한다. 물리는 500 Hz, 정책은 50 Hz다. 통과와 정지 판정은 물리 스텝마다 검사한다. 시간 비용과 정규화 세 항목은 20 ms 구간의 첫 물리 스텝에서 한 번만 계산한다. 표의 정규화 계수에는 이미 `dt = 0.02`를 곱했다.
+
+| 항목 | 보상 | 판정 |
+| --- | ---: | --- |
+| step | +1.5 | 다음 디딤판에서 한 발의 하중이 체중의 35% 이상인 상태가 40 ms 연속 유지되면 단별 최초 1회 |
+| destination | +4.0 | 네 단 통과 후 도착 평지에 도달해 지지하면 최초 1회 |
+| standing | +0.5 | 출발·도착 평지에서 양발로 1초 정지할 때 각각 1회. 도착 정지까지 마쳐야 완주 |
+| time | −0.004 | 정책 틱마다 부과하므로 초당 −0.2 |
+| failure | −10.0 | 낙상, 코스 이탈, 몸통 충돌 또는 하드웨어 한계로 종료 |
+| unfinished | −2.0 | 도착 평지 도달 전에 시간 만료 |
+| edge_penetration | −0.08 × 발 수 | 디딤판의 네 변에서 15 mm 안쪽으로 설정한 영역을 벗어난 지지발 |
+| feet_slide | −0.008 × 속도 합 | 평지를 포함한 접촉 지지발의 수평 미끄러짐 속도 합(m/s) |
+| action_rate | −0.0001 × 제곱합 | 직전 정책 행동과 현재 행동의 29축 차이 제곱합. 에피소드 첫 틱은 제외하고 부분 리셋한 레인의 이력만 초기화 |
+
+모서리 비용은 **논문 수식을 단순화한 버전**이다. 위쪽 면에서 기존 지지 기준인 체중의 10% 이상이 실렸을 때 디딤판별 접촉점의 하중 가중 중심을 검사한다. 같은 발이 여러 모서리를 위반해도 한 번만 센다. 미끄러짐은 발별 상면 접촉 하중이 같은 기준 이상일 때 접촉점 XY 속력의 하중 가중 평균을 쓴다. 두 비용 모두 공중에 있는 발은 제외한다. 하드웨어 한계로 거부한 물리 상태의 접촉은 보상에 넣지 않는다. 기존 URDF 위치·속도·토크 판정과 Actor 입력, ONNX 입출력을 유지한다.
+
+`update-*.json`과 `eval-*.json`의 [지표 집계 코드](stair_sequential_metrics.py)는 9개 항목을 원시 측정값으로 다시 계산한다. `reward_means`는 정책 전이당 평균, `regularization_to_positive`는 정규화 비용 절댓값 합계를 양의 보상 합계로 나눈 값이다. 항목별 비율은 `regularization_ratios`다. `directions`의 단별 도달은 해당 단 상면에서 양의 하중을 관측한 경우, 통과는 위 40 ms 조건을 충족한 경우다. 도달률·통과율·완주율은 해당 구간에 종료된 에피소드 기준이다. 모서리 위반율은 위반한 발 수를 디딤판 지지발 수로 나눈다. 분모가 0이면 `null`로 기록한다. `failures`는 원인별 횟수다.
+
+학습 손실, 엔트로피, KL과 설명분산은 해당 업데이트의 값이다. 설명분산은 갱신 전 Critic 예측과 GAE 반환값으로 계산한다. 평균 행동 평가에서는 옵티마이저를 갱신하지 않고 직전 업데이트 지표를 `loss_source`와 함께 표시한다. GPU 사용률과 장치 메모리는 기록 시점의 표본이다. `peak_torch_mib`는 업데이트 중 PyTorch 할당량의 최댓값이다.
+
+### 검증 후 시작
+
+**GPU 0 컨테이너 내부**에서 새 실험을 시작할 때만 아래 순서로 진행한다. 이미 실행 중인 경우 아래의 상태 조회만 사용한다. GPU가 한 장이고 PCI가 `00000000:19:00.0`이며 고정 UUID가 일치해야 한다. `/workspace/runs/g1-stable-step-100/`의 `update-000050.pt`와 `fixed-000050.json`이 [보관된 해시](../../docs/experiments/2026-12-13-stable-100/ascent-diagnosis/source-checks.json)와 일치해야 한다. 파일이 없거나 다르면 중단한다.
 
 ```bash
-g1-train
+set -e
+cd /workspace/g1-edu-loco
+source simulation/isaaclab/workspace_gpu.sh
+run=/workspace/runs/g1-stair-17x33-gpu0
+CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 /isaac-sim/python.sh -m unittest \
+  simulation.isaaclab.test_gpu0_setup simulation.isaaclab.test_stair_gpu0_train \
+  simulation.isaaclab.test_stair_gpu_judge.TensorParity simulation.isaaclab.test_stair_sequential{,_collect,_metrics,_sensors} \
+  simulation.isaaclab.test_stair_contact_motion simulation.isaaclab.test_stair_ppo_optimizer \
+  simulation.isaaclab.test_stair_domain simulation.policy.training_prep.test_ppo_rollout
+mkdir "$run-parity"
+bash simulation/isaaclab/train_gpu0.sh --job parity --num-envs 4 --output "$run-parity" >"$run-parity/stage-1.log" 2>&1
+cat "$run-parity/physx-parity.json"
+mkdir "$run-smoke"
+bash simulation/isaaclab/train_gpu0.sh --job smoke --num-envs 288 --output "$run-smoke" >"$run-smoke/stage-1.log" 2>&1
+cat "$run-smoke"/update-*.json
 ```
 
-[실행 파일](train_gpu0.sh)은 기존 GPU 1 학습과 같은 PPO 50에서 시작한다. 원래의 입력 크기를 유지하고 Critic의 방향 입력은 각 레인의 실제 방향으로 지정한다. 출력은 `/workspace/runs/g1-gpu0-four-step`에 저장한다. 같은 명령으로 마지막 저장 지점부터 이어갈 수 있다. `courses.json`과 체크포인트의 코스 설정을 비교하고 이전 다단계 학습 디렉터리 사용을 거부한다. 진행 상황은 `stage-1.log`, `update-*.json`, `eval-*.json`에서 확인한다.
-
-업데이트당 288레인 × 420개 정책 행동을 수집한다. 25회마다 두 방향을 각각 평가하고 체크포인트를 저장한다. 첫 단 도달률 ≥80%, 단수 대비 통과율 ≥65%, 성공률 ≥40%를 두 방향에서 연속 두 번 만족하면 `final-onnx`에 내보내고 종료한다. [코스와 보상](stair_sequential.py) · [학습과 검증](stair_sequential_train.py)
-
-**GPU 0 컨테이너 내부**에서 학습 전에 선택적으로 실행할 수 있는 4레인 PhysX 판정 비교 명령이다. 옵티마이저를 갱신하지 않는다.
+**GPU 0 컨테이너 내부**에서 두 업데이트의 유한성, 메모리, 처리량, 보상 오차와 `critic_vs_gae`를 확인한 뒤 시작한다. 본 학습은 검증한 PPO 50의 Actor·Critic·log_std·Adam 전체 상태를 다시 읽어 원본과 비교한다. 처음에 평균 행동 기준선을 `baseline.json`에 한 번 기록한다. 기준선의 옵티마이저 갱신과 연속 달성 횟수는 모두 0이다.
 
 ```bash
-g1-train --job parity --num-envs 4 --output /workspace/runs/g1-gpu0-parity
+cd /workspace/g1-edu-loco
+run=/workspace/runs/g1-stair-17x33-gpu0
+mkdir "$run" &&
+  { nohup setsid bash simulation/isaaclab/train_gpu0.sh --output "$run" >"$run/launcher.log" 2>&1 </dev/null &
+    echo "$!" >"$run/launcher.pid"
+  }
 ```
 
-2026-12-15에 GPU 1 컨테이너에서 GPU 연산을 끄고 Isaac Lab에서 두 코스의 활성 USD 충돌 상자를 읽어 단별 높이 17 cm와 깊이 33 cm를 확인했다. 보상, CLI 전송 및 PPO 50 파일 해시도 확인했다. GPU 0의 설치 및 실행 상태는 [진행 상황](#gpu0-status)에 기록했다.
+[학습 프로세스](stair_sequential_train.py)는 PPO 50 이후 추가 업데이트를 1부터 센다. 25회마다 288레인의 평균 행동을 평가하고 `latest.pt`와 `best.pt`를 원자적으로 갱신한다. 두 파일은 해당 `update-*.pt`를 가리키는 상대 경로 링크다. 두 완주율의 최솟값, 평균 순으로 비교하며 둘 다 같으면 이전 최고 기록을 유지한다. 양방향 모두 80% 이상(각 144개 중 116개 이상)을 연속 두 번 달성하면 최고 정책을 `final-onnx`로 내보낸다. 결합형·분리형 ONNX를 저장된 288레인 입력에서 PyTorch와 GPU 행동에 대조하고 최대 절대오차가 1e-5 이하여야 `target_met`으로 기록한다. 500번째에도 기준을 만족하지 못하면 `stage-1-complete.json`에 `target_not_met`을 기록하고 종료한다.
+
+### 상태 조회
+
+**GPU 0 컨테이너 내부**에서 실행한다. [상태 조회 도구](stair_gpu0_status.py)는 실행 경로를 생략하면 본 학습의 기준선, 최신 업데이트와 평가, 체크포인트와 종료 상태를 표시한다. 스모크를 보려면 인자로 `/workspace/runs/g1-stair-17x33-gpu0-smoke`를 준다.
+
+```bash
+cd /workspace/g1-edu-loco
+python3 simulation/isaaclab/stair_gpu0_status.py
+tail -n 15 /workspace/runs/g1-stair-17x33-gpu0/stage-1.log
+nvidia-smi --query-gpu=pci.bus_id,utilization.gpu,memory.used,memory.total --format=csv
+```
 
 ## GPU 1의 과거 실험 기록
 
-다음은 이전 실험의 재현용 기록이다. GPU 0의 기본 학습은 위 `g1-train` 절차를 사용한다.
+다음은 이전 실험의 재현용 기록이다. GPU 0의 기본 학습은 위 [고정 4단 실험](#sequential-stair-ppo) 절차를 사용한다.
 
 2026-12-10에 A6000 컨테이너의 별도 작업본 `/workspace/g1-stair-isaac`에서 계단 전용 환경과 PyTorch PPO를 실행했다. GPU 입력 재생과 PhysX 29축 자산 점검을 통과했고, 상승 8·하강 8·연속 4개 환경에서 병렬 PPO 14회가 완료됐다. 280개 에피소드가 모두 하드웨어 한계로 종료됐다. 이 저장소의 서버 준비 명령은 2절까지이며, 실행한 학습 소스의 파일별 해시와 체크포인트는 서버 run 디렉터리에 있다. [학습 기록과 원본 위치](../../docs/experiments/2026-12-10-isaaclab-ppo/README.md) · [MuJoCo 연속 코스 기준선](../../docs/experiments/2026-12-10-continuous-stairs/README.md) · [정책 선발 설계](../../docs/experiments/2026-12-10-stair-rl-prep/policy-comparison/README.md)
 
