@@ -76,10 +76,19 @@ def distribution(net, log_std, batch, indices):
 
 
 def collected_decisions(batch):
-    """Recover and check the original ordered, shrinking actor batches before replay."""
+    """Recover the actor's original GEMM shapes for exact likelihood replay."""
     ticks, slots, terminal = (batch[name].detach().cpu().numpy() for name in ("episode_tick", "slot", "terminal"))
     if ticks.ndim != 1 or not len(ticks) or slots.shape != ticks.shape or terminal.shape != ticks.shape:
         raise ValueError("Incomplete parallel decision identity")
+    if "decision_width" in batch:
+        width = batch["decision_width"]
+        if width <= 0 or len(ticks) % width or not np.all(slots.reshape(-1, width) == np.arange(width)):
+            raise ValueError("Invalid fixed-width sequential decision identity")
+        clocks = ticks.reshape(-1, width)
+        expected = np.where(terminal.reshape(-1, width)[:-1], 0, clocks[:-1] + POLICY_STEPS)
+        if not np.array_equal(clocks[1:], expected):
+            raise ValueError("Episode clocks disagree with sequential auto-resets")
+        return [slice(start, start + width) for start in range(0, len(ticks), width)]
     starts = np.r_[0, np.flatnonzero(ticks[1:] != ticks[:-1]) + 1]
     if not np.array_equal(ticks[starts], np.arange(len(starts)) * POLICY_STEPS):
         raise ValueError("Invalid vector decision sequence during raw-policy replay")

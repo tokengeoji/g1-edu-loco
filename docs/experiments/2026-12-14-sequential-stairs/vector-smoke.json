@@ -1,0 +1,152 @@
+{
+  "stage": 1,
+  "geometry_m": [
+    0.14,
+    0.3
+  ],
+  "gpu": "NVIDIA RTX A6000",
+  "device_capacity_mib": 49140,
+  "device_peak_sampling_seconds": 2,
+  "device_memory_scope": "whole shared GPU",
+  "baseline": {
+    "selected": "ppo50",
+    "selection": "explicit",
+    "seed": 31001,
+    "lanes": 288,
+    "ppo50_sha256": "5f193f2f4c77f57e9c806fa2377624a5bfabedfdaf7bc542950a67a00a9306e9"
+  },
+  "physics_dt": 0.002,
+  "lanes": 288,
+  "policy_steps_per_update": 420,
+  "terminal_gae_bootstrap": false,
+  "continuing_window_bootstrap": true,
+  "hardware_trip_ticks": {
+    "position": 150,
+    "torque": 50,
+    "speed": 50
+  },
+  "baseline_transitions_per_second": 125,
+  "updates": [
+    {
+      "update": 1,
+      "transitions": 120960,
+      "start_tick": 0,
+      "end_tick": 4200,
+      "seconds": 564.7091870177537,
+      "collection_seconds": 562.8835324132815,
+      "ppo_seconds": 1.8254474522545934,
+      "ppo_attempts": 1,
+      "transitions_per_second": 214.19874650666375,
+      "device_used_mib": 26068,
+      "peak_torch_mib": 4314,
+      "hardware_terminations": {
+        "total": 0,
+        "position": 0,
+        "torque": 0,
+        "speed": 0
+      },
+      "outcomes": {
+        "course_exit": 75,
+        "fall": 96
+      },
+      "depth_frames": 846,
+      "lane_exposures": 72829,
+      "device_peak_sampled_mib": 26055,
+      "speedup_over_125_per_second": 1.71358997205331
+    },
+    {
+      "update": 2,
+      "transitions": 120960,
+      "start_tick": 4200,
+      "end_tick": 8400,
+      "seconds": 752.0710790911689,
+      "collection_seconds": 750.2404188392684,
+      "ppo_seconds": 1.8304713992401958,
+      "ppo_attempts": 1,
+      "transitions_per_second": 160.83586161320366,
+      "device_used_mib": 29002,
+      "peak_torch_mib": 6831,
+      "hardware_terminations": {
+        "total": 0,
+        "position": 0,
+        "torque": 0,
+        "speed": 0
+      },
+      "outcomes": {
+        "course_exit": 106,
+        "fall": 101,
+        "deadline": 117
+      },
+      "depth_frames": 1260,
+      "lane_exposures": 72590,
+      "device_peak_sampled_mib": 28995,
+      "speedup_over_125_per_second": 1.2866868929056292
+    }
+  ],
+  "physx_parity": {
+    "lanes": 4,
+    "stage": 1,
+    "model": "PPO 50",
+    "ticks": 3516,
+    "compared_lane_ticks": 11837,
+    "raw_contact_ticks": 3455,
+    "contacting_lane_ticks": 11290,
+    "matched_terminals": [
+      {
+        "slot": 2,
+        "terminal_tick": 2250,
+        "reason": "fall"
+      },
+      {
+        "slot": 3,
+        "terminal_tick": 3029,
+        "reason": "fall"
+      },
+      {
+        "slot": 1,
+        "terminal_tick": 3042,
+        "reason": "complete"
+      },
+      {
+        "slot": 0,
+        "terminal_tick": 3516,
+        "reason": "complete"
+      }
+    ],
+    "outcomes": {
+      "fall": 2,
+      "complete": 2
+    },
+    "matched_reward_events": {
+      "step": 16,
+      "destination": 2,
+      "standing": 2,
+      "failure": 2,
+      "time": 1185,
+      "unfinished": 0
+    },
+    "max_lane_cumulative_error": {
+      "step": 0.0,
+      "destination": 0.0,
+      "standing": 0.0,
+      "failure": 0.0,
+      "time": 0.0,
+      "unfinished": 0.0
+    },
+    "lane_resets": {
+      "reset_lanes": [
+        1,
+        3
+      ],
+      "unchanged_lanes": [
+        0,
+        2
+      ],
+      "reset_tick": 7,
+      "first_observation_tick": 10,
+      "max_entry_error": 4.12575900554657e-07,
+      "rtx_reads": 2,
+      "lane_exposures": 6
+    }
+  }
+}

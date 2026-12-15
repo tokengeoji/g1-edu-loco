@@ -3,6 +3,7 @@
 from collections import deque
 import math
 
+import numpy as np
 import torch
 from torch.nn import functional as F
 
@@ -82,24 +83,28 @@ class VectorStairDepth:
                                             device=self.device, dtype=torch.long))
             self.view_indices = tuple(indices)
 
-    def read(self, sim, torso_pose):
+    def read(self, sim, torso_pose, ids=None):
         from isaaclab.utils.math import quat_apply, quat_mul
 
         if torso_pose.shape != (self.num_envs, 7):
             raise ValueError("Tiled stereo needs one accepted torso pose per slot")
+        views = self.view_indices
+        if ids is not None:
+            torso_pose = torso_pose[ids]
+            views = tuple(view[ids] for view in views)
         if self.lane_z is not None:
             torso_pose = torso_pose.clone()
-            torso_pose[:, 2] += self.lane_z
+            torso_pose[:, 2] += self.lane_z if ids is None else self.lane_z[ids]
         torso_q = torso_pose[:, 3:]
         orientation = quat_mul(torso_q, self.rotation.expand_as(torso_q))
         positions = [torso_pose[:, :3] + quat_apply(torso_q, offset.expand_as(torso_pose[:, :3]))
                      for offset in self.offsets]
-        for camera, xyz, indices in zip(self.cameras, positions, self.view_indices):
+        for camera, xyz, indices in zip(self.cameras, positions, views):
             camera.set_world_poses(xyz, orientation, env_ids=indices, convention="world")
         sim.render()
 
         images, readback, frame_ids = [], [], []
-        for camera, xyz, indices in zip(self.cameras, positions, self.view_indices):
+        for camera, xyz, indices in zip(self.cameras, positions, views):
             camera.update(0., force_recompute=True)
             data = camera.data
             read_positions, read_quats = data.pos_w[indices], data.quat_w_world[indices]
@@ -114,7 +119,7 @@ class VectorStairDepth:
             frame_ids.append(camera.frame[indices])
 
         left, right = images
-        k = self.cameras[0].data.intrinsic_matrices[self.view_indices[0]]
+        k = self.cameras[0].data.intrinsic_matrices[views[0]]
         fx, fy, cx, cy = [value[:, None, None] for value in (k[:, 0, 0], k[:, 1, 1], k[:, 0, 2], k[:, 1, 2])]
         z = left[:, self.row, self.col]
         u = (self.col + .5 - cx) / fx
@@ -166,15 +171,50 @@ class VectorStairInputs:
         self.last_inference_tick = None
         self.depth_frame_ids = None
         self.depth_frame_ticks = None
+        self.lane_clock = False
+        self.lane_origin = np.zeros(self.num_envs, dtype=np.int64)
+        self.next_exposure = self.lane_origin.copy()
+        self.reset_ids = None
+        self.rtx_reads = self.lane_exposure_count = 0
 
     def exposure_due(self, tick):
         return tick * DEPTH_HZ >= (self.frame_id + 1) * PHYSICS_HZ
 
+    def suspend_lanes(self, ids):
+        self.next_exposure[ids.cpu().numpy()] = -1
+
+    def reset_lanes(self, ids, tick):
+        slots = ids.cpu().numpy()
+        self.lane_origin[slots] = tick
+        self.next_exposure[slots] = tick
+        self.previous[ids] = 0.
+        self.reset_ids = ids
+
     @torch.no_grad()
-    def capture(self, axial, tick):
-        exactly_due = ((self.frame_id + 1) * PHYSICS_HZ + DEPTH_HZ - 1) // DEPTH_HZ
-        if tick != exactly_due or axial.shape != (self.num_envs, 36, 64):
-            raise ValueError(f"Wrong tiled depth shape or scheduled exposure tick {tick}; expected {exactly_due}")
+    def capture_lanes(self, env, tick):
+        """Sample each real stereo pair at local ticks ceil(k * 500/30); hold between samples."""
+        self.lane_clock = True
+        slots = np.flatnonzero(self.next_exposure == tick)
+        if not len(slots):
+            return
+        ids = torch.as_tensor(slots, device=self.device)
+        axial, _ = env.camera.read(env.sim, env.state["torso_pose"], ids)
+        _, image = self._process_depth(axial)
+        frame = (tick - self.lane_origin[slots]) * DEPTH_HZ // PHYSICS_HZ
+        self.next_exposure[slots] = self.lane_origin[slots] + ((frame + 1) * PHYSICS_HZ + DEPTH_HZ - 1) // DEPTH_HZ
+        if self.delivered is None:
+            frame_ids = self.lane_origin.copy()
+            frame_ticks = self.lane_origin.copy()
+            images = image.new_empty(self.num_envs, *image.shape[1:])
+        else:
+            last_ids, last_ticks, last_images = self.delivered
+            frame_ids, frame_ticks, images = last_ids.copy(), last_ticks.copy(), last_images.clone()
+        frame_ids[slots], frame_ticks[slots], images[ids] = frame, tick, image
+        self.delivered = self.latest = (frame_ids, frame_ticks, images)
+        self.rtx_reads += 1
+        self.lane_exposure_count += len(slots)
+
+    def _process_depth(self, axial):
         axial = self.sensor_trial.depth(axial)
         valid = torch.isfinite(axial) & (axial >= CAMERA_RANGE_M[0]) & (axial <= CAMERA_RANGE_M[1])
         raw = ((axial.double() / DEPTH_UNIT_M).round() * DEPTH_UNIT_M).float()
@@ -187,6 +227,14 @@ class VectorStairInputs:
             image = F.pad(image, (0, 0, 1, 1), mode="reflect").unfold(1, 3, 1) @ self.kernel
             image = F.pad(image, (1, 1, 0, 0), mode="reflect").unfold(2, 3, 1) @ self.kernel
         normalized = (image / self.far).clamp(0., 1.).float()
+        return raw, normalized
+
+    @torch.no_grad()
+    def capture(self, axial, tick):
+        exactly_due = ((self.frame_id + 1) * PHYSICS_HZ + DEPTH_HZ - 1) // DEPTH_HZ
+        if tick != exactly_due or axial.shape != (self.num_envs, 36, 64):
+            raise ValueError(f"Wrong tiled depth shape or scheduled exposure tick {tick}; expected {exactly_due}")
+        raw, normalized = self._process_depth(axial)
         self.frame_id += 1
         self.previous_exposure = self.latest
         self.latest = (self.frame_id, tick, normalized)
@@ -196,15 +244,22 @@ class VectorStairInputs:
             delayed = self.sensor_trial.uniform(normalized[:,0,0]) < .5
             image = torch.where(delayed[:,None,None], previous[2], normalized)
             mask = delayed.cpu().numpy()
-            import numpy as np
             self.delivered = (np.where(mask, previous[0], self.frame_id), np.where(mask, previous[1], tick), image)
         return raw, normalized
 
     @torch.no_grad()
     def observe(self, tick, angular, gravity, command, q_rel, dq):
         expected = 0 if self.last_inference_tick is None else self.last_inference_tick + POLICY_TICKS
-        if expected != tick or self.latest is None or self.exposure_due(tick):
+        if expected != tick or self.latest is None or (not self.lane_clock and self.exposure_due(tick)):
             raise ValueError(f"Observation at {tick} requires current depth and policy tick {expected}")
+        if self.reset_ids is not None:
+            ids = self.reset_ids
+            slots = ids.cpu().numpy()
+            # The release policy bootstraps every history slot with its first observation.
+            for frame_ids, frame_ticks, images in self.depth_history:
+                frame_ids[slots] = self.delivered[0][slots]
+                frame_ticks[slots] = self.delivered[1][slots]
+                images[ids] = self.delivered[2][ids]
         if not self.depth_history:
             self.depth_history.extend([self.delivered] * self.depth_history.maxlen)
         else:
@@ -219,6 +274,9 @@ class VectorStairInputs:
             if term.shape != (self.num_envs, width):
                 raise ValueError(f"Expected batched body term of shape {(self.num_envs, width)}")
             scaled = term * scale
+            if self.reset_ids is not None:
+                for old in history:
+                    old[self.reset_ids] = scaled[self.reset_ids]
             if not history:
                 history.extend([scaled] * history.maxlen)
             else:
@@ -227,6 +285,7 @@ class VectorStairInputs:
                                  dim=1)
         if not torch.isfinite(body_history).all():
             raise ValueError("Nonfinite batched body observations")
+        self.reset_ids = None
         self.last_inference_tick = tick
         return body_history, depth_history
 
