@@ -5,11 +5,11 @@ from collections import Counter
 import csv
 import hashlib
 import json
-import math
 from pathlib import Path
 from statistics import mean, median
 
 import numpy as np
+from render_report import render
 
 HERE = Path(__file__).resolve().parent
 KINDS = ("all", "up", "down", "continuous")
@@ -123,6 +123,7 @@ def summarize(run, index, baseline_root, output):
         writer.writeheader()
         writer.writerows(updates)
     (output / f"report-{index}.json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
+    render(output, index)
 
 
 if __name__ == "__main__":

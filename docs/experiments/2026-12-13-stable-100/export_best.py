@@ -43,6 +43,9 @@ def export_verify(run, out, config):
     if digest != ck["metrics"]["after"]["actor"]:
         raise ValueError("Actor weights differ from the training ledger")
     sample_path = run / f"fixed-inputs-{index:06}.npz"
+    panel = json.loads((run / f"fixed-{index:06}.json").read_text())
+    if file_sha256(sample_path) != panel["policy_inputs_sha256"]:
+        raise ValueError("Measured inputs differ from the strict evaluation receipt")
     with np.load(sample_path, allow_pickle=False) as f:
         if str(f["checkpoint_sha256"]) != best["checkpoint_sha256"] or len(set(f["slot"])) != 75:
             raise ValueError("Incomplete fixed panel samples or wrong checkpoint")
