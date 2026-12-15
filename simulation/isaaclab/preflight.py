@@ -28,8 +28,8 @@ def verify_gpu(expected_uuid, smi, count, cuda_name):
         raise ValueError("Expected exactly one NVIDIA device in both NVML and CUDA")
     uuid, name, bus, driver, memory_mib = rows[0]
     if not re.fullmatch(r"GPU-[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", expected_uuid):
-        raise ValueError("Supply the full UUID obtained from the index-1-only inventory")
-    if uuid != expected_uuid or name.strip() != "NVIDIA RTX A6000" or bus != "00000000:67:00.0" or cuda_name != name.strip():
+        raise ValueError("Supply the full UUID obtained from the index-0-only inventory")
+    if uuid != expected_uuid or name.strip() != "NVIDIA RTX A6000" or bus != "00000000:19:00.0" or cuda_name != name.strip():
         raise ValueError(f"GPU identity mismatch: NVML {uuid} {name} at {bus}, CUDA {cuda_name}")
     return dict(uuid=uuid, model=name, pci_bus=bus, driver=driver, memory_mib=int(memory_mib), device="cuda:0")
 

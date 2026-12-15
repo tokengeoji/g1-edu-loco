@@ -23,7 +23,7 @@ def critic_input(body, env, courses, critic=None):
     pose = env.state["torso_pose"][:, :3]
     origin = pose.new_tensor([(0., lane, course.spawn_floor_z) for lane, course in zip(env.lanes, courses)])
     scale = pose.new_tensor([(course.truth["finish_x_m"], course.half_width, 1.) for course in courses])
-    static = [(float(course.kind == kind) for kind in COURSE_ORDER) for course in courses]
+    static = [tuple(float(course.kind == kind) for kind in COURSE_ORDER) for course in courses]
     task = pose.new_tensor([
         (max(0., 1. - tick / (PHYSICS_HZ * course.horizon_s)), *flags, course.rise_m / .15)
         for course, tick, flags in zip(courses, env.accepted_ticks, static)

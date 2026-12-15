@@ -1,5 +1,5 @@
 # Author: Codex
-"""Run the G1 sequential stair curriculum in independent Isaac scenes per stage."""
+"""Train G1 on independent four-step ascent and descent lanes at 17 x 33 cm."""
 
 import argparse
 import json
@@ -10,6 +10,8 @@ import sys
 from copy import deepcopy
 from pathlib import Path
 from time import monotonic
+
+from simulation.isaaclab.stair_sequential import DIRECTIONS, GOING_M, HORIZON_S, RISE_M, STEPS, panel
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = "simulation.isaaclab.stair_sequential_train"
@@ -31,9 +33,9 @@ def setup():
 
 
 def full_input_memory_mib(width):
-    # While stacking a complete 20 s rollout, the collector retains both
+    # While stacking a complete rollout, the collector retains both
     # the per-decision inputs and their stacks, including inactive rows.
-    return math.ceil(2 * 20 * 50 * width * (768 + 8 * 18 * 32 + 792) * 4 / 2**20)
+    return math.ceil(2 * HORIZON_S * 50 * width * (768 + 8 * 18 * 32 + 792) * 4 / 2**20)
 
 
 def worker(args):
@@ -42,12 +44,13 @@ def worker(args):
 
     from simulation.isaaclab.stair_policy import load_config
     from simulation.isaaclab.stair_sequential import (
-        POSITION_LIMIT_TICKS, POSITION_MARGIN_RAD, TORQUE_SPEED_LIMIT_TICKS, SequentialTracker, panel,
+        POSITION_LIMIT_TICKS, POSITION_MARGIN_RAD, TORQUE_SPEED_LIMIT_TICKS, SequentialTracker,
     )
     from simulation.isaaclab.stair_smoke import USD
     from simulation.isaaclab.stair_train import check_runtime, replace_json
     from simulation.policy.training_prep.stair_network import StairMeanPolicy
 
+    courses = panel(args.stage, args.num_envs)
     check_runtime()
     app = AppLauncher(headless=True, enable_cameras=True, device="cuda:0").app
     try:
@@ -56,7 +59,6 @@ def worker(args):
 
         torch.manual_seed(args.seed)
         torch.set_num_threads(1)
-        courses = panel(args.stage, args.num_envs)
         policy = VectorStairInputs(args.model, len(courses), "cuda:0")
         actor = StairMeanPolicy(args.model).cuda()
         env = StairVectorEnv(
@@ -153,11 +155,11 @@ def worker(args):
 
 
 def evaluation_counts(rows, courses):
-    shapes = {k: dict(lanes=0, destination=0, success=0) for k in ("up", "down", "continuous", "long_12")}
+    shapes = {k: dict(lanes=0, destination=0, success=0) for k in DIRECTIONS}
     hardware = dict(total=0, position=0, torque=0, speed=0)
     kinds = {"position_rad": "position", "actuator_torque_nm": "torque", "velocity_rad_s": "speed"}
     for row, course in zip(rows, courses, strict=True):
-        shape = shapes["long_12" if course.steps == 12 else course.kind]
+        shape = shapes[course.kind]
         shape["lanes"] += 1
         shape["destination"] += int(row["support"]["destination"])
         shape["success"] += int(row["success"])
@@ -218,28 +220,6 @@ def evaluate(args, env, courses, actor, policy, capture=False):
     }, arrays
 
 
-def check_24cm(env):
-    import numpy as np
-
-    record = json.loads((ROOT / "docs/experiments/2026-12-14-sequential-stairs/preflight.json").read_text())
-    audit = record["static_24cm"]
-    order = [audit["joints"].index(n) for n in env.joints.names]
-    lo, hi, torque = [v.cpu().numpy() for v in (env.joints.lower, env.joints.upper, env.joints.torque)]
-    support = record["single_support_24cm"]
-    if (
-        support["residual_max"] > 1e-6
-        or np.any(np.array(support["lower_q_rad"])[order] < lo)
-        or np.any(np.array(support["upper_q_rad"])[order] > hi)
-        or np.any(np.array(support["max_abs_torque_nm"])[order] > torque)
-    ):
-        raise ValueError("24 cm single-support pose or gravity torque exceeds live limits")
-    for case in audit["cases"]:
-        q = np.array(case["q_rad"])[order]
-        tau = np.array(case["required_motor_torque_nm"])[order]
-        if case["residual_max"] > 1e-6 or not ((q >= lo) & (q <= hi) & (np.abs(tau) <= torque)).all():
-            raise ValueError("24 cm static witness exceeds live articulation limits")
-
-
 def export(args, ck, index, arrays):
     from runpy import run_path
 
@@ -261,7 +241,7 @@ def export(args, ck, index, arrays):
     export_checkpoint = run_path(str(ROOT / "docs/experiments/2026-12-13-stable-100/export_best.py"))[
         "export_checkpoint"
     ]
-    out = root / ("final-onnx" if args.stage == 10 else f"stage-{args.stage}-onnx")
+    out = root / "final-onnx"
     if out.exists():
         if json.loads((out / "parity.json").read_text())["checkpoint_sha256"] != sha:
             raise ValueError("Export checkpoint mismatch")
@@ -309,9 +289,10 @@ def run_stage(args, env, courses, actor, policy):
         saved = torch.load(checkpoints[-1], map_location="cpu", weights_only=True)
         previous = saved["metrics"]
         index = previous["update"]
-        if previous["stage"] == args.stage:
-            streak = previous["streak"]
-            ratios = previous["ratios"]
+        if previous.get("courses") != course_config() or previous["lanes"] != len(courses):
+            raise ValueError("Checkpoint does not match the fixed four-step run")
+        streak = previous["streak"]
+        ratios = previous["ratios"]
     else:
         baseline = root / "baseline.json"
         ppo_digest = file_digest(args.ppo50)
@@ -323,7 +304,7 @@ def run_stage(args, env, courses, actor, policy):
             replace_json(baseline, dict(selected="ppo50", selection="explicit", seed=args.seed,
                                        lanes=len(courses), ppo50_sha256=ppo_digest))
         if not baseline.exists():
-            print(f"Evaluating public Stair at 14x30 on {len(courses)} lanes", flush=True)
+            print(f"Evaluating public Stair at 17x33 on {len(courses)} lanes", flush=True)
             public, _ = evaluate(args, env, courses, actor, policy)
             print(f"Public mean return {public['mean_return']:.3f}. Evaluating PPO 50.", flush=True)
             actor.load_state_dict(parent["mean_policy"])
@@ -361,7 +342,7 @@ def run_stage(args, env, courses, actor, policy):
         if checkpoints:
             torch.set_rng_state(saved["torch_rng"])
             torch.cuda.set_rng_state(saved["cuda_rng"])
-    coef = 0.005 if args.stage <= 3 else 0.002
+    coef = 0.005
     # If export was interrupted, repeat the deterministic evaluation at the saved boundary.
     at_promotion = bool(checkpoints and previous["stage"] == args.stage and streak >= 2)
     collector = SequentialCollector(SequentialPhysics(env), policy)
@@ -415,6 +396,7 @@ def run_stage(args, env, courses, actor, policy):
             metrics = dict(
                 update=index,
                 stage=args.stage,
+                courses=course_config(),
                 lanes=len(courses),
                 transitions=len(batch["reward"]),
                 seconds=monotonic() - start,
@@ -461,8 +443,6 @@ def run_stage(args, env, courses, actor, policy):
             if index % 25 == 0 and not at_promotion:
                 collector.reset(args.seed, 3 * (index + 1))
         if at_promotion:
-            if args.stage == 6:
-                check_24cm(env)
             if arrays is None:
                 _, arrays = evaluate(args, env, courses, actor, policy, capture=True)
             export(args, checkpoint(root, index), index, arrays)
@@ -473,14 +453,19 @@ def run_stage(args, env, courses, actor, policy):
 def supervise(args):
     import fcntl
 
+    with (args.output / ".writer.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        verify_course_config(args.output)
+        run_training(args)
+
+
+def run_training(args):
     from simulation.isaaclab.stair_train import replace_json
 
     root = args.output
-    lock = (root / ".writer.lock").open("a")
-    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
-    def launch(job, width, stage=1):
-        log = root / (f"probe-{width}.log" if job == "probe" else f"stage-{stage}.log")
+    def launch(job, width):
+        log = root / (f"probe-{width}.log" if job == "probe" else "stage-1.log")
         with log.open("a") as stream:
             child = subprocess.run(
                 [
@@ -497,8 +482,6 @@ def supervise(args):
                     str(args.model),
                     "--seed",
                     str(args.seed),
-                    "--stage",
-                    str(stage),
                     "--num-envs",
                     str(width),
                     "--job",
@@ -528,10 +511,12 @@ def supervise(args):
 
     if (root / "capacity.json").exists():
         width = json.loads((root / "capacity.json").read_text())["selected"]
+        if width < 2 or width % 2 or (args.num_envs and width != args.num_envs):
+            raise ValueError("Cached lane count does not match this run")
     elif args.num_envs:
         width = args.num_envs
-        if width < 36 or width % 36:
-            raise ValueError("Lane count must divide evenly across nine geometries and four shapes")
+        if width < 2 or width % 2:
+            raise ValueError("Use equal numbers of up and down lanes")
         replace_json(root / "capacity.json", {"selected": width, "explicit": True})
     else:
         width = 72
@@ -563,13 +548,30 @@ def supervise(args):
                 "criterion": "highest measured lane physics ticks/s, groups of 36 under current shared GPU load",
             },
         )
-    for stage in range(1, 11):
-        marker = root / f"stage-{stage}-complete.json"
-        if marker.exists():
-            continue
-        code, log = launch("stage", width, stage)
+    marker = root / "stage-1-complete.json"
+    if not marker.exists():
+        code, log = launch("stage", width)
         if code or not marker.exists():
-            raise RuntimeError(f"Stage {stage} stopped. See {log}")
+            raise RuntimeError(f"Training stopped. See {log}")
+
+
+def course_config():
+    return dict(directions=list(DIRECTIONS), steps=STEPS, rise_m=RISE_M, going_m=GOING_M,
+                horizon_s=HORIZON_S, assignment="alternating")
+
+
+def verify_course_config(root):
+    """Refuse old multi-stage output even when its first stage has the same lane count."""
+    path = root / "courses.json"
+    expected = course_config()
+    if path.exists():
+        if json.loads(path.read_text()) != expected:
+            raise ValueError("Output directory has a different stair configuration")
+    else:
+        if any(root.glob("*.pt")) or any(root.glob("*.json")):
+            raise ValueError("Use a new directory for the fixed four-step run")
+        with path.open("x") as stream:
+            json.dump(expected, stream, indent=2)
 
 
 def main():
@@ -585,11 +587,16 @@ def main():
     parser.add_argument("--seed", type=int, default=31001)
     parser.add_argument("--num-envs", type=int, default=288)
     parser.add_argument("--job", choices=["probe", "stage", "parity", "smoke"])
-    parser.add_argument("--stage", type=int, default=1)
+    parser.add_argument("--stage", type=int, choices=[1], default=1)
     args = parser.parse_args()
+    if args.num_envs < 0 or args.num_envs % 2 or (args.job and not args.num_envs):
+        parser.error("Use an even number of lanes, or 0 for automatic capacity selection")
+    if args.job == "parity" and args.num_envs != 4:
+        parser.error("The parity probe requires exactly four lanes")
     setup()
     args.output.mkdir(parents=True, exist_ok=True)
     if args.job:
+        verify_course_config(args.output)
         worker(args)
     else:
         supervise(args)

@@ -18,4 +18,6 @@ test -z "$(git -C "$unitree" status --porcelain --untracked-files=no)"
 /isaac-sim/python.sh -m pip install --no-build-isolation -e "$unitree/source/unitree_rl_lab"
 /isaac-sim/python.sh "$root/simulation/isaaclab/prepare_usd.py" /workspace/unitree_model
 /isaac-sim/python.sh "$root/simulation/policy/prepare.py" --dest /workspace/stair-model
-bash "$root/simulation/isaaclab/install_codex.sh"
+if [[ ! -x /usr/local/bin/codex ]]; then
+    bash "$root/simulation/isaaclab/install_codex.sh"
+fi

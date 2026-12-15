@@ -126,5 +126,6 @@ class SequentialCollectorTests(TestCase):
         env.trackers = [SimpleNamespace(slip=None, weight=float(w), value_load=load.numpy(), value_slip_speed=slip.numpy())
                         for w, load, slip in zip(judge.weight, judge.value_load, judge.value_slip_speed)]
         env.accepted_ticks = judge.tick.numpy()
+        self.assertEqual(collector.static[:, :3].tolist(), [[1., 0., 0.], [0., 1., 0.]] * 2)
         reference = critic_input(body, env, env.courses, critic)
         torch.testing.assert_close(collector._critic_input(body, critic), reference, rtol=0., atol=0.)

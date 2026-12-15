@@ -2,6 +2,8 @@
 """Check the vertical risers of real, enabled Isaac stair collision cubes."""
 from importlib.util import find_spec
 from itertools import product
+import os
+from unittest.mock import patch
 import subprocess
 import sys
 import unittest
@@ -10,13 +12,16 @@ import unittest
 def check_risers_in_kit():
     from isaaclab.app import AppLauncher
 
-    app = AppLauncher(headless=True, enable_cameras=True).app
+    # USD collider readback also works headlessly with CUDA explicitly hidden.
+    device = "cpu" if os.environ.get("CUDA_VISIBLE_DEVICES") == "" else "cuda:0"
+    app = AppLauncher(headless=True, enable_cameras=device != "cpu", device=device).app
     import isaaclab.sim as sim_utils
     from simulation.isaaclab.stair_course import Course, KINDS, TRAIN_GOINGS_M
     from simulation.isaaclab.stair_env import spawn_course
+    from simulation.isaaclab.stair_sequential import panel
     from simulation.isaaclab.stair_verification import checked_lane_geometry
 
-    sim = sim_utils.SimulationContext(sim_utils.SimulationCfg(dt=.002, device="cuda:0"))
+    sim = sim_utils.SimulationContext(sim_utils.SimulationCfg(dt=.002, device=device))
     assert sim is not None
     check = unittest.TestCase()
     for index, (kind, going) in enumerate(product(KINDS, (TRAIN_GOINGS_M[0], TRAIN_GOINGS_M[-1]))):
@@ -43,13 +48,25 @@ def check_risers_in_kit():
     box["pos"][2] -= .01
     with check.assertRaisesRegex(RuntimeError, "Physical riser heights"):
         spawn_course(6, broken)
+    with patch.dict(os.environ, G1_STAIR_LANE_LAYOUT="compact-yz-v1"):
+        for index, course in enumerate(panel(1, 2), 7):
+            spawn_course(index, course)
+            measured = course.collider_geometry
+            check.assertEqual(measured["tread_count"], 4)
+            rises = measured["ascent_rises_m"] if course.kind == "up" else measured["descent_drops_m"]
+            check.assertEqual(len(rises), 4)
+            for rise in rises:
+                check.assertAlmostEqual(rise, .17, places=5)
+            for field in ("tread_depth_range_m", "adjacent_edge_spacing_range_m"):
+                for depth in measured[field]:
+                    check.assertAlmostEqual(depth, .33, places=5)
     print("USD_RISER_CHECK_PASSED", flush=True)
     app.close()
 
 
 class RiserTest(unittest.TestCase):
     @unittest.skipUnless(find_spec("isaaclab"), "requires the Isaac Lab environment")
-    def test_twenty_centimeter_risers_in_enabled_usd_colliders(self):
+    def test_risers_and_treads_in_enabled_usd_colliders(self):
         result = subprocess.run([sys.executable, "-m", "simulation.isaaclab.test_stair_riser", "--check"],
                                 capture_output=True, text=True, timeout=150)
         self.assertEqual(result.returncode, 0, result.stderr[-4000:])

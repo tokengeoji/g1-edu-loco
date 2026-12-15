@@ -8,28 +8,36 @@ import numpy as np
 
 from simulation.isaaclab.stair_course import FLOOR, LANDING, SUPPORT_STEPS, Course, CourseTracker
 
-GEOMETRIES = tuple((h, g) for h in (0.14, 0.19, 0.24) for g in (0.30, 0.29, 0.28))
+DIRECTIONS = ("up", "down")
+RISE_M = 0.17
+GOING_M = 0.33
+STEPS = 4
+HORIZON_S = 10.0
 TERMS = ("step", "destination", "standing", "failure", "time", "unfinished")
 POSITION_LIMIT_TICKS = 150
 TORQUE_SPEED_LIMIT_TICKS = 50
 POSITION_MARGIN_RAD = 0.05
 
 
+class FourStepCourse(Course):
+    def __init__(self, kind):
+        if kind not in DIRECTIONS:
+            raise ValueError("Expected one independent up or down flight")
+        super().__init__(kind, RISE_M, steps=STEPS, going_m=GOING_M)
+        self.gait_rule_id = "sequential-stairs"
+        self.horizon_s = HORIZON_S
+
+    def metadata(self):
+        return dict(super().metadata(), geometry_profile="four-step-170x330mm",
+                    proposed_heights_m=(RISE_M,), training_goings_m=(GOING_M,),
+                    proposed_course_mix=dict.fromkeys(DIRECTIONS, 0.5))
+
+
 def panel(stage, count):
-    if stage not in range(1, 11) or count < 4 or count % 4 or (stage == 10 and count % 36):
-        raise ValueError("Use groups of four lanes, or groups of 36 for the integrated stage")
-    courses = []
-    for i in range(count):
-        geometry = i % 9 if stage == 10 else stage - 1
-        rep = i // 9 if stage == 10 else i
-        shape = rep % 4
-        kind = ("up", "down", "continuous", ("up", "down")[(rep // 4 + geometry) % 2])[shape]
-        height, going = GEOMETRIES[geometry]
-        c = Course(kind, height, steps=12 if shape == 3 else 4, going_m=going)
-        c.gait_rule_id = "sequential-stairs"
-        c.horizon_s = (10.0, 10.0, 18.0, 20.0)[shape]
-        courses.append(c)
-    return courses
+    """Keep each lane on the same flight through resets, evaluation and training."""
+    if stage != 1 or count < 2 or count % 2:
+        raise ValueError("The single stage requires one or more pairs of up/down lanes")
+    return [FourStepCourse(DIRECTIONS[i % 2]) for i in range(count)]
 
 
 class SequentialTracker(CourseTracker):

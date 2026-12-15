@@ -16,9 +16,9 @@ import unittest
 
 HERE = Path(__file__).resolve().parent
 IMAGE = "jsj-g1-isaaclab:2.3.0"
-NAME = "jsj-g1-stair-a6000-1"
+NAME = "jsj-g1-stair-a6000-0"
 GPU = "GPU-01234567-abcd-abcd-abcd-0123456789ab"
-BUS = "00000000:67:00.0"
+BUS = "00000000:19:00.0"
 URL = "https://github.com/tokengeoji/g1-edu-loco.git"
 
 
@@ -67,13 +67,14 @@ class SshSetupTest(unittest.TestCase):
         work, calls = self.work_command()
         self.assertEqual(calls, [work])
         self.assertEqual(work[work.index("--name") + 1], NAME)
-        self.assertEqual(work[work.index("--gpus") + 1], "device=1")
-        self.assertIn("NVIDIA_VISIBLE_DEVICES=1", work)
+        self.assertEqual(work[work.index("--gpus") + 1], "device=0")
+        self.assertIn("NVIDIA_VISIBLE_DEVICES=0", work)
         self.assertFalse(any(arg.startswith("G1_EXPECTED_GPU_UUID=") for arg in work))
         self.assertIn("--pull=never", work)
         self.assertNotIn("--rm", work)
         self.assertEqual(work[work.index("--workdir") + 1], "/workspace")
         self.assertIn("git clone ", work[-1])
+        self.assertIn("--branch dev-gpu0 ", work[-1])
         self.assertIn("open_workspace.sh", work[-1])
         self.assertFalse((self.temp / "g1-edu-loco").exists())
         for flag in ("--privileged", "--mount", "-v", "--volume"):
@@ -102,7 +103,7 @@ class SshSetupTest(unittest.TestCase):
         (sdk / "prepare.sh").write_text('[[ ! -f "$TEST_FOLDER/offline" ]] || exit 19\n'
                                         'echo prepared >> "$TEST_FOLDER/prepare-calls"\n')
         git = ["git", "-C", str(remote)]
-        subprocess.run(git + ["init", "-q", "-b", "dev"], env=self.env, check=True)
+        subprocess.run(git + ["init", "-q", "-b", "dev-gpu0"], env=self.env, check=True)
         subprocess.run(git + ["add", "."], env=self.env, check=True)
         commit = ["-c", "user.name=fixture", "-c", "user.email=fixture@invalid", "commit", "-qm"]
         subprocess.run(git + commit + ["initial"], env=self.env, check=True)
@@ -126,7 +127,7 @@ class SshSetupTest(unittest.TestCase):
             return subprocess.run(["/bin/bash", "-ec", sandbox(work[-1])], env=dict(env, TEST_GPU_ROWS=rows),
                                   cwd=workspace, capture_output=True, text=True, timeout=15)
 
-        for invalid in ("", inventory.replace(GPU, "GPU-invalid"), inventory.replace(BUS, "00000000:19:00.0"),
+        for invalid in ("", inventory.replace(GPU, "GPU-invalid"), inventory.replace(BUS, "00000000:67:00.0"),
                         inventory.replace("RTX A6000", "RTX 6000 Ada"), inventory + "\n" + inventory):
             with self.subTest(invalid=invalid):
                 self.assertNotEqual(start(invalid).returncode, 0)

@@ -11,7 +11,7 @@ rev=$(git -C "$root" rev-parse HEAD)
 remote=(docker --host "$1")
 base=nvcr.io/nvidia/isaac-lab:2.3.0@sha256:f1eae1f847cc77e00738d919138d78dde9a12589da9a83b4909555a4abeddb20
 image=jsj-g1-isaaclab:2.3.0
-name=jsj-g1-stair-a6000-1
+name=jsj-g1-stair-a6000-0
 if "${remote[@]}" container inspect "$name" >/dev/null 2>&1; then
     echo "Container $name already exists. Inspect or resume the existing container." >&2
     exit 2
@@ -38,7 +38,7 @@ if [[ $("${remote[@]}" image inspect --format '{{len .Config.Volumes}}' "$image"
     exit 2
 fi
 "${remote[@]}" create --pull=never --platform linux/amd64 --name "$name" \
-    --gpus device=1 -e NVIDIA_VISIBLE_DEVICES=1 \
+    --gpus device=0 -e NVIDIA_VISIBLE_DEVICES=0 \
     -e NVIDIA_DRIVER_CAPABILITIES=compute,graphics,utility -e "G1_SOURCE_COMMIT=$rev" -e ACCEPT_EULA=Y \
     --ipc=private --shm-size=2g --network bridge --security-opt=no-new-privileges:true \
     --label org.iic.purpose=g1-stair-sim --entrypoint /usr/bin/sleep "$image" infinity
@@ -48,11 +48,11 @@ if [[ $("${remote[@]}" inspect --format '{{len .Mounts}}' "$name") != 0 ]]; then
 fi
 "${remote[@]}" start "$name"
 "${remote[@]}" exec "$name" bash -euc '
-    git init --quiet /workspace/g1-edu-loco
-    git -C /workspace/g1-edu-loco fetch --depth=1 https://github.com/tokengeoji/g1-edu-loco.git "$G1_SOURCE_COMMIT"
-    git -C /workspace/g1-edu-loco checkout --quiet --detach "$G1_SOURCE_COMMIT"
+    git clone --quiet --depth=1 --single-branch --branch dev-gpu0 \
+        https://github.com/tokengeoji/g1-edu-loco.git /workspace/g1-edu-loco
+    test "$(git -C /workspace/g1-edu-loco rev-parse HEAD)" = "$G1_SOURCE_COMMIT"
     cd /workspace/g1-edu-loco
     source simulation/isaaclab/workspace_gpu.sh
     bash simulation/isaaclab/prepare.sh
 '
-echo "Prepared $name using host GPU 1, project commit $rev"
+echo "Prepared $name using host GPU 0, project commit $rev"

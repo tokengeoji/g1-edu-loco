@@ -3,8 +3,8 @@
 actual_gpu=$(nvidia-smi --query-gpu=uuid,name,pci.bus_id --format=csv,noheader)
 uuid=${actual_gpu%%,*}
 if [[ ! $uuid =~ ^GPU-[[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}$ ||
-      "$actual_gpu" != "$uuid, NVIDIA RTX A6000, 00000000:67:00.0" ]]; then
-    echo "Expected only the RTX A6000 at 00000000:67:00.0; received: $actual_gpu" >&2
+      "$actual_gpu" != "$uuid, NVIDIA RTX A6000, 00000000:19:00.0" ]]; then
+    echo "Expected only the RTX A6000 at 00000000:19:00.0; received: $actual_gpu" >&2
     return 2
 fi
 gpu_pin=/workspace/.jsj-g1-gpu-uuid

@@ -20,9 +20,8 @@ class SequentialCollector:
         self.origin = torch.tensor([(0., lane, c.spawn_floor_z) for lane, c in zip(env.lanes, courses)],
                                    device=device, dtype=torch.float32)
         self.scale = self.origin.new_tensor([(c.truth["finish_x_m"], c.half_width, 1.) for c in courses])
-        # The PPO 50 vector critic's generators all capture the last lane's course kind.
-        flags = [float(courses[-1].kind == k) for k in COURSE_ORDER]
-        self.static = torch.tensor([[*flags, c.rise_m / .15]
+        # Keep the PPO 50 input width, with the correct direction for each lane.
+        self.static = torch.tensor([[*(float(c.kind == k) for k in COURSE_ORDER), c.rise_m / .15]
                                     for c in courses], device=device)
         self.horizon = torch.tensor([round(c.horizon_s * PHYSICS_HZ) for c in courses], device=device)
         self.start_x = torch.tensor([c.truth["start_x_m"] for c in courses], device=device)

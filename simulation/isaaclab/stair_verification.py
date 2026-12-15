@@ -160,7 +160,7 @@ def job_manifests(folder, references, cases, expected, model_sha, evaluator_sha)
                 or not compatible_course_source(manifest["source_sha256"]["simulation/isaaclab/stair_course.py"],
                                                 expected_course_sha, GAIT_RULE_ID)
                 or any(manifest[key] != reference[key] for key in ("gpu", "isaac_sim", "torch"))
-                or gpu["device"] != "cuda:0" or gpu["pci_bus"].upper() != "00000000:67:00.0"):
+                or gpu["device"] != "cuda:0" or gpu["pci_bus"].upper() != "00000000:19:00.0"):
             raise ValueError(f"Independent evaluator job provenance differs from the verification candidate: {path}")
         trial_ids = {trial["id"] for trial in manifest["trials"]}
         if (covered & trial_ids or not trial_ids <= expected_case_ids or len(trial_ids) != len(manifest["trials"])
