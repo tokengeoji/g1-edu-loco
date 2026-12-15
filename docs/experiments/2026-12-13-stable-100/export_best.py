@@ -30,10 +30,14 @@ def candidate(run, index):
 
 
 def export_verify(run, out, config):
-    if out.exists():
-        raise FileExistsError(out)
     candidates = [candidate(run, u) for u in (50, 100)]
     best = max(candidates, key=lambda c: (c["safe"], c["steps_150"], -c["collisions"], -c["update"]))
+    export_checkpoint(run, out, config, best, candidates)
+
+
+def export_checkpoint(run, out, config, best, candidates):
+    if out.exists():
+        raise FileExistsError(out)
     index = best["update"]
     ck = torch.load(run / f"update-{index:06}.pt", weights_only=True, map_location="cpu")
     torch.set_num_threads(1)

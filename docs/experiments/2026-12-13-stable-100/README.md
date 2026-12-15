@@ -9,6 +9,8 @@ RTX A6000 Isaac Lab 컨테이너에서 `fed16a6`의 안정 지지 보상으로 �
 
 세 기준선은 1단계에 기록한 원본 물리 틱으로 150 ms 순차 지지를 재집계했다. 각 발·지면의 수직 하중, 압력 중심, 법선 하중 가중 물질점 접선속도로 같은 안정 지지 판정기를 구동했다. 영구 보존된 기존 40 ms 단수, 충돌, 종료 원인과의 대응을 시행별로 검증했다. [기준선 225개 시행](baselines.json) · [재집계 코드](replay_baselines.py)
 
+첫 업데이트 후 동결 상태인 공개 Actor로 고정 패널을 독립 재실행했다. 초기 깊이 이력, 종료 원인, 첫 단 충돌, 40 ms·150 ms 단수, 안전 완주가 모두 기존 공개 정책 기록과 75/75건 일치했다. 이때 기록한 258개 실제 정책 입력에서 내보내기 사전 점검의 GPU 행동 대비 최대 오차는 1.91e-6이었다. [공개 정책 대조 결과](public-control.json)
+
 **Isaac Lab 컨테이너 내부**에서 첫 50회를 실행하고 엄격 패널과 학습 로그를 판독한다.
 
 ```bash
@@ -28,5 +30,6 @@ EXP=docs/experiments/2026-12-13-stable-100
   --headless --enable_cameras --num-envs 75 --updates 100 --critic-warmup-updates 20 \
   --official-anchor-coef 0.02 --high-rise-anchor-coef 0.01 --output "$RUN" --resume
 /isaac-sim/python.sh "$EXP/summarize.py" "$RUN" 100 "$EXP"
-/isaac-sim/python.sh "$EXP/export_best.py" "$RUN" "$RUN/best-onnx"
+ORT_LIB=/workspace/runs/isaac-g1-official-stair-ft-v1/verification/ort-lib
+PYTHONPATH=".:$ORT_LIB" /isaac-sim/python.sh "$EXP/export_best.py" "$RUN" "$RUN/best-onnx"
 ```
