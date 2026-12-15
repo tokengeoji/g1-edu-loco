@@ -1,6 +1,7 @@
 # Author: Codex
 """Stream clean checkouts and the training inputs from the existing Isaac container."""
 from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 import subprocess
 import sys
@@ -16,6 +17,24 @@ from simulation.policy.prepare import FILES
 PPO = Path("runs/g1-stable-step-100")
 ORT = WORK / "runs/isaac-g1-official-stair-ft-v1/verification/ort-lib"
 PPO_SHA = "5f193f2f4c77f57e9c806fa2377624a5bfabedfdaf7bc542950a67a00a9306e9"
+ARGCOMPLETE_WHEEL = "argcomplete-3.8.0-py3-none-any.whl"
+ARGCOMPLETE_SIZE = 45456
+ARGCOMPLETE_SHA = "1fcc7b143e22a22b04629773a40751fb78976bc9cc0912f1fef6c70b51b48ef9"
+
+
+def send_wheels(cache, output):
+    # pip's HTTP cache uses opaque names. Only transfer the exact original wheel.
+    for path in cache.rglob("*.body"):
+        if path.stat().st_size != ARGCOMPLETE_SIZE:
+            continue
+        data = path.read_bytes()
+        if sha256(data).hexdigest() == ARGCOMPLETE_SHA:
+            with tarfile.open(fileobj=output, mode="w|") as stream:
+                info = tarfile.TarInfo(".gpu0-wheels/" + ARGCOMPLETE_WHEEL)
+                info.size = len(data)
+                stream.addfile(info, BytesIO(data))
+            return
+    raise FileNotFoundError(f"Missing verified {ARGCOMPLETE_WHEEL} in {cache}")
 
 
 def clone(source, target, remote, branch=None):
@@ -27,6 +46,8 @@ def clone(source, target, remote, branch=None):
 
 
 def main():
+    if sys.argv[1:] == ["--wheels"]:
+        return send_wheels(Path.home() / ".cache/pip/http-v2", sys.stdout.buffer)
     if sha256((WORK / PPO / "update-000050.pt").read_bytes()).hexdigest() != PPO_SHA:
         raise ValueError("PPO 50 differs from the GPU 1 reference")
     home = Path.home()

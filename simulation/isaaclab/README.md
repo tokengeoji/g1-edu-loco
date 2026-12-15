@@ -17,7 +17,7 @@ setup=$(docker exec "$gpu1" cat /workspace/g1-dev-gpu0/simulation/isaaclab/start
 
 첫 실행 시 RTX A6000 한 장과 PCI `00000000:19:00.0`을 확인하고 UUID를 고정한다. GPU 1의 주소는 `00000000:67:00.0`이다. 컨테이너 안에서는 각각 할당받은 카드가 `cuda:0`으로 표시된다. 설치가 끝나면 GPU 정책 재생과 단위시험을 거쳐 `Ready on …` 메시지와 함께 `/workspace/g1-edu-loco` 셸이 열린다. 학습은 자동으로 시작되지 않는다. [학습 시작 방법](#sequential-stair-ppo)
 
-설치가 끊어지면 같은 블록을 다시 실행한다. 이미지 ID, 원본 리비전 라벨, 장치 할당 또는 격리 설정이 다르면 기존 컨테이너를 보존하고 중단한다. 이미 준비된 셸에 다시 들어가려면 **서버 호스트**에서 다음 명령을 사용한다.
+설치가 끊어지면 같은 블록을 다시 실행한다. 최초 버전에 이미 복사된 작업본(`ae6ca1f`)도 그대로 사용한다. GPU 1의 pip 캐시에서 SHA-256이 일치하는 `argcomplete 3.8.0` 설치 파일만 따로 전송해 Unitree 설치를 이어간다. 이미지 ID, 원본 리비전 라벨, 장치 할당 또는 격리 설정이 다르면 기존 컨테이너를 보존하고 중단한다. 이미 준비된 셸에 다시 들어가려면 **서버 호스트**에서 다음 명령을 사용한다.
 
 ```bash
 docker exec -it -w /workspace/g1-edu-loco jsj-g1-stair-a6000-0 bash -ec 'source simulation/isaaclab/workspace_gpu.sh && exec bash -i'

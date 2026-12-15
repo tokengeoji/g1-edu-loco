@@ -19,7 +19,9 @@ if ! docker container inspect "$target" >/dev/null 2>&1; then
 fi
 id=$(docker inspect --type container -f '{{.Id}}' "$target")
 identity=$(docker inspect -f '{{.Image}} {{index .Config.Labels "org.iic.gpu0.seed"}} {{len .Mounts}} {{.HostConfig.Privileged}} {{json (index .HostConfig.DeviceRequests 0).DeviceIDs}}' "$id")
-if [[ $identity != "$image $rev 0 false [\"0\"]" ]]; then
+# The first deployment already has its pinned checkout and assets, but lacked argcomplete.
+first_seed=ae6ca1fca820268c6a0c1fac09b74f916cbe5700
+if [[ $identity != "$image $rev 0 false [\"0\"]" && $identity != "$image $first_seed 0 false [\"0\"]" ]]; then
     echo "Existing $target does not match this GPU 0 setup. Left untouched." >&2
     exit 2
 fi
@@ -27,9 +29,18 @@ if [[ $(docker inspect -f '{{.State.Running}}' "$id") != true ]]; then
     docker start "$id"
 fi
 if ! docker exec "$id" test -f /workspace/.gpu0-seeded; then
+    if [[ $identity != "$image $rev "* ]]; then
+        echo "Incomplete source transfer from an older revision. Left untouched." >&2
+        exit 2
+    fi
     docker exec "$source_id" /isaac-sim/python.sh "$project/simulation/isaaclab/gpu0_seed.py" |
         docker exec -i "$id" tar -xf - -C /workspace
     docker exec "$id" touch /workspace/.gpu0-seeded
+fi
+# Transfer the small dependency separately so a previously seeded workspace can resume.
+if ! docker exec "$id" test -f /workspace/.jsj-g1-prepared-commit; then
+    docker exec "$source_id" /isaac-sim/python.sh "$project/simulation/isaaclab/gpu0_seed.py" --wheels |
+        docker exec -i "$id" tar -xf - -C /workspace
 fi
 docker exec -w "$work" "$id" bash -euc '
     source simulation/isaaclab/workspace_gpu.sh
@@ -41,7 +52,8 @@ docker exec -w "$work" "$id" bash -euc '
         done
         mkdir -p /root/.agents/skills
         ln -sfn /workspace/tools/Development_Settings/templates /root/.agents/skills/devctl-routing
-        PIP_NO_INDEX=1 bash simulation/isaaclab/prepare.sh
+        PIP_NO_INDEX=1 PIP_FIND_LINKS=/workspace/.gpu0-wheels bash simulation/isaaclab/prepare.sh
+        /isaac-sim/python.sh -c "import argcomplete, importlib.metadata as m; print(m.version(\"argcomplete\"))"
         install -m 755 simulation/isaaclab/train_gpu0.sh /usr/local/bin/g1-train
         codex --version
         /isaac-sim/python.sh -c "import onnxruntime as ort; print(ort.__version__)"

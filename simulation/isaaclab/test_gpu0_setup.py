@@ -1,18 +1,41 @@
 # Author: Codex
 """Exercise the GPU 0 host command without access to Docker or a CUDA device."""
+from hashlib import sha256
+from io import BytesIO
 import os
 from pathlib import Path
 import re
 import subprocess
+import tarfile
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
+from simulation.isaaclab import gpu0_seed
 from simulation.isaaclab.preflight import verify_gpu
 
 HERE = Path(__file__).resolve().parent
 
 
 class GPU0Setup(unittest.TestCase):
+    def test_wheel_stream_includes_only_verified_file(self):
+        with TemporaryDirectory() as folder:
+            cache = Path(folder)
+            good = b"w" * gpu0_seed.ARGCOMPLETE_SIZE
+            (cache / "bad.body").write_bytes(b"x" * len(good))
+            with patch.object(gpu0_seed, "ARGCOMPLETE_SHA", sha256(good).hexdigest()):
+                output = BytesIO()
+                with self.assertRaises(FileNotFoundError):
+                    gpu0_seed.send_wheels(cache, output)
+                self.assertEqual(output.getvalue(), b"")
+                (cache / "good.body").write_bytes(good)
+                gpu0_seed.send_wheels(cache, output)
+                output.seek(0)
+                with tarfile.open(fileobj=output) as stream:
+                    name = ".gpu0-wheels/argcomplete-3.8.0-py3-none-any.whl"
+                    self.assertEqual(stream.getnames(), [name])
+                    self.assertEqual(stream.extractfile(name).read(), good)
+
     def test_runtime_rejects_gpu1_or_extra_devices(self):
         uuid = "GPU-01234567-abcd-abcd-abcd-0123456789ab"
         model = "NVIDIA RTX A6000"
@@ -38,14 +61,15 @@ case "$1 $2" in
         esac ;;
     "inspect --type")
         if [[ $5 == "{{.Image}}" ]]; then echo sha256:base; else echo target-id; fi ;;
-    "container inspect") [[ $MODE == occupied || $MODE == ready ]] ;;
+    "container inspect") [[ $MODE == occupied || $MODE == ready || $MODE == retry ]] ;;
     "inspect -f")
         if [[ $3 == "{{.State.Running}}" ]]; then
             if [[ $MODE == ready ]]; then echo true; else echo false; fi
+        elif [[ $MODE == retry ]]; then echo 'sha256:base ae6ca1fca820268c6a0c1fac09b74f916cbe5700 0 false ["0"]'
         elif [[ $MODE == occupied ]]; then echo foreign
         else echo "sha256:base $REV 0 false [\"0\"]"; fi ;;
     "create --name"|"start target-id") ;;
-    "exec target-id") [[ $3 == touch || $MODE == ready ]] ;;
+    "exec target-id") [[ $3 == touch || $MODE == ready || ($MODE == retry && $5 == /workspace/.gpu0-seeded) ]] ;;
     "exec -i") cat > received ;;
     "exec -w") bash -n -c "${!#}"; [[ $MODE != failed_check ]] ;;
     "exec -it") bash -n -c "${!#}" ;;
@@ -75,6 +99,15 @@ esac
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("create --name", calls)
         self.assertNotIn("gpu0_seed.py", calls)
+        self.assertIn("exec -it ", calls)
+
+    def test_resume_first_seed_without_replacing_checkout(self):
+        result, calls = self.launch("retry")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("create --name", calls)
+        self.assertEqual(calls.count("gpu0_seed.py"), 1)
+        self.assertIn("gpu0_seed.py --wheels", calls)
+        self.assertIn("PIP_NO_INDEX=1 PIP_FIND_LINKS=/workspace/.gpu0-wheels", calls)
         self.assertIn("exec -it ", calls)
 
     def test_no_shell_when_setup_fails(self):
