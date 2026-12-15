@@ -5,7 +5,7 @@ import torch
 from simulation.isaaclab.stair_collect import COURSE_ORDER
 from simulation.isaaclab.stair_critic_context import HEADING_WIDTH, LEGACY_WIDTH, StairCritic, append_context
 from simulation.isaaclab.stair_policy import PHYSICS_HZ, POLICY_TICKS
-from simulation.isaaclab.stair_sequential import TERMS
+from simulation.isaaclab.stair_sequential_metrics import DIAGNOSTICS, PROGRESS, rollout_metrics
 from simulation.isaaclab.stair_signal_config import ppo_discount
 from simulation.policy.training_prep.ppo_rollout import raw_action_distribution, stair_gae
 
@@ -62,7 +62,7 @@ class SequentialCollector:
         start_exposures = policy.lane_exposure_count if start_tick else 0
         log_std = log_std.detach().clone()
         hardware = torch.zeros(3, dtype=torch.long, device=env.device)
-        ledger = torch.zeros(len(TERMS), dtype=torch.float64, device=env.device)
+        initial = {key: getattr(env.gpu_tracker, key).long().clone() for key in PROGRESS}
         storage = {}
         for index in range(steps):
             body, depth = self.observation
@@ -79,7 +79,7 @@ class SequentialCollector:
             row.update(reward=terms.sum(dim=1).to(body.dtype), reason=step["reason"],
                        terminal_tick=step["terminal_tick"])
             hardware += step["hardware"].sum(dim=0)
-            ledger += terms.sum(dim=0, dtype=torch.float64)
+            row.update({key: step[key] for key in DIAGNOSTICS})
             for key, item in row.items():
                 if index == 0:
                     storage[key] = item.new_empty((steps, *item.shape))
@@ -87,6 +87,8 @@ class SequentialCollector:
             # The prepared observation is the *actual* next decision, both for
             # critic bootstrapping here and for the next actor after an update.
             self.observation = policy.observe(env.tick, **env.observe())
+            if (index + 1) % 70 == 0:
+                print(f"Rollout {index+1}/{steps} decisions per lane", flush=True)
 
         terminal = storage["reason"] != 0
         value = storage["value"]
@@ -105,6 +107,7 @@ class SequentialCollector:
                        advantage=advantage, returns=returns, valid=valid)
         if env.tick - start_tick != steps * POLICY_TICKS:
             raise RuntimeError("Sequential rollout did not advance exactly ten physics ticks per decision")
+        metrics = rollout_metrics(env.courses, storage, initial)
         batch = {key: data.flatten(0, 1) for key, data in storage.items()}
         batch["body_history"] = batch["critic_input"][:, :body.shape[1]]
         batch["slot"] = torch.arange(count, device=env.device).repeat(steps)
@@ -118,5 +121,5 @@ class SequentialCollector:
             success_terminated=outcomes.get("complete", 0),
             hardware_terminations=dict(total=outcomes.get("hardware_limit_exceeded", 0),
                                        **dict(zip(("position", "torque", "speed"), hardware.tolist(), strict=True))),
-            reward_sums=dict(zip(TERMS, ledger.tolist(), strict=True)),
+            **metrics,
         )

@@ -15,6 +15,13 @@ from simulation.isaaclab.stair_sequential import DIRECTIONS, GOING_M, HORIZON_S,
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = "simulation.isaaclab.stair_sequential_train"
+LANES = 288
+ANCHOR_COEF = .005
+PERIOD = 25
+MAX_UPDATES = 500
+STEPS_PER_UPDATE = 420
+MAIN_RUN = Path("/workspace/runs/g1-stair-17x33-gpu0")
+LOSS_FIELDS = ("policy_loss", "value_loss", "entropy", "approx_kl", "post_update_exact_kl", "explained_variance")
 
 
 def setup():
@@ -32,10 +39,36 @@ def setup():
     )
 
 
-def full_input_memory_mib(width):
-    # While stacking a complete rollout, the collector retains both
-    # the per-decision inputs and their stacks, including inactive rows.
-    return math.ceil(2 * HORIZON_S * 50 * width * (768 + 8 * 18 * 32 + 792) * 4 / 2**20)
+def verify_parent(path):
+    from simulation.isaaclab.stair_verification import file_digest
+
+    records = ROOT / "docs/experiments/2026-12-13-stable-100/ascent-diagnosis/source-checks.json"
+    reference, = [row for row in json.loads(records.read_text()) if row["policy"] == "ppo50"]
+    fixed = path.with_name("fixed-000050.json")
+    hashes = dict(ppo50_sha256=file_digest(path), fixed_sha256=file_digest(fixed))
+    if (hashes["ppo50_sha256"] != reference["checkpoint_sha256"]
+            or hashes["fixed_sha256"] != reference["fixed_sha256"]):
+        raise ValueError("PPO 50 checkpoint or evaluation receipt SHA-256 mismatch")
+    receipt = json.loads(fixed.read_text())
+    if receipt["update"] != 50 or receipt["checkpoint_sha256"] != hashes["ppo50_sha256"]:
+        raise ValueError("PPO 50 receipt does not identify the checkpoint")
+    return hashes
+
+
+def provenance(args):
+    commit = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
+    return dict(commit=commit, python=sys.executable, script=str(Path(__file__).resolve()),
+                job=args.job, seed=args.seed, lanes=args.num_envs, **verify_parent(args.ppo50))
+
+
+def gpu_sample():
+    line = subprocess.check_output(
+        ["nvidia-smi", "--query-gpu=pci.bus_id,utilization.gpu,memory.used,memory.total",
+         "--format=csv,noheader,nounits"], text=True)
+    pci, utilization, used, total = [x.strip() for x in line.split(",")]
+    if pci != "00000000:19:00.0":
+        raise RuntimeError(f"Unexpected GPU at {pci}")
+    return dict(gpu_utilization_pct=int(utilization), device_used_mib=int(used), device_total_mib=int(total))
 
 
 def worker(args):
@@ -51,7 +84,10 @@ def worker(args):
     from simulation.policy.training_prep.stair_network import StairMeanPolicy
 
     courses = panel(args.stage, args.num_envs)
-    check_runtime()
+    args.source = provenance(args)
+    args.source["gpu"] = check_runtime()
+    print(json.dumps(args.source), flush=True)
+    replace_json(args.output / "source.json", args.source)
     app = AppLauncher(headless=True, enable_cameras=True, device="cuda:0").app
     try:
         from simulation.isaaclab.stair_vector_depth import VectorStairDepth, VectorStairInputs
@@ -77,52 +113,8 @@ def worker(args):
             resets = verify_live_lane_resets(env, policy, args.seed)
             torch.manual_seed(args.seed)
             report = compare_physx(env, policy, actor, args.seed)
-            report["lane_resets"] = resets
+            report.update(lane_resets=resets, source=args.source, optimizer_updates=0)
             replace_json(args.output / "physx-parity.json", report)
-        elif args.job == "probe":
-            from simulation.isaaclab.stair_train import make_critic
-            from simulation.isaaclab.stair_vector_collect import collect_vector_rollout
-
-            torch.cuda.empty_cache()
-            free, total = torch.cuda.mem_get_info()
-            if free // 2**20 < full_input_memory_mib(args.num_envs):
-                replace_json(
-                    args.output / f"probe-{args.num_envs}.json",
-                    {
-                        "lanes": args.num_envs,
-                        "device_free_mib": free // 2**20,
-                        "device_used_mib": (total - free) // 2**20,
-                        "trials": [],
-                    },
-                )
-                return
-            critic = make_critic("cuda:0")
-            scale = torch.full((29,), math.log(0.1), device="cuda")
-            rows = []
-            for steps in (3, 20):
-                start = monotonic()
-                batch, _, meta = collect_vector_rollout(
-                    env, courses, steps, critic, scale, actor, policy, domain_identity=(args.seed, 0)
-                )
-                torch.cuda.synchronize()
-                seconds = monotonic() - start
-                rows.append(
-                    {"transitions": len(batch["reward"]), "ticks": meta["engine_ticks"], "seconds": seconds}
-                )
-                del batch
-            torch.cuda.empty_cache()
-            free, total = torch.cuda.mem_get_info()
-            r = rows[-1]
-            replace_json(
-                args.output / f"probe-{args.num_envs}.json",
-                {
-                    "lanes": args.num_envs,
-                    "lane_ticks_per_second": r["transitions"] * 10 / r["seconds"],
-                    "trials": rows,
-                    "device_used_mib": (total - free) // 2**20,
-                    "device_free_mib": free // 2**20,
-                },
-            )
         else:
             replace_json(
                 args.output / "hardware.json",
@@ -176,8 +168,10 @@ def evaluate(args, env, courses, actor, policy, capture=False):
     import numpy as np
     import torch
 
+    from simulation.isaaclab.stair_sequential_metrics import evaluation_metrics
     from simulation.isaaclab.stair_vector_collect import evaluate_vector_rollout
 
+    start = monotonic()
     arrays = defaultdict(list)
 
     def observe(action):
@@ -187,7 +181,7 @@ def evaluate(args, env, courses, actor, policy, capture=False):
                 value = action[key][selected]
                 arrays[key].append(value.cpu().numpy() if torch.is_tensor(value) else value)
 
-    with torch.random.fork_rng(devices=[0]):
+    with torch.no_grad(), torch.random.fork_rng(devices=[0]):
         torch.manual_seed(args.seed)
         rows, meta = evaluate_vector_rollout(
             env, courses, actor, policy, on_action=observe if capture else None
@@ -211,6 +205,13 @@ def evaluate(args, env, courses, actor, policy, capture=False):
             }
         )
     return {
+        "action": "mean",
+        "optimizer_updates": 0,
+        "lanes": len(courses),
+        "seconds": monotonic() - start,
+        "transitions": sum(row["policy_steps"] for row in rows),
+        **gpu_sample(),
+        **evaluation_metrics(rows, courses),
         "mean_return": np.mean([row["reward"] for row in rows]),
         "groups": result,
         "successes": meta["successful_lanes"],
@@ -220,15 +221,12 @@ def evaluate(args, env, courses, actor, policy, capture=False):
     }, arrays
 
 
-def export(args, ck, index, arrays):
-    from runpy import run_path
-
+def save_samples(root, ck, index, arrays):
     import numpy as np
 
     from simulation.isaaclab.stair_train import atomic_write, replace_json
     from simulation.isaaclab.stair_verification import file_digest
 
-    root = args.output
     samples = root / f"fixed-inputs-{index:06}.npz"
     sha = file_digest(ck)
     atomic_write(
@@ -238,6 +236,15 @@ def export(args, ck, index, arrays):
         ),
     )
     replace_json(root / f"fixed-{index:06}.json", {"policy_inputs_sha256": file_digest(samples)})
+
+
+def export(args, index):
+    from runpy import run_path
+    from simulation.isaaclab.stair_stable_train import checkpoint
+    from simulation.isaaclab.stair_verification import file_digest
+
+    root = args.output
+    sha = file_digest(checkpoint(root, index))
     export_checkpoint = run_path(str(ROOT / "docs/experiments/2026-12-13-stable-100/export_best.py"))[
         "export_checkpoint"
     ]
@@ -254,200 +261,199 @@ def export(args, ck, index, arrays):
         best,
         [best],
         expected_lanes=args.num_envs,
-        selection_order=["stage_promotion"],
+        selection_order=["min_completion", "mean_completion", "earlier_update"],
     )
+
+
+def select_policy(evaluation, index, streak, best):
+    rates = [evaluation["directions"][kind]["completion_rate"] for kind in DIRECTIONS]
+    if not all(0 <= rate <= 1 for rate in rates):
+        raise ValueError("Invalid completion rate")
+    score = [min(rates), sum(rates) / len(rates)]
+    if best is None or score > best["score"]:
+        best = dict(update=index, score=score)
+    passed = score[0] >= .80
+    streak = streak + 1 if passed else 0
+    evaluation.update(passed=passed, streak=streak, best=best)
+    return streak, best
+
+
+def stop_reason(index, streak):
+    if streak >= 2:
+        return "target_met"
+    if index >= MAX_UPDATES:
+        return "target_not_met"
+    return None
+
+
+def publish_links(root, index, best):
+    for name, update in (("latest", index), ("best", best["update"])):
+        target = root / f"update-{update:06}.pt"
+        if not target.is_file():
+            raise FileNotFoundError(target)
+        pending = root / f".{name}.pending"
+        pending.unlink(missing_ok=True)
+        pending.symlink_to(target.name)
+        pending.replace(root / f"{name}.pt")
+
+
+def restore(saved, actor, critic, scale, opt):
+    import torch
+    from simulation.isaaclab.stair_ppo_optimizer import restore_ppo_optimizer
+
+    actor.load_state_dict(saved["mean_policy"])
+    critic.load_state_dict(saved["critic"])
+    with torch.no_grad():
+        scale.copy_(saved["log_std"])
+    restore_ppo_optimizer(opt, saved["optimizer"], actor, critic, scale)
+    state = opt.state_dict()
+    if state["param_groups"] != saved["optimizer"]["param_groups"] or not state["state"]:
+        raise ValueError("Adam parameter groups changed or moments absent")
+    for loaded, expected in ((actor.state_dict(), saved["mean_policy"]), (critic.state_dict(), saved["critic"]),
+                             (scale, saved["log_std"]), (state["state"], saved["optimizer"]["state"])):
+        torch.testing.assert_close(loaded, expected, check_device=False, rtol=0, atol=0)
+    print(f"Verified exact Actor, Critic, log_std and {len(state['state'])} Adam states", flush=True)
+
+
+def baseline(args, env, courses, actor, policy):
+    from simulation.isaaclab.stair_train import replace_json
+
+    path = args.output / "baseline.json"
+    identity = dict(selected="ppo50", seed=args.seed, lanes=len(courses), courses=course_config(),
+                    ppo50_sha256=args.source["ppo50_sha256"], fixed_sha256=args.source["fixed_sha256"])
+    if path.exists():
+        previous = json.loads(path.read_text())
+        if any(previous[k] != v for k, v in identity.items()) or previous["optimizer_updates"] != 0:
+            raise ValueError("Baseline identity differs from the requested run")
+        return
+    print("Evaluating the PPO 50 mean on 288 lanes before the first update", flush=True)
+    result, _ = evaluate(args, env, courses, actor, policy)
+    result.update(identity, update=0, streak=0, counts_for_streak=False, commit=args.source["commit"])
+    replace_json(path, result)
+    print(f"Baseline: {result['course_counts']}", flush=True)
 
 
 def run_stage(args, env, courses, actor, policy):
     import numpy as np
     import torch
 
-    from simulation.isaaclab.stair_ppo_optimizer import restore_ppo_optimizer, split_official_optimizer
     from simulation.isaaclab.stair_sequential_collect import SequentialCollector
     from simulation.isaaclab.stair_sequential_physics import SequentialPhysics
     from simulation.isaaclab.stair_stable_train import checkpoint, save_update
-    from simulation.isaaclab.stair_train import (
-        INITIAL_STD,
-        PPOUpdateRejected,
-        make_critic,
-        ppo_update,
-        replace_json,
-    )
-    from simulation.isaaclab.stair_verification import actor_digest, file_digest
+    from simulation.isaaclab.stair_train import PPOUpdateRejected, make_critic, ppo_update, replace_json
+    from simulation.isaaclab.stair_verification import actor_digest
 
     root = args.output
     ref = deepcopy(actor).eval().requires_grad_(False)
     critic = make_critic("cuda:0")
-    scale = torch.nn.Parameter(torch.full((29,), math.log(INITIAL_STD), device="cuda"))
+    scale = torch.nn.Parameter(torch.empty(29, device="cuda"))
     opt = torch.optim.Adam([*actor.parameters(), *critic.parameters(), scale], lr=3e-5)
     checkpoints = sorted(root.glob("update-*.pt"))
-    index = 0
-    streak = 0
+    smoke = args.job == "smoke"
+    index = streak = 0
+    best = None
     ratios = []
-    saved = None
+    if checkpoints and smoke:
+        raise ValueError("Use a new output directory for a two-update smoke test")
+    saved = torch.load(checkpoints[-1] if checkpoints else args.ppo50, map_location="cpu", weights_only=True)
     if checkpoints:
-        saved = torch.load(checkpoints[-1], map_location="cpu", weights_only=True)
         previous = saved["metrics"]
         index = previous["update"]
-        if previous.get("courses") != course_config() or previous["lanes"] != len(courses):
+        if (previous.get("courses") != course_config() or previous["lanes"] != len(courses)
+                or index % PERIOD or previous["seed"] != args.seed or previous["job"] != "stage"
+                or checkpoints[-1] != checkpoint(root, index)):
             raise ValueError("Checkpoint does not match the fixed four-step run")
-        streak = previous["streak"]
-        ratios = previous["ratios"]
-    else:
-        baseline = root / "baseline.json"
-        ppo_digest = file_digest(args.ppo50)
-        source = json.loads(args.ppo50.with_name("fixed-000050.json").read_text())
-        if source["checkpoint_sha256"] != ppo_digest:
-            raise ValueError("PPO 50 checkpoint differs from its evaluation receipt")
-        parent = torch.load(args.ppo50, map_location="cpu", weights_only=True)
-        if not baseline.exists() and args.ppo50_init:
-            replace_json(baseline, dict(selected="ppo50", selection="explicit", seed=args.seed,
-                                       lanes=len(courses), ppo50_sha256=ppo_digest))
-        if not baseline.exists():
-            print(f"Evaluating public Stair at 17x33 on {len(courses)} lanes", flush=True)
-            public, _ = evaluate(args, env, courses, actor, policy)
-            print(f"Public mean return {public['mean_return']:.3f}. Evaluating PPO 50.", flush=True)
-            actor.load_state_dict(parent["mean_policy"])
-            ppo, _ = evaluate(args, env, courses, actor, policy)
-            winner = "ppo50" if ppo["mean_return"] > public["mean_return"] else "official"
-            replace_json(
-                baseline,
-                {
-                    "official": public,
-                    "ppo50": ppo,
-                    "selected": winner,
-                    "lanes": len(courses),
-                    "seed": args.seed,
-                    "ppo50_sha256": ppo_digest,
-                },
-            )
-        record = json.loads(baseline.read_text())
-        if record["seed"] != args.seed or record["ppo50_sha256"] != ppo_digest:
-            raise ValueError("Baseline source or seed changed")
-        if args.ppo50_init and record["selected"] != "ppo50":
-            raise ValueError("Existing baseline selects a different policy")
-        print(f"Selected {record['selected']} for stage 1", flush=True)
-        if record["selected"] == "ppo50":
-            saved = parent
-        else:
-            actor.load_state_dict(ref.state_dict())
-    if saved is None:
-        split_official_optimizer(opt, actor, critic, scale, fresh=True, warmup_updates=20)
-    else:
-        actor.load_state_dict(saved["mean_policy"])
-        critic.load_state_dict(saved["critic"])
-        with torch.no_grad():
-            scale.copy_(saved["log_std"])
-        restore_ppo_optimizer(opt, saved["optimizer"], actor, critic, scale)
-        if checkpoints:
-            torch.set_rng_state(saved["torch_rng"])
-            torch.cuda.set_rng_state(saved["cuda_rng"])
-    coef = 0.005
-    # If export was interrupted, repeat the deterministic evaluation at the saved boundary.
-    at_promotion = bool(checkpoints and previous["stage"] == args.stage and streak >= 2)
+        streak, best, ratios = previous["streak"], previous["best"], previous["ratios"]
+        publish_links(root, index, best)
+    restore(saved, actor, critic, scale, opt)
+    if checkpoints:
+        torch.set_rng_state(saved["torch_rng"])
+        torch.cuda.set_rng_state(saved["cuda_rng"])
+    elif not smoke:
+        baseline(args, env, courses, actor, policy)
+    del saved
     collector = SequentialCollector(SequentialPhysics(env), policy)
-    if not at_promotion:
-        collector.reset(args.seed, 3 * (index + 1))
-    while True:
-        arrays = None
-        if not at_promotion:
-            index += 1
-            warm = opt.param_groups[0]["warmup_remaining"] > 0
-            actor.requires_grad_(not warm)
-            scale.requires_grad_(not warm)
-            torch.cuda.synchronize()
-            torch.cuda.reset_peak_memory_stats()
-            start = monotonic()
-            batch, meta = collector.collect(critic, scale, actor, steps=420)
-            torch.cuda.synchronize()
-            collection_seconds = monotonic() - start
-            if meta["transitions"] != len(courses) * 420 or meta["engine_ticks"] != 4200:
-                raise RuntimeError("Incomplete fixed-width on-policy batch")
-            then = monotonic()
-            for attempt in range(3):
-                try:
-                    stats = ppo_update(
-                        actor, critic, scale, opt, batch, official_reference=ref, anchor_coef=coef
-                    )
-                    break
-                except PPOUpdateRejected:
-                    if attempt == 2:
-                        raise
-                    # The native rollback restores RNG as well as Adam and weights.
-                    # Give the same sealed transitions a fresh minibatch permutation.
-                    torch.rand((), device=scale.device)
-            torch.cuda.synchronize()
-            ppo_seconds = monotonic() - then
-            result = float(batch["reward"].double().sum())
-            ratio = stats.get("official_anchor_to_abs_policy_loss")
-            ratios = (ratios + [ratio])[-10:] if ratio is not None else []
-            median = float(np.median(ratios)) if len(ratios) == 10 else None
-            if not math.isfinite(result) or any(
-                not math.isfinite(stats[k])
-                for k in (
-                    "policy_loss",
-                    "value_loss",
-                    "post_update_exact_kl",
-                    "official_anchor_loss",
-                    "grad_norm",
-                )
-            ):
-                raise FloatingPointError("Nonfinite PPO update")
-            metrics = dict(
-                update=index,
-                stage=args.stage,
-                courses=course_config(),
-                lanes=len(courses),
-                transitions=len(batch["reward"]),
-                seconds=monotonic() - start,
-                collection_seconds=collection_seconds,
-                ppo_seconds=ppo_seconds,
-                ppo_attempts=attempt + 1,
-                reward_per_lane_window=result / len(courses),
-                ratios=ratios,
-                anchor_median10=median,
-                anchor_above_20pct=median is not None and median > 0.20,
-                device_used_mib=(torch.cuda.mem_get_info()[1] - torch.cuda.mem_get_info()[0]) // 2**20,
-                peak_torch_mib=torch.cuda.max_memory_allocated() // 2**20,
-                **{k: meta[k] for k in ("engine_ticks", "start_tick", "end_tick", "depth_frames",
-                                         "lane_exposures", "outcomes", "success_terminated",
-                                         "hardware_terminations", "reward_sums")},
-                **stats,
-            )
-            metrics["transitions_per_second"] = metrics["transitions"] / metrics["seconds"]
-            if not math.isclose(sum(meta["reward_sums"].values()), result, rel_tol=0., abs_tol=1e-4 * len(courses)):
-                raise RuntimeError("Rollout reward disagrees with six-term ledger")
-            del batch, meta
-            if index % 25 == 0:
-                evaluation, arrays = evaluate(args, env, courses, actor, policy, capture=True)
-                groups = evaluation["groups"]
-                passed = all(
-                    g["first"] >= 0.8 and g["fraction"] >= 0.65 and g["success"] >= 0.4 for g in groups
-                )
-                streak = streak + 1 if passed else 0
-                at_promotion = streak >= 2
-                evaluation.update(update=index, stage=args.stage, passed=bool(passed), streak=streak)
+    while not stop_reason(index, streak):
+        if index % PERIOD == 0:
+            collector.reset(args.seed, 3 * (index + 1))
+        index += 1
+        torch.cuda.synchronize()
+        torch.cuda.reset_peak_memory_stats()
+        start = monotonic()
+        print(f"Collecting update {index} on {len(courses)} lanes", flush=True)
+        batch, meta = collector.collect(critic, scale, actor, steps=STEPS_PER_UPDATE)
+        torch.cuda.synchronize()
+        collection_seconds = monotonic() - start
+        if meta["transitions"] != len(courses) * STEPS_PER_UPDATE or meta["engine_ticks"] != STEPS_PER_UPDATE * 10:
+            raise RuntimeError("Incomplete fixed-width on-policy batch")
+        if not torch.stack([torch.isfinite(batch[k]).all() for k in (
+                "raw_action", "old_log_prob", "value", "next_value", "reward", "advantage", "returns")]).all():
+            raise FloatingPointError("Nonfinite PPO rollout")
+        result = float(batch["reward"].double().sum())
+        delta = abs(sum(meta["reward_sums"].values()) - result)
+        if not math.isfinite(delta) or delta > 1e-4 * len(courses):
+            raise RuntimeError("Rollout reward disagrees with nine-term ledger")
+        then = monotonic()
+        for attempt in range(3):
+            try:
+                stats = ppo_update(actor, critic, scale, opt, batch, official_reference=ref, anchor_coef=ANCHOR_COEF)
+                break
+            except PPOUpdateRejected:
+                if attempt == 2:
+                    raise
+                # The rollback restores RNG and Adam. Retry the same data with a fresh permutation.
+                torch.rand((), device=scale.device)
+        torch.cuda.synchronize()
+        ppo_seconds = monotonic() - then
+        ratio = stats.get("official_anchor_to_abs_policy_loss")
+        ratios = (ratios + [ratio])[-10:] if ratio is not None else []
+        median = float(np.median(ratios)) if len(ratios) == 10 else None
+        if not all(math.isfinite(stats[k]) for k in (*LOSS_FIELDS[:-1], "official_anchor_loss", "grad_norm")):
+            raise FloatingPointError("Nonfinite PPO update")
+        if not torch.stack([torch.isfinite(t).all() for g in opt.param_groups for p in g["params"]
+                            for t in (p, opt.state[p]["exp_avg"], opt.state[p]["exp_avg_sq"])]).all():
+            raise FloatingPointError("Nonfinite PPO parameter or Adam state")
+        metrics = dict(
+            update=index, stage=1, job=args.job, seed=args.seed, commit=args.source["commit"],
+            courses=course_config(), lanes=len(courses), seconds=monotonic() - start,
+            collection_seconds=collection_seconds, ppo_seconds=ppo_seconds, ppo_attempts=attempt + 1,
+            reward_per_lane_window=result / len(courses), reward_sum_abs_error=delta,
+            ratios=ratios, anchor_median10=median, anchor_above_20pct=median is not None and median > .20,
+            peak_torch_mib=torch.cuda.max_memory_allocated() // 2**20,
+            **gpu_sample(), **meta, **stats,
+        )
+        metrics["transitions_per_second"] = metrics["transitions"] / metrics["seconds"]
+        del batch, meta
+        if index % PERIOD == 0:
+            print(f"Evaluating update {index}", flush=True)
+            evaluation, arrays = evaluate(args, env, courses, actor, policy, capture=True)
+            evaluation.update(update=index, commit=args.source["commit"], loss_source="preceding_training_update",
+                              **{key: metrics[key] for key in LOSS_FIELDS})
+            streak, best = select_policy(evaluation, index, streak, best)
+            print(f"Evaluation {index}: {evaluation['course_counts']} streak={streak}", flush=True)
+        metrics.update(streak=streak, best=best)
+        if index % PERIOD == 0 or (smoke and index == 2):
+            metrics["after"] = {"actor": actor_digest(actor.state_dict())}
+            ck = checkpoint(root, index)
+            save_update(ck, actor, critic, scale, opt, metrics)
+            if not smoke:
+                if best["update"] == index:
+                    save_samples(root, ck, index, arrays)
+                del arrays
                 replace_json(root / f"eval-{index:06}.json", evaluation)
-                print(f"Evaluation {index}: {evaluation['course_counts']} {evaluation['hardware_terminations']}",
-                      flush=True)
-            metrics["streak"] = streak
-            if index % 25 == 0 or (args.job == "smoke" and index == 2):
-                metrics["after"] = {"actor": actor_digest(actor.state_dict())}
-                save_update(checkpoint(root, index), actor, critic, scale, opt, metrics)
-            replace_json(root / f"update-{index:06}.json", metrics)
-            print(f"stage {args.stage} update {index} {metrics['transitions']} transitions in "
-                  f"{metrics['seconds']:.1f}s (collect {collection_seconds:.1f}s, PPO {ppo_seconds:.1f}s), "
-                  f"hardware {metrics['hardware_terminations']}", flush=True)
-            if args.job == "smoke" and index == 2:
-                return
-            if index % 25 == 0 and not at_promotion:
-                collector.reset(args.seed, 3 * (index + 1))
-        if at_promotion:
-            if arrays is None:
-                _, arrays = evaluate(args, env, courses, actor, policy, capture=True)
-            export(args, checkpoint(root, index), index, arrays)
-            replace_json(root / f"stage-{args.stage}-complete.json", {"update": index, "stage": args.stage})
+                publish_links(root, index, best)
+        replace_json(root / f"update-{index:06}.json", metrics)
+        print(f"stage 1 update {index} {metrics['transitions']} transitions in {metrics['seconds']:.1f}s "
+              f"(collect {collection_seconds:.1f}s, PPO {ppo_seconds:.1f}s), "
+              f"hardware {metrics['hardware_terminations']}", flush=True)
+        if smoke and index == 2:
             return
+    reason = stop_reason(index, streak)
+    if reason == "target_met":
+        export(args, best["update"])
+    replace_json(root / "stage-1-complete.json", dict(update=index, stage=1, status=reason, best=best,
+                                                      streak=streak, exported=reason == "target_met"))
+    print(f"Stopped at {index}: {reason}", flush=True)
 
 
 def supervise(args):
@@ -456,108 +462,30 @@ def supervise(args):
     with (args.output / ".writer.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         verify_course_config(args.output)
+        args.lock_fd = lock.fileno()
         run_training(args)
 
 
 def run_training(args):
-    from simulation.isaaclab.stair_train import replace_json
-
     root = args.output
-
-    def launch(job, width):
-        log = root / (f"probe-{width}.log" if job == "probe" else "stage-1.log")
-        with log.open("a") as stream:
-            child = subprocess.run(
-                [
-                    sys.executable,
-                    "-u",
-                    "-m",
-                    MODULE,
-                    "--ppo50-init" if args.ppo50_init else "--official-init",
-                    "--output",
-                    str(root),
-                    "--ppo50",
-                    str(args.ppo50),
-                    "--model",
-                    str(args.model),
-                    "--seed",
-                    str(args.seed),
-                    "--num-envs",
-                    str(width),
-                    "--job",
-                    job,
-                ],
-                check=False,
-                stdout=stream,
-                stderr=subprocess.STDOUT,
-            )
-        return child.returncode, log
-
-    def probe(width):
-        path = root / f"probe-{width}.json"
-        if not path.exists():
-            code, log = launch("probe", width)
-            if code or not path.exists():
-                detail = log.read_text(errors="replace").lower()
-                if "out of memory" in detail or "erroroutofdevicememory" in detail:
-                    return None
-                raise RuntimeError(f"Capacity probe failed. See {log}")
-        measurement = json.loads(path.read_text())
-        required_mib = full_input_memory_mib(width)
-        measurement["full_rollout_input_min_mib"] = required_mib
-        measurement["fits_full_rollout_inputs"] = required_mib <= measurement["device_free_mib"]
-        replace_json(path, measurement)
-        return measurement if measurement["fits_full_rollout_inputs"] else None
-
-    if (root / "capacity.json").exists():
-        width = json.loads((root / "capacity.json").read_text())["selected"]
-        if width < 2 or width % 2 or (args.num_envs and width != args.num_envs):
-            raise ValueError("Cached lane count does not match this run")
-    elif args.num_envs:
-        width = args.num_envs
-        if width < 2 or width % 2:
-            raise ValueError("Use equal numbers of up and down lanes")
-        replace_json(root / "capacity.json", {"selected": width, "explicit": True})
-    else:
-        width = 72
-        previous = probe(width)
-        if previous is None:
-            width = 36
-            previous = probe(width)
-        if previous is None:
-            raise RuntimeError("A6000 has insufficient available capacity for 36 lanes")
-        while True:
-            larger = probe(width * 2)
-            if larger is None or larger["lane_ticks_per_second"] < previous["lane_ticks_per_second"]:
-                break
-            width *= 2
-            previous = larger
-        upper = width * 2
-        while upper - width > 36:
-            candidate = 36 * ((upper + width) // 72)
-            r = probe(candidate)
-            if r is None or r["lane_ticks_per_second"] < previous["lane_ticks_per_second"]:
-                upper = candidate
-            else:
-                width, previous = candidate, r
-        replace_json(
-            root / "capacity.json",
-            {
-                "selected": width,
-                "measurement": previous,
-                "criterion": "highest measured lane physics ticks/s, groups of 36 under current shared GPU load",
-            },
-        )
     marker = root / "stage-1-complete.json"
-    if not marker.exists():
-        code, log = launch("stage", width)
-        if code or not marker.exists():
-            raise RuntimeError(f"Training stopped. See {log}")
+    if marker.exists():
+        return
+    log = root / "stage-1.log"
+    with log.open("a") as stream:
+        child = subprocess.run(
+            [sys.executable, "-u", "-m", MODULE, "--ppo50-init", "--output", str(root),
+             "--ppo50", str(args.ppo50), "--model", str(args.model), "--seed", str(args.seed),
+             "--num-envs", str(args.num_envs), "--job", "stage"],
+            check=False, stdout=stream, stderr=subprocess.STDOUT, pass_fds=(args.lock_fd,),
+        )
+    if child.returncode or not marker.exists():
+        raise RuntimeError(f"Training stopped. See {log}")
 
 
 def course_config():
     return dict(directions=list(DIRECTIONS), steps=STEPS, rise_m=RISE_M, going_m=GOING_M,
-                horizon_s=HORIZON_S, assignment="alternating")
+                horizon_s=HORIZON_S, assignment="alternating", reward="nine-v1", anchor_coef=ANCHOR_COEF)
 
 
 def verify_course_config(root):
@@ -576,23 +504,24 @@ def verify_course_config(root):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, required=True)
-    init = parser.add_mutually_exclusive_group(required=True)
-    init.add_argument("--official-init", action="store_true")
-    init.add_argument("--ppo50-init", action="store_true", help="Start a new run from the specified PPO 50 baseline")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--ppo50-init", action="store_true", required=True)
     parser.add_argument("--model", type=Path, default=Path("/workspace/stair-model"))
     parser.add_argument(
         "--ppo50", type=Path, default=Path("/workspace/runs/g1-stable-step-100/update-000050.pt")
     )
     parser.add_argument("--seed", type=int, default=31001)
-    parser.add_argument("--num-envs", type=int, default=288)
-    parser.add_argument("--job", choices=["probe", "stage", "parity", "smoke"])
+    parser.add_argument("--num-envs", type=int, default=LANES)
+    parser.add_argument("--job", choices=["stage", "parity", "smoke"])
     parser.add_argument("--stage", type=int, choices=[1], default=1)
     args = parser.parse_args()
-    if args.num_envs < 0 or args.num_envs % 2 or (args.job and not args.num_envs):
-        parser.error("Use an even number of lanes, or 0 for automatic capacity selection")
-    if args.job == "parity" and args.num_envs != 4:
-        parser.error("The parity probe requires exactly four lanes")
+    required = 4 if args.job == "parity" else LANES
+    if args.num_envs != required:
+        parser.error(f"This job requires exactly {required} lanes")
+    if args.job in ("parity", "smoke"):
+        if args.output is None or args.output.resolve() == MAIN_RUN:
+            parser.error("Use a separate validation output directory")
+    args.output = args.output or MAIN_RUN
     setup()
     args.output.mkdir(parents=True, exist_ok=True)
     if args.job:

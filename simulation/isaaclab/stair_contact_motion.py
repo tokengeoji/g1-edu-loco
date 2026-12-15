@@ -56,7 +56,7 @@ class ContactMotion:
         else:
             raise ValueError(f"Unknown contact motion estimator: {method!r}")
 
-    def tangent_speeds(self, foot, points, normals):
+    def tangent_speeds(self, foot, points, normals, *, include_horizontal=False):
         if self.method == MATERIAL:
             delta = self.translation[foot] + (points - self.origin[foot]) @ self.rotation_delta[foot]
             velocity = delta / self.dt
@@ -64,4 +64,7 @@ class ContactMotion:
             twist = self.velocity[foot]
             velocity = twist[:3] + np.cross(twist[3:], points - self.origin[foot])
         tangent = velocity - normals * (velocity * normals).sum(axis=-1, keepdims=True)
-        return np.linalg.norm(tangent, axis=-1)
+        speeds = np.linalg.norm(tangent, axis=-1)
+        if include_horizontal:
+            return speeds, np.linalg.norm(velocity[..., :2], axis=-1)
+        return speeds

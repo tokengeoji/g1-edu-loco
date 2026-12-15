@@ -67,9 +67,11 @@ class SequentialPhysics:
             # hardware_trip orders the three axes as position, speed, torque.
             hardware |= flags[:, [0, 2, 1]] & invalid[:, None]
             next_age = judge.tick + 1
-            loads, speed_force, floor, impact = self.contacts.read(before, candidate, invalid)
+            sample = substep == 0
+            loads, speed_force, floor, impact = self.contacts.read(before, candidate, invalid, sample=sample)
             tick_terms, reason = judge.step(candidate, env.lanes_t, loads, speed_force, floor,
-                                           impact, active, invalid)
+                                           impact, active, invalid, raw=raw if sample else None,
+                                           moments=self.contacts.moments)
             terms += tick_terms
             done = active & (reason != 0)
             terminal_tick = torch.where(done, next_age, terminal_tick)
@@ -82,6 +84,9 @@ class SequentialPhysics:
                     env.place_reset_lanes(ids)
                     policy.suspend_lanes(ids)
             else:
+                # Snapshot final episode progress before a lane-local reset.
+                progress = dict(level=judge.level.clone(), reached=judge.reached.clone(),
+                                destination=judge.destination.clone(), start_paid=judge.start_paid.clone())
                 # The first observation, camera exposure and new action share the
                 # first policy boundary after the terminal physics sample.
                 ids = (reasons != 0).nonzero().flatten()
@@ -95,4 +100,5 @@ class SequentialPhysics:
             raise RuntimeError("Unexpected PhysX clock advance")
         if not finite:
             raise FloatingPointError("Nonfinite active PhysX state")
-        return dict(reward_terms=terms, reason=reasons, terminal_tick=terminal_tick, hardware=hardware)
+        return dict(reward_terms=terms, reason=reasons, terminal_tick=terminal_tick, hardware=hardware,
+                    **progress, **judge.policy_metrics)

@@ -21,7 +21,7 @@ def scenario(outcome, extra_ticks=0, lane=0):
     sums = Counter()
 
     def walk(ticks, surface, x, *, steady=True, fall=False):
-        contacts = [Contact(surface, i, 180.0, 0.0, True) for i in (0, 1)]
+        contacts = [Contact(surface, i, 180.0, 0.0, True, (x, 0., 0.)) for i in (0, 1)]
         xyz = np.array([x, 0.0, c.support_height((x, 0)) + 0.78])
         for _ in range(ticks):
             terms, reason = tracker.step(
@@ -111,28 +111,28 @@ class SequentialTest(unittest.TestCase):
     def test_descent_reward(self):
         reward, tracker = scenario("complete", lane=1)
         self.assertTrue(tracker.report()["success_terminated"])
-        self.assertEqual((tracker.down.levels, reward["step"], reward["destination"]), (4, 60., 40.))
+        self.assertEqual((tracker.down.levels, reward["step"], reward["destination"]), (4, 6., 4.))
 
     def test_reward_order(self):
         fast, t = scenario("complete")
         self.assertEqual(set(fast), set(TERMS))
         self.assertTrue(t.report()["success_terminated"])
         self.assertEqual(
-            (t.tick, fast["step"], fast["destination"], fast["standing"]), (1080, 60.0, 40.0, 10.0)
+            (t.tick, fast["step"], fast["destination"], fast["standing"]), (1080, 6.0, 4.0, 1.0)
         )
-        self.assertAlmostEqual(fast["time"], -0.04 * 108)
+        self.assertAlmostEqual(fast["time"], -0.004 * 108)
         slow, _ = scenario("complete", 500)
         missed, t = scenario("timeout")
-        self.assertEqual((t.outcome, missed["unfinished"]), ("deadline", -20.0))
+        self.assertEqual((t.outcome, missed["unfinished"]), ("deadline", -2.0))
         fallen, _ = scenario("fall")
         totals = [sum(r.values()) for r in (fast, slow, missed, fallen)]
         self.assertTrue(all(a > b for a, b in itertools.pairwise(totals)))
         late, _ = scenario("late_fall")
-        self.assertEqual((late["step"], late["failure"], late["unfinished"]), (60.0, -100.0, 0.0))
+        self.assertEqual((late["step"], late["failure"], late["unfinished"]), (6.0, -10.0, 0.0))
         arrived, t = scenario("arrived_timeout")
         self.assertFalse(t.report()["success_terminated"])
         self.assertEqual(
-            (arrived["destination"], arrived["standing"], arrived["unfinished"]), (40.0, 5.0, 0.0)
+            (arrived["destination"], arrived["standing"], arrived["unfinished"]), (4.0, 0.5, 0.0)
         )
 
     def test_consecutive_limits(self):

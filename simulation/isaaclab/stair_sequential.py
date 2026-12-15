@@ -1,22 +1,36 @@
 # Author: Codex
-"""Sequential course assignment and six-term stair episode ledger."""
+"""Fixed four-step courses and nine-term stair episode ledger."""
 
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
-from simulation.isaaclab.stair_course import FLOOR, LANDING, SUPPORT_STEPS, Course, CourseTracker
+from simulation.isaaclab.stair_course import (
+    FLOOR, LANDING, MIN_SUPPORT_BODYWEIGHT, POLICY_DT, POLICY_STEPS, SUPPORT_STEPS, Contact, Course, CourseTracker,
+)
 
 DIRECTIONS = ("up", "down")
 RISE_M = 0.17
 GOING_M = 0.33
 STEPS = 4
 HORIZON_S = 10.0
-TERMS = ("step", "destination", "standing", "failure", "time", "unfinished")
+EDGE_MARGIN_M = .015
+STEP_LOAD = .35
+REWARD_PROFILE = "four-step-170x330-nine"
+WEIGHTS = dict(step=1.5, destination=4., standing=.5, failure=-10., time=-.004, unfinished=-2.,
+               edge_penetration=-4. * POLICY_DT, feet_slide=-.4 * POLICY_DT, action_rate=-.005 * POLICY_DT)
+TERMS = tuple(WEIGHTS)
 POSITION_LIMIT_TICKS = 150
 TORQUE_SPEED_LIMIT_TICKS = 50
 POSITION_MARGIN_RAD = 0.05
+
+
+@dataclass(frozen=True)
+class SequentialContact(Contact):
+    """Keep the critic's contact tangent speed separate from XY speed for the slide cost."""
+    horizontal_m_s: float = 0.
 
 
 class FourStepCourse(Course):
@@ -26,9 +40,17 @@ class FourStepCourse(Course):
         super().__init__(kind, RISE_M, steps=STEPS, going_m=GOING_M)
         self.gait_rule_id = "sequential-stairs"
         self.horizon_s = HORIZON_S
+        self.reward_weights = WEIGHTS.copy()
+        self.tread_bounds = {
+            b["name"]: (b["pos"][0] - b["size"][0] + EDGE_MARGIN_M,
+                        b["pos"][0] + b["size"][0] - EDGE_MARGIN_M)
+            for b in self.boxes if b["name"] in self.up_treads + self.down_treads
+        }
 
     def metadata(self):
-        return dict(super().metadata(), geometry_profile="four-step-170x330mm",
+        return dict(super().metadata(), geometry_profile="four-step-170x330mm", reward_profile=REWARD_PROFILE,
+                    support_min_bodyweight_fraction=STEP_LOAD, edge_margin_m=EDGE_MARGIN_M,
+                    regularizer_min_bodyweight_fraction=MIN_SUPPORT_BODYWEIGHT,
                     proposed_heights_m=(RISE_M,), training_goings_m=(GOING_M,),
                     proposed_course_mix=dict.fromkeys(DIRECTIONS, 0.5))
 
@@ -43,11 +65,58 @@ def panel(stage, count):
 class SequentialTracker(CourseTracker):
     def __init__(self, course, mass, ankles):
         super().__init__(course, mass, ankles)
-        self.reward_profile = "sequential-six"
+        self.reward_profile = REWARD_PROFILE
         self.route = course.up_treads + course.down_treads
         self.level = self.dwell = self.start_hold = self.end_hold = 0
         self.start_paid = self.departed = False
         self.slip = None
+        self.reached = np.zeros(len(self.route), bool)
+        self.previous_action = None
+        self.lane_y = self.delta_sq = 0.
+        self.support_feet = self.edge_feet = 0
+        self.slide_speed = self.action_delta_sq = 0.
+
+    def record_action(self, raw, lane_y=0.):
+        action = np.asarray(raw, dtype=np.float64)
+        self.delta_sq = 0. if self.previous_action is None else float(np.square(action - self.previous_action).sum())
+        self.previous_action = action.copy()
+        self.lane_y = float(lane_y)
+
+    def _policy_costs(self, contacts):
+        # Simplification of the paper's edge penalty: count loaded feet with
+        # a tread pressure center outside the inset rectangle, once per foot.
+        supported, edge = set(), set()
+        moment = {}
+        load = np.zeros(2)
+        slide = np.zeros(2)
+        for ct in contacts:
+            if not ct.is_top or ct.normal_n <= 0:
+                continue
+            f = ct.normal_n
+            load[ct.foot] += f
+            slide[ct.foot] += f * getattr(ct, "horizontal_m_s", ct.slip_m_s)
+            if ct.surface in self.treads:
+                x, y, _ = ct.point_w
+                item = moment.setdefault((ct.surface, ct.foot), [0., 0., 0.])
+                item[0] += f
+                item[1] += f * x
+                item[2] += f * y
+        for (surface, foot), (f, fx, fy) in moment.items():
+            if f >= self.threshold:
+                supported.add(foot)
+                left, right = self.course.tread_bounds[surface]
+                if not left <= fx / f <= right or abs(fy / f - self.lane_y) > self.course.half_width - EDGE_MARGIN_M:
+                    edge.add(foot)
+        loaded = load >= self.threshold
+        speed = float((slide[loaded] / load[loaded]).sum())
+        self.support_feet += len(supported)
+        self.edge_feet += len(edge)
+        self.slide_speed += speed
+        self.action_delta_sq += self.delta_sq
+        result = dict(time=WEIGHTS["time"], edge_penetration=WEIGHTS["edge_penetration"] * len(edge),
+                      feet_slide=WEIGHTS["feet_slide"] * speed, action_rate=WEIGHTS["action_rate"] * self.delta_sq)
+        self.delta_sq = 0.
+        return result
 
     def step(
         self,
@@ -66,7 +135,8 @@ class SequentialTracker(CourseTracker):
     ):
         self.tick += 1
         reward = dict.fromkeys(TERMS, 0.0)
-        reward["time"] = -0.04 if self.tick % 10 == 1 else 0.0
+        if self.tick % POLICY_STEPS == 1:
+            reward.update(self._policy_costs(contacts))
         c = self.course
         if (
             not c.inside(root_xyz)
@@ -82,17 +152,18 @@ class SequentialTracker(CourseTracker):
             reason = None
         if reason is None:
             force, speed, _, _ = self._collect_contacts(contacts)
+            self.reached |= [force[self.surfaces[name]].max() > 0 for name in self.route]
             self.value_load = force.sum(axis=0)
             self.value_slip_speed = speed.sum(axis=0) / np.maximum(self.value_load, 1e-9)
             if self.level < len(self.route):
                 load = force[self.surfaces[self.route[self.level]]].max()
-                self.dwell = self.dwell + 1 if load >= 0.35 * self.weight else 0
+                self.dwell = self.dwell + 1 if load >= STEP_LOAD * self.weight else 0
                 if self.dwell >= SUPPORT_STEPS:
                     flight = self.up if self.level < len(c.up_treads) else self.down
                     flight.levels += 1
                     self.level += 1
                     self.dwell = 0
-                    reward["step"] = 15.0
+                    reward["step"] = WEIGHTS["step"]
             landing = force[self.surfaces[LANDING]]
             if (
                 self.landing_first_reached_s is None
@@ -101,7 +172,7 @@ class SequentialTracker(CourseTracker):
                 and landing.max() >= self.threshold
             ):
                 self.landing_first_reached_s = self.elapsed_s
-                reward["destination"] = 40.0
+                reward["destination"] = WEIGHTS["destination"]
             arrived = self.landing_first_reached_s is not None
             still = upright >= 0.8 and np.linalg.norm(root_linear_velocity) <= 0.1 and abs(yaw_rate) <= 0.2
             self.departed |= self.level > 0 or root_xyz[0] >= c.truth["start_x_m"]
@@ -111,14 +182,14 @@ class SequentialTracker(CourseTracker):
             )
             if self.start_hold == 500 and not self.start_paid:
                 self.start_paid = True
-                reward["standing"] = 5.0
+                reward["standing"] = WEIGHTS["standing"]
             self.end_hold = (
                 self.end_hold + 1
                 if arrived and still and c.at_destination(root_xyz) and landing.min() >= self.threshold
                 else 0
             )
             if self.end_hold == 500:
-                reward["standing"] += 5.0
+                reward["standing"] += WEIGHTS["standing"]
                 reason = "complete"
             elif self.tick >= round(c.horizon_s * 500):
                 reason = "deadline"
@@ -132,17 +203,23 @@ class SequentialTracker(CourseTracker):
             raise RuntimeError("Episode already ended")
         self.outcome = reason
         if reason == "deadline":
-            return {"unfinished": -20.0 if self.landing_first_reached_s is None else 0.0}
+            return {"unfinished": WEIGHTS["unfinished"] if self.landing_first_reached_s is None else 0.0}
         if reason == "complete":
             return {}
-        result = {"failure": -100.0}
-        if reason == "hardware_limit_exceeded" and self.tick % 10 == 0:
-            result["time"] = -0.04
+        result = {"failure": WEIGHTS["failure"]}
+        if reason == "hardware_limit_exceeded" and self.tick % POLICY_STEPS == 0:
+            # Never score contacts from a rejected state. The action was issued.
+            result.update(self._policy_costs(()))
         return result
 
     def report(self):
         return {
             "max_step_reached": self.level,
+            "reached": self.reached.tolist(),
+            "support_feet": self.support_feet,
+            "edge_feet": self.edge_feet,
+            "slide_speed": self.slide_speed,
+            "action_delta_sq": self.action_delta_sq,
             "destination": self.landing_first_reached_s is not None,
             "start_standing": self.start_paid,
             "success_terminated": self.outcome == "complete",

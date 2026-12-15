@@ -57,10 +57,12 @@ def compare_physx(env, policy, actor, seed):
         gpu_counts, trip = hardware_trip(candidate["q"], candidate["dq"], candidate["torque"],
                                          env.position_trip_bounds, env.joints.speed, env.joints.torque, gpu_counts)
         np.testing.assert_array_equal(states["invalid"][:, 0], trip.any(dim=(0, 2)).cpu().numpy())
-        reduced = contacts.read(before, candidate, trip.any(dim=(0, 2)))
+        sample = env.tick % 10 == 1
+        reduced = contacts.read(before, candidate, trip.any(dim=(0, 2)), sample=sample)
         diag["raw_contact_ticks"] += int(any(group[3].any() for group in groups))
         diag["contacting_lane_ticks"] += int(((reduced[0].sum(dim=(1, 2)) > 0) & env.active_t).sum())
-        gpu_terms, gpu_reason = judge.step(candidate, env.lanes_t, *reduced, env.active_t, trip.any(dim=(0, 2)))
+        gpu_terms, gpu_reason = judge.step(candidate, env.lanes_t, *reduced, env.active_t, trip.any(dim=(0, 2)),
+                                           raw=raw if sample else None, moments=contacts.moments)
         return states, groups
 
     def compare_tick(world):
@@ -70,6 +72,7 @@ def compare_physx(env, policy, actor, seed):
         np.testing.assert_array_equal(actual != 0, expected != 0, err_msg=f"reward count at tick {world.tick}")
         np.testing.assert_allclose(actual, expected, rtol=0., atol=1e-5, err_msg=f"reward at tick {world.tick}")
         np.testing.assert_array_equal(judge.tick.cpu().numpy(), world.accepted_ticks)
+        np.testing.assert_array_equal(judge.reached.cpu().numpy(), [t.reached for t in world.trackers])
         for slot in np.flatnonzero(cpu_reason):
             reports.append(dict(slot=int(slot), terminal_tick=world.tick, reason=REASONS[cpu_reason[slot]]))
         cpu_sums[:] += expected

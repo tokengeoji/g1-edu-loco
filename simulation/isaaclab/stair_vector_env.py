@@ -494,6 +494,9 @@ class StairVectorEnv:
         return states, groups
 
     def _contacts(self, groups, motion, failed, point_contacts=None):
+        sample = self.sequential and self.tick % POLICY_TICKS == 1
+        if sample:
+            from simulation.isaaclab.stair_sequential import SequentialContact
         result = [[] for _ in range(self.count)]
         nonfoot_by_link = [{} for _ in range(self.count)]
         impacts = [None] * self.count
@@ -521,13 +524,21 @@ class StairVectorEnv:
                     continue
                 rows = rows[rows[:, 0] > 0.]
                 normal = rows[:, 4:7]
-                slip = motion.tangent_speeds((lane, body), rows[:, 1:4], normal)
-                for row, speed in zip(rows, slip):
+                if sample:
+                    slip, horizontal = motion.tangent_speeds((lane, body), rows[:, 1:4], normal, include_horizontal=True)
+                else:
+                    slip = motion.tangent_speeds((lane, body), rows[:, 1:4], normal)
+                for j, (row, speed) in enumerate(zip(rows, slip)):
                     if not np.isfinite(row).all() or not np.isfinite(speed):
                         if failed[lane]:
                             continue
                         raise RuntimeError(f"Nonfinite foot contact in active lane {lane}")
                     is_top = bool(row[6] >= MIN_TOP_NORMAL_Z)
+                    if sample and is_top:
+                        result[lane].append(SequentialContact(
+                            surfaces[surface], body, float(row[0]), float(speed), True,
+                            row[1:4].tolist(), row[4:7].tolist(), float(row[7]), float(horizontal[j])))
+                        continue
                     details = (row[1:4].tolist(), row[4:7].tolist(), float(row[7])) if failed[lane] or not is_top or getattr(self.courses[lane], "stable_support", False) else ()
                     result[lane].append(Contact(surfaces[surface], body, float(row[0]), float(speed),
                                                 is_top, *details))
@@ -540,6 +551,10 @@ class StairVectorEnv:
         action_tick = self.tick
         commands = self.observe()["command"].cpu().numpy()
         targets = self._targets(raw_action)
+        if self.sequential:
+            actions = raw_action.detach().cpu().numpy()
+            for lane in np.flatnonzero(self.active):
+                self.trackers[lane].record_action(actions[lane], self.lanes[lane])
         return self.advance_issued_targets(action_tick, commands, targets, after_substep=after_substep, trace=trace)
 
     def advance_issued_targets(self, action_tick, commands, targets, *, after_substep=None, trace=None):

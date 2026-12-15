@@ -8,7 +8,7 @@ from torch import nn
 
 from simulation.isaaclab.stair_critic_context import EXTENDED_WIDTH, StairCritic
 from simulation.isaaclab.stair_gpu_judge import SequentialGPUJudge
-from simulation.isaaclab.stair_sequential import panel
+from simulation.isaaclab.stair_sequential import TERMS, panel
 from simulation.isaaclab.stair_sequential_collect import SequentialCollector
 from simulation.isaaclab.stair_train import collected_decisions
 from simulation.isaaclab.stair_vector_collect import critic_input
@@ -50,15 +50,22 @@ class ScriptedEnv:
         # models a robot that has already reached the destination.
         reason = torch.tensor({0: [1, 0, 0, 0], 10: [0, 6, 5, 0]}.get(self.tick, [0] * 4))
         terminal_tick = torch.where(reason == 1, 7, torch.where(reason != 0, 20, 0))
-        terms = torch.zeros(4, 6, dtype=torch.float64)
-        terms[:, 4] = -.04
-        terms[reason == 1, 3] = -100.
-        terms[reason == 5, 2] = 5.
+        terms = torch.zeros(4, len(TERMS), dtype=torch.float64)
+        arrived = reason >= 5
+        terms[:, TERMS.index("time")] = -.004
+        terms[reason == 1, TERMS.index("failure")] = -10.
+        terms[arrived, TERMS.index("step")] = 6.
+        terms[arrived, TERMS.index("destination")] = 4.
+        terms[reason == 5, TERMS.index("standing")] = .5
         hw = torch.stack((reason == 1, reason == 1, reason == -1), dim=1)
         self.gpu_tracker.tick += 10
         self.gpu_tracker.tick[reason != 0] = 0
         self.tick += 10
-        return dict(reward_terms=terms, reason=reason, hardware=hw, terminal_tick=terminal_tick)
+        zero = torch.zeros_like(reason)
+        return dict(reward_terms=terms, reason=reason, hardware=hw, terminal_tick=terminal_tick,
+                    level=4 * arrived, reached=arrived[:, None].expand(-1, 4),
+                    destination=arrived, start_paid=zero.bool(), edge_feet=zero,
+                    support_feet=zero, slide_speed=zero, action_delta_sq=zero)
 
 
 class ClockValue(nn.Module):

@@ -378,6 +378,7 @@ def _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_actio
         trace.start(env, net)
     action_counts = np.zeros(count, dtype=int)
     reward_totals = np.zeros(count)
+    reward_ledgers = [defaultdict(float) for _ in courses]
     guards = [None] * count
     measured_depth = []
     depth_exposures = 0
@@ -421,6 +422,8 @@ def _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_actio
             if not math.isfinite(reward):
                 raise RuntimeError(f"Nonfinite evaluation reward in lane {index}")
             reward_totals[index] += reward
+            for name, value in step["reward_terms"][index].items():
+                reward_ledgers[index][name] += value
             rejected = step["rejected_candidates"][index]
             if rejected is not None:
                 guards[index] = json_value({key: rejected[key] for key in (
@@ -445,7 +448,7 @@ def _evaluate_courses(env, courses, net, policy, viewer, reset_profile, on_actio
             outcome=outcome, success=outcome == "complete",
             policy_steps=int(action_counts[index]), accepted_ticks=accepted_ticks,
             accepted_s=accepted_ticks / PHYSICS_HZ, reward=float(reward_totals[index]),
-            support=support, rejected_candidate=guards[index],
+            reward_terms=dict(reward_ledgers[index]), support=support, rejected_candidate=guards[index],
         ))
     return reports, dict(
         actor_sensors=getattr(getattr(policy, "sensor_trial", None), "spec", {"profile":"clean"}), **_episode_metadata(env), engine_ticks=env.tick, depth_exposures=depth_exposures, cameras_at_start=measured_depth,
