@@ -1,0 +1,73 @@
+# G1 로컬 MuJoCo 계단 RL 정책 비교 평가 환경 (`evaluation/local_mujoco`)
+
+로컬 개발 PC의 기존 MuJoCo 컨테이너(`jsj-g1-mujoco-official`)와 기존 파이프라인(`rollout.py`, `episode_trace.py`, `check_episode.py`, `check_continuous.py`, PPO94의 `run_mujoco.py` · `render_replay.py`)을 재사용·일반화해 여러 G1 계단 RL ONNX 정책(`ppo50`, `gpu0_best`, `gpu1_latest` 등)을 동일 물리 조건으로 비교 평가합니다. (로컬 작업 복사본 경로: `~/g1-local-eval/`)
+
+## 1. 공통 고정 평가 조건
+
+- **시뮬레이터 / 물리**: MuJoCo 3.2.3, 물리·PD 500 Hz (`dt = 0.002 s`), 정책 추론 50 Hz (Deterministic ONNX mean, CPU 1-thread), 기하 스테레오 깊이 30 Hz
+- **로봇 모델**: `/opt/unitree_mujoco/unitree_robots/g1/g1_29dof.xml` (SHA-256 고정 검증) + 기존 G1 EDU 29관절 위치·속도·토크 한계 검사 유지
+- **코스 기본값**: 계단 폭 1.30 m, 기본 진입 거리 0.85 m, 초기 정지 지령 1.0 s, 전진 지령 0.50 m/s, LiDAR·외부 보조·중간 초기화 미사용
+- **제한 시간**: 4단 상·하행 12초, 연속 4+4단(8단) 24초
+
+## 2. 평가 매트릭스 (`eval_matrix.json`, 총 37에피소드 · 고정 시드)
+
+| 패널 | 개수 | 구성 |
+|---|---:|---|
+| **A (실전 타깃)** | 10 | 17×33 cm, 4단 상·하행 × 5진입 (`center`, `y +10cm`, `y -10cm`, `yaw +8°`, `yaw -8°`) |
+| **B (GPU 1 지형)** | 9 | `14×30`, `19×29`, `24×28` cm × 상행 4단 · 하행 4단 · 연속 4+4단(8단) |
+| **C-1 (미학습 치수)** | 6 | `16×31`, `18×27`, `20×32` cm × 상행 4단 · 하행 4단 |
+| **C-2 (17×33 단일 교란)** | 12 | `저마찰 0.5` (`priority=1`), `진입 +15cm (1.00 m)`, `진입 -15cm (0.70 m)`, `yaw +10°`, `yaw -10°`, `30 Hz 깊이 1프레임 지연` × 상·하행 (에피소드당 변수 1개만 변경) |
+
+## 3. 모델 배치 규칙 (`models/`)
+
+각 모델 디렉터리(`models/ppo50`, `models/gpu0_best`, `models/gpu1_latest` 등)에 아래 중 한 형식으로 ONNX 파일을 넣습니다.
+
+1. 평탄 구조: `encoder.onnx` (또는 `0-depth_encoder.onnx`) + `actor.onnx` (선택: `env.yaml`, `export.json`)
+2. 배포 구조: `exported/0-depth_encoder.onnx` (또는 `exported/encoder.onnx`) + `exported/actor.onnx` (+ 선택: `params/env.yaml`)
+
+- `params/env.yaml`이 모델 폴더에 없으면 검증된 기본 설정(`/workspace/simulation/vendor/hiking_stair/params/env.yaml`)을 상속합니다.
+- 실행 시 각 ONNX 파일의 SHA-256과 입력·출력 텐서 차원(`encoder: [1,8,18,32] -> [1,128]`, `actor: [1,896] -> [1,29]`, `float32`)을 검사하고 `results/<model>/model_info.json`과 `compare_report.csv`에 기록합니다.
+
+## 4. 실행 명령
+
+### 전체 37에피소드 3개 정책 비교 (예시)
+
+```bash
+cd evaluation/local_mujoco   # 또는 cd ~/g1-local-eval
+python3 run_compare.py \
+  --models ppo50=./models/ppo50 gpu0=./models/gpu0_best gpu1=./models/gpu1_latest \
+  --render-panel A --render-failures --workers 4
+```
+
+(`python`이 conda/시스템 Python으로 연결되어 있어도 동일하게 동작합니다.)
+
+### 기록된 물리 상태로만 나중에 영상 추가 렌더링 (재시뮬레이션 없음)
+
+```bash
+cd evaluation/local_mujoco   # 또는 cd ~/g1-local-eval
+python3 run_compare.py \
+  --models ppo50=./models/ppo50 gpu0=./models/gpu0_best gpu1=./models/gpu1_latest \
+  --render-panel A B --render-failures --render-only
+```
+
+### 검증 스크립트 실행
+
+```bash
+python3 tests/verify_eval.py
+```
+
+## 5. 출력 파일 및 7개 공통 물리 지표
+
+- `results/<model>/summary.csv`: 에피소드별 7개 지표 및 진단 정보
+- `results/compare_report.csv`: 패널별(`A`, `B`, `C-1`, `C-2`, `ALL`) 모델 통합 비교표
+- `results/<model>/episodes/<episode_id>/`: `manifest.json`, `terrain.json`, `result.json`, `checks.json`, `metrics.json`, `physics_steps.npz`, `policy_steps.npz`, `commands.npz`, `depth_frames.npz`, `replay.npz`, `scene.mjb`, (렌더링 시 `replay.mp4`, `preview.jpg`, `video.json`)
+
+| 지표 | 정의 |
+|---|---|
+| `completion` | 예정 단수(4/4 또는 8/8) 순서 통과 + 도착 평지 정지 조건(몸통 3D 속도 ≤0.1 m/s, `up_z` >0.8, 양발 각각 체중 ≥10%, 정지 지령 0 m/s)을 500 Hz 연속 500틱(1초) 충족 + 하드웨어 한계 위반 0건 (`0`/`1`) |
+| `pass_rate` | 순서대로 통과한 단수 / 예정 단수 |
+| `edge_violation_rate` | 유효 디딤판 지지발 샘플(체중 ≥10%) 중 4-구 발바닥 풋프린트가 15 mm 마진을 침범한 비율 (지지 샘플 0이면 `NA`) |
+| `mean_feet_slide` | 유효 상면 접촉 지지발의 하중 가중 수평 미끄러짐 속도 평균 m/s (접촉 0이면 `NA`) |
+| `mean_action_rate` | 연속 정책 행동 차이 제곱합 평균 `mean(sum((a_t - a_{t-1})^2))` (행동 <2개이면 `NA`) |
+| `peak_torque_ratio` | 전체 관절·수락 물리 스텝 중 `|적용 토크| / URDF 토크 한계` 최댓값 |
+| `termination_reason` | `complete` / `fall` / `course_exit` / `hardware_limit` / `deadline` / `runtime_error` |
