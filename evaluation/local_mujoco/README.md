@@ -1,3 +1,44 @@
+# G1 로컬 계단 정책 비교 · Isaac Sim과 MuJoCo
+
+**2026-12-16** · [U100 두 모델과 공개 정책의 8환경 결과](./results/2026-12-16-u100/README.md) · [HTML 다운로드](https://github.com/tokengeoji/g1-edu-loco/releases/download/g1-stairs-2026-12-16-u100/isaac_gallery_standalone.html) · [CSV](results/2026-12-16-u100/isaac_vs_mujoco.csv)
+
+비교 자료만 보려면 HTML 한 파일을 내려받아 브라우저에서 여세요. 평가용 소프트웨어 설치 없이 세 모델의 보행을 나란히 볼 수 있습니다. 이 문서 아래 기존 37개 환경 평가와 이번 8개 환경 기록은 별도로 관리합니다.
+
+## 8개 환경 다시 평가하기
+
+아래 명령은 **로컬 Linux 시뮬레이션 PC 호스트**의 저장소 루트에서 시작합니다. 평가 폴더는 `evaluation/local_mujoco`입니다. 실행 시 생성되는 `results/` 작업 파일과 이번 날짜별 기록을 구분하세요.
+
+1. NVIDIA GPU, Docker와 NVIDIA Container Toolkit, MuJoCo 3.2.3 및 G1 XML을 갖춘 기존 `jsj-g1-mujoco-official` 컨테이너가 필요합니다. [Sim 실행 환경](../../docs/sim/README.md#sim-versions)을 참조하세요.
+2. 호스트에서 Python 3.10, NumPy, MuJoCo 3.2.3의 EGL 렌더링, Pillow, Noto Sans CJK, DejaVu Sans Mono, H.264 인코딩을 지원하는 ffmpeg가 필요합니다. 변환에는 PyTorch 2.4.1, ONNX 1.17.0, ONNX Runtime 1.19.2를 사용했습니다.
+3. 직접 확보한 업데이트 100 체크포인트를 평가 폴더 속 `checkpoints/gpu0_u100.pt`와 `checkpoints/gpu1_u100.pt`에 놓으세요. [해시와 검증 결과](results/2026-12-16-u100/model_checks.json)를 대조하세요. 모델 가중치, 원본 체크포인트와 시뮬레이션 로그는 배포하지 않습니다.
+4. 초기 설치에는 여유 공간 25 GB 이상과 로컬 X11 연결을 확인하세요. `setup_isaac_local.sh`는 NVIDIA 이미지 이용 약관에 동의한 환경을 전제로 하며 `xhost +local:docker`를 적용합니다. G1 USD와 학습 저장소를 준비하고 학습 저장소의 `prepare.sh`를 컨테이너에서 실행합니다.
+
+**시뮬레이션 PC 호스트에서 실행**
+
+```bash
+cd evaluation/local_mujoco
+python3 simulation/policy/prepare.py --dest models/public_stair
+python3 export_pt_to_onnx.py
+python3 render_compare_grid.py
+python3 audit_sim_to_sim.py
+./setup_isaac_local.sh
+./run_isaac_live.sh --batch
+```
+
+MuJoCo 단계에서 에피소드별 장면과 물리 기록을 생성합니다. 접촉 분석을 마친 후 Isaac 배치를 실행하면 24행 비교표와 양쪽 영상 16개가 포함된 `results/isaac_gallery_standalone.html`을 생성합니다. 정지한 Isaac 컨테이너는 배치 실행 시 자동으로 시작됩니다. 준비된 환경에서 Isaac 평가만 갱신하려면 마지막 명령을 실행하세요.
+
+기본 배치는 화면을 띄우지 않고 NVIDIA Warp 양안 깊이를 사용합니다. RTX 호환 드라이버에서만 `--depth rtx`를 선택하세요. 8개 환경은 한 장면에 배치되며 CSV의 시드는 원래 평가 매트릭스의 값입니다. Isaac은 공통 초기화 시드 1001을 사용하고 도메인 랜덤화, 관측 잡음, 모터 지연은 끕니다. 지연 조건에서만 30 Hz 카메라의 직전 노출을 전달합니다.
+
+**시뮬레이션 PC 호스트에서 확인**
+
+```bash
+docker exec jsj-g1-isaaclab-local bash -c 'cat /isaac-sim/VERSION; echo; cat /workspace/isaaclab/VERSION; git -C /workspace/g1-edu-loco rev-parse HEAD'
+python3 tests/verify_isaac.py
+python3 tests/verify_isaac_gallery.py
+```
+
+---
+
 # G1 로컬 MuJoCo 계단 RL 정책 비교 평가 환경 (`evaluation/local_mujoco`)
 
 로컬 개발 PC의 기존 MuJoCo 컨테이너(`jsj-g1-mujoco-official`)와 기존 파이프라인(`rollout.py`, `episode_trace.py`, `check_episode.py`, `check_continuous.py`, PPO94의 `run_mujoco.py` · `render_replay.py`)을 재사용·일반화해 여러 G1 계단 RL ONNX 정책(`ppo50`, `gpu0_best`, `gpu1_latest` 등)을 동일 물리 조건으로 비교 평가합니다. (로컬 작업 복사본 경로: `~/g1-local-eval/`)
