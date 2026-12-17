@@ -1,10 +1,12 @@
 # G1 로컬 계단 정책 비교 · Isaac Sim과 MuJoCo
 
+**2026-12-17** · [U100 → U200 비교표와 재실행 방법](./results/2026-12-17-u200/README.md) · [표와 영상 ZIP](https://github.com/tokengeoji/g1-edu-loco/releases/download/g1-stairs-2026-12-17-u200/g1-u200-comparison.zip) · [변화 요약 CSV](results/2026-12-17-u200/update_summary.csv)
+
 **2026-12-16** · [U100 두 모델과 공개 정책의 8환경 결과](./results/2026-12-16-u100/README.md) · [HTML 다운로드](https://github.com/tokengeoji/g1-edu-loco/releases/download/g1-stairs-2026-12-16-u100/isaac_gallery_standalone.html) · [CSV](results/2026-12-16-u100/isaac_vs_mujoco.csv)
 
 비교 자료만 보려면 HTML 한 파일을 내려받아 브라우저에서 여세요. 평가용 소프트웨어 설치 없이 세 모델의 보행을 나란히 볼 수 있습니다. 이 문서 아래 기존 37개 환경 평가와 이번 8개 환경 기록은 별도로 관리합니다.
 
-## 8개 환경 다시 평가하기
+## U100의 8개 환경 다시 평가하기
 
 아래 명령은 **로컬 Linux 시뮬레이션 PC 호스트**의 저장소 루트에서 시작합니다. 평가 폴더는 `evaluation/local_mujoco`입니다. 실행 시 생성되는 `results/` 작업 파일과 이번 날짜별 기록을 구분하세요.
 
