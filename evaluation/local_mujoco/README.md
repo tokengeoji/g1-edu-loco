@@ -2,7 +2,7 @@
 
 [10번 환경 명세 · GPU 0과 신규 GPU 1, 로컬 8개 시나리오, Unitree 원문 대조](../../docs/g1-stair-environments-2026-12-17.md)
 
-**2026-12-17 15:40 KST** · 아래 09번 표의 GPU 1 U100·U200은 전환 전 Stage 1 기록입니다. 신규 GPU 1 혼합 학습은 GPU 0 U100에서 시작했습니다.
+**2026-12-17 20:20 KST** · 아래 09번 표의 GPU 1 U100·U200은 전환 전 Stage 1 기록입니다. GPU 0 U225와 신규 GPU 1 U25의 [서버 평가 집계](../../docs/experiments/2026-12-17-stair-training/server-evaluations.csv)는 아래 로컬 8개 환경 평가와 별도로 관리합니다.
 
 ## [G1 계단 정책 4자 비교 · Unitree 공식 기준과 관절 안전](./results/2026-12-17-unitree-official/README.md)
 
