@@ -1,5 +1,15 @@
 # G1 로컬 계단 정책 비교 · Isaac Sim과 MuJoCo
 
+## [MuJoCo 통일 기준 상세 비교표 · 5개 정책 × 8개 환경](./results/2026-12-17-aligned/README.md)
+
+**완주율 25.0%(10/40) → 52.5%(21/40)** · GPU 0 U100이 6/8로 1위입니다. 새 관절 한계 종료 15건 중 14건은 발목 피치에서 발생했습니다.
+
+[통일 기준 상세 비교표 HTML 다운로드](https://github.com/tokengeoji/g1-edu-loco/releases/download/g1-stairs-2026-12-17-u200/g1-mujoco-aligned-40.html) · [40회 상세 CSV](./results/2026-12-17-aligned/episodes.csv) · [체크포인트 요약](./results/2026-12-17-aligned/summary.csv) · [U200 기존 실패 12건 추적](./results/2026-12-17-aligned/u200_previous_12.csv)
+
+## 기존 strict 기준(참고/보존)
+
+아래의 이전 영상과 실행 절차는 MuJoCo 1틱 종료 기준입니다.
+
 **2026-12-17** · [U100 → U200 비교표와 재실행 방법](./results/2026-12-17-u200/README.md) · [표와 영상 ZIP](https://github.com/tokengeoji/g1-edu-loco/releases/download/g1-stairs-2026-12-17-u200/g1-u200-comparison.zip) · [변화 요약 CSV](results/2026-12-17-u200/update_summary.csv)
 
 **2026-12-16** · [U100 두 모델과 공개 정책의 8환경 결과](./results/2026-12-16-u100/README.md) · [HTML 다운로드](https://github.com/tokengeoji/g1-edu-loco/releases/download/g1-stairs-2026-12-16-u100/isaac_gallery_standalone.html) · [CSV](results/2026-12-16-u100/isaac_vs_mujoco.csv)
