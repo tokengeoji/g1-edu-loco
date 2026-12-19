@@ -3,6 +3,7 @@
 
 | 목적 | 안내 |
 | --- | --- |
+| G1 계단 정책 · 2026-12-19 | [11번 실기 배포 판정 · 6개 보고서와 학습 백업](evaluation/local_mujoco/results/2026-12-19-gate/README.md) · [영상·CSV 다운로드](https://github.com/tokengeoji/g1-edu-loco/releases/tag/g1-stairs-2026-12-19-gate) · 세 후보 모두 배포 기준 미달 |
 | G1 계단 정책 · 2026-12-17 20:20 KST | [10번 환경 명세 · 서버 학습, 로컬 테스트, Unitree 공식 출처](docs/g1-stair-environments-2026-12-17.md) · [09번 평가 보고서](evaluation/local_mujoco/results/2026-12-17-unitree-official/README.md) |
 | 실기체 조작과 카메라 | [Real · G1에 USB로 연결한 D435i를 Windows에서 보고 보행 조작하기](docs/real/README.md) |
 | 이 PC에서 시뮬레이터 실행 | [MuJoCo 열기](docs/sim/README.md) · [내 장면·보행 코드 개발하기](docs/sim/development.md) · [환경 버전](docs/sim/README.md#sim-versions) |

@@ -1,5 +1,9 @@
 # G1 로컬 계단 정책 비교 · Isaac Sim과 MuJoCo
 
+## [11번 · 12월 17~19일 후속 평가 및 배포 판정](./results/2026-12-19-gate/README.md)
+
+GPU 1 Mix U75는 랜덤 상행 38/45, 하행 6/18을 완주했습니다. Rand-Brake U25와 U50은 하행을 각각 12/18 완주했으나 세 후보 모두 배포 기준에 미달했습니다. 핵심 회귀의 경계 상행은 20×28 cm입니다. [영상 내장 보고서 6개와 CSV](https://github.com/tokengeoji/g1-edu-loco/releases/tag/g1-stairs-2026-12-19-gate)
+
 [10번 환경 명세 · GPU 0과 신규 GPU 1, 로컬 8개 시나리오, Unitree 원문 대조](../../docs/g1-stair-environments-2026-12-17.md)
 
 **2026-12-17 20:20 KST** · 아래 09번 표의 GPU 1 U100·U200은 전환 전 Stage 1 기록입니다. GPU 0 U225와 신규 GPU 1 U25의 [서버 평가 집계](../../docs/experiments/2026-12-17-stair-training/server-evaluations.csv)는 아래 로컬 8개 환경 평가와 별도로 관리합니다.
