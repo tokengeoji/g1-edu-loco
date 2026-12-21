@@ -1,10 +1,11 @@
 <!-- Author: Codex (IIC) -->
 # Unitree G1 EDU
 
-**2026-12-15 · `dev-gpu0`** — GPU 0에서 17 cm × 33 cm 고정 4단 PPO 학습을 시작했다. 4레인 PhysX 판정 비교와 288레인 스모크 2회가 통과했다. 학습 전 PPO 50 평균 행동 완주율은 상행 38.19%, 하행 33.33%다. [검증 결과](docs/experiments/2026-12-15-gpu0-17x33/README.md) · [상태 조회](simulation/isaaclab/README.md#상태-조회)
+개발과 검증 기록은 기존 `dev`에서만 작업한다. `main`은 배포용으로 유지하며 새 브랜치를 만들지 않는다. [작업 규칙](AGENTS.md)
 
 | 목적 | 안내 |
 | --- | --- |
+| 계단 검증 · 2026-12-19~21 | [16·18 cm 10단과 Depth 30·60 Hz 비교](evaluation/local_mujoco/results/2026-12-21-verification/depth.md) · [교차 검증과 모델별 집계](evaluation/local_mujoco/results/2026-12-21-verification/README.md) · 18 cm 완주 430/800, 무경고 완주 27/800 |
 | G1 계단 정책 · 2026-12-19 | [11번 실기 배포 판정 · 6개 보고서와 학습 백업](evaluation/local_mujoco/results/2026-12-19-gate/README.md) · [영상·CSV 다운로드](https://github.com/tokengeoji/g1-edu-loco/releases/tag/g1-stairs-2026-12-19-gate) · 세 후보 모두 배포 기준 미달 |
 | G1 계단 정책 · 2026-12-17 20:20 KST | [10번 환경 명세 · 서버 학습, 로컬 테스트, Unitree 공식 출처](docs/g1-stair-environments-2026-12-17.md) · [09번 평가 보고서](evaluation/local_mujoco/results/2026-12-17-unitree-official/README.md) |
 | 실기체 조작과 카메라 | [Real · G1에 USB로 연결한 D435i를 Windows에서 보고 보행 조작하기](docs/real/README.md) |
@@ -23,6 +24,9 @@
 </details>
 
 ## 연구 환경과 실험 결과
+
+**2026-12-15 · GPU 0** — GPU 0에서 17 cm × 33 cm 고정 4단 PPO 학습을 시작했다. 4레인 PhysX 판정 비교와 288레인 스모크 2회가 통과했다. 학습 전 PPO 50 평균 행동 완주율은 상행 38.19%, 하행 33.33%다. [검증 결과](docs/experiments/2026-12-15-gpu0-17x33/README.md) · [상태 조회](simulation/isaaclab/README.md#상태-조회)
+
 **Hiking in the Wild** 저자들이 공개한 환경을 그대로 사용하려면 [논문 원본 실행 안내](docs/sim/paper-original.md)에서 시작한다. 저자 코드·모델과 중력·노이즈·지연 설정, 이 PC에서 확인한 범위를 함께 기록했다.
 
 | 영역 | 실행 위치와 역할 | 문서·기록 |

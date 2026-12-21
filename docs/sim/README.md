@@ -164,7 +164,7 @@ Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-unitree-29/stairs.xml`**을 
 
 ## 시뮬레이터 버전과 실행 환경
 
-[로컬 계단 8환경 비교 실행과 버전 확인](../../evaluation/local_mujoco/README.md) · [2026-12-16 결과](../../evaluation/local_mujoco/results/2026-12-16-u100/README.md)
+[12월 19~21일 계단 검증 및 16·18 cm 비교](../../evaluation/local_mujoco/results/2026-12-21-verification/README.md) · [로컬 계단 8환경 비교 실행과 버전 확인](../../evaluation/local_mujoco/README.md) · [2026-12-16 결과](../../evaluation/local_mujoco/results/2026-12-16-u100/README.md)
 
 호스트 구성은 2026년 12월 3일에 확인했다. 12월 9일 계단 재현에서는 기존 12월 7일 이미지의 독립 컨테이너에서 MuJoCo 3.2.3, ONNX Runtime 1.17.3 CPU, Python 3.8.10, NumPy 1.24.4를 다시 확인했다. [버전 재확인 명령](reference.md#version-check) · [Dockerfile](../../simulation/mujoco/official/Dockerfile)
 
