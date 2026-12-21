@@ -5,6 +5,8 @@
 
 | 목적 | 안내 |
 | --- | --- |
+| G1 계단 정책 · 2026-12-19 | [11번 실기 배포 판정 · 6개 보고서와 학습 백업](evaluation/local_mujoco/results/2026-12-19-gate/README.md) · [영상·CSV 다운로드](https://github.com/tokengeoji/g1-edu-loco/releases/tag/g1-stairs-2026-12-19-gate) · 세 후보 모두 배포 기준 미달 |
+| G1 계단 정책 · 2026-12-17 20:20 KST | [10번 환경 명세 · 서버 학습, 로컬 테스트, Unitree 공식 출처](docs/g1-stair-environments-2026-12-17.md) · [09번 평가 보고서](evaluation/local_mujoco/results/2026-12-17-unitree-official/README.md) |
 | 실기체 조작과 카메라 | [Real · G1에 USB로 연결한 D435i를 Windows에서 보고 보행 조작하기](docs/real/README.md) |
 | 이 PC에서 시뮬레이터 실행 | [MuJoCo 열기](docs/sim/README.md) · [내 장면·보행 코드 개발하기](docs/sim/development.md) · [환경 버전](docs/sim/README.md#sim-versions) |
 | Unitree의 공식 구성 확인 | [G1 모델, 보행 가중치, 공개 학습 설정과 데이터 출처](docs/locomotion-training-data.md) |
@@ -27,6 +29,8 @@
 | --- | --- | --- |
 | 강화학습 · GPU 0 | `jsj-g1-stair-a6000-0`에서 높이 17 cm, 발판 깊이 33 cm인 4단 상행과 4단 하행을 따로 학습하도록 구성했다. | [설치 현황](simulation/isaaclab/README.md#gpu0-status) · [학습 실행](simulation/isaaclab/README.md#sequential-stair-ppo) |
 | 강화학습 · GPU 1 | `jsj-g1-stair-a6000-1`에서 기존 순차 계단 PPO를 실행한다. GPU 0과 별도로 학습 로그와 체크포인트를 보관한다. | [GPU 1 실행 환경](https://github.com/tokengeoji/g1-edu-loco/blob/c01a2f7d2c16bc98b0d7ed08a479c48dccc0da44/simulation/isaaclab/README.md#sequential-stair-ppo) · [초기 20개 환경 병렬 PPO 기록](docs/experiments/2026-12-10-isaaclab-ppo/README.md) |
+| 계단 정책 학습 · 2026-12-17 20:20 KST | GPU 0 U225는 17×33에서 180/288 완주. 신규 GPU 1 U25는 혼합 계단에서 167/288 완주, 안전 기준 미통과. | [GPU별 학습 조건과 검증 기록](docs/g1-stair-environments-2026-12-17.md) |
+| 로컬 교차 평가 | Isaac Sim 5.1.0 및 Isaac Lab 2.3.0과 MuJoCo 3.2.3에서 고정 8개 시나리오를 비교한다. | [4자 비교와 관절 안전 지표](evaluation/local_mujoco/README.md) |
 | MuJoCo 시뮬레이션 | 지정된 별도 Linux Sim PC에서만 실행한다. `g1-sim`으로 가상 기체를 조종하고, `g1 stairs run`으로 공개 정책의 깊이·관절·행동·접촉과 성공·실패를 기록한다. 대용량 원자료는 이 PC의 `/home/jsj/g1-hiking-verification/runs/`에 있다. | [운영](docs/sim/README.md#operator) · [환경 버전](docs/sim/README.md#sim-versions) · [계단 실험](docs/sim/README.md#stairs) · [Unitree 평지 접근과 Stair 전환 시험](docs/experiments/2026-12-12-stair-entry/README.md) · [센서·제어](docs/sim/stair-data.md) · [원자료 색인](docs/experiments/2026-12-09-hiking-data-collection/dataset.md) · [상승·하강 연속 코스](docs/experiments/2026-12-10-continuous-stairs/README.md) |
 | 개발 PC | Linux에서 코드 편집, 원자료 분석과 브라우저 열람을 한다. Windows 수신 절차는 PC2의 USB 카메라 영상을 외부 PC에서 볼 때 사용한다. | [SIM 개발·코드 수정](docs/sim/development.md) · [Linux 개발 환경](docs/development-pc.md) · [Windows 영상 수신](docs/windows-development-pc.md) |
 | 실기체 G1 EDU | 기체 PC2의 `jsj-g1-tools`에서 `g1 teleop`으로 내장 보행기를 조종하고 `g1 camera start`로 USB D435i를 켠다. 실기체에서 확인한 보행 범위는 FSM 501 평지 텔레옵이다. | [실기체 운영](docs/real/README.md) · [FSM 501 현장 기록](docs/teleop-802-501-comparison.md) |

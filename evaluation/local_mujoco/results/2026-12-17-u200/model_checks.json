@@ -1,0 +1,89 @@
+{
+  "public_stair": {
+    "sha256": {
+      "exported/actor.onnx": "81b1af17d36ac1191e2654c35fb902d89c1efd96eea612c0a27d77c1edb5b61a",
+      "exported/0-depth_encoder.onnx": "6da9f70e7f1cb3b37f02cac73fa16f6698afd427d9e44d833d345277a33b5b69",
+      "params/env.yaml": "a024428440bbb4d5324e18fb0b24fbcca743e08210f960657d8f82055103c69e"
+    }
+  },
+  "gpu0_u200": {
+    "update": 200,
+    "sha256": "896599dcba2edf4a30d450b1bfc73a06d721bc70d09559b5b12f7fa85c109c23",
+    "opset_version": 17,
+    "files": {
+      "0-depth_encoder.onnx": "b67537d8aa4ac0a01b29e37b3b5cd85def25a598491cf3f383f75997dc4aae27",
+      "actor.onnx": "4d3b7f4c4522df39f48bd6bd1d700334159d4c703ede46f671aa21efe7055c40"
+    },
+    "parity": {
+      "num_random_inputs": 5,
+      "tolerance": 1e-05,
+      "encoder_max_abs_diff": 2.980232238769531e-07,
+      "actor_max_abs_diff": 9.298324584960938e-06,
+      "end_to_end_max_abs_diff": 3.337860107421875e-06,
+      "encoder_per_sample_diffs": [
+        1.7881393432617188e-07,
+        2.5331974029541016e-07,
+        2.980232238769531e-07,
+        2.8312206268310547e-07,
+        2.384185791015625e-07
+      ],
+      "actor_per_sample_diffs": [
+        3.0994415283203125e-06,
+        2.86102294921875e-06,
+        3.814697265625e-06,
+        9.298324584960938e-06,
+        3.337860107421875e-06
+      ],
+      "end_to_end_per_sample_diffs": [
+        1.430511474609375e-06,
+        2.86102294921875e-06,
+        3.337860107421875e-06,
+        1.430511474609375e-06,
+        3.337860107421875e-06
+      ]
+    },
+    "torch_version": "2.4.1+cu121",
+    "onnx_version": "1.17.0",
+    "onnxruntime_version": "1.19.2"
+  },
+  "gpu1_u200": {
+    "update": 200,
+    "sha256": "de775890a00462d23135393b40dccd1504d78096f8cd6cd9669b59919903ea88",
+    "opset_version": 17,
+    "files": {
+      "0-depth_encoder.onnx": "249a3f538a6b76974eae8eb6a72b9c509ebd0ef9a396dca5add35e3efeebc56a",
+      "actor.onnx": "a77ac12798dc4eb798a0afc3a68f532637efaa5b5e5b6341806699db6bbaea1d"
+    },
+    "parity": {
+      "num_random_inputs": 5,
+      "tolerance": 1e-05,
+      "encoder_max_abs_diff": 4.731118679046631e-07,
+      "actor_max_abs_diff": 5.9604644775390625e-06,
+      "end_to_end_max_abs_diff": 8.106231689453125e-06,
+      "encoder_per_sample_diffs": [
+        4.172325134277344e-07,
+        2.086162567138672e-07,
+        3.2782554626464844e-07,
+        4.731118679046631e-07,
+        3.5762786865234375e-07
+      ],
+      "actor_per_sample_diffs": [
+        3.814697265625e-06,
+        5.9604644775390625e-06,
+        4.291534423828125e-06,
+        4.76837158203125e-06,
+        3.337860107421875e-06
+      ],
+      "end_to_end_per_sample_diffs": [
+        1.9073486328125e-06,
+        8.106231689453125e-06,
+        3.337860107421875e-06,
+        5.7220458984375e-06,
+        3.814697265625e-06
+      ]
+    },
+    "torch_version": "2.4.1+cu121",
+    "onnx_version": "1.17.0",
+    "onnxruntime_version": "1.19.2"
+  }
+}

@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G1 계단 평가 | MuJoCo 종료 기준 비교</title><style>
+:root{color-scheme:light;--ink:#142c40;--muted:#496077;--line:#dce4eb;--teal:#006959;--soft:#e6f6f1;--blue:#1d58ac}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#f5f8fb;font:14px/1.55 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+font-variant-numeric:tabular-nums;word-break:keep-all}
+main{max-width:1520px;padding:34px clamp(14px,3.4vw,54px) 48px;margin:auto}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,3vw,36px);letter-spacing:-.05em}h2{font-size:21px;letter-spacing:-.04em}
+small,.hint{font-size:13px;color:var(--muted);font-weight:450}
+a{color:var(--blue);text-decoration:none;font-weight:650}a:hover{text-decoration:underline}
+button,select,.download{color:inherit;background:white;border:1px solid #c8d4df;border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer}
+button:hover,select:hover,.download:hover{background:#edf3fa;border-color:#9db2c8}
+button:focus-visible,select:focus-visible,a:focus-visible,.scroll:focus-visible{outline:3px solid #2779c5;outline-offset:-3px}
+.row,nav,.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row{justify-content:space-between}
+nav{gap:20px;font-size:13px}header p{margin:5px 0 10px}
+.overline{font-size:12px;color:var(--teal);font-weight:760;letter-spacing:.09em}
+section{margin-top:27px;scroll-margin:15px}
+.panel,.scroll{background:white;box-shadow:0 2px 4px #194e7710;border:1px solid var(--line);border-radius:13px}
+.panel{padding:18px 22px}
+.overview{display:grid;grid-template-columns:minmax(250px,1fr) 1.3fr;gap:16px}
+.stats{display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:16px;margin:5px 0}
+.stats b{font-size:27px;letter-spacing:-.035em}.stats small{font-size:15px}
+.stats .new{color:var(--teal)}.stats .arr{color:#8196a9}
+.big{font-size:17px;font-weight:680;margin:5px 0}
+.link{color:var(--blue);background:transparent;padding:0;font-weight:700;border:none}
+.link:hover{background:transparent;text-decoration:underline}
+.scroll{overflow:auto;margin-top:10px}table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;white-space:nowrap}
+td,th{padding:10px;text-align:right;border-bottom:1px solid #e4eaf0}
+thead th{background:#f0f4f8;color:#415a71;font-weight:620;font-size:12px}
+tr>:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:1;padding-left:16px}
+thead tr>:first-child{background:#f0f4f8;z-index:2}tr>:last-child{padding-right:16px}
+tbody tr:last-child>*{border-bottom:0}
+tbody tr:hover>*{background:#f6faff}
+tfoot tr>*{background:#edf4fc!important;border:0}
+.focus{color:var(--teal);background:#f0faf6}.focus small{color:inherit}.up{color:var(--teal);font-weight:700}.down{color:#ab340c;font-weight:700}
+#summary td small{display:inline-block;min-width:49px}
+.note{color:var(--muted);font-size:13px;margin-top:9px}
+#matrix td,#matrix th:not(:first-child){text-align:center}#matrix td{padding:3px}
+#matrix td button{border:0;padding:6px 11px;display:block;width:100%;background:transparent}
+#matrix td button:hover{background:#e4edf7}
+#matrix small{display:block;font-size:11px;margin-top:3px}
+.tag,.warn{display:inline-block;padding:2px 7px;border-radius:5px;font-weight:660;font-size:12px}
+.complete{color:#006451;background:#daf4e9}.course_exit{color:#624286;background:#f2ecfb}
+.hardware_limit,.warn{color:#924609;background:#fff1d9}.fall{color:#af2837;background:#ffebee}
+.deadline{color:#415970;background:#eaf0f6}
+#details .tools{margin:12px 0 4px;gap:7px}select,button{font-size:13px}
+#details .scroll{max-height:74vh}#details td,#details th{padding:10px 9px}
+#details thead th{top:0;position:sticky;z-index:2;padding:0}
+#details thead th:first-child{z-index:3}
+#details th button{background:transparent;font:inherit;color:inherit;border:0;padding:11px 9px;text-align:inherit;width:100%}
+#details th button:hover{background:#e4edf7}#details th button:after{content:" ↕";opacity:.55}
+#details th[aria-sort=ascending] button:after{content:" ↑";opacity:1;color:var(--blue)}
+#details th[aria-sort=descending] button:after{content:" ↓";opacity:1;color:var(--blue)}
+#details .course{text-align:left}
+#details .trip{white-space:normal;overflow-wrap:anywhere;min-width:84px;max-width:250px;text-align:left;font-size:12px}
+#details tr>:nth-child(n+15){background:#f7f9fc}
+#details thead tr>:nth-child(n+15){background:#e6eef6}
+#details.compact tr>:nth-child(n+15){display:none}
+#details tr>:nth-child(15),#details tr>:nth-child(8){border-left:1px solid var(--line)}
+#count{font-weight:700;color:var(--teal)}
+#empty{text-align:center;padding:28px}
+[hidden]{display:none!important}
+#method{font-size:13.5px}#method p{margin-top:9px}code{font-family:ui-monospace,monospace;color:#183d69;overflow-wrap:anywhere}
+@media(max-width:870px){.overview{grid-template-columns:1fr}.panel{padding:15px}.stats{gap:9px}.stats b{font-size:23px}
+main{padding-top:20px}nav{gap:13px}.scroll{border-radius:9px}
+#matrix th:first-child{white-space:normal;min-width:118px;max-width:140px}section{margin-top:22px}}
+@media print{main{padding:0}.tools,nav,.download,.link,.toggle{display:none!important}
+.scroll{overflow:visible;max-height:none!important}table{font-size:9px}
+th,td,#details th,#details td,#details th button{padding:3px!important;font-size:9px!important}
+tr{break-inside:avoid}.tag,.warn,small{font-size:9px!important}
+#details tr>:nth-child(n+15){display:none}body{background:white}@page{size:A3 landscape;margin:12mm}}
+</style></head>
+<body><main>
+<header><div class="row"><div class="overline">G1 EDU &nbsp; / &nbsp; MUJOCO 3.2.3 &nbsp; / &nbsp; 2026.12.17</div>
+<a class="download" href="data:text/csv;base64,77u/bW9kZWwsZXBpc29kZV9pZCxzdHJpY3RfY29tcGxldGlvbixzdHJpY3RfcmVhc29uLGlzYWFjX2NvbXBsZXRpb24saXNhYWNfcmVhc29uLGNvbXBsZXRpb24sdGVybWluYXRpb25fcmVhc29uLHNpbV90aW1lX3MscGFzc2VkX3N0ZXBzLGV4cGVjdGVkX3N0ZXBzLGxvbmdlc3RfcG9zaXRpb25fc3RyZWFrX3RpY2tzLHRyaXBfcmVhc29uLHN0cmljdF9ob2xkX3RpY2tzLG1heF9qb2ludF9leGNlc3NfcmFkLG1heF9leGNlc3Nfam9pbnQsbGltaXRfdG91Y2hfdGlja3MsbWluX2tuZWVfcmFkLGtuZWVfYmVsb3dfemVybyxzdHJpY3RfbWF4X2pvaW50X2V4Y2Vzc19yYWQsc3RyaWN0X21heF9leGNlc3Nfam9pbnQsc3RyaWN0X2xpbWl0X3RvdWNoX3RpY2tzLHN0cmljdF9taW5fa25lZV9yYWQsc3RyaWN0X2tuZWVfYmVsb3dfemVybyxzdHJpY3Rfc2ltX3RpbWVfcyxpc2FhY19zaW1fdGltZV9zLHNlZWQsbGltaXRfbW9kZSx0YXJnZXRfbW9kZSxhY3Rvcl9zaGEyNTYsZW5jb2Rlcl9zaGEyNTYNCnB1YmxpY19zdGFpcixBX3VwXzE3eDMzX2NlbnRlciwwLGhhcmR3YXJlX2xpbWl0LDEsY29tcGxldGUsMCxoYXJkd2FyZV9saW1pdCw0LjY0OCwzLDQsNSxwb3NpdGlvbl9tYXJnaW4gbGVmdF9hbmtsZV9waXRjaF9qb2ludCwwLDAuMDUyODczMjMxMTc1MzY2NTc1LGxlZnRfYW5rbGVfcGl0Y2hfam9pbnQsNSwwLjA3MDExNDMyODc5ODIwODc3LDAsMC4wMTgxOTkwMTkxOTIzNzE4OCxsZWZ0X2Fua2xlX3BpdGNoX2pvaW50LDEsMC4wNzAxMTQzMjg3OTgyMDg3NywwLDQuNjc2LDcuMDkyLDEwMDEsYWxpZ25lZCxwb3NpdGlvbi1vbmx5LDgxYjFhZjE3ZDM2YWMxMTkxZTI2NTRjMzVmYjkwMmQ4OWMxZWZkOTZlZWE2MTJjMGEyN2Q3N2MxZWRiNWI2MWEsNmRhOWY3MGU3ZjFjYjNiMzdmMDJjYWM3M2ZhMTZmNjY5OGFmZDQyN2Q5ZTQ0ZDgzM2QzNDUyNzdhMzNiNWI2OQ0KcHVibGljX3N0YWlyLEFfZG93bl8xN3gzM19jZW50ZXIsMCxoYXJkd2FyZV9saW1pdCwwLGNvdXJzZV9leGl0LDAsaGFyZHdhcmVfbGltaXQsMy43NCwyLDQsMTI3LHBvc2l0aW9uX21hcmdpbiByaWdodF9hbmtsZV9waXRjaF9qb2ludCwwLDAuMDUxMTQyNDUxNzk4NDE2NDgscmlnaHRfYW5rbGVfcGl0Y2hfam9pbnQsMjExLDAuMTUzMTQ1OTYzNTE1ODQ2LDAsMC4wMDAxMTUxMDQyMjI0Mjk0NDA3NCxyaWdodF9hbmtsZV9yb2xsX2pvaW50LDEsMC4xNTMxNDU5NjM1MTU4NDYsMCwyLjc4NCw1Ljc5OCwxMDA2LGFsaWduZWQscG9zaXRpb24tb25seSw4MWIxYWYxN2QzNmFjMTE5MWUyNjU0YzM1ZmI5MDJkODljMWVmZDk2ZWVhNjEyYzBhMjdkNzdjMWVkYjViNjFhLDZkYTlmNzBlN2YxY2IzYjM3ZjAyY2FjNzNmYTE2ZjY2OThhZmQ0MjdkOWU0NGQ4MzNkMzQ1Mjc3YTMzYjViNjkNCnB1YmxpY19zdGFpcixCX3VwXzE0eDMwLDAsaGFyZHdhcmVfbGltaXQsMCxjb3Vyc2VfZXhpdCwxLGNvbXBsZXRlLDEwLjI0OCw0LDQsMCwsNTAwLDAuMCwsMCwwLjEwMzY3ODQ5MzcyNTg4MjUzLDAsMC4wMDMxNjUyMDE5NDI4OTM0MzY0LGxlZnRfYW5rbGVfcm9sbF9qb2ludCwxLDAuMTAzNjc4NDkzNzI1ODgyNTMsMCw2Ljg4OCw1LjI1LDIwMDEsYWxpZ25lZCxwb3NpdGlvbi1vbmx5LDgxYjFhZjE3ZDM2YWMxMTkxZTI2NTRjMzVmYjkwMmQ4OWMxZWZkOTZlZWE2MTJjMGEyN2Q3N2MxZWRiNWI2MWEsNmRhOWY3MGU3ZjFjYjNiMzdmMDJjYWM3M2ZhMTZmNjY5OGFmZDQyN2Q5ZTQ0ZDgzM2QzNDUyNzdhMzNiNWI2OQ0KcHVibGljX3N0YWlyLEJfdXBfMTl4MjksMCxoYXJkd2FyZV9saW1pdCwwLGZhbGwsMCxoYXJkd2FyZV9saW1pdCw0Ljc4LDMsNCw0LHBvc2l0aW9uX21hcmdpbiBsZWZ0X2Fua2xlX3BpdGNoX2pvaW50LDAsMC4wNjA3NzA2NTcyMDE5NjEyOSxsZWZ0X2Fua2xlX3BpdGNoX2pvaW50LDQsMC4wODUwOTg5MzM5NjAwNjg0MywwLDAuMDExOTA3ODI4MTAzNzAwNjEzLGxlZnRfYW5rbGVfcGl0Y2hfam9pbnQsMSwwLjA3OTM1Nzg4ODc0NDMzNjY0LDAsNC44NzQsNS4zMjgsMjAwNCxhbGlnbmVkLHBvc2l0aW9uLW9ubHksODFiMWFmMTdkMzZhYzExOTFlMjY1NGMzNWZiOTAyZDg5YzFlZmQ5NmVlYTYxMmMwYTI3ZDc3YzFlZGI1YjYxYSw2ZGE5ZjcwZTdmMWNiM2IzN2YwMmNhYzczZmExNmY2Njk4YWZkNDI3ZDllNDRkODMzZDM0NTI3N2EzM2I1YjY5DQpwdWJsaWNfc3RhaXIsQl91cF8yNHgyOCwwLGhhcmR3YXJlX2xpbWl0LDAsZmFsbCwwLGhhcmR3YXJlX2xpbWl0LDQuMTE0LDIsNCwzLHBvc2l0aW9uX21hcmdpbiByaWdodF9hbmtsZV9waXRjaF9qb2ludCwwLDAuMDUxODI2OTc5MTYzOTkxMDQscmlnaHRfYW5rbGVfcGl0Y2hfam9pbnQsMywwLjAwOTE5NjgwOTc1ODA1NTE5NSwwLDAuMDA4NDEzNDE3NzU2OTQzOTMscmlnaHRfYW5rbGVfcGl0Y2hfam9pbnQsMSwwLjAwNDc1ODE0MzYyOTkwNDkwNCwwLDQuMTg4LDYuMDAyLDIwMDcsYWxpZ25lZCxwb3NpdGlvbi1vbmx5LDgxYjFhZjE3ZDM2YWMxMTkxZTI2NTRjMzVmYjkwMmQ4OWMxZWZkOTZlZWE2MTJjMGEyN2Q3N2MxZWRiNWI2MWEsNmRhOWY3MGU3ZjFjYjNiMzdmMDJjYWM3M2ZhMTZmNjY5OGFmZDQyN2Q5ZTQ0ZDgzM2QzNDUyNzdhMzNiNWI2OQ0KcHVibGljX3N0YWlyLEJfY29udF8xNHgzMCwwLGhhcmR3YXJlX2xpbWl0LDAsZmFsbCwwLGNvdXJzZV9leGl0LDYuOTM0LDcsOCw0NSwsMCwwLjAxODE3NzU4MjkyNDI3ODQsbGVmdF9hbmtsZV9waXRjaF9qb2ludCw2MiwwLjEwMzcyNjg4Mzk2NjYwOTAzLDAsMC4wMDYyMDIyMjgxNzQwNTI0NzEsbGVmdF9hbmtsZV9waXRjaF9qb2ludCwxLDAuMTAzNzM1OTc3OTYwMDMxNjcsMCw0LjUyNCw0LjkyOCwyMDAzLGFsaWduZWQscG9zaXRpb24tb25seSw4MWIxYWYxN2QzNmFjMTE5MWUyNjU0YzM1ZmI5MDJkODljMWVmZDk2ZWVhNjEyYzBhMjdkNzdjMWVkYjViNjFhLDZkYTlmNzBlN2YxY2IzYjM3ZjAyY2FjNzNmYTE2ZjY2OThhZmQ0MjdkOWU0NGQ4MzNkMzQ1Mjc3YTMzYjViNjkNCnB1YmxpY19zdGFpcixDMl9kb3duXzE3eDMzX2xvd19mcmljdGlvbiwwLGhhcmR3YXJlX2xpbWl0LDAsY291cnNlX2V4aXQsMCxoYXJkd2FyZV9saW1pdCwzLjE1MiwxLDQsOSxwb3NpdGlvbl9tYXJnaW4gbGVmdF9hbmtsZV9waXRjaF9qb2ludCwwLDAuMDUxNDc3NDEyNTIyMDYyODQsbGVmdF9hbmtsZV9waXRjaF9qb2ludCwxNywwLjE0ODAyNDQ3MzI4Mzg4NzgyLDAsMC4wMDI0MTQ4NjM1ODQzMDczMTQsbGVmdF9hbmtsZV9waXRjaF9qb2ludCwxLDAuMTQ4MDI0NDczMjgzODg3ODIsMCwyLjY0Niw1LjgyLDQwMDIsYWxpZ25lZCxwb3NpdGlvbi1vbmx5LDgxYjFhZjE3ZDM2YWMxMTkxZTI2NTRjMzVmYjkwMmQ4OWMxZWZkOTZlZWE2MTJjMGEyN2Q3N2MxZWRiNWI2MWEsNmRhOWY3MGU3ZjFjYjNiMzdmMDJjYWM3M2ZhMTZmNjY5OGFmZDQyN2Q5ZTQ0ZDgzM2QzNDUyNzdhMzNiNWI2OQ0KcHVibGljX3N0YWlyLEMyX3VwXzE3eDMzX2RlcHRoX2RlbGF5XzFmLDAsaGFyZHdhcmVfbGltaXQsMCxmYWxsLDAsaGFyZHdhcmVfbGltaXQsNC41MzQsNCw0LDUscG9zaXRpb25fbWFyZ2luIHJpZ2h0X2Fua2xlX3BpdGNoX2pvaW50LDAsMC4wNTI5NzM2MzU1MjY3MDYzMSxyaWdodF9hbmtsZV9waXRjaF9qb2ludCw1LDAuMDY1NzA4NDU0NzA1OTc2NjEsMCwwLjAwNTI5OTU2MTYxODk1MTE3NixyaWdodF9hbmtsZV9waXRjaF9qb2ludCwxLDAuMDY2MjgyNDQ3MTEzMDM2OTUsMCw0LjUwOCw1LjE0NCw0MDExLGFsaWduZWQscG9zaXRpb24tb25seSw4MWIxYWYxN2QzNmFjMTE5MWUyNjU0YzM1ZmI5MDJkODljMWVmZDk2ZWVhNjEyYzBhMjdkNzdjMWVkYjViNjFhLDZkYTlmNzBlN2YxY2IzYjM3ZjAyY2FjNzNmYTE2ZjY2OThhZmQ0MjdkOWU0NGQ4MzNkMzQ1Mjc3YTMzYjViNjkNCmdwdTBfdTEwMCxBX3VwXzE3eDMzX2NlbnRlciwwLGNvdXJzZV9leGl0LDEsY29tcGxldGUsMSxjb21wbGV0ZSw3LjkxNCw0LDQsMCwsNTAwLDAuMCwsMCwwLjA0NTI5Mzk1ODYwNDQxMTY3NiwwLDAuMCwsMCwwLjA0MTQyMDQ2ODc3MDg5MDY3LDAsOC4yOTYsNi44MDIsMTAwMSxhbGlnbmVkLHBvc2l0aW9uLW9ubHksMjgyNzlhMGZmN2YyODViNzg4ZDg3MmQ5YjI5NzQ3ZjQwYjJmMTQ2YmI1NmE2NjU5YzlmMmQ1NTAzMTM4ZTdkOCw3MzNlODZhYjM2NWQxNDVhYTQzNTdlZTYxZTMyYzg1NDEzMTYyZGJmZWZkMWY4ZWE5Yzg0MTQ3MDE1NjNhYThjDQpncHUwX3UxMDAsQV9kb3duXzE3eDMzX2NlbnRlciwxLGNvbXBsZXRlLDEsY29tcGxldGUsMCxoYXJkd2FyZV9saW1pdCw0LjE5LDMsNCw2LHBvc2l0aW9uX21hcmdpbiByaWdodF9hbmtsZV9waXRjaF9qb2ludCwwLDAuMDUxMzU4MjEzNTY1MzU4MTkscmlnaHRfYW5rbGVfcGl0Y2hfam9pbnQsNiwwLjEzMjA3MzI1ODQyMDg1MzgyLDAsMC4wLCwwLDAuMTMyMDczMjU4NDIwODUzODIsMCw3LjA3NCw2LjgxLDEwMDYsYWxpZ25lZCxwb3NpdGlvbi1vbmx5LDI4Mjc5YTBmZjdmMjg1Yjc4OGQ4NzJkOWIyOTc0N2Y0MGIyZjE0NmJiNTZhNjY1OWM5ZjJkNTUwMzEzOGU3ZDgsNzMzZTg2YWIzNjVkMTQ1YWE0MzU3ZWU2MWUzMmM4NTQxMzE2MmRiZmVmZDFmOGVhOWM4NDE0NzAxNTYzYWE4Yw0KZ3B1MF91MTAwLEJfdXBfMTR4MzAsMSxjb21wbGV0ZSwxLGNvbXBsZXRlLDEsY29tcGxldGUsNy4wMjgsNCw0LDAsLDUwMCwwLjAsLDAsMC4wNDA4MzkyODQ2NzE0MjQwMSwwLDAuMCwsMCwwLjAzODE0MTQ4NTI0NzI5NzA0LDAsNy4wNjYsNi41MDYsMjAwMSxhbGlnbmVkLHBvc2l0aW9uLW9ubHksMjgyNzlhMGZmN2YyODViNzg4ZDg3MmQ5YjI5NzQ3ZjQwYjJmMTQ2YmI1NmE2NjU5YzlmMmQ1NTAzMTM4ZTdkOCw3MzNlODZhYjM2NWQxNDVhYTQzNTdlZTYxZTMyYzg1NDEzMTYyZGJmZWZkMWY4ZWE5Yzg0MTQ3MDE1NjNhYThjDQpncHUwX3UxMDAsQl91cF8xOXgyOSwxLGNvbXBsZXRlLDEsY29tcGxldGUsMSxjb21wbGV0ZSw3LjA3NCw0LDQsMCwsNTAwLDAuMCwsMCwwLjAxODkzNTQ1NDYxMzkyNDc2LDAsMC4wLCwwLDAuMDE2Mjg1NTMzMzk0Mzc4OTIzLDAsNy4xMyw2LjcyNCwyMDA0LGFsaWduZWQscG9zaXRpb24tb25seSwyODI3OWEwZmY3ZjI4NWI3ODhkODcyZDliMjk3NDdmNDBiMmYxNDZiYjU2YTY2NTljOWYyZDU1MDMxMzhlN2Q4LDczM2U4NmFiMzY1ZDE0NWFhNDM1N2VlNjFlMzJjODU0MTMxNjJkYmZlZmQxZjhlYTljODQxNDcwMTU2M2FhOGMNCmdwdTBfdTEwMCxCX3VwXzI0eDI4LDAsaGFyZHdhcmVfbGltaXQsMCxmYWxsLDAsaGFyZHdhcmVfbGltaXQsNS4xNjIsMiw0LDEwMyxwb3NpdGlvbl9tYXJnaW4gbGVmdF9hbmtsZV9waXRjaF9qb2ludCwwLDAuMDU1MjI0Mjg3MzY3MDY5NDEsbGVmdF9hbmtsZV9waXRjaF9qb2ludCwxNDUsLTAuMDk0MDI3MjY3MjI0NDk1NjEsMSw3LjQ1NDUyNjAwMjE1ODU1MWUtMDYsbGVmdF9rbmVlX2pvaW50LDEsLTcuNDU0NTI2MDAyMTU4NTUxZS0wNiwxLDQuNTM2LDUuMTc0LDIwMDcsYWxpZ25lZCxwb3NpdGlvbi1vbmx5LDI4Mjc5YTBmZjdmMjg1Yjc4OGQ4NzJkOWIyOTc0N2Y0MGIyZjE0NmJiNTZhNjY1OWM5ZjJkNTUwMzEzOGU3ZDgsNzMzZTg2YWIzNjVkMTQ1YWE0MzU3ZWU2MWUzMmM4NTQxMzE2MmRiZmVmZDFmOGVhOWM4NDE0NzAxNTYzYWE4Yw0KZ3B1MF91MTAwLEJfY29udF8xNHgzMCwwLGhhcmR3YXJlX2xpbWl0LDEsY29tcGxldGUsMSxjb21wbGV0ZSwxMC4yNDIsOCw4LDAsLDUwMCwwLjAsLDAsMC4wNDU0ODAzMTQxNjU2Njk1NiwwLDAuMDAxNDM4MDA1MTczMzk5NzU5LGxlZnRfYW5rbGVfcm9sbF9qb2ludCwxLDAuMDM4OTEzNTY4ODI2ODU1NjU2LDAsNC4yMTYsMTAuMTQ0LDIwMDMsYWxpZ25lZCxwb3NpdGlvbi1vbmx5LDI4Mjc5YTBmZjdmMjg1Yjc4OGQ4NzJkOWIyOTc0N2Y0MGIyZjE0NmJiNTZhNjY1OWM5ZjJkNTUwMzEzOGU3ZDgsNzMzZTg2YWIzNjVkMTQ1YWE0MzU3ZWU2MWUzMmM4NTQxMzE2MmRiZmVmZDFmOGVhOWM4NDE0NzAxNTYzYWE4Yw0KZ3B1MF91MTAwLEMyX2Rvd25fMTd4MzNfbG93X2ZyaWN0aW9uLDAsaGFyZHdhcmVfbGltaXQsMSxjb21wbGV0ZSwxLGNvbXBsZXRlLDcuMDksNCw0LDU3LCw1MDAsMC4wNDA4MjA3Mjc2MDA3MzU1NzMscmlnaHRfYW5rbGVfcm9sbF9qb2ludCw1NywwLjEyODcxNTEyMjM0NzczMTEsMCwwLjAwMDU0NjI4OTEzNDgwNjkyMSxyaWdodF9hbmtsZV9yb2xsX2pvaW50LDEsMC4xMjg5NTg3NDUxNzMwOTE0MiwwLDQuMDYyLDYuODM4LDQwMDIsYWxpZ25lZCxwb3NpdGlvbi1vbmx5LDI4Mjc5YTBmZjdmMjg1Yjc4OGQ4NzJkOWIyOTc0N2Y0MGIyZjE0NmJiNTZhNjY1OWM5ZjJkNTUwMzEzOGU3ZDgsNzMzZTg2YWIzNjVkMTQ1YWE0MzU3ZWU2MWUzMmM4NTQxMzE2MmRiZmVmZDFmOGVhOWM4NDE0NzAxNTYzYWE4Yw0KZ3B1MF91MTAwLEMyX3VwXzE3eDMzX2RlcHRoX2RlbGF5XzFmLDAsaGFyZHdhcmVfbGltaXQsMSxjb21wbGV0ZSwxLGNvbXBsZXRlLDcuMzA0LDQsNCw0NSwsNTAwLDAuMDE3NjkyMzI3NjUyODc3NDI2LGxlZnRfYW5rbGVfcm9sbF9qb2ludCw0NSwwLjA0ODIwMjk2NDA4NTgyNzk4NSwwLDAuMDAwMjE3NzczMzk1NTAzNDk1NSxsZWZ0X2Fua2xlX3JvbGxfam9pbnQsMSwwLjA0ODk5MzQ2NjU1NjM5ODQxLDAsNC4zOCw2Ljc4OCw0MDExLGFsaWduZWQscG9zaXRpb24tb25seSwyODI3OWEwZmY3ZjI4NWI3ODhkODcyZDliMjk3NDdmNDBiMmYxNDZiYjU2YTY2NTljOWYyZDU1MDMxMzhlN2Q4LDczM2U4NmFiMzY1ZDE0NWFhNDM1N2VlNjFlMzJjODU0MTMxNjJkYmZlZmQxZjhlYTljODQxNDcwMTU2M2FhOGMNCmdwdTBfdTIwMCxBX3VwXzE3eDMzX2NlbnRlciwwLGhhcmR3YXJlX2xpbWl0LDEsY29tcGxldGUsMCxoYXJkd2FyZV9saW1pdCw5LjQ1NCw0LDQsMTE3LHBvc2l0aW9uX21hcmdpbiByaWdodF9rbmVlX2pvaW50LDU3LDAuMDUyODEzNDAyNDM4MDM0MDEscmlnaHRfa25lZV9qb2ludCwxODksMC4wNjU5MjY3NjI2NTk5MDQ3LDAsMC4wMDEwNTM3MjIxODAzNzYwODIxLGxlZnRfYW5rbGVfcm9sbF9qb2ludCwxLDAuMDcyMDA2ODQzMTg1NTU4OTQsMCwzLjMwOCw3LjUyNiwxMDAxLGFsaWduZWQscG9zaXRpb24tb25seSw0ZDNiN2Y0YzQ1MjJkZjM5ZjQ4YmQ2YmQxZDcwMDMzNDE1OWQ0YzcwM2VkZTQ2ZjY3MWFhMjFlZmU3MDU1YzQwLGI2NzUzN2Q4YWE0YWMwYTAxYjI5ZTM3YjNiNWNkODVkZWYyNWE1OTg0OTFjZjNmMzgzZjc1OTk3ZGM0YWFlMjcNCmdwdTBfdTIwMCxBX2Rvd25fMTd4MzNfY2VudGVyLDAsaGFyZHdhcmVfbGltaXQsMSxjb21wbGV0ZSwxLGNvbXBsZXRlLDcuMTAyLDQsNCw0NiwsNTAwLDAuMDA1OTk4NTgyMzExMjI1MjQyLHJpZ2h0X2Fua2xlX3JvbGxfam9pbnQsNzYsMC4wNjg2MDkyNDA1MjcwMzI3MSwwLDAuMDAwMTkxNDU2NDU3ODQ5ODQ3ODgscmlnaHRfYW5rbGVfcm9sbF9qb2ludCwxLDAuMDc4MTc2MzIwNTU5ODY5LDAsMi44NSw2Ljk1MiwxMDA2LGFsaWduZWQscG9zaXRpb24tb25seSw0ZDNiN2Y0YzQ1MjJkZjM5ZjQ4YmQ2YmQxZDcwMDMzNDE1OWQ0YzcwM2VkZTQ2ZjY3MWFhMjFlZmU3MDU1YzQwLGI2NzUzN2Q4YWE0YWMwYTAxYjI5ZTM3YjNiNWNkODVkZWYyNWE1OTg0OTFjZjNmMzgzZjc1OTk3ZGM0YWFlMjcNCmdwdTBfdTIwMCxCX3VwXzE0eDMwLDEsY29tcGxldGUsMSxjb21wbGV0ZSwxLGNvbXBsZXRlLDcuMTYyLDQsNCwyMCwsNTAwLDAuMDAzODU4MjM3MDkyOTk5NzYxLGxlZnRfYW5rbGVfcm9sbF9qb2ludCwyMCwwLjA2NjgwMjIwNTI3OTY1ODE2LDAsMC4wLCwwLDAuMDY0MDgzOTk1MzA1NjE0MDgsMCw3LjA4Miw3LjAzOCwyMDAxLGFsaWduZWQscG9zaXRpb24tb25seSw0ZDNiN2Y0YzQ1MjJkZjM5ZjQ4YmQ2YmQxZDcwMDMzNDE1OWQ0YzcwM2VkZTQ2ZjY3MWFhMjFlZmU3MDU1YzQwLGI2NzUzN2Q4YWE0YWMwYTAxYjI5ZTM3YjNiNWNkODVkZWYyNWE1OTg0OTFjZjNmMzgzZjc1OTk3ZGM0YWFlMjcNCmdwdTBfdTIwMCxCX3VwXzE5eDI5LDAsaGFyZHdhcmVfbGltaXQsMSxjb21wbGV0ZSwwLGNvdXJzZV9leGl0LDcuODMyLDQsNCwzNSwsMCwwLjAzNzM1NjIzMzU1MDY1MDg3NSxsZWZ0X2Fua2xlX3JvbGxfam9pbnQsNzYsLTAuMDYwNjczNTAzNTQ5NTEyMTk2LDEsMC4wMDAyNTk0MTQ0OTE0NjY0MzY0NyxsZWZ0X2Fua2xlX3JvbGxfam9pbnQsMSwwLjA2MjM5MjQxNzQ1NjIwNTk2LDAsMy4yNiw2Ljk1OCwyMDA0LGFsaWduZWQscG9zaXRpb24tb25seSw0ZDNiN2Y0YzQ1MjJkZjM5ZjQ4YmQ2YmQxZDcwMDMzNDE1OWQ0YzcwM2VkZTQ2ZjY3MWFhMjFlZmU3MDU1YzQwLGI2NzUzN2Q4YWE0YWMwYTAxYjI5ZTM3YjNiNWNkODVkZWYyNWE1OTg0OTFjZjNmMzgzZjc1OTk3ZGM0YWFlMjcNCmdwdTBfdTIwMCxCX3VwXzI0eDI4LDAsaGFyZHdhcmVfbGltaXQsMCxmYWxsLDAsZmFsbCw2LjQ4LDMsNCw4MCwsMCwwLjAxNDk0NDkzMTE2OTU3MTQwNyx3YWlzdF9yb2xsX2pvaW50LDE3MCwtMC4wMjIzMDg3MzQ2NTEwNjY1MDYsMSwwLjAwMDM5MTU2MzM0NDIzODY5NjEscmlnaHRfa25lZV9qb2ludCwxLC0wLjAwMDM5MTU2MzM0NDIzODY5NjEsMSwzLjMyNiw0LjczLDIwMDcsYWxpZ25lZCxwb3NpdGlvbi1vbmx5LDRkM2I3ZjRjNDUyMmRmMzlmNDhiZDZiZDFkNzAwMzM0MTU5ZDRjNzAzZWRlNDZmNjcxYWEyMWVmZTcwNTVjNDAsYjY3NTM3ZDhhYTRhYzBhMDFiMjllMzdiM2I1Y2Q4NWRlZjI1YTU5ODQ5MWNmM2YzODNmNzU5OTdkYzRhYWUyNw0KZ3B1MF91MjAwLEJfY29udF8xNHgzMCwwLGhhcmR3YXJlX2xpbWl0LDEsY29tcGxldGUsMSxjb21wbGV0ZSwxMC4yMTIsOCw4LDU3LCw1MDAsMC4wMjc2ODc5MDM0MDAyNDM3NCxsZWZ0X2Fua2xlX3JvbGxfam9pbnQsNzksMC4wNTUyMzY3MTE3MDE4NjMzNDYsMCwwLjAwMDQ4OTgyODEwNzM0MDcxNzQscmlnaHRfYW5rbGVfcm9sbF9qb2ludCwxLDAuMDYyMzI0NTY5MjU2MjQwNjgsMCw3LjE5MiwxMC40LDIwMDMsYWxpZ25lZCxwb3NpdGlvbi1vbmx5LDRkM2I3ZjRjNDUyMmRmMzlmNDhiZDZiZDFkNzAwMzM0MTU5ZDRjNzAzZWRlNDZmNjcxYWEyMWVmZTcwNTVjNDAsYjY3NTM3ZDhhYTRhYzBhMDFiMjllMzdiM2I1Y2Q4NWRlZjI1YTU5ODQ5MWNmM2YzODNmNzU5OTdkYzRhYWUyNw0KZ3B1MF91MjAwLEMyX2Rvd25fMTd4MzNfbG93X2ZyaWN0aW9uLDAsaGFyZHdhcmVfbGltaXQsMSxjb21wbGV0ZSwxLGNvbXBsZXRlLDcuMDksNCw0LDc0LCw1MDAsMC4wNDQzNDkzMTk5NDk1NDU0NCxyaWdodF9hbmtsZV9yb2xsX2pvaW50LDE1NiwwLjA3NjA0NzY0ODAzMDQ4MjA2LDAsMC4wMDA3MjkyODMyMDU1NzYyNDc3LHJpZ2h0X2Fua2xlX3JvbGxfam9pbnQsMSwwLjA3NjczOTYwMDQyNTE5NzE5LDAsMi43NjQsNi45MTIsNDAwMixhbGlnbmVkLHBvc2l0aW9uLW9ubHksNGQzYjdmNGM0NTIyZGYzOWY0OGJkNmJkMWQ3MDAzMzQxNTlkNGM3MDNlZGU0NmY2NzFhYTIxZWZlNzA1NWM0MCxiNjc1MzdkOGFhNGFjMGEwMWIyOWUzN2IzYjVjZDg1ZGVmMjVhNTk4NDkxY2YzZjM4M2Y3NTk5N2RjNGFhZTI3DQpncHUwX3UyMDAsQzJfdXBfMTd4MzNfZGVwdGhfZGVsYXlfMWYsMSxjb21wbGV0ZSwxLGNvbXBsZXRlLDAsaGFyZHdhcmVfbGltaXQsNi43MTYsNCw0LDE1MCxwb3NpdGlvbl9zdXN0YWluZWQgcmlnaHRfYW5rbGVfcGl0Y2hfam9pbnQsMCwwLjA0NjM5MjcxODkxNjAwNjI3LHJpZ2h0X2Fua2xlX3BpdGNoX2pvaW50LDE3OCwwLjA2ODY3NDc3MzE2NTA3MTUzLDAsMC4wLCwwLDAuMDczMzQzOTkwMzIzNDEwMTMsMCw3LjM3LDcuNDg2LDQwMTEsYWxpZ25lZCxwb3NpdGlvbi1vbmx5LDRkM2I3ZjRjNDUyMmRmMzlmNDhiZDZiZDFkNzAwMzM0MTU5ZDRjNzAzZWRlNDZmNjcxYWEyMWVmZTcwNTVjNDAsYjY3NTM3ZDhhYTRhYzBhMDFiMjllMzdiM2I1Y2Q4NWRlZjI1YTU5ODQ5MWNmM2YzODNmNzU5OTdkYzRhYWUyNw0KZ3B1MV91MTAwLEFfdXBfMTd4MzNfY2VudGVyLDAsaGFyZHdhcmVfbGltaXQsMSxjb21wbGV0ZSwxLGNvbXBsZXRlLDcuNTUyLDQsNCwwLCw1MDAsMC4wLCwwLDAuMDYwMjY0ODMzODkzNDM5NiwwLDAuMDAwNDU2OTE0NzQ0MjE3NDk1OSx3YWlzdF9waXRjaF9qb2ludCwxLDAuMDU4NjQ0NTc2ODIyNzk0ODY0LDAsNy40NDYsNi43MzgsMTAwMSxhbGlnbmVkLHBvc2l0aW9uLW9ubHksMjkwZTRlZjlmMTZlMGNlOTg2NjgyYjY3NjhjODE5ZjA3NTVhYTExNjAxNTlhZDM3N2M3ZmEyOTBhMDY2YzA0YSxjMWY0ZjQyYTQ5ZGUzNjAzNTI5Y2RiZDg5YzUzMzhhMDdiNDRlOTcwMzc4NDMxZmQ1Yjk5YTI5ODEwMGM5ZWIzDQpncHUxX3UxMDAsQV9kb3duXzE3eDMzX2NlbnRlciwwLGhhcmR3YXJlX2xpbWl0LDEsY29tcGxldGUsMCxoYXJkd2FyZV9saW1pdCwyLjk5NiwxLDQsOSxwb3NpdGlvbl9tYXJnaW4gbGVmdF9hbmtsZV9waXRjaF9qb2ludCwwLDAuMDUxMTMxMDIyMjU2MTYyMDYsbGVmdF9hbmtsZV9waXRjaF9qb2ludCw5LDAuMTM1OTI4OTgyNDk1NTE3NSwwLDAuMDA3ODQyMzQ0MDY2NjYzOTUzLGxlZnRfYW5rbGVfcGl0Y2hfam9pbnQsMSwwLjEzNTg5NDEwMTI3Nzk5MzUzLDAsMi45OCw2LjE5NiwxMDA2LGFsaWduZWQscG9zaXRpb24tb25seSwyOTBlNGVmOWYxNmUwY2U5ODY2ODJiNjc2OGM4MTlmMDc1NWFhMTE2MDE1OWFkMzc3YzdmYTI5MGEwNjZjMDRhLGMxZjRmNDJhNDlkZTM2MDM1MjljZGJkODljNTMzOGEwN2I0NGU5NzAzNzg0MzFmZDViOTlhMjk4MTAwYzllYjMNCmdwdTFfdTEwMCxCX3VwXzE0eDMwLDEsY29tcGxldGUsMSxjb21wbGV0ZSwxLGNvbXBsZXRlLDYuOTgsNCw0LDMzLCw1MDAsMC4wMTUwNDc5Nzg1NDczMDM1NTMsbGVmdF9hbmtsZV9yb2xsX2pvaW50LDMzLDAuMDQ0NDgyNjc5ODkyNDQwNTMsMCwwLjAsLDAsMC4wNDQ1MTQyMDQ2NTg3NzI4LDAsNy4wOTgsNi41NSwyMDAxLGFsaWduZWQscG9zaXRpb24tb25seSwyOTBlNGVmOWYxNmUwY2U5ODY2ODJiNjc2OGM4MTlmMDc1NWFhMTE2MDE1OWFkMzc3YzdmYTI5MGEwNjZjMDRhLGMxZjRmNDJhNDlkZTM2MDM1MjljZGJkODljNTMzOGEwN2I0NGU5NzAzNzg0MzFmZDViOTlhMjk4MTAwYzllYjMNCmdwdTFfdTEwMCxCX3VwXzE5eDI5LDEsY29tcGxldGUsMSxjb21wbGV0ZSwxLGNvbXBsZXRlLDcuMjMsNCw0LDAsLDUwMCwwLjAsLDAsMC4wMzQ0NjYyMjQ2NzE4ODY5NywwLDAuMCwsMCwwLjAyNzkzNjkzNTg0MTIxOTAxNCwwLDcuMjQ0LDYuNjc4LDIwMDQsYWxpZ25lZCxwb3NpdGlvbi1vbmx5LDI5MGU0ZWY5ZjE2ZTBjZTk4NjY4MmI2NzY4YzgxOWYwNzU1YWExMTYwMTU5YWQzNzdjN2ZhMjkwYTA2NmMwNGEsYzFmNGY0MmE0OWRlMzYwMzUyOWNkYmQ4OWM1MzM4YTA3YjQ0ZTk3MDM3ODQzMWZkNWI5OWEyOTgxMDBjOWViMw0KZ3B1MV91MTAwLEJfdXBfMjR4MjgsMCxoYXJkd2FyZV9saW1pdCwwLGNvdXJzZV9leGl0LDAsZmFsbCw1LjIyLDIsNCw1MiwsMCwwLjAxNjc3NDk5NjM2MDUyOTcwNCx3YWlzdF9yb2xsX2pvaW50LDUyLC0wLjA1NDc2MDM1Mzg4NTYzMzEwNiwxLDAuMDAyMDQ3MjgxMzM4MTcxMDk2LHJpZ2h0X2tuZWVfam9pbnQsMSwtMC4wMDIwNDcyODEzMzgxNzEwOTYsMSwzLjUwOCw0LjYwMiwyMDA3LGFsaWduZWQscG9zaXRpb24tb25seSwyOTBlNGVmOWYxNmUwY2U5ODY2ODJiNjc2OGM4MTlmMDc1NWFhMTE2MDE1OWFkMzc3YzdmYTI5MGEwNjZjMDRhLGMxZjRmNDJhNDlkZTM2MDM1MjljZGJkODljNTMzOGEwN2I0NGU5NzAzNzg0MzFmZDViOTlhMjk4MTAwYzllYjMNCmdwdTFfdTEwMCxCX2NvbnRfMTR4MzAsMSxjb21wbGV0ZSwxLGNvbXBsZXRlLDEsY29tcGxldGUsMTAuNjMyLDgsOCwwLCw1MDAsMC4wLCwwLDAuMDQzNjc0NTc5ODIwNTIzMDg1LDAsMC4wLCwwLDAuMDQzNjc0NTc5ODIwNTIzMDg1LDAsMTAuNjMyLDEwLjAwMiwyMDAzLGFsaWduZWQscG9zaXRpb24tb25seSwyOTBlNGVmOWYxNmUwY2U5ODY2ODJiNjc2OGM4MTlmMDc1NWFhMTE2MDE1OWFkMzc3YzdmYTI5MGEwNjZjMDRhLGMxZjRmNDJhNDlkZTM2MDM1MjljZGJkODljNTMzOGEwN2I0NGU5NzAzNzg0MzFmZDViOTlhMjk4MTAwYzllYjMNCmdwdTFfdTEwMCxDMl9kb3duXzE3eDMzX2xvd19mcmljdGlvbiwwLGhhcmR3YXJlX2xpbWl0LDAsY291cnNlX2V4aXQsMCxoYXJkd2FyZV9saW1pdCwzLjAxLDEsNCw2LHBvc2l0aW9uX21hcmdpbiBsZWZ0X2Fua2xlX3BpdGNoX2pvaW50LDAsMC4wNTIyNzY2MTE3OTUzNjg0NjYsbGVmdF9hbmtsZV9waXRjaF9qb2ludCw2LDAuMTMyMTU3NzU4NzQwNDEwMzksMCwwLjAwNjc0MjM1NTUwMzU3MDM4NSxsZWZ0X2Fua2xlX3BpdGNoX2pvaW50LDEsMC4xMzIxNTc3NTg3NDA0MTAzOSwwLDMuMCw1Ljg4Niw0MDAyLGFsaWduZWQscG9zaXRpb24tb25seSwyOTBlNGVmOWYxNmUwY2U5ODY2ODJiNjc2OGM4MTlmMDc1NWFhMTE2MDE1OWFkMzc3YzdmYTI5MGEwNjZjMDRhLGMxZjRmNDJhNDlkZTM2MDM1MjljZGJkODljNTMzOGEwN2I0NGU5NzAzNzg0MzFmZDViOTlhMjk4MTAwYzllYjMNCmdwdTFfdTEwMCxDMl91cF8xN3gzM19kZXB0aF9kZWxheV8xZiwwLGhhcmR3YXJlX2xpbWl0LDEsY29tcGxldGUsMSxjb21wbGV0ZSw3LjUwOCw0LDQsMCwsNTAwLDAuMCwsMCwwLjA2NTM0MTAzNzcyNzAzNjY5LDAsMC4wMDE0MDU1Mzg3MDAzOTU4OTIsbGVmdF9hbmtsZV9yb2xsX2pvaW50LDEsMC4wNjQ5NDU0ODEyMzA5NTIyNCwwLDQuNDAyLDYuNzc2LDQwMTEsYWxpZ25lZCxwb3NpdGlvbi1vbmx5LDI5MGU0ZWY5ZjE2ZTBjZTk4NjY4MmI2NzY4YzgxOWYwNzU1YWExMTYwMTU5YWQzNzdjN2ZhMjkwYTA2NmMwNGEsYzFmNGY0MmE0OWRlMzYwMzUyOWNkYmQ4OWM1MzM4YTA3YjQ0ZTk3MDM3ODQzMWZkNWI5OWEyOTgxMDBjOWViMw0KZ3B1MV91MjAwLEFfdXBfMTd4MzNfY2VudGVyLDAsaGFyZHdhcmVfbGltaXQsMSxjb21wbGV0ZSwxLGNvbXBsZXRlLDcuNTQyLDQsNCwwLCw1MDAsMC4wLCwwLDAuMDE4NzgxMzI1MDc0NjY2OTksMCwwLjAwMDEyNjM2NzYzNTEyODI0MzksbGVmdF9hbmtsZV9yb2xsX2pvaW50LDEsMC4wMTg3ODEzMjUwNzQ2NjY5OSwwLDQuNDE2LDcuMjY0LDEwMDEsYWxpZ25lZCxwb3NpdGlvbi1vbmx5LGE3N2FjMTI3OThkYzRlYjc5OGEwYWZjM2E2OGY1MzI2MzdlZmFhNWI1ZTViNjM0MTgwNjY5OWRiNmJiYWVhMWQsMjQ5YTNmNTM4YTZiNzY5NzRlYWU4ZWI2YTcyYjljNTA5ZWJkMGVmOWEzOTZkY2E1YWRkMzVlM2VmZWViYzU2YQ0KZ3B1MV91MjAwLEFfZG93bl8xN3gzM19jZW50ZXIsMCxoYXJkd2FyZV9saW1pdCwxLGNvbXBsZXRlLDAsaGFyZHdhcmVfbGltaXQsMi45NTgsMSw0LDE5LHBvc2l0aW9uX21hcmdpbiBsZWZ0X2Fua2xlX3BpdGNoX2pvaW50LDAsMC4wNTc0NTgyNjg4Nzk5MzIxMDYsbGVmdF9hbmtsZV9waXRjaF9qb2ludCwyNCwwLjE0NDg0MDQzNTU4NTkwNTQyLDAsMC4wMDA5NzIwMjg3Njc0Nzg5ODI5LHJpZ2h0X2Fua2xlX3JvbGxfam9pbnQsMSwwLjE0NDg0MDQzNTU4NTkwNTQyLDAsMi44MDYsNi45MzIsMTAwNixhbGlnbmVkLHBvc2l0aW9uLW9ubHksYTc3YWMxMjc5OGRjNGViNzk4YTBhZmMzYTY4ZjUzMjYzN2VmYWE1YjVlNWI2MzQxODA2Njk5ZGI2YmJhZWExZCwyNDlhM2Y1MzhhNmI3Njk3NGVhZThlYjZhNzJiOWM1MDllYmQwZWY5YTM5NmRjYTVhZGQzNWUzZWZlZWJjNTZhDQpncHUxX3UyMDAsQl91cF8xNHgzMCwxLGNvbXBsZXRlLDEsY29tcGxldGUsMSxjb21wbGV0ZSw3LjAxNCw0LDQsMCwsNTAwLDAuMCwsMCwwLjAwMjAxNjkxMzAxMzU2NDU3NTYsMCwwLjAsLDAsMC4wMDIwMTY5MTMwMTM1NjQ1NzU2LDAsNy4wNjgsNy4wMzQsMjAwMSxhbGlnbmVkLHBvc2l0aW9uLW9ubHksYTc3YWMxMjc5OGRjNGViNzk4YTBhZmMzYTY4ZjUzMjYzN2VmYWE1YjVlNWI2MzQxODA2Njk5ZGI2YmJhZWExZCwyNDlhM2Y1MzhhNmI3Njk3NGVhZThlYjZhNzJiOWM1MDllYmQwZWY5YTM5NmRjYTVhZGQzNWUzZWZlZWJjNTZhDQpncHUxX3UyMDAsQl91cF8xOXgyOSwwLGhhcmR3YXJlX2xpbWl0LDEsY29tcGxldGUsMSxjb21wbGV0ZSw4LjQ4Niw0LDQsMCwsNTAwLDAuMCwsMCwtMC4wNjQ5MTE1NjY3NjkyNzM5NSwxLDAuMDAwNDMyNTIzODE3NjU5NTY5MTUsbGVmdF9hbmtsZV9yb2xsX2pvaW50LDEsMC4wMTIxMDA4ODMyMjQ1MDI1ODYsMCwzLjMzOCw4LjAwOCwyMDA0LGFsaWduZWQscG9zaXRpb24tb25seSxhNzdhYzEyNzk4ZGM0ZWI3OThhMGFmYzNhNjhmNTMyNjM3ZWZhYTViNWU1YjYzNDE4MDY2OTlkYjZiYmFlYTFkLDI0OWEzZjUzOGE2Yjc2OTc0ZWFlOGViNmE3MmI5YzUwOWViZDBlZjlhMzk2ZGNhNWFkZDM1ZTNlZmVlYmM1NmENCmdwdTFfdTIwMCxCX3VwXzI0eDI4LDAsaGFyZHdhcmVfbGltaXQsMCxjb3Vyc2VfZXhpdCwwLGhhcmR3YXJlX2xpbWl0LDUuMjgyLDIsNCw5Nyxwb3NpdGlvbl9tYXJnaW4gbGVmdF9hbmtsZV9waXRjaF9qb2ludCwwLDAuMDYxMjQzNjAwMDQ5MjE0ODEsbGVmdF9hbmtsZV9waXRjaF9qb2ludCwxMDEsLTAuMDUyODQ4NDI3MTg5NDAyODIsMSwwLjAwMTg5MzAxOTQzODAyNzg3MixyaWdodF9rbmVlX2pvaW50LDEsLTAuMDAxODkzMDE5NDM4MDI3ODcyLDEsMy41MjgsNC4zOTQsMjAwNyxhbGlnbmVkLHBvc2l0aW9uLW9ubHksYTc3YWMxMjc5OGRjNGViNzk4YTBhZmMzYTY4ZjUzMjYzN2VmYWE1YjVlNWI2MzQxODA2Njk5ZGI2YmJhZWExZCwyNDlhM2Y1MzhhNmI3Njk3NGVhZThlYjZhNzJiOWM1MDllYmQwZWY5YTM5NmRjYTVhZGQzNWUzZWZlZWJjNTZhDQpncHUxX3UyMDAsQl9jb250XzE0eDMwLDEsY29tcGxldGUsMCxjb3Vyc2VfZXhpdCwxLGNvbXBsZXRlLDEwLjM0Niw4LDgsMCwsNTAwLDAuMCwsMCwwLjAxNTEwNjkyNDgyMTY3MjkyLDAsMC4wLCwwLDAuMDE1MTQ5Mjg3OTI2OTE2NTY5LDAsMTAuMzY2LDcuNTE0LDIwMDMsYWxpZ25lZCxwb3NpdGlvbi1vbmx5LGE3N2FjMTI3OThkYzRlYjc5OGEwYWZjM2E2OGY1MzI2MzdlZmFhNWI1ZTViNjM0MTgwNjY5OWRiNmJiYWVhMWQsMjQ5YTNmNTM4YTZiNzY5NzRlYWU4ZWI2YTcyYjljNTA5ZWJkMGVmOWEzOTZkY2E1YWRkMzVlM2VmZWViYzU2YQ0KZ3B1MV91MjAwLEMyX2Rvd25fMTd4MzNfbG93X2ZyaWN0aW9uLDAsaGFyZHdhcmVfbGltaXQsMSxjb21wbGV0ZSwwLGhhcmR3YXJlX2xpbWl0LDIuOTc4LDEsNCw0MCxwb3NpdGlvbl9tYXJnaW4gbGVmdF9hbmtsZV9waXRjaF9qb2ludCwwLDAuMDUyMDgzNTEwNDM4MDkzNzgsbGVmdF9hbmtsZV9waXRjaF9qb2ludCw0NSwwLjE0MTE0MDQ4NTc1MzU5NzUsMCwwLjAwMjgyMjMwNjYyNDY5NzM0NixyaWdodF9hbmtsZV9yb2xsX2pvaW50LDEsMC4xNDA5MDUwNzE2MzQ3OTM0NiwwLDIuNzEsNi45NTIsNDAwMixhbGlnbmVkLHBvc2l0aW9uLW9ubHksYTc3YWMxMjc5OGRjNGViNzk4YTBhZmMzYTY4ZjUzMjYzN2VmYWE1YjVlNWI2MzQxODA2Njk5ZGI2YmJhZWExZCwyNDlhM2Y1MzhhNmI3Njk3NGVhZThlYjZhNzJiOWM1MDllYmQwZWY5YTM5NmRjYTVhZGQzNWUzZWZlZWJjNTZhDQpncHUxX3UyMDAsQzJfdXBfMTd4MzNfZGVwdGhfZGVsYXlfMWYsMCxoYXJkd2FyZV9saW1pdCwxLGNvbXBsZXRlLDEsY29tcGxldGUsNy43MjIsNCw0LDAsLDUwMCwwLjAsLDAsMC4wNTI3Mjg1OTcwNzExMzE2NjUsMCwwLjAwMDQzMDE3OTM0NzE4NjI1NDcsbGVmdF9hbmtsZV9yb2xsX2pvaW50LDEsMC4wMzgyOTMzODI2OTkyNDg2MSwwLDMuNDA4LDYuOTk0LDQwMTEsYWxpZ25lZCxwb3NpdGlvbi1vbmx5LGE3N2FjMTI3OThkYzRlYjc5OGEwYWZjM2E2OGY1MzI2MzdlZmFhNWI1ZTViNjM0MTgwNjY5OWRiNmJiYWVhMWQsMjQ5YTNmNTM4YTZiNzY5NzRlYWU4ZWI2YTcyYjljNTA5ZWJkMGVmOWEzOTZkY2E1YWRkMzVlM2VmZWViYzU2YQ0K" download="episodes.csv">에피소드 CSV ↓</a></div>
+<h1>계단 완주율과 관절 한계 초과</h1>
+<p class="hint">체크포인트 5개 × 환경 8개 · 동일한 시드로 MuJoCo를 다시 실행했습니다. Isaac Sim은 기존 평가 기록입니다.</p>
+<nav><a href="#summary">체크포인트별 비교</a><a href="#courses">환경별 결과</a><a href="#details">에피소드 상세</a><a href="#method">판정 기준</a></nav></header>
+<section class="overview">
+<div class="panel"><div class="overline">MuJoCo 전체 완주율</div>
+<div class="stats"><div>기존 <b>10/40</b> <small>25.0%</small></div><span class="arr">→</span>
+<div class="new">통일 <b>21/40</b> <small>52.5%</small></div></div>
+<p class="hint">완주 21건 · 넘어짐 2건 · 코스 이탈 2건 · 한계 종료 15건</p></div>
+<div class="panel"><div class="overline">U200 · 기존 관절각 초과 종료 12건</div>
+<div class="big">완주 6건 · 넘어짐 1건 · 코스 이탈 1건 · 한계 종료 4건</div>
+<p class="hint">기존 초과 폭 0.0072°~0.1617° &nbsp;
+<button id="micro" class="link">해당 12건 보기 →</button></p></div></section>
+<section class="panel"><h2>핵심 결론</h2><p style="margin-top:12px"><b>완주율이 25.0%(10/40)에서 52.5%(21/40)로 27.5%p 올랐습니다.</b> 기존 U200에서 미세한 관절각 초과로 끝난 12건을 같은 코스에서 다시 실행하니 6건이 완주했습니다. 나머지는 관절 한계 종료 4건, 낙상 1건, 코스 이탈 1건입니다.</p><p style="margin-top:12px"><b>MuJoCo 1위는 GPU 0 U100입니다.</b> U100은 6/8(75%), 누적 이탈 253틱을 기록했습니다. U200은 4/8(50%), 944틱으로 완주가 줄고 이탈이 늘었습니다. Isaac에서는 두 모델 모두 7/8을 유지해 U200이 Isaac에 과적합했을 가능성이 있습니다. 코스당 1회 측정이므로 확정할 수는 없습니다.</p><p style="margin-top:12px"><b>관절 한계 종료 15건 중 14건이 발목 피치(ankle_pitch)에 집중됐습니다.</b> 하행 7건과 24×28 cm 상행 3건이 그중 10건을 차지했습니다. 발목 롤(ankle_roll)로 종료한 경우는 0건이고 나머지 1건은 오른쪽 무릎입니다.</p><p style="margin-top:12px"><b>GPU 1은 학습한 네 체크포인트 중 상행 관절각 이탈이 가장 적었습니다.</b> 상행 5개 코스에서 U100·U200은 각각 85·101틱, GPU 0은 190·633틱이었습니다. GPU 1의 전체 8개 코스 누적 이탈은 각각 100·170틱입니다. 두 모델 모두 일반·저마찰 하행에서 발목 피치 한계로 종료했습니다. U200은 19×29 cm 상행을 완주했지만 무릎이 −3.72°까지 펴져 EDU 실기 적용 전에 0° 하한 위반을 검토해야 합니다.</p></section><section id="summary"><h2>체크포인트별 비교</h2>
+<div class="scroll" tabindex="0"><table aria-label="기존 MuJoCo와 통일 기준, 기존 Isaac의 완주율과 통일 기준의 안전 지표">
+<thead><tr><th>체크포인트</th><th class="focus">통일 기준</th><th>기존 strict (참고)</th><th>완주 증감</th>
+<th>기존 Isaac</th><th>최대 초과 rad</th><th>해당 관절</th><th>이탈 틱 합계</th><th>최소 무릎 rad</th><th>무릎 &lt; 0°</th></tr></thead>
+<tbody><tr><th scope="row">public_stair</th>
+    <td class="focus"><b>1/8</b> <small>12.5%</small></td><td><b>0/8</b> <small>0.0%</small></td>
+    <td class="up">+1</td><td><b>1/8</b> <small>12.5%</small></td>
+    <td>0.060771</td><td><span title="left_ankle_pitch_joint">L ankle_pitch</span></td>
+    <td>307</td><td>0.009197</td><td>0/8</td></tr><tr><th scope="row">GPU 0 U100</th>
+    <td class="focus"><b>6/8</b> <small>75.0%</small></td><td><b>3/8</b> <small>37.5%</small></td>
+    <td class="up">+3</td><td><b>7/8</b> <small>87.5%</small></td>
+    <td>0.055224</td><td><span title="left_ankle_pitch_joint">L ankle_pitch</span></td>
+    <td>253</td><td>-0.094027</td><td>1/8</td></tr><tr><th scope="row">GPU 0 U200</th>
+    <td class="focus"><b>4/8</b> <small>50.0%</small></td><td><b>2/8</b> <small>25.0%</small></td>
+    <td class="up">+2</td><td><b>7/8</b> <small>87.5%</small></td>
+    <td>0.052813</td><td><span title="right_knee_joint">R knee</span></td>
+    <td>944</td><td>-0.060674</td><td>2/8</td></tr><tr><th scope="row">GPU 1 U100</th>
+    <td class="focus"><b>5/8</b> <small>62.5%</small></td><td><b>3/8</b> <small>37.5%</small></td>
+    <td class="up">+2</td><td><b>6/8</b> <small>75.0%</small></td>
+    <td>0.052277</td><td><span title="left_ankle_pitch_joint">L ankle_pitch</span></td>
+    <td>100</td><td>-0.054760</td><td>1/8</td></tr><tr><th scope="row">GPU 1 U200</th>
+    <td class="focus"><b>5/8</b> <small>62.5%</small></td><td><b>2/8</b> <small>25.0%</small></td>
+    <td class="up">+3</td><td><b>6/8</b> <small>75.0%</small></td>
+    <td>0.061244</td><td><span title="left_ankle_pitch_joint">L ankle_pitch</span></td>
+    <td>170</td><td>-0.064912</td><td>2/8</td></tr></tbody><tfoot><tr><th scope="row">전체</th>
+    <td class="focus"><b>21/40</b> <small>52.5%</small></td><td><b>10/40</b> <small>25.0%</small></td>
+    <td class="up">+11</td><td><b>27/40</b> <small>67.5%</small></td>
+    <td>0.061244</td><td><span title="left_ankle_pitch_joint">L ankle_pitch</span></td>
+    <td>1,774</td><td>-0.094027</td><td>6/40</td></tr></tfoot></table></div>
+<p class="note"><b>새로 완주한 경우가 13건, 기존 완주에서 실패로 바뀐 경우가 2건입니다.</b> 관절 지표는 통일 기준의 결과입니다. 무릎 0° 미만은 한 번이라도 진입한 에피소드 수입니다. L은 왼쪽, R은 오른쪽입니다.</p></section>
+<section id="courses"><div class="row"><h2>환경별 결과</h2>
+<label class="toggle">두 번째 줄 &nbsp;<select id="reference"><option value="strict">기존 strict 기준(참고/보존)</option><option value="isaac">기존 Isaac</option></select></label></div>
+<div class="scroll" tabindex="0"><table id="matrix" aria-label="환경별 통일 기준 결과와 이전 결과">
+<thead><tr><th>환경 · 높이 × 깊이 (cm)</th><th>public_stair</th><th>GPU 0 U100</th><th>GPU 0 U200</th><th>GPU 1 U100</th><th>GPU 1 U200</th><th>완주</th></tr></thead>
+<tbody><tr><th scope="row" title="A_up_17x33_center">A 상행 17×33</th><td><button data-model="public_stair" data-eid="A_up_17x33_center" title="public_stair · A 상행 17×33 상세 보기">
+            <span class="tag hardware_limit">한계 종료</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><button data-model="gpu0_u100" data-eid="A_up_17x33_center" title="GPU 0 U100 · A 상행 17×33 상세 보기">
+            <span class="tag complete">완주</span>
+            <small class="strict">이전 코스 이탈</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><button data-model="gpu0_u200" data-eid="A_up_17x33_center" title="GPU 0 U200 · A 상행 17×33 상세 보기">
+            <span class="tag hardware_limit">한계 종료</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><button data-model="gpu1_u100" data-eid="A_up_17x33_center" title="GPU 1 U100 · A 상행 17×33 상세 보기">
+            <span class="tag complete">완주</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><button data-model="gpu1_u200" data-eid="A_up_17x33_center" title="GPU 1 U200 · A 상행 17×33 상세 보기">
+            <span class="tag complete">완주</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><b>3/5</b></td></tr><tr><th scope="row" title="A_down_17x33_center">A 하행 17×33</th><td><button data-model="public_stair" data-eid="A_down_17x33_center" title="public_stair · A 하행 17×33 상세 보기">
+            <span class="tag hardware_limit">한계 종료</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 코스 이탈</small></button></td><td><button data-model="gpu0_u100" data-eid="A_down_17x33_center" title="GPU 0 U100 · A 하행 17×33 상세 보기">
+            <span class="tag hardware_limit">한계 종료</span>
+            <small class="strict">이전 완주</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><button data-model="gpu0_u200" data-eid="A_down_17x33_center" title="GPU 0 U200 · A 하행 17×33 상세 보기">
+            <span class="tag complete">완주</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><button data-model="gpu1_u100" data-eid="A_down_17x33_center" title="GPU 1 U100 · A 하행 17×33 상세 보기">
+            <span class="tag hardware_limit">한계 종료</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><button data-model="gpu1_u200" data-eid="A_down_17x33_center" title="GPU 1 U200 · A 하행 17×33 상세 보기">
+            <span class="tag hardware_limit">한계 종료</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><b>1/5</b></td></tr><tr><th scope="row" title="B_up_14x30">B 상행 14×30</th><td><button data-model="public_stair" data-eid="B_up_14x30" title="public_stair · B 상행 14×30 상세 보기">
+            <span class="tag complete">완주</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 코스 이탈</small></button></td><td><button data-model="gpu0_u100" data-eid="B_up_14x30" title="GPU 0 U100 · B 상행 14×30 상세 보기">
+            <span class="tag complete">완주</span>
+            <small class="strict">이전 완주</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><button data-model="gpu0_u200" data-eid="B_up_14x30" title="GPU 0 U200 · B 상행 14×30 상세 보기">
+            <span class="tag complete">완주</span>
+            <small class="strict">이전 완주</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><button data-model="gpu1_u100" data-eid="B_up_14x30" title="GPU 1 U100 · B 상행 14×30 상세 보기">
+            <span class="tag complete">완주</span>
+            <small class="strict">이전 완주</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><button data-model="gpu1_u200" data-eid="B_up_14x30" title="GPU 1 U200 · B 상행 14×30 상세 보기">
+            <span class="tag complete">완주</span>
+            <small class="strict">이전 완주</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><b>5/5</b></td></tr><tr><th scope="row" title="B_up_19x29">B 상행 19×29</th><td><button data-model="public_stair" data-eid="B_up_19x29" title="public_stair · B 상행 19×29 상세 보기">
+            <span class="tag hardware_limit">한계 종료</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 넘어짐</small></button></td><td><button data-model="gpu0_u100" data-eid="B_up_19x29" title="GPU 0 U100 · B 상행 19×29 상세 보기">
+            <span class="tag complete">완주</span>
+            <small class="strict">이전 완주</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><button data-model="gpu0_u200" data-eid="B_up_19x29" title="GPU 0 U200 · B 상행 19×29 상세 보기">
+            <span class="tag course_exit">코스 이탈</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><button data-model="gpu1_u100" data-eid="B_up_19x29" title="GPU 1 U100 · B 상행 19×29 상세 보기">
+            <span class="tag complete">완주</span>
+            <small class="strict">이전 완주</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><button data-model="gpu1_u200" data-eid="B_up_19x29" title="GPU 1 U200 · B 상행 19×29 상세 보기">
+            <span class="tag complete">완주</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><b>3/5</b></td></tr><tr><th scope="row" title="B_up_24x28">B 상행 24×28</th><td><button data-model="public_stair" data-eid="B_up_24x28" title="public_stair · B 상행 24×28 상세 보기">
+            <span class="tag hardware_limit">한계 종료</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 넘어짐</small></button></td><td><button data-model="gpu0_u100" data-eid="B_up_24x28" title="GPU 0 U100 · B 상행 24×28 상세 보기">
+            <span class="tag hardware_limit">한계 종료</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 넘어짐</small></button></td><td><button data-model="gpu0_u200" data-eid="B_up_24x28" title="GPU 0 U200 · B 상행 24×28 상세 보기">
+            <span class="tag fall">넘어짐</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 넘어짐</small></button></td><td><button data-model="gpu1_u100" data-eid="B_up_24x28" title="GPU 1 U100 · B 상행 24×28 상세 보기">
+            <span class="tag fall">넘어짐</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 코스 이탈</small></button></td><td><button data-model="gpu1_u200" data-eid="B_up_24x28" title="GPU 1 U200 · B 상행 24×28 상세 보기">
+            <span class="tag hardware_limit">한계 종료</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 코스 이탈</small></button></td><td><b>0/5</b></td></tr><tr><th scope="row" title="B_cont_14x30">B 연속 14×30</th><td><button data-model="public_stair" data-eid="B_cont_14x30" title="public_stair · B 연속 14×30 상세 보기">
+            <span class="tag course_exit">코스 이탈</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 넘어짐</small></button></td><td><button data-model="gpu0_u100" data-eid="B_cont_14x30" title="GPU 0 U100 · B 연속 14×30 상세 보기">
+            <span class="tag complete">완주</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><button data-model="gpu0_u200" data-eid="B_cont_14x30" title="GPU 0 U200 · B 연속 14×30 상세 보기">
+            <span class="tag complete">완주</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><button data-model="gpu1_u100" data-eid="B_cont_14x30" title="GPU 1 U100 · B 연속 14×30 상세 보기">
+            <span class="tag complete">완주</span>
+            <small class="strict">이전 완주</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><button data-model="gpu1_u200" data-eid="B_cont_14x30" title="GPU 1 U200 · B 연속 14×30 상세 보기">
+            <span class="tag complete">완주</span>
+            <small class="strict">이전 완주</small>
+            <small class="isaac" hidden>Isaac 코스 이탈</small></button></td><td><b>4/5</b></td></tr><tr><th scope="row" title="C2_down_17x33_low_friction">C2 하행 17×33 · 저마찰</th><td><button data-model="public_stair" data-eid="C2_down_17x33_low_friction" title="public_stair · C2 하행 17×33 · 저마찰 상세 보기">
+            <span class="tag hardware_limit">한계 종료</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 코스 이탈</small></button></td><td><button data-model="gpu0_u100" data-eid="C2_down_17x33_low_friction" title="GPU 0 U100 · C2 하행 17×33 · 저마찰 상세 보기">
+            <span class="tag complete">완주</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><button data-model="gpu0_u200" data-eid="C2_down_17x33_low_friction" title="GPU 0 U200 · C2 하행 17×33 · 저마찰 상세 보기">
+            <span class="tag complete">완주</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><button data-model="gpu1_u100" data-eid="C2_down_17x33_low_friction" title="GPU 1 U100 · C2 하행 17×33 · 저마찰 상세 보기">
+            <span class="tag hardware_limit">한계 종료</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 코스 이탈</small></button></td><td><button data-model="gpu1_u200" data-eid="C2_down_17x33_low_friction" title="GPU 1 U200 · C2 하행 17×33 · 저마찰 상세 보기">
+            <span class="tag hardware_limit">한계 종료</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><b>2/5</b></td></tr><tr><th scope="row" title="C2_up_17x33_depth_delay_1f">C2 상행 17×33 · 깊이 지연</th><td><button data-model="public_stair" data-eid="C2_up_17x33_depth_delay_1f" title="public_stair · C2 상행 17×33 · 깊이 지연 상세 보기">
+            <span class="tag hardware_limit">한계 종료</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 넘어짐</small></button></td><td><button data-model="gpu0_u100" data-eid="C2_up_17x33_depth_delay_1f" title="GPU 0 U100 · C2 상행 17×33 · 깊이 지연 상세 보기">
+            <span class="tag complete">완주</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><button data-model="gpu0_u200" data-eid="C2_up_17x33_depth_delay_1f" title="GPU 0 U200 · C2 상행 17×33 · 깊이 지연 상세 보기">
+            <span class="tag hardware_limit">한계 종료</span>
+            <small class="strict">이전 완주</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><button data-model="gpu1_u100" data-eid="C2_up_17x33_depth_delay_1f" title="GPU 1 U100 · C2 상행 17×33 · 깊이 지연 상세 보기">
+            <span class="tag complete">완주</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><button data-model="gpu1_u200" data-eid="C2_up_17x33_depth_delay_1f" title="GPU 1 U200 · C2 상행 17×33 · 깊이 지연 상세 보기">
+            <span class="tag complete">완주</span>
+            <small class="strict">이전 한계 종료</small>
+            <small class="isaac" hidden>Isaac 완주</small></button></td><td><b>3/5</b></td></tr></tbody></table></div>
+<p class="note">윗줄은 통일 기준입니다. 결과를 선택하면 아래에 해당 에피소드만 표시됩니다. 저마찰은 마찰계수 0.5, 깊이 지연은 30 Hz 영상 한 프레임입니다.</p></section>
+<section id="details" class="compact"><div class="row"><h2>에피소드 상세</h2><span id="count" aria-live="polite">40 / 40건</span></div>
+<div class="tools">
+<select id="model" aria-label="체크포인트"><option value="">전체 체크포인트</option><option value="public_stair">public_stair</option><option value="gpu0_u100">GPU 0 U100</option><option value="gpu0_u200">GPU 0 U200</option><option value="gpu1_u100">GPU 1 U100</option><option value="gpu1_u200">GPU 1 U200</option></select>
+<select id="course" aria-label="환경"><option value="">전체 환경</option><option value="A_up_17x33_center">A 상행 17×33</option><option value="A_down_17x33_center">A 하행 17×33</option><option value="B_up_14x30">B 상행 14×30</option><option value="B_up_19x29">B 상행 19×29</option><option value="B_up_24x28">B 상행 24×28</option><option value="B_cont_14x30">B 연속 14×30</option><option value="C2_down_17x33_low_friction">C2 하행 17×33 · 저마찰</option><option value="C2_up_17x33_depth_delay_1f">C2 상행 17×33 · 깊이 지연</option></select>
+<select id="outcome" aria-label="통일 기준 종료 사유"><option value="">전체 결과</option><option value="complete">완주</option><option value="fall">넘어짐</option><option value="course_exit">코스 이탈</option><option value="hardware_limit">한계 종료</option></select>
+<select id="subset" aria-label="관심 에피소드"><option value="">전체 에피소드</option><option value="micro">U200 기존 관절각 종료</option>
+<option value="gain">신규 완주</option><option value="loss">완주 → 실패</option><option value="touch">관절각 한계 이탈</option><option value="knee">무릎 0° 미만</option></select>
+<button id="reset">초기화</button><label><input id="previous" type="checkbox"> 기존 strict 안전 지표 열 추가</label></div>
+<p class="note">열 제목으로 정렬할 수 있습니다. 관절각에 마우스를 올리면 도 단위가 표시됩니다. 시간은 마지막 허용 상태의 시각입니다.</p>
+<div id="detail-box" class="scroll" tabindex="0"><table aria-label="에피소드별 결과 및 안전 지표">
+<thead><tr><th scope="col"><button>체크포인트</button></th><th scope="col"><button>환경</button></th><th scope="col"><button>기존</button></th><th scope="col"><button>통일</button></th><th scope="col"><button>Isaac</button></th><th scope="col"><button>시간 s</button></th><th scope="col"><button>통과 단수</button></th><th scope="col"><button>최대 초과 rad</button></th><th scope="col"><button>해당 관절</button></th><th scope="col"><button>이탈 틱</button></th><th scope="col"><button>최소 무릎 rad</button></th><th scope="col"><button>무릎 &lt; 0°</button></th><th scope="col"><button>최장 연속 틱</button></th><th scope="col"><button>종료 조건</button></th><th scope="col"><button>기존 최대 초과 rad</button></th><th scope="col"><button>기존 관절</button></th><th scope="col"><button>기존 이탈 틱</button></th><th scope="col"><button>기존 최소 무릎 rad</button></th><th scope="col"><button>기존 무릎 &lt; 0°</button></th></tr></thead>
+<tbody id="records"><tr data-model="public_stair" data-eid="A_up_17x33_center" data-reason="hardware_limit"
+       data-gain="0" data-loss="0" data-micro="0" data-knee="0" data-touch="1">
+    <th scope="row">public_stair</th><td class="course" title="A_up_17x33_center">A 상행 17×33</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag hardware_limit">한계 종료</span></td><td>완주</td>
+    <td data-value="4.648">4.648</td>
+    <td data-value="0.75">3/4</td>
+    <td data-value="0.052873231175366575" title="0.052873231 rad · 3.02941°">0.052873</td>
+    <td><span title="left_ankle_pitch_joint">L ankle_pitch</span></td><td>5</td>
+    <td data-value="0.07011432879820877" title="4.0173°">0.070114</td>
+    <td data-value="0">없음</td><td>5</td><td class="trip">각도 0.05 rad 초과 · L ankle_pitch</td>
+    <td data-value="0.01819901919237188" title="0.018199019 rad · 1.04273°">0.018199</td>
+    <td><span title="left_ankle_pitch_joint">L ankle_pitch</span></td><td>1</td>
+    <td data-value="0.07011432879820877" title="4.0173°">0.070114</td>
+    <td data-value="0">없음</td></tr><tr data-model="public_stair" data-eid="A_down_17x33_center" data-reason="hardware_limit"
+       data-gain="0" data-loss="0" data-micro="0" data-knee="0" data-touch="1">
+    <th scope="row">public_stair</th><td class="course" title="A_down_17x33_center">A 하행 17×33</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag hardware_limit">한계 종료</span></td><td>코스 이탈</td>
+    <td data-value="3.74">3.740</td>
+    <td data-value="0.5">2/4</td>
+    <td data-value="0.05114245179841648" title="0.051142452 rad · 2.93025°">0.051142</td>
+    <td><span title="right_ankle_pitch_joint">R ankle_pitch</span></td><td>211</td>
+    <td data-value="0.153145963515846" title="8.7746°">0.153146</td>
+    <td data-value="0">없음</td><td>127</td><td class="trip">각도 0.05 rad 초과 · R ankle_pitch</td>
+    <td data-value="0.00011510422242944074" title="0.000115104 rad · 0.00659°">0.000115</td>
+    <td><span title="right_ankle_roll_joint">R ankle_roll</span></td><td>1</td>
+    <td data-value="0.153145963515846" title="8.7746°">0.153146</td>
+    <td data-value="0">없음</td></tr><tr data-model="public_stair" data-eid="B_up_14x30" data-reason="complete"
+       data-gain="1" data-loss="0" data-micro="0" data-knee="0" data-touch="0">
+    <th scope="row">public_stair</th><td class="course" title="B_up_14x30">B 상행 14×30</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag complete">완주</span></td><td>코스 이탈</td>
+    <td data-value="10.248">10.248</td>
+    <td data-value="1.0">4/4</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.10367849372588253" title="5.9403°">0.103678</td>
+    <td data-value="0">없음</td><td>0</td><td class="trip">—</td>
+    <td data-value="0.0031652019428934364" title="0.003165202 rad · 0.18135°">0.003165</td>
+    <td><span title="left_ankle_roll_joint">L ankle_roll</span></td><td>1</td>
+    <td data-value="0.10367849372588253" title="5.9403°">0.103678</td>
+    <td data-value="0">없음</td></tr><tr data-model="public_stair" data-eid="B_up_19x29" data-reason="hardware_limit"
+       data-gain="0" data-loss="0" data-micro="0" data-knee="0" data-touch="1">
+    <th scope="row">public_stair</th><td class="course" title="B_up_19x29">B 상행 19×29</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag hardware_limit">한계 종료</span></td><td>넘어짐</td>
+    <td data-value="4.78">4.780</td>
+    <td data-value="0.75">3/4</td>
+    <td data-value="0.06077065720196129" title="0.060770657 rad · 3.48190°">0.060771</td>
+    <td><span title="left_ankle_pitch_joint">L ankle_pitch</span></td><td>4</td>
+    <td data-value="0.08509893396006843" title="4.8758°">0.085099</td>
+    <td data-value="0">없음</td><td>4</td><td class="trip">각도 0.05 rad 초과 · L ankle_pitch</td>
+    <td data-value="0.011907828103700613" title="0.011907828 rad · 0.68227°">0.011908</td>
+    <td><span title="left_ankle_pitch_joint">L ankle_pitch</span></td><td>1</td>
+    <td data-value="0.07935788874433664" title="4.5469°">0.079358</td>
+    <td data-value="0">없음</td></tr><tr data-model="public_stair" data-eid="B_up_24x28" data-reason="hardware_limit"
+       data-gain="0" data-loss="0" data-micro="0" data-knee="0" data-touch="1">
+    <th scope="row">public_stair</th><td class="course" title="B_up_24x28">B 상행 24×28</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag hardware_limit">한계 종료</span></td><td>넘어짐</td>
+    <td data-value="4.114">4.114</td>
+    <td data-value="0.5">2/4</td>
+    <td data-value="0.05182697916399104" title="0.051826979 rad · 2.96947°">0.051827</td>
+    <td><span title="right_ankle_pitch_joint">R ankle_pitch</span></td><td>3</td>
+    <td data-value="0.009196809758055195" title="0.5269°">0.009197</td>
+    <td data-value="0">없음</td><td>3</td><td class="trip">각도 0.05 rad 초과 · R ankle_pitch</td>
+    <td data-value="0.00841341775694393" title="0.008413418 rad · 0.48205°">0.008413</td>
+    <td><span title="right_ankle_pitch_joint">R ankle_pitch</span></td><td>1</td>
+    <td data-value="0.004758143629904904" title="0.2726°">0.004758</td>
+    <td data-value="0">없음</td></tr><tr data-model="public_stair" data-eid="B_cont_14x30" data-reason="course_exit"
+       data-gain="0" data-loss="0" data-micro="0" data-knee="0" data-touch="1">
+    <th scope="row">public_stair</th><td class="course" title="B_cont_14x30">B 연속 14×30</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag course_exit">코스 이탈</span></td><td>넘어짐</td>
+    <td data-value="6.934">6.934</td>
+    <td data-value="0.875">7/8</td>
+    <td data-value="0.0181775829242784" title="0.018177583 rad · 1.04150°">0.018178</td>
+    <td><span title="left_ankle_pitch_joint">L ankle_pitch</span></td><td>62</td>
+    <td data-value="0.10372688396660903" title="5.9431°">0.103727</td>
+    <td data-value="0">없음</td><td>45</td><td class="trip">—</td>
+    <td data-value="0.006202228174052471" title="0.006202228 rad · 0.35536°">0.006202</td>
+    <td><span title="left_ankle_pitch_joint">L ankle_pitch</span></td><td>1</td>
+    <td data-value="0.10373597796003167" title="5.9436°">0.103736</td>
+    <td data-value="0">없음</td></tr><tr data-model="public_stair" data-eid="C2_down_17x33_low_friction" data-reason="hardware_limit"
+       data-gain="0" data-loss="0" data-micro="0" data-knee="0" data-touch="1">
+    <th scope="row">public_stair</th><td class="course" title="C2_down_17x33_low_friction">C2 하행 17×33 · 저마찰</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag hardware_limit">한계 종료</span></td><td>코스 이탈</td>
+    <td data-value="3.152">3.152</td>
+    <td data-value="0.25">1/4</td>
+    <td data-value="0.05147741252206284" title="0.051477413 rad · 2.94944°">0.051477</td>
+    <td><span title="left_ankle_pitch_joint">L ankle_pitch</span></td><td>17</td>
+    <td data-value="0.14802447328388782" title="8.4812°">0.148024</td>
+    <td data-value="0">없음</td><td>9</td><td class="trip">각도 0.05 rad 초과 · L ankle_pitch</td>
+    <td data-value="0.002414863584307314" title="0.002414864 rad · 0.13836°">0.002415</td>
+    <td><span title="left_ankle_pitch_joint">L ankle_pitch</span></td><td>1</td>
+    <td data-value="0.14802447328388782" title="8.4812°">0.148024</td>
+    <td data-value="0">없음</td></tr><tr data-model="public_stair" data-eid="C2_up_17x33_depth_delay_1f" data-reason="hardware_limit"
+       data-gain="0" data-loss="0" data-micro="0" data-knee="0" data-touch="1">
+    <th scope="row">public_stair</th><td class="course" title="C2_up_17x33_depth_delay_1f">C2 상행 17×33 · 깊이 지연</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag hardware_limit">한계 종료</span></td><td>넘어짐</td>
+    <td data-value="4.534">4.534</td>
+    <td data-value="1.0">4/4</td>
+    <td data-value="0.05297363552670631" title="0.052973636 rad · 3.03517°">0.052974</td>
+    <td><span title="right_ankle_pitch_joint">R ankle_pitch</span></td><td>5</td>
+    <td data-value="0.06570845470597661" title="3.7648°">0.065708</td>
+    <td data-value="0">없음</td><td>5</td><td class="trip">각도 0.05 rad 초과 · R ankle_pitch</td>
+    <td data-value="0.005299561618951176" title="0.005299562 rad · 0.30364°">0.005300</td>
+    <td><span title="right_ankle_pitch_joint">R ankle_pitch</span></td><td>1</td>
+    <td data-value="0.06628244711303695" title="3.7977°">0.066282</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu0_u100" data-eid="A_up_17x33_center" data-reason="complete"
+       data-gain="1" data-loss="0" data-micro="0" data-knee="0" data-touch="0">
+    <th scope="row">GPU 0 U100</th><td class="course" title="A_up_17x33_center">A 상행 17×33</td>
+    <td><span class="tag course_exit">코스 이탈</span></td><td><span class="tag complete">완주</span></td><td>완주</td>
+    <td data-value="7.914">7.914</td>
+    <td data-value="1.0">4/4</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.045293958604411676" title="2.5952°">0.045294</td>
+    <td data-value="0">없음</td><td>0</td><td class="trip">—</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.04142046877089067" title="2.3732°">0.041420</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu0_u100" data-eid="A_down_17x33_center" data-reason="hardware_limit"
+       data-gain="0" data-loss="1" data-micro="0" data-knee="0" data-touch="1">
+    <th scope="row">GPU 0 U100</th><td class="course" title="A_down_17x33_center">A 하행 17×33</td>
+    <td><span class="tag complete">완주</span></td><td><span class="tag hardware_limit">한계 종료</span></td><td>완주</td>
+    <td data-value="4.19">4.190</td>
+    <td data-value="0.75">3/4</td>
+    <td data-value="0.05135821356535819" title="0.051358214 rad · 2.94261°">0.051358</td>
+    <td><span title="right_ankle_pitch_joint">R ankle_pitch</span></td><td>6</td>
+    <td data-value="0.13207325842085382" title="7.5672°">0.132073</td>
+    <td data-value="0">없음</td><td>6</td><td class="trip">각도 0.05 rad 초과 · R ankle_pitch</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.13207325842085382" title="7.5672°">0.132073</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu0_u100" data-eid="B_up_14x30" data-reason="complete"
+       data-gain="0" data-loss="0" data-micro="0" data-knee="0" data-touch="0">
+    <th scope="row">GPU 0 U100</th><td class="course" title="B_up_14x30">B 상행 14×30</td>
+    <td><span class="tag complete">완주</span></td><td><span class="tag complete">완주</span></td><td>완주</td>
+    <td data-value="7.028">7.028</td>
+    <td data-value="1.0">4/4</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.04083928467142401" title="2.3399°">0.040839</td>
+    <td data-value="0">없음</td><td>0</td><td class="trip">—</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.03814148524729704" title="2.1853°">0.038141</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu0_u100" data-eid="B_up_19x29" data-reason="complete"
+       data-gain="0" data-loss="0" data-micro="0" data-knee="0" data-touch="0">
+    <th scope="row">GPU 0 U100</th><td class="course" title="B_up_19x29">B 상행 19×29</td>
+    <td><span class="tag complete">완주</span></td><td><span class="tag complete">완주</span></td><td>완주</td>
+    <td data-value="7.074">7.074</td>
+    <td data-value="1.0">4/4</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.01893545461392476" title="1.0849°">0.018935</td>
+    <td data-value="0">없음</td><td>0</td><td class="trip">—</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.016285533394378923" title="0.9331°">0.016286</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu0_u100" data-eid="B_up_24x28" data-reason="hardware_limit"
+       data-gain="0" data-loss="0" data-micro="0" data-knee="1" data-touch="1">
+    <th scope="row">GPU 0 U100</th><td class="course" title="B_up_24x28">B 상행 24×28</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag hardware_limit">한계 종료</span></td><td>넘어짐</td>
+    <td data-value="5.162">5.162</td>
+    <td data-value="0.5">2/4</td>
+    <td data-value="0.05522428736706941" title="0.055224287 rad · 3.16412°">0.055224</td>
+    <td><span title="left_ankle_pitch_joint">L ankle_pitch</span></td><td>145</td>
+    <td data-value="-0.09402726722449561" title="-5.3874°">-0.094027</td>
+    <td data-value="1"><span class="warn">진입</span></td><td>103</td><td class="trip">각도 0.05 rad 초과 · L ankle_pitch</td>
+    <td data-value="7.454526002158551e-06" title="0.000007455 rad · 0.00043°">0.000007</td>
+    <td><span title="left_knee_joint">L knee</span></td><td>1</td>
+    <td data-value="-7.454526002158551e-06" title="-0.0004°">-0.000007</td>
+    <td data-value="1"><span class="warn">진입</span></td></tr><tr data-model="gpu0_u100" data-eid="B_cont_14x30" data-reason="complete"
+       data-gain="1" data-loss="0" data-micro="0" data-knee="0" data-touch="0">
+    <th scope="row">GPU 0 U100</th><td class="course" title="B_cont_14x30">B 연속 14×30</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag complete">완주</span></td><td>완주</td>
+    <td data-value="10.242">10.242</td>
+    <td data-value="1.0">8/8</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.04548031416566956" title="2.6058°">0.045480</td>
+    <td data-value="0">없음</td><td>0</td><td class="trip">—</td>
+    <td data-value="0.001438005173399759" title="0.001438005 rad · 0.08239°">0.001438</td>
+    <td><span title="left_ankle_roll_joint">L ankle_roll</span></td><td>1</td>
+    <td data-value="0.038913568826855656" title="2.2296°">0.038914</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu0_u100" data-eid="C2_down_17x33_low_friction" data-reason="complete"
+       data-gain="1" data-loss="0" data-micro="0" data-knee="0" data-touch="1">
+    <th scope="row">GPU 0 U100</th><td class="course" title="C2_down_17x33_low_friction">C2 하행 17×33 · 저마찰</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag complete">완주</span></td><td>완주</td>
+    <td data-value="7.09">7.090</td>
+    <td data-value="1.0">4/4</td>
+    <td data-value="0.040820727600735573" title="0.040820728 rad · 2.33886°">0.040821</td>
+    <td><span title="right_ankle_roll_joint">R ankle_roll</span></td><td>57</td>
+    <td data-value="0.1287151223477311" title="7.3748°">0.128715</td>
+    <td data-value="0">없음</td><td>57</td><td class="trip">—</td>
+    <td data-value="0.000546289134806921" title="0.000546289 rad · 0.03130°">0.000546</td>
+    <td><span title="right_ankle_roll_joint">R ankle_roll</span></td><td>1</td>
+    <td data-value="0.12895874517309142" title="7.3888°">0.128959</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu0_u100" data-eid="C2_up_17x33_depth_delay_1f" data-reason="complete"
+       data-gain="1" data-loss="0" data-micro="0" data-knee="0" data-touch="1">
+    <th scope="row">GPU 0 U100</th><td class="course" title="C2_up_17x33_depth_delay_1f">C2 상행 17×33 · 깊이 지연</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag complete">완주</span></td><td>완주</td>
+    <td data-value="7.304">7.304</td>
+    <td data-value="1.0">4/4</td>
+    <td data-value="0.017692327652877426" title="0.017692328 rad · 1.01370°">0.017692</td>
+    <td><span title="left_ankle_roll_joint">L ankle_roll</span></td><td>45</td>
+    <td data-value="0.048202964085827985" title="2.7618°">0.048203</td>
+    <td data-value="0">없음</td><td>45</td><td class="trip">—</td>
+    <td data-value="0.0002177733955034955" title="0.000217773 rad · 0.01248°">0.000218</td>
+    <td><span title="left_ankle_roll_joint">L ankle_roll</span></td><td>1</td>
+    <td data-value="0.04899346655639841" title="2.8071°">0.048993</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu0_u200" data-eid="A_up_17x33_center" data-reason="hardware_limit"
+       data-gain="0" data-loss="0" data-micro="1" data-knee="0" data-touch="1">
+    <th scope="row">GPU 0 U200</th><td class="course" title="A_up_17x33_center">A 상행 17×33</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag hardware_limit">한계 종료</span></td><td>완주</td>
+    <td data-value="9.454">9.454</td>
+    <td data-value="1.0">4/4</td>
+    <td data-value="0.05281340243803401" title="0.052813402 rad · 3.02599°">0.052813</td>
+    <td><span title="right_knee_joint">R knee</span></td><td>189</td>
+    <td data-value="0.0659267626599047" title="3.7773°">0.065927</td>
+    <td data-value="0">없음</td><td>117</td><td class="trip">각도 0.05 rad 초과 · R knee</td>
+    <td data-value="0.0010537221803760821" title="0.001053722 rad · 0.06037°">0.001054</td>
+    <td><span title="left_ankle_roll_joint">L ankle_roll</span></td><td>1</td>
+    <td data-value="0.07200684318555894" title="4.1257°">0.072007</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu0_u200" data-eid="A_down_17x33_center" data-reason="complete"
+       data-gain="1" data-loss="0" data-micro="1" data-knee="0" data-touch="1">
+    <th scope="row">GPU 0 U200</th><td class="course" title="A_down_17x33_center">A 하행 17×33</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag complete">완주</span></td><td>완주</td>
+    <td data-value="7.102">7.102</td>
+    <td data-value="1.0">4/4</td>
+    <td data-value="0.005998582311225242" title="0.005998582 rad · 0.34369°">0.005999</td>
+    <td><span title="right_ankle_roll_joint">R ankle_roll</span></td><td>76</td>
+    <td data-value="0.06860924052703271" title="3.9310°">0.068609</td>
+    <td data-value="0">없음</td><td>46</td><td class="trip">—</td>
+    <td data-value="0.00019145645784984788" title="0.000191456 rad · 0.01097°">0.000191</td>
+    <td><span title="right_ankle_roll_joint">R ankle_roll</span></td><td>1</td>
+    <td data-value="0.078176320559869" title="4.4792°">0.078176</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu0_u200" data-eid="B_up_14x30" data-reason="complete"
+       data-gain="0" data-loss="0" data-micro="0" data-knee="0" data-touch="1">
+    <th scope="row">GPU 0 U200</th><td class="course" title="B_up_14x30">B 상행 14×30</td>
+    <td><span class="tag complete">완주</span></td><td><span class="tag complete">완주</span></td><td>완주</td>
+    <td data-value="7.162">7.162</td>
+    <td data-value="1.0">4/4</td>
+    <td data-value="0.003858237092999761" title="0.003858237 rad · 0.22106°">0.003858</td>
+    <td><span title="left_ankle_roll_joint">L ankle_roll</span></td><td>20</td>
+    <td data-value="0.06680220527965816" title="3.8275°">0.066802</td>
+    <td data-value="0">없음</td><td>20</td><td class="trip">—</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.06408399530561408" title="3.6717°">0.064084</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu0_u200" data-eid="B_up_19x29" data-reason="course_exit"
+       data-gain="0" data-loss="0" data-micro="1" data-knee="1" data-touch="1">
+    <th scope="row">GPU 0 U200</th><td class="course" title="B_up_19x29">B 상행 19×29</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag course_exit">코스 이탈</span></td><td>완주</td>
+    <td data-value="7.832">7.832</td>
+    <td data-value="1.0">4/4</td>
+    <td data-value="0.037356233550650875" title="0.037356234 rad · 2.14035°">0.037356</td>
+    <td><span title="left_ankle_roll_joint">L ankle_roll</span></td><td>76</td>
+    <td data-value="-0.060673503549512196" title="-3.4763°">-0.060674</td>
+    <td data-value="1"><span class="warn">진입</span></td><td>35</td><td class="trip">—</td>
+    <td data-value="0.00025941449146643647" title="0.000259414 rad · 0.01486°">0.000259</td>
+    <td><span title="left_ankle_roll_joint">L ankle_roll</span></td><td>1</td>
+    <td data-value="0.06239241745620596" title="3.5748°">0.062392</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu0_u200" data-eid="B_up_24x28" data-reason="fall"
+       data-gain="0" data-loss="0" data-micro="1" data-knee="1" data-touch="1">
+    <th scope="row">GPU 0 U200</th><td class="course" title="B_up_24x28">B 상행 24×28</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag fall">넘어짐</span></td><td>넘어짐</td>
+    <td data-value="6.48">6.480</td>
+    <td data-value="0.75">3/4</td>
+    <td data-value="0.014944931169571407" title="0.014944931 rad · 0.85628°">0.014945</td>
+    <td><span title="waist_roll_joint">waist_roll</span></td><td>170</td>
+    <td data-value="-0.022308734651066506" title="-1.2782°">-0.022309</td>
+    <td data-value="1"><span class="warn">진입</span></td><td>80</td><td class="trip">—</td>
+    <td data-value="0.0003915633442386961" title="0.000391563 rad · 0.02243°">0.000392</td>
+    <td><span title="right_knee_joint">R knee</span></td><td>1</td>
+    <td data-value="-0.0003915633442386961" title="-0.0224°">-0.000392</td>
+    <td data-value="1"><span class="warn">진입</span></td></tr><tr data-model="gpu0_u200" data-eid="B_cont_14x30" data-reason="complete"
+       data-gain="1" data-loss="0" data-micro="1" data-knee="0" data-touch="1">
+    <th scope="row">GPU 0 U200</th><td class="course" title="B_cont_14x30">B 연속 14×30</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag complete">완주</span></td><td>완주</td>
+    <td data-value="10.212">10.212</td>
+    <td data-value="1.0">8/8</td>
+    <td data-value="0.02768790340024374" title="0.027687903 rad · 1.58640°">0.027688</td>
+    <td><span title="left_ankle_roll_joint">L ankle_roll</span></td><td>79</td>
+    <td data-value="0.055236711701863346" title="3.1648°">0.055237</td>
+    <td data-value="0">없음</td><td>57</td><td class="trip">—</td>
+    <td data-value="0.0004898281073407174" title="0.000489828 rad · 0.02807°">0.000490</td>
+    <td><span title="right_ankle_roll_joint">R ankle_roll</span></td><td>1</td>
+    <td data-value="0.06232456925624068" title="3.5709°">0.062325</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu0_u200" data-eid="C2_down_17x33_low_friction" data-reason="complete"
+       data-gain="1" data-loss="0" data-micro="1" data-knee="0" data-touch="1">
+    <th scope="row">GPU 0 U200</th><td class="course" title="C2_down_17x33_low_friction">C2 하행 17×33 · 저마찰</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag complete">완주</span></td><td>완주</td>
+    <td data-value="7.09">7.090</td>
+    <td data-value="1.0">4/4</td>
+    <td data-value="0.04434931994954544" title="0.044349320 rad · 2.54103°">0.044349</td>
+    <td><span title="right_ankle_roll_joint">R ankle_roll</span></td><td>156</td>
+    <td data-value="0.07604764803048206" title="4.3572°">0.076048</td>
+    <td data-value="0">없음</td><td>74</td><td class="trip">—</td>
+    <td data-value="0.0007292832055762477" title="0.000729283 rad · 0.04178°">0.000729</td>
+    <td><span title="right_ankle_roll_joint">R ankle_roll</span></td><td>1</td>
+    <td data-value="0.07673960042519719" title="4.3969°">0.076740</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu0_u200" data-eid="C2_up_17x33_depth_delay_1f" data-reason="hardware_limit"
+       data-gain="0" data-loss="1" data-micro="0" data-knee="0" data-touch="1">
+    <th scope="row">GPU 0 U200</th><td class="course" title="C2_up_17x33_depth_delay_1f">C2 상행 17×33 · 깊이 지연</td>
+    <td><span class="tag complete">완주</span></td><td><span class="tag hardware_limit">한계 종료</span></td><td>완주</td>
+    <td data-value="6.716">6.716</td>
+    <td data-value="1.0">4/4</td>
+    <td data-value="0.04639271891600627" title="0.046392719 rad · 2.65811°">0.046393</td>
+    <td><span title="right_ankle_pitch_joint">R ankle_pitch</span></td><td>178</td>
+    <td data-value="0.06867477316507153" title="3.9348°">0.068675</td>
+    <td data-value="0">없음</td><td>150</td><td class="trip">각도 150틱 · R ankle_pitch</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.07334399032341013" title="4.2023°">0.073344</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu1_u100" data-eid="A_up_17x33_center" data-reason="complete"
+       data-gain="1" data-loss="0" data-micro="0" data-knee="0" data-touch="0">
+    <th scope="row">GPU 1 U100</th><td class="course" title="A_up_17x33_center">A 상행 17×33</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag complete">완주</span></td><td>완주</td>
+    <td data-value="7.552">7.552</td>
+    <td data-value="1.0">4/4</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.0602648338934396" title="3.4529°">0.060265</td>
+    <td data-value="0">없음</td><td>0</td><td class="trip">—</td>
+    <td data-value="0.0004569147442174959" title="0.000456915 rad · 0.02618°">0.000457</td>
+    <td><span title="waist_pitch_joint">waist_pitch</span></td><td>1</td>
+    <td data-value="0.058644576822794864" title="3.3601°">0.058645</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu1_u100" data-eid="A_down_17x33_center" data-reason="hardware_limit"
+       data-gain="0" data-loss="0" data-micro="0" data-knee="0" data-touch="1">
+    <th scope="row">GPU 1 U100</th><td class="course" title="A_down_17x33_center">A 하행 17×33</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag hardware_limit">한계 종료</span></td><td>완주</td>
+    <td data-value="2.996">2.996</td>
+    <td data-value="0.25">1/4</td>
+    <td data-value="0.05113102225616206" title="0.051131022 rad · 2.92959°">0.051131</td>
+    <td><span title="left_ankle_pitch_joint">L ankle_pitch</span></td><td>9</td>
+    <td data-value="0.1359289824955175" title="7.7882°">0.135929</td>
+    <td data-value="0">없음</td><td>9</td><td class="trip">각도 0.05 rad 초과 · L ankle_pitch</td>
+    <td data-value="0.007842344066663953" title="0.007842344 rad · 0.44933°">0.007842</td>
+    <td><span title="left_ankle_pitch_joint">L ankle_pitch</span></td><td>1</td>
+    <td data-value="0.13589410127799353" title="7.7862°">0.135894</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu1_u100" data-eid="B_up_14x30" data-reason="complete"
+       data-gain="0" data-loss="0" data-micro="0" data-knee="0" data-touch="1">
+    <th scope="row">GPU 1 U100</th><td class="course" title="B_up_14x30">B 상행 14×30</td>
+    <td><span class="tag complete">완주</span></td><td><span class="tag complete">완주</span></td><td>완주</td>
+    <td data-value="6.98">6.980</td>
+    <td data-value="1.0">4/4</td>
+    <td data-value="0.015047978547303553" title="0.015047979 rad · 0.86219°">0.015048</td>
+    <td><span title="left_ankle_roll_joint">L ankle_roll</span></td><td>33</td>
+    <td data-value="0.04448267989244053" title="2.5487°">0.044483</td>
+    <td data-value="0">없음</td><td>33</td><td class="trip">—</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.0445142046587728" title="2.5505°">0.044514</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu1_u100" data-eid="B_up_19x29" data-reason="complete"
+       data-gain="0" data-loss="0" data-micro="0" data-knee="0" data-touch="0">
+    <th scope="row">GPU 1 U100</th><td class="course" title="B_up_19x29">B 상행 19×29</td>
+    <td><span class="tag complete">완주</span></td><td><span class="tag complete">완주</span></td><td>완주</td>
+    <td data-value="7.23">7.230</td>
+    <td data-value="1.0">4/4</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.03446622467188697" title="1.9748°">0.034466</td>
+    <td data-value="0">없음</td><td>0</td><td class="trip">—</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.027936935841219014" title="1.6007°">0.027937</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu1_u100" data-eid="B_up_24x28" data-reason="fall"
+       data-gain="0" data-loss="0" data-micro="0" data-knee="1" data-touch="1">
+    <th scope="row">GPU 1 U100</th><td class="course" title="B_up_24x28">B 상행 24×28</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag fall">넘어짐</span></td><td>코스 이탈</td>
+    <td data-value="5.22">5.220</td>
+    <td data-value="0.5">2/4</td>
+    <td data-value="0.016774996360529704" title="0.016774996 rad · 0.96114°">0.016775</td>
+    <td><span title="waist_roll_joint">waist_roll</span></td><td>52</td>
+    <td data-value="-0.054760353885633106" title="-3.1375°">-0.054760</td>
+    <td data-value="1"><span class="warn">진입</span></td><td>52</td><td class="trip">—</td>
+    <td data-value="0.002047281338171096" title="0.002047281 rad · 0.11730°">0.002047</td>
+    <td><span title="right_knee_joint">R knee</span></td><td>1</td>
+    <td data-value="-0.002047281338171096" title="-0.1173°">-0.002047</td>
+    <td data-value="1"><span class="warn">진입</span></td></tr><tr data-model="gpu1_u100" data-eid="B_cont_14x30" data-reason="complete"
+       data-gain="0" data-loss="0" data-micro="0" data-knee="0" data-touch="0">
+    <th scope="row">GPU 1 U100</th><td class="course" title="B_cont_14x30">B 연속 14×30</td>
+    <td><span class="tag complete">완주</span></td><td><span class="tag complete">완주</span></td><td>완주</td>
+    <td data-value="10.632">10.632</td>
+    <td data-value="1.0">8/8</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.043674579820523085" title="2.5024°">0.043675</td>
+    <td data-value="0">없음</td><td>0</td><td class="trip">—</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.043674579820523085" title="2.5024°">0.043675</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu1_u100" data-eid="C2_down_17x33_low_friction" data-reason="hardware_limit"
+       data-gain="0" data-loss="0" data-micro="0" data-knee="0" data-touch="1">
+    <th scope="row">GPU 1 U100</th><td class="course" title="C2_down_17x33_low_friction">C2 하행 17×33 · 저마찰</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag hardware_limit">한계 종료</span></td><td>코스 이탈</td>
+    <td data-value="3.01">3.010</td>
+    <td data-value="0.25">1/4</td>
+    <td data-value="0.052276611795368466" title="0.052276612 rad · 2.99523°">0.052277</td>
+    <td><span title="left_ankle_pitch_joint">L ankle_pitch</span></td><td>6</td>
+    <td data-value="0.13215775874041039" title="7.5721°">0.132158</td>
+    <td data-value="0">없음</td><td>6</td><td class="trip">각도 0.05 rad 초과 · L ankle_pitch</td>
+    <td data-value="0.006742355503570385" title="0.006742356 rad · 0.38631°">0.006742</td>
+    <td><span title="left_ankle_pitch_joint">L ankle_pitch</span></td><td>1</td>
+    <td data-value="0.13215775874041039" title="7.5721°">0.132158</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu1_u100" data-eid="C2_up_17x33_depth_delay_1f" data-reason="complete"
+       data-gain="1" data-loss="0" data-micro="0" data-knee="0" data-touch="0">
+    <th scope="row">GPU 1 U100</th><td class="course" title="C2_up_17x33_depth_delay_1f">C2 상행 17×33 · 깊이 지연</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag complete">완주</span></td><td>완주</td>
+    <td data-value="7.508">7.508</td>
+    <td data-value="1.0">4/4</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.06534103772703669" title="3.7438°">0.065341</td>
+    <td data-value="0">없음</td><td>0</td><td class="trip">—</td>
+    <td data-value="0.001405538700395892" title="0.001405539 rad · 0.08053°">0.001406</td>
+    <td><span title="left_ankle_roll_joint">L ankle_roll</span></td><td>1</td>
+    <td data-value="0.06494548123095224" title="3.7211°">0.064945</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu1_u200" data-eid="A_up_17x33_center" data-reason="complete"
+       data-gain="1" data-loss="0" data-micro="1" data-knee="0" data-touch="0">
+    <th scope="row">GPU 1 U200</th><td class="course" title="A_up_17x33_center">A 상행 17×33</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag complete">완주</span></td><td>완주</td>
+    <td data-value="7.542">7.542</td>
+    <td data-value="1.0">4/4</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.01878132507466699" title="1.0761°">0.018781</td>
+    <td data-value="0">없음</td><td>0</td><td class="trip">—</td>
+    <td data-value="0.0001263676351282439" title="0.000126368 rad · 0.00724°">0.000126</td>
+    <td><span title="left_ankle_roll_joint">L ankle_roll</span></td><td>1</td>
+    <td data-value="0.01878132507466699" title="1.0761°">0.018781</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu1_u200" data-eid="A_down_17x33_center" data-reason="hardware_limit"
+       data-gain="0" data-loss="0" data-micro="1" data-knee="0" data-touch="1">
+    <th scope="row">GPU 1 U200</th><td class="course" title="A_down_17x33_center">A 하행 17×33</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag hardware_limit">한계 종료</span></td><td>완주</td>
+    <td data-value="2.958">2.958</td>
+    <td data-value="0.25">1/4</td>
+    <td data-value="0.057458268879932106" title="0.057458269 rad · 3.29212°">0.057458</td>
+    <td><span title="left_ankle_pitch_joint">L ankle_pitch</span></td><td>24</td>
+    <td data-value="0.14484043558590542" title="8.2987°">0.144840</td>
+    <td data-value="0">없음</td><td>19</td><td class="trip">각도 0.05 rad 초과 · L ankle_pitch</td>
+    <td data-value="0.0009720287674789829" title="0.000972029 rad · 0.05569°">0.000972</td>
+    <td><span title="right_ankle_roll_joint">R ankle_roll</span></td><td>1</td>
+    <td data-value="0.14484043558590542" title="8.2987°">0.144840</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu1_u200" data-eid="B_up_14x30" data-reason="complete"
+       data-gain="0" data-loss="0" data-micro="0" data-knee="0" data-touch="0">
+    <th scope="row">GPU 1 U200</th><td class="course" title="B_up_14x30">B 상행 14×30</td>
+    <td><span class="tag complete">완주</span></td><td><span class="tag complete">완주</span></td><td>완주</td>
+    <td data-value="7.014">7.014</td>
+    <td data-value="1.0">4/4</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.0020169130135645756" title="0.1156°">0.002017</td>
+    <td data-value="0">없음</td><td>0</td><td class="trip">—</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.0020169130135645756" title="0.1156°">0.002017</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu1_u200" data-eid="B_up_19x29" data-reason="complete"
+       data-gain="1" data-loss="0" data-micro="1" data-knee="1" data-touch="0">
+    <th scope="row">GPU 1 U200</th><td class="course" title="B_up_19x29">B 상행 19×29</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag complete">완주</span></td><td>완주</td>
+    <td data-value="8.486">8.486</td>
+    <td data-value="1.0">4/4</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="-0.06491156676927395" title="-3.7192°">-0.064912</td>
+    <td data-value="1"><span class="warn">진입</span></td><td>0</td><td class="trip">—</td>
+    <td data-value="0.00043252381765956915" title="0.000432524 rad · 0.02478°">0.000433</td>
+    <td><span title="left_ankle_roll_joint">L ankle_roll</span></td><td>1</td>
+    <td data-value="0.012100883224502586" title="0.6933°">0.012101</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu1_u200" data-eid="B_up_24x28" data-reason="hardware_limit"
+       data-gain="0" data-loss="0" data-micro="1" data-knee="1" data-touch="1">
+    <th scope="row">GPU 1 U200</th><td class="course" title="B_up_24x28">B 상행 24×28</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag hardware_limit">한계 종료</span></td><td>코스 이탈</td>
+    <td data-value="5.282">5.282</td>
+    <td data-value="0.5">2/4</td>
+    <td data-value="0.06124360004921481" title="0.061243600 rad · 3.50900°">0.061244</td>
+    <td><span title="left_ankle_pitch_joint">L ankle_pitch</span></td><td>101</td>
+    <td data-value="-0.05284842718940282" title="-3.0280°">-0.052848</td>
+    <td data-value="1"><span class="warn">진입</span></td><td>97</td><td class="trip">각도 0.05 rad 초과 · L ankle_pitch</td>
+    <td data-value="0.001893019438027872" title="0.001893019 rad · 0.10846°">0.001893</td>
+    <td><span title="right_knee_joint">R knee</span></td><td>1</td>
+    <td data-value="-0.001893019438027872" title="-0.1085°">-0.001893</td>
+    <td data-value="1"><span class="warn">진입</span></td></tr><tr data-model="gpu1_u200" data-eid="B_cont_14x30" data-reason="complete"
+       data-gain="0" data-loss="0" data-micro="0" data-knee="0" data-touch="0">
+    <th scope="row">GPU 1 U200</th><td class="course" title="B_cont_14x30">B 연속 14×30</td>
+    <td><span class="tag complete">완주</span></td><td><span class="tag complete">완주</span></td><td>코스 이탈</td>
+    <td data-value="10.346">10.346</td>
+    <td data-value="1.0">8/8</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.01510692482167292" title="0.8656°">0.015107</td>
+    <td data-value="0">없음</td><td>0</td><td class="trip">—</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.015149287926916569" title="0.8680°">0.015149</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu1_u200" data-eid="C2_down_17x33_low_friction" data-reason="hardware_limit"
+       data-gain="0" data-loss="0" data-micro="1" data-knee="0" data-touch="1">
+    <th scope="row">GPU 1 U200</th><td class="course" title="C2_down_17x33_low_friction">C2 하행 17×33 · 저마찰</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag hardware_limit">한계 종료</span></td><td>완주</td>
+    <td data-value="2.978">2.978</td>
+    <td data-value="0.25">1/4</td>
+    <td data-value="0.05208351043809378" title="0.052083510 rad · 2.98417°">0.052084</td>
+    <td><span title="left_ankle_pitch_joint">L ankle_pitch</span></td><td>45</td>
+    <td data-value="0.1411404857535975" title="8.0868°">0.141140</td>
+    <td data-value="0">없음</td><td>40</td><td class="trip">각도 0.05 rad 초과 · L ankle_pitch</td>
+    <td data-value="0.002822306624697346" title="0.002822307 rad · 0.16171°">0.002822</td>
+    <td><span title="right_ankle_roll_joint">R ankle_roll</span></td><td>1</td>
+    <td data-value="0.14090507163479346" title="8.0733°">0.140905</td>
+    <td data-value="0">없음</td></tr><tr data-model="gpu1_u200" data-eid="C2_up_17x33_depth_delay_1f" data-reason="complete"
+       data-gain="1" data-loss="0" data-micro="1" data-knee="0" data-touch="0">
+    <th scope="row">GPU 1 U200</th><td class="course" title="C2_up_17x33_depth_delay_1f">C2 상행 17×33 · 깊이 지연</td>
+    <td><span class="tag hardware_limit">한계 종료</span></td><td><span class="tag complete">완주</span></td><td>완주</td>
+    <td data-value="7.722">7.722</td>
+    <td data-value="1.0">4/4</td>
+    <td data-value="0.0" title="0.000000000 rad · 0.00000°">0.000000</td>
+    <td><span title="">—</span></td><td>0</td>
+    <td data-value="0.052728597071131665" title="3.0211°">0.052729</td>
+    <td data-value="0">없음</td><td>0</td><td class="trip">—</td>
+    <td data-value="0.0004301793471862547" title="0.000430179 rad · 0.02465°">0.000430</td>
+    <td><span title="left_ankle_roll_joint">L ankle_roll</span></td><td>1</td>
+    <td data-value="0.03829338269924861" title="2.1940°">0.038293</td>
+    <td data-value="0">없음</td></tr></tbody></table>
+<p id="empty" hidden>조건에 맞는 에피소드가 없습니다.</p></div></section>
+<section id="method" class="panel"><h2>판정 기준과 해석</h2>
+<p><b>기존 strict</b>는 2 ms 물리 스텝에서 관절각·속도·토크 제한을 한 번이라도 넘으면 종료합니다. 무릎 하한은 0°이며 목표각 변화율 제한을 적용했습니다.</p>
+<p><b>통일 기준</b>은 같은 관절이 URDF 각도 범위를 0.05 rad보다 크게 벗어나거나 범위 밖에서 150틱(300 ms) 연속 머물면 종료합니다. 속도·토크는 각각 50틱(100 ms) 연속 초과 시 종료합니다. 범위 안으로 돌아오면 해당 카운터를 초기화합니다.</p>
+<p><b>제어와 물리</b>에서 무릎 물리 하한을 −0.087267 rad(약 −5°)로 낮추고 목표각 하한은 0°로 유지했습니다. 목표각 변화율 제한과 속도 한계에서 같은 방향으로 구동하는 토크 차단을 해제했습니다. PD 토크의 크기 제한은 유지했습니다. MuJoCo의 발목·무릎 관절 감쇠 0.05와 마찰 손실 0.2는 유지했습니다.</p>
+<p><b>안전 지표</b>에서 <code>max_joint_excess_rad</code>는 해당 판정 범위 밖으로 벗어난 각도의 최댓값이고 <code>max_excess_joint</code>는 그 관절입니다. <code>limit_touch_ticks</code>는 관절 하나 이상이 범위를 벗어난 물리 틱 수입니다. 여러 관절이 동시에 이탈해도 한 틱으로 세며 마지막 거부 틱도 포함합니다. 최장 연속 틱은 단일 관절 기준입니다. 무릎 최솟값은 좌우 중 작은 값이며 0° 미만 진입은 별도 경고입니다.</p>
+<p><b>완주</b>는 MuJoCo에서 모든 단을 순서대로 통과하고 도착 평지에서 500틱(1초) 연속 정지 조건을 충족하며 한계 종료가 없어야 인정했습니다. 일시적인 이탈은 완주해도 안전 지표에 남습니다.</p>
+<p><b>해석 시 유의점</b> · 같은 코스를 처음부터 다시 실행했습니다. 물리 한계와 제어도 함께 바뀌어 완주율 차이를 종료 조건 하나로 설명할 수 없습니다. Isaac과 MuJoCo에는 접촉 물리와 코스 통과·종료 판정 차이가 남아 있습니다.</p>
+</section></main><script>
+const $=id=>document.getElementById(id);
+const body=$('records'), rows=Array.from(body.rows), controls=['model','course','outcome','subset'];
+function filter(){
+  let n=0;
+  for(const row of rows){
+    const d=row.dataset, subset=$('subset').value;
+    row.hidden=Boolean(($('model').value&&$('model').value!==d.model)||
+      ($('course').value&&$('course').value!==d.eid)||($('outcome').value&&$('outcome').value!==d.reason)||
+      (subset&&d[subset]!=='1'));
+    if(!row.hidden)n++;
+  }
+  $('count').textContent=n+' / '+rows.length+'건';$('empty').hidden=n>0;
+  $('detail-box').scrollTop=0;
+}
+function reset(){
+  for(const key of controls)$(key).value='';
+  $('detail-box').scrollLeft=0;
+  document.querySelectorAll('[aria-sort]').forEach(el=>el.removeAttribute('aria-sort'));
+  body.append(...rows);
+  filter();
+}
+function focusRows(model,course,subset){
+  reset();$('model').value=model;$('course').value=course;$('subset').value=subset;filter();
+  $('details').scrollIntoView();$('detail-box').focus({preventScroll:true});
+}
+for(const key of controls)$(key).onchange=filter;
+$('reset').onclick=reset;
+$('previous').onchange=()=>{$('details').classList.toggle('compact',!$('previous').checked)};
+$('micro').onclick=()=>focusRows('','','micro');
+document.querySelectorAll('#matrix button').forEach(b=>b.onclick=()=>focusRows(b.dataset.model,b.dataset.eid,''));
+$('reference').onchange=()=>{
+  for(const name of ['isaac','strict'])document.querySelectorAll('#matrix .'+name).forEach(e=>e.hidden=$('reference').value!==name);
+};
+document.querySelectorAll('#details thead button').forEach(b=>b.onclick=()=>{
+  const h=b.parentElement,i=h.cellIndex;
+  const asc=h.getAttribute('aria-sort')!=='ascending';
+  document.querySelectorAll('[aria-sort]').forEach(el=>el.removeAttribute('aria-sort'));
+  h.setAttribute('aria-sort',asc?'ascending':'descending');
+  const value=row=>row.cells[i].dataset.value??row.cells[i].textContent.trim();
+  const sorted=rows.slice().sort((a,b)=>value(a).localeCompare(value(b),'ko',{numeric:true}));
+  if(rows.every(r=>Number.isFinite(Number(value(r)))))sorted.sort((a,b)=>Number(value(a))-Number(value(b)));
+  if(!asc)sorted.reverse();body.append(...sorted);$('detail-box').scrollTop=0;
+});
+filter();
+</script></body></html>

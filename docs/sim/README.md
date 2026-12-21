@@ -164,12 +164,15 @@ Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-unitree-29/stairs.xml`**을 
 
 ## 시뮬레이터 버전과 실행 환경
 
+[로컬 계단 8환경 비교 실행과 버전 확인](../../evaluation/local_mujoco/README.md) · [2026-12-16 결과](../../evaluation/local_mujoco/results/2026-12-16-u100/README.md)
+
 호스트 구성은 2026년 12월 3일에 확인했다. 12월 9일 계단 재현에서는 기존 12월 7일 이미지의 독립 컨테이너에서 MuJoCo 3.2.3, ONNX Runtime 1.17.3 CPU, Python 3.8.10, NumPy 1.24.4를 다시 확인했다. [버전 재확인 명령](reference.md#version-check) · [Dockerfile](../../simulation/mujoco/official/Dockerfile)
 
 | 항목 | 확인한 버전·구성 |
 | --- | --- |
 | GPU 0 고정 4단 PPO (2026-12-15) | 호스트 RTX A6000의 PCI `00000000:19:00.0`, 드라이버 580.178.04, VRAM 49,140 MiB. GPU 0 컨테이너 내부에서 Isaac Sim 5.1.0-rc.19, Isaac Lab 소스 2.3.0(패키지 0.47.1), PyTorch 2.7.0+cu128, Unitree RL Lab 0.2.1, ONNX Runtime 1.23.2, argcomplete 3.8.0을 확인했다. [환경 재확인](../../simulation/isaaclab/README.md#gpu0-runtime) · [17 cm × 33 cm 4단 양방향 학습](../../simulation/isaaclab/README.md#sequential-stair-ppo) · [검증 기록](../experiments/2026-12-15-gpu0-17x33/README.md) |
 | 순차 계단 PPO, 288레인 부분 리셋 (2026-12-15) | 서버 GPU는 RTX A6000, 드라이버는 580.178.04. 컨테이너는 Isaac Lab 소스 2.3.0, Isaac Sim 5.1.0-rc.19, PyTorch 2.7.0+cu128, CUDA 12.8. 업데이트당 120,960개 전이를 수집했다. [GPU 1 실행 방법](https://github.com/tokengeoji/g1-edu-loco/blob/c01a2f7d2c16bc98b0d7ed08a479c48dccc0da44/simulation/isaaclab/README.md#sequential-stair-ppo) · [PhysX 비교와 스모크 계측](../experiments/2026-12-14-sequential-stairs/vector-smoke.json) |
+| 로컬 3모델 평가 (2026-12-16) | 호스트 RTX 3080 12GB, 드라이버 595.99.02. 컨테이너 Isaac Sim 5.1.0-rc.19, Isaac Lab 2.3.0, PyTorch 2.7.0+cu128, unitree_rl_lab 0.2.1. PhysX와 Warp 양안 깊이로 기존 MuJoCo 3.2.3 결과를 비교했다. |
 | 안정 지지 PPO 스모크 (2026-12-13) | 컨테이너에서 확인한 RTX A6000, 드라이버 580.178.04, Isaac Lab 소스 2.3.0, Isaac Sim 5.1.0-rc.19, PyTorch 2.7.0+cu128. [재현 명령](../../simulation/isaaclab/README.md#안정-지지-보상으로-공개-stair-정책-추가학습) · [단별 보상과 스모크 측정](../experiments/2026-12-13-stable-step/README.md) |
 | 공식 Stair 추가학습 및 정체 비교 (2026-12-12) | RTX A6000, Isaac Lab 2.3.0, Isaac Sim 5.1.0-rc.19, PyTorch 2.7.0+cu128. 고정 정책 75조건 주행과 PhysX 관성·접지 판독을 수행했다. [설정·실행 결과](../experiments/2026-12-12-isaac-plateau-recovery/README.md) |
 | 계단 학습 준비 검증 (2026-12-10) | 기존 MuJoCo 3.2.3, ORT 1.17.3 CPU에서 추가 계단 폐루프 실행. 개발 PC 이식 검증은 Python 3.10.22, PyTorch 2.5.1+cu121, RTX 3080. 목표 A6000의 Isaac Lab 2.3.0 / Isaac Sim 5.1.0 구동은 미검증. [검증 결과·재현 명령](../experiments/2026-12-10-stair-rl-prep/preflight/README.md) |
