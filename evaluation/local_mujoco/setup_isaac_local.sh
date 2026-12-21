@@ -20,7 +20,7 @@ fi
 id="$(docker image inspect "$pinned" --format '{{.Id}}')"
 docker tag "$id" "$tag"
 if [[ ! -d .isaac/g1-edu-loco/.git ]]; then
-    git clone --depth=1 -b dev-gpu0 https://github.com/tokengeoji/g1-edu-loco.git .isaac/g1-edu-loco
+    git clone --depth=1 -b dev https://github.com/tokengeoji/g1-edu-loco.git .isaac/g1-edu-loco
 fi
 git -C .isaac/g1-edu-loco cat-file -e "$revision^{commit}" ||
     git -C .isaac/g1-edu-loco fetch --depth=1 origin "$revision"
@@ -54,9 +54,11 @@ for repo in g1-edu-loco unitree_rl_lab; do
     git config --global --add safe.directory "/workspace/local-eval/.isaac/$repo/.git"
 done
 if [[ ! -d g1-edu-loco/.git ]]; then
-    git clone --no-local --no-checkout -b dev-gpu0 /workspace/local-eval/.isaac/g1-edu-loco g1-edu-loco
-    git -C g1-edu-loco checkout -B dev-gpu0 "$PIN"
-    git -C g1-edu-loco remote set-url origin https://github.com/tokengeoji/g1-edu-loco.git
+    # The cached repository may be shallow or still have its historical branch.
+    git init -q -b dev g1-edu-loco
+    git -C g1-edu-loco fetch --no-tags --depth=1 /workspace/local-eval/.isaac/g1-edu-loco "$PIN"
+    git -C g1-edu-loco checkout --detach "$PIN"
+    git -C g1-edu-loco remote add origin https://github.com/tokengeoji/g1-edu-loco.git
 fi
 test "$(git -C g1-edu-loco rev-parse HEAD)" = "$PIN"
 test -z "$(git -C g1-edu-loco status --porcelain --untracked-files=no)"

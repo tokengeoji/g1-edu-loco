@@ -74,7 +74,7 @@ class SshSetupTest(unittest.TestCase):
         self.assertNotIn("--rm", work)
         self.assertEqual(work[work.index("--workdir") + 1], "/workspace")
         self.assertIn("git clone ", work[-1])
-        self.assertIn("--branch dev-gpu0 ", work[-1])
+        self.assertIn("--branch dev ", work[-1])
         self.assertIn("open_workspace.sh", work[-1])
         self.assertFalse((self.temp / "g1-edu-loco").exists())
         for flag in ("--privileged", "--mount", "-v", "--volume"):
@@ -103,7 +103,7 @@ class SshSetupTest(unittest.TestCase):
         (sdk / "prepare.sh").write_text('[[ ! -f "$TEST_FOLDER/offline" ]] || exit 19\n'
                                         'echo prepared >> "$TEST_FOLDER/prepare-calls"\n')
         git = ["git", "-C", str(remote)]
-        subprocess.run(git + ["init", "-q", "-b", "dev-gpu0"], env=self.env, check=True)
+        subprocess.run(git + ["init", "-q", "-b", "dev"], env=self.env, check=True)
         subprocess.run(git + ["add", "."], env=self.env, check=True)
         commit = ["-c", "user.name=fixture", "-c", "user.email=fixture@invalid", "commit", "-qm"]
         subprocess.run(git + commit + ["initial"], env=self.env, check=True)

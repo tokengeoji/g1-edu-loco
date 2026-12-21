@@ -166,7 +166,7 @@ def test_domain_composition_preserves_standalone_samples_and_restores_training_s
         def get_inertias(self):return self.inertia
         def set_masses(self,mass,indices):self.mass=mass
         def set_inertias(self,inertia,indices):self.inertia=inertia
-    env=SimpleNamespace(view=View(),indices=torch.arange(2),count=2,robot=SimpleNamespace(body_names=["a","b","c"]),
+    env=SimpleNamespace(view=View(),indices=torch.arange(2),count=2,device="cpu",robot=SimpleNamespace(body_names=["a","b","c"]),
                         joints=SimpleNamespace(kp=torch.ones(29),kd=torch.ones(29),names=list(map(str,range(29)))))
     domain=StairDomain(env,combo,[])
     nominal=[dict(x_m=.2,y_m=0.,yaw_rad=0.)]*2

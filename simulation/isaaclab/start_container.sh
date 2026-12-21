@@ -48,7 +48,7 @@ if [[ $("${remote[@]}" inspect --format '{{len .Mounts}}' "$name") != 0 ]]; then
 fi
 "${remote[@]}" start "$name"
 "${remote[@]}" exec "$name" bash -euc '
-    git clone --quiet --depth=1 --single-branch --branch dev-gpu0 \
+    git clone --quiet --depth=1 --single-branch --branch dev \
         https://github.com/tokengeoji/g1-edu-loco.git /workspace/g1-edu-loco
     test "$(git -C /workspace/g1-edu-loco rev-parse HEAD)" = "$G1_SOURCE_COMMIT"
     cd /workspace/g1-edu-loco

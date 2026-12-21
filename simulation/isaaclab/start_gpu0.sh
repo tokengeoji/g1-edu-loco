@@ -4,10 +4,10 @@
 set -euo pipefail
 source_id=${1:-jsj-g1-stair-a6000-1}
 target=jsj-g1-stair-a6000-0
-project=/workspace/g1-dev-gpu0
+project=/workspace/g1-edu-loco
 work=/workspace/g1-edu-loco
 image=$(docker inspect --type container -f '{{.Image}}' "$source_id")
-rev=$(docker exec "$source_id" git -C "$project" rev-parse refs/heads/dev-gpu0)
+rev=$(docker exec "$source_id" git -C "$project" rev-parse refs/heads/dev)
 [[ $image == sha256:* && $rev =~ ^[0-9a-f]{40}$ ]] || exit 2
 if ! docker container inspect "$target" >/dev/null 2>&1; then
     docker create --name "$target" --hostname g1-gpu0 --pull=never --platform linux/amd64 \
@@ -45,7 +45,10 @@ fi
 docker exec -w "$work" "$id" bash -euc '
     source simulation/isaaclab/workspace_gpu.sh
     test "$(git rev-parse HEAD)" = "$G1_SOURCE_COMMIT"
-    test "$(git branch --show-current)" = dev-gpu0
+    # The original immutable seed predates the dev branch migration.
+    if [[ "$G1_SOURCE_COMMIT" != ae6ca1fca820268c6a0c1fac09b74f916cbe5700 ]]; then
+        test "$(git branch --show-current)" = dev
+    fi
     if [[ ! -f /workspace/.jsj-g1-prepared-commit ]]; then
         for tool in codex/bin/codex agy python/bin/python3 Development_Settings/devctl; do
             ln -sfn "/workspace/tools/$tool" "/usr/local/bin/${tool##*/}"
@@ -65,6 +68,6 @@ docker exec -w "$work" "$id" bash -euc '
             simulation.isaaclab.test_stair_sequential_collect simulation.isaaclab.test_stair_sequential_sensors
         printf "%s\n" "$G1_SOURCE_COMMIT" > /workspace/.jsj-g1-prepared-commit
     fi
-    echo "Ready on $actual_gpu | dev-gpu0 | 4 up or 4 down, 17 cm rise, 33 cm tread"
+    echo "Ready on $actual_gpu | $G1_SOURCE_COMMIT | 4 up or 4 down, 17 cm rise, 33 cm tread"
 '
 exec docker exec -it -w "$work" "$id" bash -ec 'source simulation/isaaclab/workspace_gpu.sh && exec bash -i'

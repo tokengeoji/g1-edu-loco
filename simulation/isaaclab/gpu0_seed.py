@@ -53,7 +53,7 @@ def main():
     home = Path.home()
     with TemporaryDirectory() as directory:
         temp = Path(directory)
-        clone(ROOT, temp / "g1-edu-loco", "https://github.com/tokengeoji/g1-edu-loco.git", "dev-gpu0")
+        clone(ROOT, temp / "g1-edu-loco", "https://github.com/tokengeoji/g1-edu-loco.git", "dev")
         clone(WORK / "unitree_rl_lab", temp / "unitree_rl_lab", "https://github.com/unitreerobotics/unitree_rl_lab.git")
         with tarfile.open(fileobj=sys.stdout.buffer, mode="w|") as stream:
             for name in ("g1-edu-loco", "unitree_rl_lab"):

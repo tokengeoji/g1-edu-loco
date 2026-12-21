@@ -1,7 +1,7 @@
 <!-- Author: Codex (IIC) -->
 # GPU 0에서 G1 4단 계단 학습하기
 
-`dev-gpu0`의 기본 학습은 **4단 오르기와 4단 내려가기** 두 조건만 사용한다. 한 단의 높이는 17 cm, 진행 방향 발판 깊이는 33 cm다. 총 높이 차는 68 cm, 발판 네 개의 수평 길이는 132 cm다. 두 코스는 각자 출발 평지와 도착 평지가 있다.
+`dev`의 기본 학습은 **4단 오르기와 4단 내려가기** 두 조건만 사용한다. 한 단의 높이는 17 cm, 진행 방향 발판 깊이는 33 cm다. 총 높이 차는 68 cm, 발판 네 개의 수평 길이는 132 cm다. 두 코스는 각자 출발 평지와 도착 평지가 있다.
 
 <a id="gpu0-status"></a>
 
@@ -20,11 +20,11 @@
 
 ## 1. 학습 서버에서 GPU 0 터미널 열기
 
-**A6000 서버 호스트의 새 SSH 터미널**에서 아래 블록을 실행한다. 기존 GPU 1 컨테이너에 `/workspace/g1-dev-gpu0` 작업본이 있어야 한다. NVIDIA 이미지 이용 조건에 동의한 경우 사용한다. [NVIDIA 컨테이너 사용 조건](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/install_container.html)
+**A6000 서버 호스트의 새 SSH 터미널**에서 아래 블록을 실행한다. GPU 1 컨테이너의 `/workspace/g1-edu-loco`에 최신 `dev` 작업본이 있어야 한다. 기존 학습용 작업본을 덮어쓰지 않는다. NVIDIA 이미지 이용 조건에 동의한 경우 사용한다. [NVIDIA 컨테이너 사용 조건](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/install_container.html)
 
 ```bash
 gpu1=jsj-g1-stair-a6000-1
-setup=$(docker exec "$gpu1" cat /workspace/g1-dev-gpu0/simulation/isaaclab/start_gpu0.sh) &&
+setup=$(docker exec "$gpu1" cat /workspace/g1-edu-loco/simulation/isaaclab/start_gpu0.sh) &&
   bash -c "$setup" -- "$gpu1"
 ```
 
@@ -52,7 +52,7 @@ docker run -it --name jsj-g1-stair-a6000-0 --pull=never --platform linux/amd64 \
   --label org.iic.purpose=g1-stair-sim --workdir /workspace --entrypoint /bin/bash \
   jsj-g1-isaaclab:2.3.0 -ec '
     if [[ ! -d g1-edu-loco/.git ]]; then
-      git clone --depth=1 --single-branch --branch dev-gpu0 https://github.com/tokengeoji/g1-edu-loco.git g1-edu-loco
+      git clone --depth=1 --single-branch --branch dev https://github.com/tokengeoji/g1-edu-loco.git g1-edu-loco
     fi
     exec bash g1-edu-loco/simulation/isaaclab/open_workspace.sh'
 ```
