@@ -5,6 +5,7 @@
 
 | 목적 | 안내 |
 | --- | --- |
+| 계단 학습 · 2026-12-23 | [혼합 4단과 18 cm 10단의 U200 분석 및 학습 재개](docs/experiments/2026-12-23-stair-training/README.md) · 18 cm 마지막 단 통과율 15.23% → 35.38%, 1초 정지 완주 0건 |
 | 계단 검증 · 2026-12-19~21 | [16·18 cm 10단과 Depth 30·60 Hz 비교](evaluation/local_mujoco/results/2026-12-21-verification/depth.md) · [교차 검증과 모델별 집계](evaluation/local_mujoco/results/2026-12-21-verification/README.md) · 18 cm 완주 430/800, 무경고 완주 27/800 |
 | G1 계단 정책 · 2026-12-19 | [11번 실기 배포 판정 · 6개 보고서와 학습 백업](evaluation/local_mujoco/results/2026-12-19-gate/README.md) · [영상·CSV 다운로드](https://github.com/tokengeoji/g1-edu-loco/releases/tag/g1-stairs-2026-12-19-gate) · 세 후보 모두 배포 기준 미달 |
 | G1 계단 정책 · 2026-12-17 20:20 KST | [10번 환경 명세 · 서버 학습, 로컬 테스트, Unitree 공식 출처](docs/g1-stair-environments-2026-12-17.md) · [09번 평가 보고서](evaluation/local_mujoco/results/2026-12-17-unitree-official/README.md) |
