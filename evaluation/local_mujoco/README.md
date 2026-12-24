@@ -1,5 +1,9 @@
 # G1 로컬 계단 정책 비교 · Isaac Sim과 MuJoCo
 
+## [12월 24일 · 18 cm 10단 고정 정책 평가](results/2026-12-24-eng5-18cm/README.md)
+
+GPU 0 U324·325와 GPU 1 U295·296을 6개 조건에서 평가했다. 1,200회 중 372회가 완주했고, 34회는 관절 한계를 지켰다. [29개 관절별 초과 집계](results/2026-12-24-eng5-18cm/joint-limits.csv)
+
 ## [12월 19~21일 · 계단 검증 기록과 집계표](results/2026-12-21-verification/README.md)
 
 [16·18 cm 10단, Depth 30·60 Hz](results/2026-12-21-verification/depth.md) · [16 cm 모델 4종과 속도 한계 정정](results/2026-12-21-verification/eng5.md) · [엔진별 차이와 19종 체크포인트](results/2026-12-21-verification/sim-to-sim.md)
