@@ -5,6 +5,7 @@
 
 | 목적 | 안내 |
 | --- | --- |
+| 계단 속도 · 2026-12-24 | [18 cm 계단 학습 명령 재현 및 속도 비교](evaluation/local_mujoco/results/2026-12-24-eng5-speed/README.md) · 무경고 완주 상행 U296 0.60 m/s 74/100, 하행 U325 0.50 m/s 82/100 |
 | 계단 검증 · 2026-12-24 | [18 cm 10단 로컬 평가와 29개 관절 한계 비교](evaluation/local_mujoco/results/2026-12-24-eng5-18cm/README.md) · 1,200회 중 완주 372회, 무경고 완주 34회(2.83%) |
 | 계단 학습 · 2026-12-23 | [혼합 4단과 18 cm 10단의 U200 분석 및 학습 재개](docs/experiments/2026-12-23-stair-training/README.md) · 18 cm 마지막 단 통과율 15.23% → 35.38%, 1초 정지 완주 0건 |
 | 계단 검증 · 2026-12-19~21 | [16·18 cm 10단과 Depth 30·60 Hz 비교](evaluation/local_mujoco/results/2026-12-21-verification/depth.md) · [교차 검증과 모델별 집계](evaluation/local_mujoco/results/2026-12-21-verification/README.md) · 18 cm 완주 430/800, 무경고 완주 27/800 |

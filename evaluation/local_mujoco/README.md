@@ -1,5 +1,9 @@
 # G1 로컬 계단 정책 비교 · Isaac Sim과 MuJoCo
 
+## [12월 24일 · 18 cm 계단 학습 명령 재현과 속도별 비교](results/2026-12-24-eng5-speed/README.md)
+
+0.30~0.60 m/s에서 속도별로 같은 출발점 100개씩을 비교했다. 무경고 완주는 상행 U296 0.60 m/s에서 74회, 하행 U325 0.50 m/s에서 82회로 가장 많았다. [그래프 포함 PDF](results/2026-12-24-eng5-speed/report.pdf) · [속도별 집계](results/2026-12-24-eng5-speed/speed-summary.csv) · [관절별 집계](results/2026-12-24-eng5-speed/joint-limits.csv)
+
 ## [12월 24일 · 18 cm 10단 고정 정책 평가](results/2026-12-24-eng5-18cm/README.md)
 
 GPU 0 U324·325와 GPU 1 U295·296을 6개 조건에서 평가했다. 1,200회 중 372회가 완주했고, 34회는 관절 한계를 지켰다. [29개 관절별 초과 집계](results/2026-12-24-eng5-18cm/joint-limits.csv)
