@@ -9,7 +9,14 @@ mkdir -m 700 "physx/$1"
 image=$(docker inspect -f '{{.Image}}' "${G1_ISAAC_CONTAINER:?}")
 [[ "$image" = "$(docker image inspect -f '{{.Id}}' "${G1_ISAAC_IMAGE:?}")" ]]
 here=/workspace/local-eval/milestones
-docker run -i --rm --pull never --network none --gpus device=0 --shm-size=2g -u 0 \
+extra=()
+if [[ ${G1_PAIRED:-0} == 1 ]];then
+   [[ $6 == fit && $2 == gpu1_projected_200 ]]
+   test -f paired/fit.py && test -d paired/output || exit 2
+   extra=(-e G1_PAIRED=1 -v "$PWD/paired/fit.py:$here/physx/fit.py:ro" -v "$PWD/paired:$here/paired:ro"
+          -v "$PWD/paired/output:$here/paired/output")
+fi
+docker run "${extra[@]}" -i --rm --pull never --network none --gpus device=0 --shm-size=2g -u 0 \
    -w "$here" -e NVIDIA_DRIVER_CAPABILITIES=all -e ACCEPT_EULA=Y -e OMNI_KIT_ACCEPT_EULA=YES -e OMNI_KIT_ALLOW_ROOT=1 \
    -v "$PWD/physx:$here/physx:ro" -v "$PWD/physx/$1:$here/physx/$1" \
    -v "$PWD/physx/lib/ort-lib:/workspace/ort-lib:ro" -v "$PWD/physx/lib/stair-model:/workspace/stair-model:ro" \

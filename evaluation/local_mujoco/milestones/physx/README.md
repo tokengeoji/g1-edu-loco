@@ -21,3 +21,14 @@
 2. 7개 후보의 각 두 거리와 두 방향을 14개씩 두 번에 나누어 평가한다. 새 실험은 bash physx/headless.sh fit001 gpu1_projected_200 7 1 7000 fit 50 init으로 시작한다. 내부 fit 모드는 확인용 고정 표본을 읽지 않는다. 전방 지형 반응에 쓰는 10개 계수만 변경한다. 원본 고정 그래프는 학습 중 항상 보존한다.
 3. 새 출력 폴더에서 다음 구간을 열 때 마지막 인자에는 직전 폴더 이름을 준다. 첫 갱신이 28개 병렬 시행이었던 기존 실험의 재개는 이전 파일과 소스 해시를 명시적으로 검사한다. 저장한 평균·표준편차·난수 상태를 읽어 다음 후보를 생성하고 원본 갱신 파일의 해시를 이어서 기록한다.
 4. python3 -B physx/verify_fit.py physx/search/verified physx/fit001 physx/fit002로 원본 파일과 정렬된 이력을 검사한다. 이 검산은 이전 기록의 표본, 후보 생성, 접촉, 점수, 그래프 출력, 중심과 분산 갱신을 다시 계산한다. 성공률은 이후 고정 표본으로 별도 계산한다.
+
+## 두 엔진에서 같은 후보 비교
+
+기본 정책은 GPU 1 U346이며 입력은 처음 받는 깊이, 현재까지의 관절 상태와 명령, 시간이다. 초기 위치나 단 번호를 정책에 넣지 않는다. 두 시뮬레이터가 같은 후보와 초기 조건을 쓰는지 검산하고 시뮬레이터별 안전 건수를 분리한다.
+
+1. 로컬 작업 폴더는 milestones다. paired/source에는 검증한 MuJoCo의 eng5 실행 파일, raw_eval.py, residual.py, strict.py, verify_ticks.py, support_geometry.py, paired_rollout.py, matrix_50.json, dynamic.onnx, dynamic.json을 둔다. initial.json은 gpu1_projected_200의 residual.json 사본이다. paired 아래에는 gpu1_u346과 after1/hardware.json이 필요하다. paired/output은 시행 자료용으로 둔다.
+2. 기존 자료 비교는 각 uNNNNNN 폴더에 request.json의 update, pop, starts를 기존 PhysX 갱신 자료에서 복사한다. MuJoCo의 작업 디렉터리를 paired로 두고 python3 -Bu source/paired_rollout.py 9 {41..50}으로 실행한다. MuJoCo 3.2.3의 기존 의존성과 데이터 볼륨이 필요하다.
+3. 새 구간은 기존 50회까지의 physx/fit.py 원본을 보존하고 변경한 fit.py 사본만 paired/fit.py에 둔다. 원본의 SHA-256은 1af591f0c63e1168c85adf3e1b1e09d7fb7ae3e9f8f726e654b0ab5b07d9b915다. 51회부터는 두 물리 엔진의 점수 중 낮은 쪽을 출발점마다 먼저 고른다. 같은 점수식과 같은 보행 기준을 해당 엔진의 이전 버전과 비교한다. 기존 학습 자료의 재개는 50회 파일의 내용과 직전 코드 해시, 51회 이후에는 두 실행 코드 해시까지 모두 일치해야 한다.
+4. 51–100회의 빈 작업 폴더를 만들고 로컬 PhysX는 G1_PAIRED=1 bash physx/headless.sh fit051 gpu1_projected_200 7 51 7000 fit 100 fit002로 실행한다. 동일한 시점에 별도의 로컬 MuJoCo에서 python3 -Bu source/paired_rollout.py 9 --wait-input {51..100}을 실행한다. 결과가 없거나 잘못된 경우 계수 갱신을 저장하지 않는다. 학습 중인 별도의 원격 실행에는 접근하지 않는다.
+5. 새 체크포인트를 verify_fit.py로 검산하고 검증된 갱신만 physx/search/records에 복사한다. python3 -B physx/verify_pairs.py {51..100}은 모든 물리 틱을 읽고 별도의 행동 재생, 지지 판정, 비용식 검산을 한다. 이어서 python3 -B physx/paired_summary.py 51 100으로 방향별 일치도와 평균 순위 상관을 집계한다.
+6. 고정 시험의 100쌍을 모두 확보한 후 python3 -B physx/timing.py physx/checkf50_[0-9]*로 전도 이전 접촉, 관절 한계 초과 및 자세 저하의 순서를 확인한다. 비교용 직립도 0.8은 시간 순서 분석에만 사용한다. 실제 전도 판정은 저장된 물리 엔진의 기준을 따른다.

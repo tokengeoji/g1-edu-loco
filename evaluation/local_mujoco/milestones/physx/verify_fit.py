@@ -42,6 +42,8 @@ def check(files,output):
             src=Path('physx')/name
             if i==1 and name=='fit.py' and digest(src)!=value:
                 src=Path('physx/search/first')/name
+            if 'paired' in v and name=='fit.py':
+                src=Path('paired')/name
             assert value==digest(src),src
         starts=v['starts']
         assert len(starts)==4
@@ -62,6 +64,26 @@ def check(files,output):
         for name,value in v['verified'].items():
             assert digest(folder/name)==value
         obj=np.asarray(v['objectives'])
+        ranked=np.array(v['scores'])
+        if 'paired' in v:
+            assert i>=51
+            path=Path('paired/output')/f'u{i:06d}'
+            ev=v['paired']
+            cfg=load(path/'request.json')
+            values=load(path/'result.json')
+            assert all(cfg[k]==v[k] for k in ['update','parent','pop','starts'])
+            assert cfg['source']==values['source']==ev['source']
+            assert cfg['source']=={p.name:digest(p) for p in Path('paired/source').iterdir() if p.is_file()}
+            assert ev['request']==values['request']==digest(path/'request.json')
+            assert ev['records']==values['records']==digest(path/'rollouts.jsonl')
+            assert ev['result']==digest(path/'result.json')
+            assert ev['ticks']==values['ticks'] and ev['safe']==values['safe']
+            assert values['episodes']==28 and 0<=values['max_error']<1.e-5
+            other=np.asarray(values['score'])
+            assert other.shape==ranked.shape==(7,4) and np.isfinite(other).all()
+            ranked=np.where(ranked<=other,ranked,other)
+        up=ranked[:,::2]
+        np.testing.assert_allclose(obj,up.mean(1)+.22*up.min(1)+.20*ranked[:,1::2].mean(1),atol=1.e-12,rtol=0)
         elite=pop[np.argsort(-obj,kind='stable')[:3],:10]
         center[:10]=.55*center[:10]+.45*np.average(elite,axis=0,weights=[.5,.3,.2])
         sigma=np.maximum(.18*base_scale,.88*sigma+.12*elite.std(0))
@@ -104,8 +126,6 @@ def check(files,output):
         assert ticks==v['ticks']
         np.testing.assert_array_equal(v['safe'],flags)
         np.testing.assert_allclose(v['scores'],scores,atol=1.e-12,rtol=0)
-        up=scores[:,::2]
-        np.testing.assert_allclose(obj,up.mean(1)+.22*up.min(1)+.20*scores[:,1::2].mean(1),atol=1.e-12,rtol=0)
         record=dict(update=i,ticks=ticks,frames=frames,episodes=28,max_error=max_error,sha256=history,
                     candidate_counts=flags.sum(0).tolist(),parent_counts=flags[0].astype(int).tolist())
         tmp=saved.with_suffix('.tmp')

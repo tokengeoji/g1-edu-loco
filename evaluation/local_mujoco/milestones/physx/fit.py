@@ -1,6 +1,7 @@
 """Small paired simulation search with frozen ONNX backbone and strict offline adjudication."""
 import hashlib
 import json
+import os
 import shutil
 import time
 from pathlib import Path
@@ -63,11 +64,31 @@ def fitness(ep):
             -2.*bool(any(ep['axis'].values()))-min(2.,5*abs((ep['forward'] or 0.)-.5)))
 
 
+def paired_result(path):
+    deadline=time.monotonic()+900
+    while not (path/'result.json').exists():
+        if (path/'failed').exists() or time.monotonic()>=deadline:
+            raise RuntimeError(f'missing paired simulation evidence at {path}')
+        time.sleep(3)
+    v=json.loads((path/'result.json').read_text())
+    assert v['request']==sha(path/'request.json') and v['records']==sha(path/'rollouts.jsonl')
+    assert v['episodes']==28 and v['ticks']>0 and 0<=v['max_error']<1.e-5
+    scores=np.array(v['score'])
+    assert scores.shape==(7,4) and np.isfinite(scores).all()
+    return scores,dict(result=sha(path/'result.json'),request=v['request'],records=v['records'],
+                       ticks=v['ticks'],safe=v['safe'],source=v['source'])
+
+
 def train(env,policy,model,out,horizon,meta,hw,first,last,prior):
     """State is persisted after every verified batch before drawing another population."""
     assert first>0 and last>=first and model=='gpu1_projected_200' and horizon==7000
     assert env.count==14 and all(c.kind==('up' if i%2==0 else 'down') for i,c in enumerate(env.courses))
     root=Path('physx')
+    paired=os.environ.get('G1_PAIRED')=='1'
+    if paired:
+        assert first>=51
+        paired_source={p.name:sha(p) for p in sorted(Path('paired/source').iterdir()) if p.is_file()}
+        assert sha(Path('paired/after1/hardware.json'))==sha(Path('boundary/gpu1_u1000/after1/hardware.json'))
     recipe=Path('pilots')/model/model/'residual.json'
     graph=root/'search/dynamic.onnx'
     identity=json.loads(graph.with_suffix('.json').read_text())
@@ -91,8 +112,14 @@ def train(env,policy,model,out,horizon,meta,hw,first,last,prior):
             assert sha(history)=='d02f58d920dbbd0fd6919605ae11c74b3341d90a0d3aa0aa23109cbae647580f'
             assert {k for k in source if source[k]!=prev['sources'][k]}=={'fit.py'}
             assert sha(root/'search/first/fit.py')==prev['sources']['fit.py']
+        elif paired and first==51:
+            assert sha(history)=='f45235f1c35b30b8a2903cba4b3a44422b79e07e3de4c3d628cc3be714353146'
+            assert {k for k in source if source[k]!=prev['sources'][k]}=={'fit.py'}
+            assert prev['sources']['fit.py']=='1af591f0c63e1168c85adf3e1b1e09d7fb7ae3e9f8f726e654b0ab5b07d9b915'
         else:
-            assert prev['sources']==source
+            assert prev['sources']==source and paired==('paired' in prev)
+            if paired:
+                assert prev['paired']['source']==paired_source
         assert prev['update']==first-1 and prev['init']==identity['recipe']
         parent=sha(history)
         rng.bit_generator.state=prev['rng']
@@ -112,6 +139,14 @@ def train(env,policy,model,out,horizon,meta,hw,first,last,prior):
         pop[4:,:10]-=noise
         pop[:,:10]=np.clip(pop[:,:10],init[:10]-3.5*scale,init[:10]+3.5*scale)
         assert np.array_equal(pop[0],center) and (pop[:,10:]==init[10:]).all()
+        if paired:
+            folder_mj=Path('paired/output')/folder.name
+            request=dict(update=u,starts=starts,pop=pop.tolist(),parent=parent,source=paired_source)
+            request_path=folder_mj/'request.json'
+            if request_path.is_file():
+                assert json.loads(request_path.read_text())==request
+            else:
+                save(request_path,request)
         # Shuffle the assignments to avoid a persistent dependence on lane positions.
         order=rng.permutation(len(pop))
         assigned=np.repeat(order,4)
@@ -149,8 +184,14 @@ def train(env,policy,model,out,horizon,meta,hw,first,last,prior):
                 assert v['id']==tags[i]
                 scores[slots[i],pair*2+i%2]=fitness(v)
                 safe[slots[i],pair*2+i%2]=v['safe']
-        up=scores[:,::2]
-        down=scores[:,1::2]
+        ranked=scores
+        if paired:
+            other,evidence=paired_result(folder_mj)
+            assert evidence['source']==paired_source
+            assert json.loads(request_path.read_text())==request
+            ranked=np.minimum(scores,other)
+        up=ranked[:,::2]
+        down=ranked[:,1::2]
         obj=up.mean(1)+.22*up.min(1)+.20*down.mean(1)
         best=np.argsort(-obj,kind='stable')[:3]
         elite=pop[best,:10]
@@ -162,6 +203,8 @@ def train(env,policy,model,out,horizon,meta,hw,first,last,prior):
                    safe=safe.tolist(),scores=scores.tolist(),objectives=obj.tolist(),verified=files,
                    ticks=ticks,seconds=time.monotonic()-clock)
         ck=out/f'update-{u:06d}.json'
+        if paired:
+            state['paired']=evidence
         save(ck,state)
         parent=sha(ck)
         print('FIT',u,round(state['seconds'],2),'up',int(safe[:,::2].sum()),'down',int(safe[:,1::2].sum()),
