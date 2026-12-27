@@ -84,3 +84,9 @@ last_tread.py는 기본 하행 안전 건에서 10단의 첫 40 ms 지지 구간
 
 - 571회부터 570회 상태와 소스 사본을 별도 경로에서 사용한다. 고정했던 refine.py를 교체하고 support_geometry.py를 추가한다. 기존 570회의 체크포인트와 다른 소스·그래프의 SHA-256이 맞아야 한다. 컨테이너에서 `python3 -Bu source/refine.py 4 571 600 --roll-cap --require-top`을 실행한다. 기존 기록과 후속 기록에 같은 출력 경로를 중복 지정하지 않는다.
 - verify_roll.py가 각 시행의 기존 판정과 실제 지급을 따로 검산한다. 570회 이하의 재현에는 해당 시점에 보관한 소스 해시를 사용한다. 검증된 10회 단위 원본 tar와 이전 상태가 있는 실험 루트에서 `python3 -B geometry_ranking.py 571 580`으로 이 변경만 되돌렸을 때의 후보 순위를 구한다. 501~570회에는 반대로 지급액을 제거해 본다. 실제 후속 모집단이 달라졌을 효과까지 추정하지 않는다.
+
+## 550회 거리 구간 추가 시험
+
+1. 보관한 6개 시작점 행렬과 사전 등록 해시를 대조한다. 각 200건의 기존 검증과 load_check.py 검산을 수행하고 check_confirmation.verify_panel 및 confirmation.aggregate 결과를 보존한다. ankle_phase.py 결과는 구간별로 axis40.json부터 axis45.json까지 저장한다.
+2. 같은 소스와 모델이 있는 로컬 MuJoCo 평가 루트에서 `python3 -B first_depth.py gpu1_cap10_550_confirmation40 4 <onset.starts >onset.jsonl`로 깊이와 첫 명령을 다시 계산한다. onset.starts는 6묶음의 episodes를 40~45 순으로 연결한 배열이다. 원래 영상의 해시가 없으므로 기록과 동일한 영상이라고 단정하지 않는다.
+3. 실험 루트에서 `python3 -B distance_panels.py refine/range550 bands.json`으로 좌표·시드 중복, 거리 범위, 저장 집계, 달성 조건을 대조한다. `python3 -B distance_faults.py refine/range550 >faults.json`은 물리 기록의 SHA-256과 재구성한 최초 명령, 실제 관절 및 지형 접촉의 최초 위반을 대조한다. 시드와 시행별 기록은 집계 JSON에 포함하지 않는다.
