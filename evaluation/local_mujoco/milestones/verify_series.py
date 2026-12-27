@@ -30,11 +30,12 @@ def passed_series(results):
 
 
 def check_series(root, end, count=3, *, variant='forecast_5_0'):
-    require(variant in ('forecast_5_0','projected','roll_4_0','adapt','physxfit'), 'unknown policy family')
+    require(variant in ('forecast_5_0','projected','roll_4_0','cap10','adapt','physxfit'), 'unknown policy family')
     new=variant in ('adapt','physxfit')
     start=50 if new else 100
     require(end % 50 == 0 and 1 <= count <= 3 and end >= start+50*(count-1), 'boundary')
     first = end-50*(count-1)
+    require(variant!='cap10' or first>=450, 'before applying cap in training')
     require(variant!='roll_4_0' or first>=250, 'no retroactive roll series')
     matrix = root/'source/matrix_50.json'
     require(sha(matrix)==PANEL, 'original panel')
@@ -67,10 +68,19 @@ def check_series(root, end, count=3, *, variant='forecast_5_0'):
             prior.extend(dict(dist_to_first_step_m=k['dist'],initial_y_m=k['y']) for k in train['starts'])
         else:
             prior.extend(train['starts'])
+        if variant=='cap10' and n>400:
+            cap=raw/'cap/source'
+            require(sha(cap/'dynamic.onnx')==train['sources']['dynamic.onnx'] and
+                    sha(cap/'roll_training.py')==train['sources']['roll_training.py'] and
+                    sha(cap/'cap.json')==train['sources']['cap.json'],'training policy graph')
         if n%10==0 and variant!='physxfit':
             proof = read(raw/'archive'/f'block-{n-9:06d}-{n:06d}.verified.json')
             require(proof['verified'] and proof['checkpoint']==parent and proof['episodes']==360,
                     'training archive')
+            if variant=='cap10' and n>400:
+                require(len(proof['roll_training'])==10 and
+                        all(e['max_error']<1.e-5 and e['decisions']>0 for e in proof['roll_training']) and
+                        sum(e['changed'] for e in proof['roll_training'])>0,'active feedback')
         if n<first or n%50:
             continue
         model = f'gpu1_{variant}_{n}'
@@ -94,8 +104,12 @@ def check_series(root, end, count=3, *, variant='forecast_5_0'):
         else:
             require(sha(d/'source/protect.py')==cfg['protect_sha256'] and not meta['projected'],
                     'forecast source')
-            spec,index,code=('approach5',4,'roll') if variant=='roll_4_0' else ('approach3',5,'forecast')
-            require(cfg['forecast']==read(root/spec/'params.json')['params'][index] and
+            spec,index,code=('approach5',4,'roll') if variant in ('roll_4_0','cap10') else ('approach3',5,'forecast')
+            fixed=read(root/spec/'params.json')['params'][index]
+            if variant=='cap10':
+                fixed[12]=.10
+                require(fixed==read(raw/'cap/source/cap.json')['forecast'],'frozen ankle setting')
+            require(cfg['forecast']==fixed and
                     sha(d/'source/protect.py')==sha(root/code/'source/protect.py') and
                     sha(d/'source/raw_eval.py')==sha(root/code/'source/raw_eval.py'), 'predeclared series')
         profile = (cfg['base'],cfg['code'],cfg.get('protect_sha256'),cfg.get('forecast'),cfg.get('action_projection'),
@@ -185,11 +199,11 @@ def check_fresh(root, training, labels):
 
 if __name__=='__main__':
     n = int(sys.argv[1])
-    flags={'--projected':'projected','--roll':'roll_4_0','--adapt':'adapt','--physxfit':'physxfit'}
+    flags={'--projected':'projected','--roll':'roll_4_0','--cap10':'cap10','--adapt':'adapt','--physxfit':'physxfit'}
     options=[a for a in sys.argv[2:] if a.startswith('--')]
     require(len(options)<=1 and all(a in flags for a in options),'policy selection')
     variant=flags[options[0]] if options else 'forecast_5_0'
-    first={'roll_4_0':250,'adapt':50,'physxfit':50}.get(variant,100)
+    first={'roll_4_0':250,'cap10':450,'adapt':50,'physxfit':50}.get(variant,100)
     result,history=check_series(Path('.'),n,min(3,1+(n-first)//50),variant=variant)
     labels=[a for a in sys.argv[2:] if a not in flags]
     if labels:

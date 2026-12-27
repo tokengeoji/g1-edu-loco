@@ -23,14 +23,21 @@ class Search(torch.nn.Module):
 
 def export(directory,output):
     net,_,recipe,model=prepare(directory)
-    if net.projection is None or net.forecast is not None or recipe['step']!=200:
-        raise ValueError('projected 200 parent required')
-    wrapper=Search(net).eval()
+    cap=recipe['step']==400 and net.forecast is not None and net.projection is None
+    if cap:
+        assert recipe['forecast']==[.018,2.,1.5,.03,0,0.,.06,.04,0.,0.,-.04,.054,.10]
+        wrapper=net.eval()
+    else:
+        if net.projection is None or net.forecast is not None or recipe['step']!=200:
+            raise ValueError('projected 200 or roll 400 parent required')
+        wrapper=Search(net).eval()
     rng=np.random.default_rng(2712272)
     count=2048
     inputs=dict(mean=rng.normal(size=(count,29)).astype('f'),
                 joint=rng.uniform(-1.4,1.8,(count,29)),
                 context=rng.uniform([.33,.40,0.,0.],[.91,.93,.55,9.],(count,4)))
+    if cap:
+        inputs['velocity']=rng.uniform(-15.,15.,(count,29))
     inputs['context'][:128,2]=0.
     tensors=tuple(torch.from_numpy(v) for v in inputs.values())
     weights=net.theta.numpy()
@@ -51,7 +58,8 @@ def export(directory,output):
     for j in range(5):
         theta=weights.copy()
         if j:
-            theta[:10]+=rng.normal(0.,.035,10)
+            fields=np.r_[22,32:42] if cap else np.arange(10)
+            theta[fields]+=rng.normal(0.,.035,len(fields))
         dynamic=session.run(None,dict(inputs,coefficients=theta))[0]
         expected=wrapper(*tensors,torch.from_numpy(theta)).detach().numpy()
         if j==0:

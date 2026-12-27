@@ -32,3 +32,10 @@
 4. 51–100회의 빈 작업 폴더를 만들고 로컬 PhysX는 G1_PAIRED=1 bash physx/headless.sh fit051 gpu1_projected_200 7 51 7000 fit 100 fit002로 실행한다. 동일한 시점에 별도의 로컬 MuJoCo에서 python3 -Bu source/paired_rollout.py 9 --wait-input {51..100}을 실행한다. 결과가 없거나 잘못된 경우 계수 갱신을 저장하지 않는다. 학습 중인 별도의 원격 실행에는 접근하지 않는다.
 5. 새 체크포인트를 verify_fit.py로 검산하고 검증된 갱신만 physx/search/records에 복사한다. python3 -B physx/verify_pairs.py {51..100}은 모든 물리 틱을 읽고 별도의 행동 재생, 지지 판정, 비용식 검산을 한다. 이어서 python3 -B physx/paired_summary.py 51 100으로 방향별 일치도와 평균 순위 상관을 집계한다.
 6. 고정 시험의 100쌍을 모두 확보한 후 python3 -B physx/timing.py physx/checkf50_[0-9]*로 전도 이전 접촉, 관절 한계 초과 및 자세 저하의 순서를 확인한다. 비교용 직립도 0.8은 시간 순서 분석에만 사용한다. 실제 전도 판정은 저장된 물리 엔진의 기준을 따른다.
+
+## 자세와 출발점 비교
+
+- 로컬 자산에서 asset_frames.py의 usd와 xml 명령으로 각 모델의 관절 기준점을 JSON으로 내보낸다. USD에는 Isaac Sim 이미지에 들어 있는 pxr 모듈을 쓴다. compare 명령은 USD 결과와 XML 결과 순으로 입력을 받아 29개 관절과 링크 이름이 같은지 먼저 확인한다.
+- 같은 출발점의 고정 상행을 비교하는 명령은 python3 -B physx/compact_ascents.py gpu1_physxfit_50 gpu1_roll_4_0_400과 python3 -B physx/phase_gap.py 순서로 실행한다. 원본 MuJoCo TAR와 PhysX 물리 틱 파일이 필요하다. 각 파일은 업로드한 묶음별 SHA-256에 따라 복원할 수 있다. 작업용 파일에는 물리 틱 상태와 명령이 포함되므로 집계만 공개한다.
+- study.sh의 lift는 XML의 초기 몸통 높이만 10 mm 올린다. frames는 초기 몸통 높이를 유지하고 두 허리 및 양쪽 어깨 관절의 수직 오프셋을 바꾼다. 두 조건 모두 기본 장면과 같은 질량, 관성, 충돌체와 관절 한계를 유지한 별도 시험이다.
+- frames에서는 torso.py와 toe.py를 실행할 때 같은 기준점을 사용한다. 기본 XML로 재구성하면 몸통 속도와 발 위치에 오차가 생긴다. 세 조건의 검산이 끝나면 python3 -B physx/compare_frames.py gpu1_physxfit_50으로 가중치와 출발점을 대조하고 성공 증감을 집계한다.

@@ -15,11 +15,16 @@ def sha(path):
 
 
 def evaluate(item):
-    update,slot,theta,start=item
+    update,slot,theta,start,cap=item
     env.base=[start]
     env.mode=f'u{update:06d}'
     args=('gpu1_u346',start['direction'],start['index'],start['speed'],.18,.29,10,1)
-    r=env.trial(args,theta=theta,variant=f'u{update:06d}p{slot:02d}_')
+    variant=f'u{update:06d}p{slot:02d}_'
+    if cap:
+        from roll_training import trial
+        r=trial(args,theta,variant)
+    else:
+        r=env.trial(args,theta=theta,variant=variant)
     path=Path('output')/env.mode/(r['id']+'.npz')
     with np.load(path,allow_pickle=False) as z:
         a=strict.episode(z,r)
@@ -56,7 +61,10 @@ def starts(rng,u):
 
 
 def main():
-    workers,start,through=map(int,sys.argv[1:])
+    workers,start,through=map(int,sys.argv[1:4])
+    cap=sys.argv[4:]==['--roll-cap']
+    if (sys.argv[4:] and not cap) or (cap and start<401):
+        raise ValueError('unknown option or incompatible local parent')
     if not (1<=workers<=32 and 1<=start<=through):
         raise ValueError('arguments')
     root=Path('output')
@@ -73,11 +81,20 @@ def main():
     sigma=scale.copy()
     center=initial.copy()
     sources={p.name:sha(p) for p in sorted(Path('source').glob('*.py'))}
+    if cap:
+        for name in ('cap.json','dynamic.json','dynamic.onnx'):
+            sources[name]=sha(Path('source')/name)
     parent=sha(Path('source/initial.json'))
     if start>1:
         prior=root/f'update-{start-1:06d}.json'
         ck=json.loads(prior.read_text())
-        if ck['sources']!=sources or ck['base']!=recipe['base'] or ck['update']!=start-1:
+        if cap and start==401:
+            frozen=json.loads(Path('source/cap.json').read_text())
+            assert sha(prior)=='71cac944955fb4d762aec6f8eb90faded663a8db7a272def47df6810cfa723ee'
+            assert ck['center']==frozen['theta'] and ck['base']==frozen['base']
+            assert frozen['training_checkpoint']==sha(prior) and ck['update']==400
+            assert ck['sources']['residual.py']==sources['residual.py']
+        elif ck['sources']!=sources or ck['base']!=recipe['base'] or ck['update']!=start-1:
             raise ValueError('resume mismatch')
         center=np.asarray(ck['center'])
         sigma=np.asarray(ck['sigma'])
@@ -94,7 +111,7 @@ def main():
             pop[1:,fields]=np.clip(center[fields]+sigma*np.vstack((noise[:2],-noise[:2],noise[2])),lower,upper)
             if not np.array_equal(center,initial):
                 pop[-1]=initial
-            jobs=[(u,j,theta,ep) for j,theta in enumerate(pop) for ep in eps]
+            jobs=[(u,j,theta,ep,cap) for j,theta in enumerate(pop) for ep in eps]
             with (folder/'rollouts.jsonl').open('x') as output:
                 rows=[]
                 for row in pool.imap(evaluate,jobs):
