@@ -15,7 +15,7 @@ def sha(path):
 
 
 def evaluate(item):
-    update,slot,theta,start,cap=item
+    update,slot,theta,start,cap,check_top=item
     env.base=[start]
     env.mode=f'u{update:06d}'
     args=('gpu1_u346',start['direction'],start['index'],start['speed'],.18,.29,10,1)
@@ -28,6 +28,13 @@ def evaluate(item):
     path=Path('output')/env.mode/(r['id']+'.npz')
     with np.load(path,allow_pickle=False) as z:
         a=strict.episode(z,r)
+        safe=a['safe'] and a['vertical_support'] is True
+        paid=safe
+        surface=None
+        if check_top and safe:
+            from support_geometry import validate
+            surface=validate(z)
+            paid=surface['geometry'] and surface['landing'] and not surface['contact']
         q,dq,tau=np.split(z['state'],3,axis=1)
         lo,hi,edulo,eduhi,speed,torque=z['bounds']
         # Continuous tie breaking below the fixed physical limits.
@@ -38,12 +45,11 @@ def evaluate(item):
     if invalid.any():
         first=min(first,(1+int(invalid.argmax()))/r['hz'])
     clean=sum(t/r['hz']<first for t in a['ticks'])
-    safe=a['safe'] and a['vertical_support'] is True
-    score=(60.*safe+4.*clean+a['level']+4.*(r['outcome']=='complete')
+    score=(60.*paid+4.*clean+a['level']+4.*(r['outcome']=='complete')
            -min(6,a['leg_events'])-min(4.,100*r['edu_max'])
            +float(np.clip(30*ankle,-2,1))-min(2.,5*abs(a['vx']-r['speed'])))
     return dict(slot=slot,score=score,safe=safe,clean=clean,ankle_margin=ankle,
-                record=r,summary=a)
+                record=r,summary=a,**(dict(finish_bonus=paid,top_check=surface) if check_top else {}))
 
 
 def starts(rng,u):
@@ -62,7 +68,10 @@ def starts(rng,u):
 
 def main():
     workers,start,through=map(int,sys.argv[1:4])
-    cap=sys.argv[4:]==['--roll-cap']
+    check_top=sys.argv[4:]==['--roll-cap','--require-top']
+    cap=check_top or sys.argv[4:]==['--roll-cap']
+    if cap and (start<571<=through or (start>=571)!=check_top):
+        raise ValueError('use a separate source snapshot and top check from 571')
     if (sys.argv[4:] and not cap) or (cap and start<401):
         raise ValueError('unknown option or incompatible local parent')
     if not (1<=workers<=32 and 1<=start<=through):
@@ -94,6 +103,12 @@ def main():
             assert ck['center']==frozen['theta'] and ck['base']==frozen['base']
             assert frozen['training_checkpoint']==sha(prior) and ck['update']==400
             assert ck['sources']['residual.py']==sources['residual.py']
+        elif check_top and start==571:
+            # Same center, scales, RNG and simulator. The new code only decides eligibility for +60.
+            assert sha(prior)=='ce2c5f1d4eedead87ddae103726b6775e062ede21522cbef3e0c5d28fd4df35a'
+            assert ck['update']==570 and ck['base']==recipe['base']
+            assert set(sources)==set(ck['sources'])|{'support_geometry.py'}
+            assert all(sources[k]==v for k,v in ck['sources'].items() if k!='refine.py')
         elif ck['sources']!=sources or ck['base']!=recipe['base'] or ck['update']!=start-1:
             raise ValueError('resume mismatch')
         center=np.asarray(ck['center'])
@@ -111,7 +126,7 @@ def main():
             pop[1:,fields]=np.clip(center[fields]+sigma*np.vstack((noise[:2],-noise[:2],noise[2])),lower,upper)
             if not np.array_equal(center,initial):
                 pop[-1]=initial
-            jobs=[(u,j,theta,ep,cap) for j,theta in enumerate(pop) for ep in eps]
+            jobs=[(u,j,theta,ep,cap,check_top) for j,theta in enumerate(pop) for ep in eps]
             with (folder/'rollouts.jsonl').open('x') as output:
                 rows=[]
                 for row in pool.imap(evaluate,jobs):
@@ -129,6 +144,8 @@ def main():
                        sigma=sigma.tolist(),rng=rng.bit_generator.state,starts=eps,pop=pop.tolist(),
                        objectives=objective.tolist(),scores=scores.tolist(),safe=counts.tolist(),
                        rollout_sha256=sha(folder/'rollouts.jsonl'),seconds=time.monotonic()-tick)
+            if check_top:
+                state['finish_bonus']=np.array([r['finish_bonus'] for r in rows]).reshape(6,6).tolist()
             p=root/f'update-{u:06d}.json'
             if p.exists():
                 raise FileExistsError(p)

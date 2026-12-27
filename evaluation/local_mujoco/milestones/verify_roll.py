@@ -21,8 +21,15 @@ def verify(directory, stream, state, prior, rows):
         assert state['parent']=='71cac944955fb4d762aec6f8eb90faded663a8db7a272def47df6810cfa723ee'
         cfg = json.loads((directory/'source/cap.json').read_text())
         assert cfg['theta']==prior['center'] and cfg['base']==state['base']
+    elif i==571:
+        assert state['parent']=='ce2c5f1d4eedead87ddae103726b6775e062ede21522cbef3e0c5d28fd4df35a'
+        assert state['sources'].keys()==prior['sources'].keys()|{'support_geometry.py'}
+        for k in prior['sources']:
+            if k!='refine.py':
+                assert prior['sources'][k]==state['sources'][k]
     else:
         assert state['sources']==prior['sources']
+    assert ('finish_bonus' in state)==(i>=571)
     gen = np.random.default_rng()
     gen.bit_generator.state = prior['rng']
     for j,(a,b) in enumerate(((.40,.43),(.43,.48),(.48,.56),(.56,.70),(.40,.55),(.55,.70))):
@@ -59,7 +66,15 @@ def verify(directory, stream, state, prior, rows):
             clean=sum(t/r['hz']<first for t in rec['ticks'])
             valid=bool(rec['safe'] and rec['vertical_support'])
             assert valid==v['safe'] and gap==v['ankle_margin'] and clean==v['clean']
-            score=60*valid+4*clean+rec['level']+4*(r['outcome']=='complete')+max(-2,min(1,30*gap))
+            paid=valid
+            assert valid==state['safe'][j][c]
+            if i>=571:
+                from support_geometry import validate
+                surface=validate(z) if valid else None
+                assert surface==v['top_check']
+                paid=bool(surface and surface['level']==10 and not surface['contact'] and surface['landing'])
+                assert paid==v['finish_bonus']==state['finish_bonus'][j][c]
+            score=60*paid+4*clean+rec['level']+4*(r['outcome']=='complete')+max(-2,min(1,30*gap))
             edu_excess=max(0.,float((q-e1).max()),float((e0-q).max()))
             assert edu_excess==r['edu_max']
             score-=min(6,rec['leg_events'])+min(4.,100*edu_excess)+min(2.,5*abs(rec['vx']-r['speed']))

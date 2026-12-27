@@ -93,6 +93,46 @@ class FaceSupport(unittest.TestCase):
                     body_names=np.array(['left_ankle_roll_link','right_ankle_roll_link','pelvis']),
                     bounds=np.array([[-1.],[1.],[-.9],[.9],[5.],[10.]]),state=np.zeros((n,3)))
 
+    def test_last_tread_is_separate_from_landing(self):
+        import json
+        from support_geometry import validate
+        for di in ('UP','DOWN'):
+            z=self.make_trace()
+            z['record']=json.dumps(dict(json.loads(z['record']),di=di,n=10,rise=.18,go=.29))
+            c=z['contact_extra']
+            k=np.minimum(10,c[:,2]+1)
+            c[:,7]=.18*(k if di=='UP' else 10-k)
+            self.assertTrue(validate(z)['geometry'])
+            self.assertTrue(validate(z)['landing'])
+            # Both boxes share the same height. A force on the landing cannot fill the tenth window.
+            saved=c[72].copy()
+            c[72,2],c[72,5]=10,3.91
+            self.assertEqual(validate(z)['level'],9)
+            c[72]=saved
+            # A sphere's contact point is midway between surfaces. Recover the original top.
+            c[72,7]-=.001
+            self.assertFalse(validate(z)['geometry'])
+            c[72,-1]=-.002
+            self.assertTrue(validate(z)['geometry'])
+            c[72,10]=34.9999999
+            self.assertEqual(validate(z)['level'],9)
+
+    def test_landing_and_nonfoot_are_independent(self):
+        import json
+        from support_geometry import validate
+        z=self.make_trace()
+        z['record']=json.dumps(dict(json.loads(z['record']),di='UP',n=10,rise=.18,go=.29))
+        c=z['contact_extra']
+        c[:,7]=.18*np.minimum(10,c[:,2]+1)
+        z['pose'][-1,0]=4.89999
+        self.assertFalse(validate(z)['landing'])
+        z['pose'][-1,0]=4.91
+        self.assertTrue(validate(z)['landing'])
+        z['contact_extra']=np.vstack((c,c[-1]))
+        z['contact_extra'][-1,1]=2
+        self.assertTrue(validate(z)['contact'])
+        self.assertTrue(validate(z)['geometry'])
+
     def test_vertical_faces_and_nonfoot(self):
         from load_check import audit
         z=self.make_trace()
