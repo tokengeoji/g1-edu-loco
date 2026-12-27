@@ -45,6 +45,12 @@ mv "$d/verified.tmp" "$d/verified.json"
 python3 "$here/panel.py" source/matrix_50.json "$d"
 python3 "$here/torque.py" "$d" | tee "$d/torque.log"
 python3 "$here/strict.py" "$d"
+if [[ ! -s "$d/support_geometry.json" ]];then
+    python3 "$here/support_geometry.py" "$d"
+fi
+if [[ ! -s "$d/last_tread.json" && -s "$d/support_geometry.json" ]];then
+    python3 "$here/last_tread.py" "$d"
+fi
 if [[ ! -s "$d/torso.json" ]]; then
     docker exec -i jsj-g1-mujoco-official env -u DISPLAY -u WAYLAND_DISPLAY OMP_NUM_THREADS=1 \
         OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 CUDA_VISIBLE_DEVICES='' nice -n 18 \

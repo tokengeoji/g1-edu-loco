@@ -1,5 +1,6 @@
 """Build restartable Drive uploads. Original archives are never modified."""
 import hashlib
+import os
 import json
 from pathlib import Path
 import sys
@@ -23,21 +24,26 @@ def pack(d, out):
     tar=out/(name+'_training.tar')
     with tarfile.open(tar.with_suffix('.tmp'),'w') as f:
         for path in [d/('after'+name[3]), d/name/'export.json', d/name/'meta.json',
+                     d/name/'exported', d/name/'params',
                      *(d/x for x in ('trials.jsonl','sim.log','verified.json','training.json',
                                        'summary.json','details.jsonl','torque.log','toe.json','torso.json','checkpoint.json','costs.json','costs.jsonl'))]:
             f.add(path,arcname=str(path.relative_to(d)))
+        for key in ('support_geometry.json','last_tread.json','conservative.json','profile.json'):
+            if (d/key).exists():
+                f.add(d/key,arcname=key)
     tar.with_suffix('.tmp').replace(tar)
-    files=[tar]
+    files=[(tar,digest(tar))]
     h=hashlib.sha256()
     with (d/'traces.tar').open('rb') as f:
         for i,chunk in enumerate(iter(lambda:f.read(90*1024**2),b'')):
             p=out/f'{name}_traces.tar.{i:03d}'
-            p.write_bytes(chunk)
+            if os.environ.get("G1_METADATA_ONLY")!="1":
+                p.write_bytes(chunk)
             h.update(chunk)
-            files.append(p)
+            files.append((p,hashlib.sha256(chunk).hexdigest()))
     if digest(d/'traces.tar')!=h.hexdigest():
         raise ValueError('changed archive')
-    (out/(name+'_SHA256SUMS')).write_text(''.join(f'{digest(p)}  {p.name}\n' for p in files)
+    (out/(name+'_SHA256SUMS')).write_text(''.join(f'{code}  {p.name}\n' for p,code in files)
                                          +f'{h.hexdigest()}  {name}_traces.tar\n')
 
 
