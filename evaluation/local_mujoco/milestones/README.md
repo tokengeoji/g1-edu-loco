@@ -90,3 +90,9 @@ last_tread.py는 기본 하행 안전 건에서 10단의 첫 40 ms 지지 구간
 1. 보관한 6개 시작점 행렬과 사전 등록 해시를 대조한다. 각 200건의 기존 검증과 load_check.py 검산을 수행하고 check_confirmation.verify_panel 및 confirmation.aggregate 결과를 보존한다. ankle_phase.py 결과는 구간별로 axis40.json부터 axis45.json까지 저장한다.
 2. 같은 소스와 모델이 있는 로컬 MuJoCo 평가 루트에서 `python3 -B first_depth.py gpu1_cap10_550_confirmation40 4 <onset.starts >onset.jsonl`로 깊이와 첫 명령을 다시 계산한다. onset.starts는 6묶음의 episodes를 40~45 순으로 연결한 배열이다. 원래 영상의 해시가 없으므로 기록과 동일한 영상이라고 단정하지 않는다.
 3. 실험 루트에서 `python3 -B distance_panels.py refine/range550 bands.json`으로 좌표·시드 중복, 거리 범위, 저장 집계, 달성 조건을 대조한다. `python3 -B distance_faults.py refine/range550 >faults.json`은 물리 기록의 SHA-256과 재구성한 최초 명령, 실제 관절 및 지형 접촉의 최초 위반을 대조한다. 시드와 시행별 기록은 집계 JSON에 포함하지 않는다.
+
+## 보정 계수와 출발 자세에 따른 변화
+
+- depth_partition.py에 고정 시험 경로와 first_depth.py로 다시 만든 fixed.jsonl을 넘긴다. 고정 시험은 시드를 공유하므로 방향·시행 번호·시드 조합을 대조한다. roll_only는 현재 11개 학습 계수 중 발목 롤 항만 변할 수 있는 조건이다. 고정 계수의 다른 제어 작용도 유지한다.
+- pitch_sensitivity.py는 600회의 확정된 중심에서 한 계수씩 바꾼다. 학습에 쓰던 로컬 컨테이너 소스와 하드웨어 설정 사본에 순수한 부모 상태를 source/base600.json으로 추가한다. 새 디렉터리에서 `python3 -B source/pitch_sensitivity.py 4`로 실행한다. 36개 하행 시작점은 동일한 7개 설정을 공유하며 임의의 개별 결과를 고르지 않는다.
+- 전체 출력의 u000001 디렉터리를 rollouts.tar로 보관한다. 원래 params.json, rollouts.jsonl, 소스 사본과 함께 check_pitch_sensitivity.py에 디렉터리를 넘긴다. 원본 물리 기록, 해시, 정책 오차, 지지와 도착 항목 및 각 시작점의 변화가 검산 대상이다. 실험 루트에서 `python3 -B pitch_sensitivity.py --fixed 1` 또는 마지막 인수 2로 피치 보정의 양방향 변화를 별도 내보내기 경로에 준비한다. 두 후보에 같은 200건의 고정 시험을 마치면 flex_panel.py로 교집합과 차이를 재검산한다.

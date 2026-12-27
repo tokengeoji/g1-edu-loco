@@ -47,7 +47,11 @@ if __name__=='__main__':
     model=sys.argv[1]
     agent=None
     episodes=json.load(sys.stdin)
-    assert len(episodes)==len({r['seed'] for r in episodes}) and len(episodes)>0
+    # The fixed panel reuses seeds. Independently drawn panels reject duplicate seeds.
+    keys={(r['direction'],r['index'],r['seed']) for r in episodes}
+    assert episodes and len(keys)==len(episodes)
+    if len(episodes)==1200:
+        assert len({r['seed'] for r in episodes})==1200
     with mp.get_context('fork').Pool(int(sys.argv[2])) as pool:
         for r in pool.imap(onset,episodes):
             print(json.dumps(r,allow_nan=False),flush=True)
