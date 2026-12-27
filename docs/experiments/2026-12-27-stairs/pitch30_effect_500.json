@@ -1,0 +1,239 @@
+{
+  "base": "gpu1_cap10_500",
+  "candidate": "gpu1_pitch30_500",
+  "lead_s": 0.03,
+  "transitions": {
+    "UP": {
+      "complete": {
+        "both": 97,
+        "gained": 0,
+        "lost": 0,
+        "neither": 3
+      },
+      "safe": {
+        "both": 92,
+        "gained": 0,
+        "lost": 0,
+        "neither": 8
+      },
+      "confirmed": {
+        "both": 92,
+        "gained": 0,
+        "lost": 0,
+        "neither": 8
+      },
+      "body": {
+        "both": 7,
+        "gained": 0,
+        "lost": 0,
+        "neither": 93
+      },
+      "axis": {
+        "both": 3,
+        "gained": 0,
+        "lost": 0,
+        "neither": 97
+      }
+    },
+    "DOWN": {
+      "complete": {
+        "both": 87,
+        "gained": 0,
+        "lost": 1,
+        "neither": 12
+      },
+      "safe": {
+        "both": 85,
+        "gained": 0,
+        "lost": 1,
+        "neither": 14
+      },
+      "confirmed": {
+        "both": 80,
+        "gained": 2,
+        "lost": 1,
+        "neither": 17
+      },
+      "body": {
+        "both": 3,
+        "gained": 0,
+        "lost": 0,
+        "neither": 97
+      },
+      "axis": {
+        "both": 12,
+        "gained": 1,
+        "lost": 1,
+        "neither": 86
+      }
+    }
+  },
+  "UP": {
+    "all": {
+      "n": 100,
+      "breach_after": 1,
+      "breach_before": 1,
+      "control_change": 0,
+      "guard_limit_nm": {
+        "n": 100,
+        "minimum": 50.0,
+        "median": 50.0,
+        "maximum": 50.0
+      },
+      "removed": 0,
+      "introduced": 0
+    },
+    "previous_pitch_breach": {
+      "n": 1,
+      "breach_after": 1,
+      "breach_before": 1,
+      "control_change": 0,
+      "guard_limit_nm": {
+        "n": 1,
+        "minimum": 50.0,
+        "median": 50.0,
+        "maximum": 50.0
+      },
+      "removed": 0,
+      "introduced": 0
+    }
+  },
+  "DOWN": {
+    "all": {
+      "n": 100,
+      "applied_lag_ms": {
+        "n": 32,
+        "minimum": 0,
+        "median": 0.0,
+        "maximum": 20
+      },
+      "axes_at_delayed_change": {
+        "n": 3,
+        "minimum": 28,
+        "median": 29.0,
+        "maximum": 29
+      },
+      "breach_after": 10,
+      "breach_before": 10,
+      "control_change": 32,
+      "first_load_delta": {
+        "n": 32,
+        "minimum": 0.0,
+        "median": 0.005333209759098317,
+        "maximum": 0.2181825641335674
+      },
+      "first_raw_target_delta": {
+        "n": 32,
+        "minimum": 0.0006535311250737141,
+        "median": 0.018560127104622542,
+        "maximum": 0.2637912347039729
+      },
+      "first_target_delta": {
+        "n": 32,
+        "minimum": 0.0,
+        "median": 0.018560127104622542,
+        "maximum": 0.2637912347039729
+      },
+      "first_torque_delta": {
+        "n": 32,
+        "minimum": 0.0,
+        "median": 0.5289867520332334,
+        "maximum": 7.518378924578428
+      },
+      "first_window_torque_same": 3,
+      "guard_limit_nm": {
+        "n": 100,
+        "minimum": 50.0,
+        "median": 50.0,
+        "maximum": 50.0
+      },
+      "initial_both_saturated": 0,
+      "lead_ticks": {
+        "n": 10,
+        "minimum": 3,
+        "median": 5.5,
+        "maximum": 180
+      },
+      "peak_load_delta": {
+        "n": 32,
+        "minimum": 0.0,
+        "median": 0.005333209759098317,
+        "maximum": 0.2782875332814617
+      },
+      "peak_torque_delta": {
+        "n": 32,
+        "minimum": 0.0,
+        "median": 0.5289867520332334,
+        "maximum": 7.518378924578428
+      },
+      "same_first_command": 3,
+      "removed": 1,
+      "introduced": 1
+    },
+    "previous_pitch_breach": {
+      "n": 10,
+      "applied_lag_ms": {
+        "n": 10,
+        "minimum": 0,
+        "median": 0.0,
+        "maximum": 0
+      },
+      "breach_after": 9,
+      "breach_before": 10,
+      "control_change": 10,
+      "first_load_delta": {
+        "n": 10,
+        "minimum": 0.00543542790878726,
+        "median": 0.026522575080382527,
+        "maximum": 0.19603629335316408
+      },
+      "first_raw_target_delta": {
+        "n": 10,
+        "minimum": 0.01962794468050294,
+        "median": 0.09232238144578386,
+        "maximum": 0.24131840695056733
+      },
+      "first_target_delta": {
+        "n": 10,
+        "minimum": 0.01962794468050294,
+        "median": 0.09232238144578386,
+        "maximum": 0.24131840695056733
+      },
+      "first_torque_delta": {
+        "n": 10,
+        "minimum": 0.5594208836555481,
+        "median": 2.631302922964096,
+        "maximum": 6.877875328063965
+      },
+      "first_window_torque_same": 0,
+      "guard_limit_nm": {
+        "n": 10,
+        "minimum": 50.0,
+        "median": 50.0,
+        "maximum": 50.0
+      },
+      "initial_both_saturated": 0,
+      "lead_ticks": {
+        "n": 10,
+        "minimum": 3,
+        "median": 5.5,
+        "maximum": 180
+      },
+      "peak_load_delta": {
+        "n": 10,
+        "minimum": 0.00543542790878726,
+        "median": 0.026522575080382527,
+        "maximum": 0.2782875332814617
+      },
+      "peak_torque_delta": {
+        "n": 10,
+        "minimum": 0.5594208836555481,
+        "median": 2.631302922964096,
+        "maximum": 6.877875328063965
+      },
+      "same_first_command": 0,
+      "removed": 1,
+      "introduced": 0
+    }
+  }
+}
