@@ -1,6 +1,8 @@
 import unittest
 import numpy as np
 from strict import sequence, landing, streaks
+from costs import costs
+from residual import adjust
 
 
 class Support(unittest.TestCase):
@@ -49,6 +51,31 @@ class Support(unittest.TestCase):
         a[3:,0,1]=35.
         self.assertEqual(sequence(a,35.,8),([11],'R'))
         self.assertEqual(streaks(a[:,0]>=35.)[-1].tolist(),[0,8])
+
+
+class CostAndPolicy(unittest.TestCase):
+    def test_rejected_tick_and_knee(self):
+        names=['left_knee_joint','right_knee_joint','waist_pitch_joint']
+        q=np.array([[-.01,.04,.95],[-.1,-.1,.99]])
+        dq=np.ones_like(q)*10.
+        bounds=np.stack([-np.ones(3),np.ones(3),np.zeros(3),np.ones(3),np.ones(3)*10.,np.ones(3)])
+        for hz in (200,500):
+            result=costs(q,dq,bounds,names,hz,True)
+            np.testing.assert_allclose(result*hz,[[0,0,-.625],[-.9,0,0],[-.9,-.15,0],[-2,-2,-2]],atol=1e-12)
+            accepted=costs(q,dq,bounds,names,hz,False)
+            np.testing.assert_allclose(accepted[3],result[3])
+            self.assertLess(accepted[1,0],result[1,0])
+
+    def test_residual_respects_standing_and_no_mutation(self):
+        x=np.zeros(29,dtype=np.float32)
+        a=adjust(x,np.array([.49]),x,[0.],np.ones(29),np.ones(20),.5,0.)
+        np.testing.assert_array_equal(a,x)
+        b=adjust(x,np.array([.49]),x,[.5],np.ones(29),np.ones(20),.5,0.)
+        self.assertGreater(abs(b).sum(),0.)
+        self.assertEqual(abs(x).sum(),0.)
+        c=adjust(x,np.array([.49]),x,[.5],np.ones(29),np.ones(20),.54,0.)
+        e=adjust(x,np.array([.49]),x,[.5],np.ones(29),np.ones(10))
+        np.testing.assert_array_equal(c,e)
 
 
 if __name__ == '__main__':

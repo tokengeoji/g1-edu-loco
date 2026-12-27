@@ -43,7 +43,21 @@ fi
 python3 "$here/verify_ticks.py" "$d/traces.tar" "$d/trials.jsonl" > "$d/verified.tmp"
 mv "$d/verified.tmp" "$d/verified.json"
 python3 "$here/panel.py" source/matrix_50.json "$d"
+python3 "$here/torque.py" "$d" | tee "$d/torque.log"
 python3 "$here/strict.py" "$d"
+if [[ ! -s "$d/torso.json" ]]; then
+    docker exec -i jsj-g1-mujoco-official env -u DISPLAY -u WAYLAND_DISPLAY OMP_NUM_THREADS=1 \
+        OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 CUDA_VISIBLE_DEVICES='' nice -n 18 \
+        python3 -B -c "$(cat "$here/torso.py")" < "$d/traces.tar" > "$d/torso.tmp"
+    mv "$d/torso.tmp" "$d/torso.json"
+fi
+python3 "$here/costs.py" "$d"
+if [[ ! -s "$d/toe.json" ]]; then
+    docker exec -i jsj-g1-mujoco-official env -u DISPLAY -u WAYLAND_DISPLAY OMP_NUM_THREADS=1 \
+        OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 CUDA_VISIBLE_DEVICES='' nice -n 18 \
+        python3 -B -c "$(cat "$here/toe.py")" < "$d/traces.tar" > "$d/toe.tmp"
+    mv "$d/toe.tmp" "$d/toe.json"
+fi
 python3 "$here/training.py" boundary "$history"
 mkdir -p reports upload
 python3 "$here/report.py" boundary reports

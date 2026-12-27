@@ -24,7 +24,7 @@ def pack(d, out):
     with tarfile.open(tar.with_suffix('.tmp'),'w') as f:
         for path in [d/('after'+name[3]), d/name/'export.json', d/name/'meta.json',
                      *(d/x for x in ('trials.jsonl','sim.log','verified.json','training.json',
-                                       'summary.json','details.jsonl'))]:
+                                       'summary.json','details.jsonl','torque.log','toe.json','torso.json','checkpoint.json','costs.json','costs.jsonl'))]:
             f.add(path,arcname=str(path.relative_to(d)))
     tar.with_suffix('.tmp').replace(tar)
     files=[tar]

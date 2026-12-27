@@ -12,7 +12,7 @@ import math, time, hashlib, multiprocessing as mp
 base = json.load(open('source/matrix_50.json'))['episodes']
 sc.ARRIVAL_FLAT_LEN_M=2.5
 cache={}
-def trial(args, *, theta=None, variant=""):
+def trial(args, *, theta=None, variant="", command_delay=False):
     model, di, index, speed, rise, go, n, profile = args
     ep = next(t for t in base if t['index']==index and t['direction']==di)
     seed = ep['seed']
@@ -32,9 +32,13 @@ def trial(args, *, theta=None, variant=""):
         from residual import adjust
         if not hasattr(policy,'frozen'):
             policy.frozen=policy.action
+        initial_depth=None
         def adapted(omega,gravity,cmd,qr,qd,depth,ts):
+            nonlocal initial_depth
+            if initial_depth is None:
+                initial_depth=float(depth.mean())
             raw=policy.frozen(omega,gravity,cmd,qr,qd,depth,ts)
-            policy.prev=adjust(raw,depth,qr+r.default,cmd,r.action_scale,theta)
+            policy.prev=adjust(raw,depth,qr+r.default,cmd,r.action_scale,theta,initial_depth,max(0.,r.data.time-1.))
             return policy.prev
         policy.action=adapted
     elif hasattr(policy,'frozen'):
@@ -79,6 +83,9 @@ def trial(args, *, theta=None, variant=""):
     assert [m.body(b).name for b in r.feet]==[side+'_ankle_roll_link' for side in ('left','right')]
     root=np.empty((hz*horizon,13))
     contact_extra=[]
+    delays=[]
+    lag=np.random.default_rng(seed+4309)
+    previous=d.qpos[r.qidx].copy()
     for t in range(50*horizon):
         cmd=speed if t>=50 else 0.
         target,_,fid,ts,_,_,_,velocity=e._observe_robot(r,policy,np.array([cmd,0.,0.],np.float32))
@@ -89,8 +96,12 @@ def trial(args, *, theta=None, variant=""):
             if arrival is not None:
                 flat_ticks+=1; vflat+=float(velocity[0]);vmae+=abs(float(velocity[0])-cmd)
         pstream.append([t,cmd,fid,ts,*velocity,*target,*policy.prev])
-        applied=np.clip(target,r.limits.lower,r.limits.upper)
+        commanded=np.clip(target,r.limits.lower,r.limits.upper)
+        lag_ticks=int(lag.integers(hz//50+1)) if command_delay else 0
+        if command_delay:
+            delays.append(lag_ticks)
         for sub in range(hz//50):
+            applied=previous if sub<lag_ticks else commanded
             d.ctrl[r.motor]=np.clip(r.kp*(applied-d.qpos[r.qidx])-r.kd*d.qvel[r.vidx],r.ctrl_lower,r.ctrl_upper)
             mujoco.mj_step(m,d);stepcount+=1;r.step_counter=stepcount
             root[stepcount-1]=np.r_[d.qpos[:7],d.qvel[:6]]
@@ -168,6 +179,7 @@ def trial(args, *, theta=None, variant=""):
                     if vel[3]>0:result='complete';break
             if r.camera.exposure_due(d.time):
                 mujoco.mj_fwdPosition(m,d);r.camera.update(m,d,r.torso,step_idx=stepcount)
+        previous=commanded
         if result:break
         mujoco.mj_forward(m,d)
     record=dict(id=baseid,mode=mode,checked_vx=checked_vx,events=events,weight_n=weight_n,initial_y_m=ep['initial_y_m'],dist=ep['dist_to_first_step_m'],model=model,profile=profile,di=di,index=index,seed=seed,speed=speed,rise=rise,go=go,n=n,
@@ -180,6 +192,8 @@ def trial(args, *, theta=None, variant=""):
        contact=extra,frames=r.camera.frames_captured,pt=policy.model_info['export_json']['sha256'])
 
 
+    if command_delay:
+        record["control_delay_ticks"]=delays
     np.savez_compressed(path,root=root[:stepcount],
         contact_extra=np.asarray(contact_extra,dtype=np.float64).reshape(-1,15),state=trace[:stepcount],pose=poses[:stepcount],
         control=np.asarray(pstream,dtype=np.float64),contacts=np.asarray(contacts,dtype=np.float64).reshape(-1,9),

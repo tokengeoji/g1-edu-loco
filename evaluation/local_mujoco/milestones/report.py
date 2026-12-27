@@ -34,6 +34,27 @@ def card(folder, output, prior, archived):
         v=ev[di]
         lines.append(f'| {label} | {v["counts"][1]}% | {v["counts"][2]}% | {" · ".join(map(str,v["treads"]))} | {v["skip"]} | {v["edge_fall"]} |')
     lines+=['','일반과 안전은 동일한 정책의 결과다. 경계 판정 변화는 직전 틱의 바닥을 대입하면 그 틱의 전도 조건이 사라지는 경우다. 완주로 바꾸지 않았다.']
+    toe=load(folder/'toe.json')['stats_mm']['UP'] if (folder/'toe.json').is_file() else None
+    if toe:
+        lines+=['','### 상행 발끝 여유', '',
+                '통과 판정 틱의 지지발을 대상으로 앞쪽 두 구의 중심이 각각 모서리 x를 처음 넘을 때 구의 하단과 단 윗면의 높이 차를 보간했다. 두 값 중 작은 쪽이다. 두 구가 다 지나지 못한 경우는 표본에서 제외했다. 관측된 통과 표본에 한정되므로 실패 전부를 설명하지 않는다.', '',
+                '| 단 | 표본 | 중앙값 mm | 10 mm 미만 |','|---|---:|---:|---:|']
+        for k,v in enumerate(toe,1):
+            lines.append(f'| {k} | {v["n"]} | {fmt(v["median"])} | {v["below_10mm"]} |')
+    costs=load(folder/'costs.json') if (folder/'costs.json').is_file() else None
+    if costs:
+        lines+=['','### 로컬 궤적에 학습 비용식을 적용한 결과','',
+                '시행당 평균이다. 실제 훈련 로그와 구분한다. 각도 비용은 보호 종료를 일으킨 틱을 제외하고 속도 비용은 포함한다. 29축별 내역은 동명의 집계 JSON에 있다.',
+                '', '| 방향 | 일반 관절 여유 | 무릎 음각 | 무릎 여유 | 각속도 | 다리 접촉 | 모서리 | 미끄러짐 |',
+                '|---|---:|---:|---:|---:|---:|---:|---:|']
+        for di,label in [('UP','상행'),('DOWN','하행')]:
+            a=costs[di]
+            text=' | '.join(fmt(a['means'][k]) for k in ['general','negative','margin','velocity','leg','edge','slide'])
+            lines.append(f'| {label} | {text} |')
+        for di,label in [('UP','상행'),('DOWN','하행')]:
+            a=costs[di]
+            if a['unsafe_pairs']:
+                lines+=['',f"{label}에서 안전 완주와 위반 동반 완주를 비교한 {a['unsafe_pairs']:,}쌍 중 위반 동반 완주의 추정 보상이 더 높은 경우는 {a['unsafe_higher']:,}쌍이다. 각 시행은 여러 쌍에 쓰였다."]
     prev=prior.get(u-50)
     if prev:
         changes=[ev[k]['counts'][i]-prev[k]['counts'][i] for k in ('UP','DOWN') for i in (1,2)]
@@ -95,8 +116,10 @@ def card(folder, output, prior, archived):
               f'- 검산한 물리 틱은 {sum(x["ticks"] for x in ev.values()):,}개다.',
               '- GitHub dev에는 이 보고서와 집계만 싣고 원자료는 Drive로 분리한다.',
               '- Drive 원자료는 '+('파일명, 상위 폴더, 크기를 대조했다.' if archived else '업로드 검증 중이다. 로컬 원본을 보존한다.')]
+    if archived and (folder/'sha_checked').is_file():
+        lines[-1]='- Drive 원자료의 파일명, 상위 폴더, 크기와 SHA-256을 대조했다. 분할 파일은 원본 TAR의 해당 구간과도 일치했다.'
     (output/(folder.name+'.md')).write_text('\n'.join(lines)+'\n')
-    (output/(folder.name+'.json')).write_text(json.dumps(dict(training=now,evaluation=ev,checkpoint=ck),indent=2,allow_nan=False)+'\n')
+    (output/(folder.name+'.json')).write_text(json.dumps(dict(training=now,evaluation=ev,checkpoint=ck,ascent_clearance_mm=toe,local_cost_model=costs),indent=2,allow_nan=False)+'\n')
     return ev
 
 
