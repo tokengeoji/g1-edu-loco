@@ -47,7 +47,7 @@ def trial(args, *, theta=None, variant="", command_delay=False):
         if forecast is not None:
             from protect import predict
             assert hashlib.sha256(Path('source/protect.py').read_bytes()).hexdigest()==info['protect_sha256']
-            assert len(forecast)==11 and bool(forecast[4])==('action_projection' in info)
+            assert len(forecast) in (11,13) and bool(forecast[4])==('action_projection' in info)
         if 'action_projection' in info:
             preproject=[]
             a=(r.limits.lower*rollout.SIGNS-r.default)/r.action_scale

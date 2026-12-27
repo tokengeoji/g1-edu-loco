@@ -36,7 +36,6 @@ def card(folder, output, prior, archived):
         lines.append(f'| {label} | {v["counts"][1]}% | {v["counts"][2]}% | {" · ".join(map(str,v["treads"]))} | {v["skip"]} | {v["edge_fall"]} |')
     lines+=['','일반과 안전은 동일한 정책의 결과다. 경계 판정 변화는 직전 틱의 바닥을 대입하면 그 틱의 전도 조건이 사라지는 경우다. 완주로 바꾸지 않았다.']
     if historical:
-        raw=load(folder/'profile.json')
         prefix=[f'# GPU {gpu} U{u} 선행 실행 검증','',
             f'저장된 U{u-49}–U{u} 구간을 재분석했다. 이 정책은 현재 진행 중인 학습의 선행 가중치다.']
         runtime=load(folder/('after'+gpu)/'hardware.json')
@@ -46,18 +45,19 @@ def card(folder, output, prior, archived):
             spec=r['courses']
             task='도착 후 1 m 보행' if spec.get('flat_walk_m')==1. else '기존 도착 판정'
             speed=', '.join(k.replace('-','–') for k in r.get('speed_tracking',{})) or '미기록'
-            if gpu=='0':
-                camera=30
-                terrain='혼합 4단'
-            else:
-                camera=int(raw['changed'].get('depth_hz',[runtime['depth_hz']])[0])
-                if r['run_id'].endswith('continue') and spec.get('moving_command_m_s')==.3:
-                    camera=60
-                terrain='목표 10단'
+            camera=int(spec['depth_hz'])
+            if spec['steps']!=(4 if gpu=='0' else 10) or spec['physics_hz']!=runtime['physics_hz']:
+                raise ValueError('check course identity')
+            terrain='혼합 4단' if gpu=='0' else '목표 10단'
+            landing=spec.get('landing_length_m') if gpu=='0' else spec['platforms_m'][1]
+            if landing is not None:
+                terrain+=f', 도착면 {landing:g} m'
             k=(terrain,camera,task,speed)
             notes.setdefault(k,[]).append(r['update'])
         prefix+=['', '### 학습 설정', '']
         for (terrain,camera,task,speed),updates in notes.items():
+            if sorted(updates)!=list(range(min(updates),max(updates)+1)):
+                raise ValueError('nonconsecutive course settings')
             label=f"U{min(updates)}" if len(updates)==1 else f"U{min(updates)}–U{max(updates)}"
             prefix.append(f"- {label} 구간은 {terrain}, {task}, 명령 {speed} m/s, 물리·PD {runtime['physics_hz']} Hz, 깊이 {camera} Hz다.")
         depth='50 Hz와 20 ms 지연' if gpu=='1' else '30 Hz와 추가 지연 0 ms'

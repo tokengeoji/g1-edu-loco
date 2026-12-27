@@ -18,6 +18,7 @@ class Feedback(torch.nn.Module):
     """One shared feedback law. All inputs are in actor order, before target mapping."""
     def __init__(self,theta,scale,projection=None,forecast=None):
         super().__init__()
+        self.has_roll_cap=forecast is not None and len(forecast)==13
         self.register_buffer('forecast',None if forecast is None else torch.as_tensor(forecast,dtype=torch.float64))
         self.register_buffer('projection',None if projection is None else torch.as_tensor(projection))
         self.register_buffer('theta',torch.as_tensor(theta,dtype=torch.float64))
@@ -73,6 +74,13 @@ class Feedback(torch.nn.Module):
                 margin=space_factor*f[3]
                 error=torch.minimum(torch.maximum(pos,lo+margin),hi-margin)-pos
                 add(axis,space*torch.clamp(error*gain,-.35,.35))
+            if self.has_roll_cap:
+                for axis in (27,28):
+                    value=result[axis].double()*self.scale[axis]
+                    sense=q[:,axis]+.020*velocity[:,axis]
+                    k=space*ramp((sense.abs()-(.2618-f[11]))/.012)
+                    value=value-k*sense.sign()*torch.clamp_min(sense.sign()*value-f[12],0.)
+                    result[axis]=(value/self.scale[axis]).float()
         action=torch.where(command[:,None]>0,torch.stack(result,1),mean)
         if self.projection is not None:
             action=torch.minimum(torch.maximum(action.double(),self.projection[0]),self.projection[1]).float()
@@ -120,7 +128,7 @@ def build(folder):
         projection=np.array([action.min(0)+2.e-6/scale,action.max(0)-2.e-6/scale])
     forecast=recipe.get('forecast')
     if forecast is not None:
-        if len(forecast)!=11 or not np.isfinite(forecast).all() or bool(forecast[4])!=(projection is not None):
+        if len(forecast) not in (11,13) or not np.isfinite(forecast).all() or bool(forecast[4])!=(projection is not None):
             raise ValueError('forecast settings')
         if digest_file(folder/'source/protect.py')!=recipe['protect_sha256']:
             raise ValueError('forecast source')

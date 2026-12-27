@@ -29,9 +29,11 @@ def passed_series(results):
             all(r['evaluation'][side]['safe']>=80 for side in ('UP','DOWN') for r in results))
 
 
-def check_series(root, end, count=3):
+def check_series(root, end, count=3, *, variant='forecast_5_0'):
+    require(variant in ('forecast_5_0','projected','roll_4_0'), 'unknown policy family')
     require(end % 50 == 0 and 1 <= count <= 3 and end >= 100+50*(count-1), 'boundary')
     first = end-50*(count-1)
+    require(variant!='roll_4_0' or first>=250, 'no retroactive roll series')
     matrix = root/'source/matrix_50.json'
     require(sha(matrix)==PANEL, 'original panel')
     starts = read(matrix)['episodes']
@@ -54,7 +56,7 @@ def check_series(root, end, count=3):
                     'training archive')
         if n<first or n%50:
             continue
-        model = f'gpu1_forecast_5_0_{n}'
+        model = f'gpu1_{variant}_{n}'
         d = root/'pilots'/model
         require((d/'ready').is_file() and read(d/'verified.json')['verified'], 'audit')
         m = d/model
@@ -64,12 +66,18 @@ def check_series(root, end, count=3):
                 cfg['base']==train['base']==meta['base_sha256'], 'weights')
         require(sha(m/'residual.json')==meta['recipe_sha256'] and
                 sha(m/'feedback.onnx')==meta['feedback_sha256'], 'ONNX digest')
-        require(sha(d/'source/residual.py')==cfg['code'] and
-                sha(d/'source/protect.py')==cfg['protect_sha256'], 'feedback source')
-        require(cfg['forecast']==read(root/'approach3/params.json')['params'][5] and
-                sha(d/'source/protect.py')==sha(root/'forecast/source/protect.py') and
-                sha(d/'source/raw_eval.py')==sha(root/'forecast/source/raw_eval.py'), 'predeclared series')
-        profile = (cfg['base'],cfg['code'],cfg['protect_sha256'],cfg['forecast'],
+        require(sha(d/'source/residual.py')==cfg['code']==train['sources']['residual.py'], 'feedback source')
+        if variant=='projected':
+            require('forecast' not in cfg and cfg.get('action_projection') and meta['projected'],
+                    'expected bounded action history')
+        else:
+            require(sha(d/'source/protect.py')==cfg['protect_sha256'] and not meta['projected'],
+                    'forecast source')
+            spec,index,code=('approach5',4,'roll') if variant=='roll_4_0' else ('approach3',5,'forecast')
+            require(cfg['forecast']==read(root/spec/'params.json')['params'][index] and
+                    sha(d/'source/protect.py')==sha(root/code/'source/protect.py') and
+                    sha(d/'source/raw_eval.py')==sha(root/code/'source/raw_eval.py'), 'predeclared series')
+        profile = (cfg['base'],cfg['code'],cfg.get('protect_sha256'),cfg.get('forecast'),cfg.get('action_projection'),
                    sha(d/'source/raw_eval.py'),sha(d/'after1/hardware.json'))
         if family is None:
             family = profile
@@ -145,8 +153,14 @@ def check_fresh(root, training, labels):
 
 if __name__=='__main__':
     n = int(sys.argv[1])
-    result, history = check_series(Path('.'),n,min(3,n//50-1))
-    if len(sys.argv)>2:
+    flags={'--projected':'projected','--roll':'roll_4_0'}
+    options=[a for a in sys.argv[2:] if a.startswith('--')]
+    require(len(options)<=1 and all(a in flags for a in options),'policy selection')
+    variant=flags[options[0]] if options else 'forecast_5_0'
+    first=250 if variant=='roll_4_0' else 100
+    result,history=check_series(Path('.'),n,min(3,1+(n-first)//50),variant=variant)
+    labels=[a for a in sys.argv[2:] if a not in flags]
+    if labels:
         require(result['three_boundaries'], 'confirmation not yet due')
-        result['fresh'] = check_fresh(Path('.'),history,sys.argv[2:])
+        result['fresh'] = check_fresh(Path('.'),history,labels)
     print(json.dumps(result,indent=2,allow_nan=False))

@@ -3,6 +3,7 @@ import numpy as np
 from strict import sequence, landing, streaks
 from costs import costs
 from residual import adjust
+from protect import predict
 from verify_series import passed_series
 from support_geometry import contiguous_start
 
@@ -103,6 +104,17 @@ class CostAndPolicy(unittest.TestCase):
             accepted=costs(q,dq,bounds,names,hz,False)
             np.testing.assert_allclose(accepted[3],result[3])
             self.assertLess(accepted[1,0],result[1,0])
+
+    def test_roll_feedback_is_directional(self):
+        q=np.zeros(29);v=np.zeros(29);scales=np.ones(29)
+        params=[.018,2.,1.5,.03,0.,0.,.06,.04,0.,0.,-.04,.054,.17]
+        q[-2:]=[.226,-.226]
+        x=np.zeros(29,dtype=np.float32)
+        x[-2:]=[.31,-.31]
+        np.testing.assert_allclose(predict(x.copy(),q,v,scales,params,.74,2.)[-2:],[.17,-.17])
+        np.testing.assert_allclose(predict(-x.copy(),q,v,scales,params,.74,2.),-x)
+        np.testing.assert_allclose(predict(x.copy(),q,v,scales,params,.5,2.),x)
+        np.testing.assert_allclose(predict(x.copy(),q,v,scales,params[:11],.74,2.),x)
 
     def test_residual_respects_standing_and_no_mutation(self):
         x=np.zeros(29,dtype=np.float32)
