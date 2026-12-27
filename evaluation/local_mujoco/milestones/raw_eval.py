@@ -28,17 +28,56 @@ def trial(args, *, theta=None, variant="", command_delay=False):
     policy.last_actor_input=policy.last_encoder_input=policy.last_frame_times_s=None
     sc.RISER_HEIGHT_M=rise;sc.GOING_M=go;sc.STEP_COUNT=n;sc.TOTAL_RISE_M=n*rise
     r,boxes,js=e._build_robot(xml,di,policy.cfg,terrain_fix='thick_col',mu=1.,pelvis_x_m=1.-ep['dist_to_first_step_m'],initial_y_m=ep['initial_y_m'],initial_yaw_deg=0.,initial_knee_offset_rad=0.,camera_hz=depth,camera_delay_s=delay,camera_rng=np.random.default_rng(seed+1000003),landing_hold_s=1.,hw_profile='edu_aligned')
+    recipe=Path(model)/'residual.json'
+    fingerprint=policy.model_info['export_json']['sha256']
+    feedback_error=0.
+    preproject=None
+    if recipe.is_file():
+        import onnxruntime as ort
+        if theta is not None:
+            raise ValueError('simultaneous residual sources')
+        info=json.loads(recipe.read_text())
+        parity=json.loads((Path(model)/'feedback.json').read_text())
+        assert info['base']==fingerprint==parity['base_sha256']
+        fingerprint=hashlib.sha256(recipe.read_bytes()).hexdigest()
+        assert fingerprint==parity['recipe_sha256']
+        theta=np.asarray(info['theta'])
+        if 'action_projection' in info:
+            preproject=[]
+            a=(r.limits.lower*rollout.SIGNS-r.default)/r.action_scale
+            b=(r.limits.upper*rollout.SIGNS-r.default)/r.action_scale
+            lower,upper=np.minimum(a,b)+2.e-6/r.action_scale,np.maximum(a,b)-2.e-6/r.action_scale
+        if not hasattr(policy,'feedback'):
+            graph=Path(model)/'feedback.onnx'
+            assert hashlib.sha256(graph.read_bytes()).hexdigest()==parity['feedback_sha256']
+            opts=ort.SessionOptions()
+            opts.inter_op_num_threads=opts.intra_op_num_threads=1
+            policy.feedback=ort.InferenceSession(str(graph),sess_options=opts,providers=['CPUExecutionProvider'])
     if theta is not None:
         from residual import adjust
         if not hasattr(policy,'frozen'):
             policy.frozen=policy.action
         initial_depth=None
+        use_onnx=recipe.is_file()
         def adapted(omega,gravity,cmd,qr,qd,depth,ts):
-            nonlocal initial_depth
+            nonlocal initial_depth,feedback_error
             if initial_depth is None:
                 initial_depth=float(depth.mean())
             raw=policy.frozen(omega,gravity,cmd,qr,qd,depth,ts)
-            policy.prev=adjust(raw,depth,qr+r.default,cmd,r.action_scale,theta,initial_depth,max(0.,r.data.time-1.))
+            age=max(0.,r.data.time-1.)
+            joint=qr+r.default
+            policy.prev=adjust(raw,depth,joint,cmd,r.action_scale,theta,initial_depth,age)
+            if preproject is not None:
+                preproject.append(policy.prev.copy())
+                policy.prev=np.clip(policy.prev,lower,upper).astype(np.float32)
+            if use_onnx:
+                ctx=np.array([[float(depth.mean()),initial_depth,cmd[0],age]],dtype=np.float64)
+                feed=dict(mean=raw[None],joint=joint[None].astype(np.float64),context=ctx)
+                action=policy.feedback.run(None,feed)[0][0]
+                assert np.isfinite(action).all()
+                feedback_error=max(feedback_error,float(abs(action-policy.prev).max()))
+                assert feedback_error<1.e-5
+                policy.prev=action
             return policy.prev
         policy.action=adapted
     elif hasattr(policy,'frozen'):
@@ -189,12 +228,15 @@ def trial(args, *, theta=None, variant="", command_delay=False):
        count=cnt.sum(axis=1).tolist(),peaks=peak.max(axis=1).tolist(),longest=longest.max(axis=1).tolist(),
        joints={name:[int(cnt[0,i]),float(peak[0,i])] for i,name in enumerate(rollout.JOINTS) if cnt[0,i]},
        knee_min=float(knee_min),edu_max=float(edu_max),first_violation=first_violation,overflat=overflat,passed=passed_at,
-       contact=extra,frames=r.camera.frames_captured,pt=policy.model_info['export_json']['sha256'])
+       contact=extra,frames=r.camera.frames_captured,pt=fingerprint)
 
 
+    if recipe.is_file():
+        record["feedback_error"]=feedback_error
     if command_delay:
         record["control_delay_ticks"]=delays
-    np.savez_compressed(path,root=root[:stepcount],
+    extra_arrays={} if preproject is None else dict(preproject=np.asarray(preproject))
+    np.savez_compressed(path,**extra_arrays,root=root[:stepcount],
         contact_extra=np.asarray(contact_extra,dtype=np.float64).reshape(-1,15),state=trace[:stepcount],pose=poses[:stepcount],
         control=np.asarray(pstream,dtype=np.float64),contacts=np.asarray(contacts,dtype=np.float64).reshape(-1,9),
         joint_names=np.array(rollout.JOINTS),body_names=np.array([m.body(i).name for i in range(m.nbody)]),

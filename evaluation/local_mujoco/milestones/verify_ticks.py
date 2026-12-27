@@ -41,6 +41,9 @@ def check_episode(z, r, totals, detail=None):
         ext=z.pop('contact_extra')
         require(root.shape==(steps,13) and ext.shape==(len(ext),15) and np.isfinite(root).all() and np.isfinite(ext).all(),'extra fields')
         match(ext[(ext[:,3]>0)&(ext[:,0]<=steps-int(r['outcome']=='guard')),:8],c[:,:8],'extra contact alignment')
+    if 'preproject' in z:
+        shapes['preproject']=(len(u),29)
+        require(z['preproject'].dtype==np.float32,'unprojected actions')
     require(z.keys() == shapes.keys(), 'arrays')
     for k, a in z.items():
         require(a.shape == shapes[k] and (k == 'pose' or np.isfinite(a).all()), k)

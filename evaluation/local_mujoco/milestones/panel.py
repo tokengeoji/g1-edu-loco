@@ -11,8 +11,8 @@ from verify_ticks import require
 PANEL='3c186dee42c1edf730fc998c4fc8c5ad2207139edc79421662751a7f11f8e3e1'
 
 
-def check(d, matrix):
-    require(hashlib.sha256(matrix.read_bytes()).hexdigest()==PANEL,'fixed matrix')
+def check(d, matrix, expected_sha=PANEL):
+    require(hashlib.sha256(matrix.read_bytes()).hexdigest()==expected_sha,'panel digest')
     episodes={(r['direction'],r['index']):r for r in json.loads(matrix.read_text())['episodes']}
     hw=json.loads((d/('after'+d.name[3])/'hardware.json').read_text())
     peak=0.
@@ -37,6 +37,14 @@ def check(d, matrix):
                 target=hw['q_default_rad']+sign*hw['action_scale_rad']*u[:,36:][:,order]
                 error=float(abs(target-u[:,7:36][:,order]).max())
                 require(error<1e-6,'action mapping')
+                if 'preproject' in z:
+                    # Check the action projection independent of PD saturation.
+                    pre=hw['q_default_rad']+sign*hw['action_scale_rad']*z['preproject'][:,order]
+                    projected=np.clip(pre,np.asarray(hw['position_lower_rad'])+2e-6,
+                                        np.asarray(hw['position_upper_rad'])-2e-6)
+                    require(np.max(abs(projected-target))<1e-6,'projected action')
+                    require((u[:,7:36]>=z['bounds'][2]).all() and
+                            (u[:,7:36]<=z['bounds'][3]).all(),'command within EDU limits')
                 peak=max(peak,error)
                 limits=np.vstack((np.asarray(hw['position_trip_urdf_bounds_rad']).T,
                          hw['position_lower_rad'],hw['position_upper_rad'],hw['max_speed_rad_s'],
