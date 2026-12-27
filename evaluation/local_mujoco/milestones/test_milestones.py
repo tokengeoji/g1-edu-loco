@@ -70,6 +70,61 @@ class GeometryCheck(unittest.TestCase):
         self.assertEqual(contiguous_start(a[:4],35.,8),(None,None))
 
 
+
+class FaceSupport(unittest.TestCase):
+    @staticmethod
+    def make_trace():
+        import json
+        n=181
+        p=np.zeros((n,14))
+        p[:80,0]=np.linspace(.45,3.89,80)
+        p[80:,0]=np.linspace(3.90,4.91,n-80)
+        p[:,3]=.9
+        c=np.zeros((n,15))
+        c[:,0]=np.arange(1,n+1)
+        c[:,1]=np.arange(n)//8%2
+        c[:,2]=np.minimum(10,np.arange(n)//8)
+        c[:,3]=c[:,10]=35.
+        c[:,4]=1.
+        c[:,5]=1.145+.29*c[:,2]
+        names=[f'iic_tread_{j}' for j in range(1,11)]+['iic_landing']
+        return dict(record=json.dumps(dict(hz=200,weight_n=100.,arrive=.405,checked_vx=[[n,.4]])),
+                    pose=p,contact_extra=c,geom_names=np.array(names),
+                    body_names=np.array(['left_ankle_roll_link','right_ankle_roll_link','pelvis']),
+                    bounds=np.array([[-1.],[1.],[-.9],[.9],[5.],[10.]]),state=np.zeros((n,3)))
+
+    def test_vertical_faces_and_nonfoot(self):
+        from load_check import audit
+        z=self.make_trace()
+        self.assertTrue(audit(z)['ok'])
+        for column,value in [(1,1.),(4,.999),(5,1.31),(10,-35.),(10,34.9999)]:
+            z=self.make_trace()
+            z['contact_extra'][0,column]=value
+            self.assertEqual(audit(z)['reason'],'tread_1')
+        z=self.make_trace()
+        z['contact_extra'][99,1]=2
+        z['contact_extra'][99,3]=0.
+        self.assertIn('contact',audit(z)['reason'])
+
+    def test_delayed_arrival_and_limits(self):
+        from load_check import audit
+        z=self.make_trace()
+        z['contact_extra'][80:82,4]=.96
+        self.assertEqual(audit(z)['reason'],'distance')
+        z['pose'][80:,0]=np.linspace(3.90,5.00,101)
+        self.assertTrue(audit(z)['ok'])
+        z['state'][90,0]=.90001
+        self.assertIn('limits',audit(z)['reason'])
+        z['state'][90,0]=.9
+        z['pose'][100,3]=.799
+        self.assertIn('posture',audit(z)['reason'])
+
+    def test_minimum_distance(self):
+        from verify_ticks import check_episode
+        with self.assertRaisesRegex(ValueError,'minimum landing distance'):
+            check_episode({}, {}, {},landing_distance=.9999)
+
+
 class Confirmation(unittest.TestCase):
     def test_no_partial_or_mixed_success(self):
         def point(n,up=80,down=80):

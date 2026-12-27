@@ -24,7 +24,8 @@ def match(actual, expected, field):
                 np.allclose(actual, expected, rtol=0, atol=1e-8), field)
 
 
-def check_episode(z, r, totals, detail=None):
+def check_episode(z, r, totals, detail=None, *, landing_distance=1.):
+    require(landing_distance >= 1. and np.isfinite(landing_distance), "minimum landing distance")
     require(json.loads(str(z.pop('record'))) == r, 'record')
     hz, depth, steps, n = (r[k] for k in ('hz', 'depth', 'steps', 'n'))
     require((hz, depth, r['delay']) == [(500, 30, 0.), (200, 50, .02)][r['profile']], 'profile')
@@ -160,11 +161,11 @@ def check_episode(z, r, totals, detail=None):
     if a:
         both_seen=np.logical_and.accumulate(np.maximum.accumulate(support[a-1:stop],axis=0),axis=1)[:,1]
         candidates=(np.flatnonzero(both_seen & support[a-1:stop].any(axis=1) &
-            (x[a-1:stop] >= origin+1) & (upright[a-1:stop]>=.8)) + a).tolist()
+            (x[a-1:stop] >= origin+landing_distance) & (upright[a-1:stop]>=.8)) + a).tolist()
     require(candidates == [e[0] for e in checks] and all(np.isfinite(e[1]) for e in checks),'terminal velocity checks')
     require([t0 for t0,vx in checks if vx>0]==([steps] if outcome=='complete' else []),'terminal velocity')
     if outcome == 'complete':
-        require(a and all(both) and x[-1] >= origin + 1 and support[-1].any() and upright[-1] >= .8,
+        require(a and all(both) and x[-1] >= origin + landing_distance and support[-1].any() and upright[-1] >= .8,
                 'flat completion')
         totals['complete_forward_dx'] += int(x[-1] > x[-2])
     fixed=[]
