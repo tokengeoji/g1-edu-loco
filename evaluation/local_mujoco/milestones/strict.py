@@ -165,7 +165,18 @@ def summarize(rows):
 def analyze(d):
     rows=[]
     manifest=list(map(json.loads,(d/'trials.jsonl').read_text().splitlines()))
-    expected=json.loads((d/d.name/'meta.json').read_text())['pt_sha256']
+    meta=json.loads((d/d.name/'meta.json').read_text())
+    expected=meta['pt_sha256']
+    if meta.get('category')=='OFFLINE_MODULE_CROSS':
+        export=json.loads((d/d.name/'export.json').read_text())
+        parents=export['parents']
+        require(set(parents)=={'actor','encoder'} and expected is None and
+                export['checkpoint'] is None and meta['update'] is None, 'module provenance')
+        expected=hashlib.sha256(json.dumps(parents,sort_keys=True).encode()).hexdigest()
+        require(expected==export['sha256']==meta['module_pair_sha256'], 'module pair digest')
+        for name in ('actor.onnx','0-depth_encoder.onnx'):
+            require(hashlib.sha256((d/d.name/'exported'/name).read_bytes()).hexdigest()==
+                    export['files'][name], 'module digest')
     pending = {r['id']:r for r in manifest}
     require(len(manifest)==len(pending)==200,'trial count')
     with tarfile.open(d/'traces.tar','r|*') as tar:
