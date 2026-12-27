@@ -32,6 +32,7 @@ def trial(args, *, theta=None, variant="", command_delay=False):
     fingerprint=policy.model_info['export_json']['sha256']
     feedback_error=0.
     preproject=None
+    forecast=None
     if recipe.is_file():
         import onnxruntime as ort
         if theta is not None:
@@ -42,6 +43,11 @@ def trial(args, *, theta=None, variant="", command_delay=False):
         fingerprint=hashlib.sha256(recipe.read_bytes()).hexdigest()
         assert fingerprint==parity['recipe_sha256']
         theta=np.asarray(info['theta'])
+        forecast=info.get('forecast')
+        if forecast is not None:
+            from protect import predict
+            assert hashlib.sha256(Path('source/protect.py').read_bytes()).hexdigest()==info['protect_sha256']
+            assert len(forecast)==11 and bool(forecast[4])==('action_projection' in info)
         if 'action_projection' in info:
             preproject=[]
             a=(r.limits.lower*rollout.SIGNS-r.default)/r.action_scale
@@ -67,12 +73,16 @@ def trial(args, *, theta=None, variant="", command_delay=False):
             age=max(0.,r.data.time-1.)
             joint=qr+r.default
             policy.prev=adjust(raw,depth,joint,cmd,r.action_scale,theta,initial_depth,age)
+            if forecast is not None and cmd[0]>0:
+                policy.prev=predict(policy.prev,joint,qd,r.action_scale,forecast,initial_depth,age)
             if preproject is not None:
                 preproject.append(policy.prev.copy())
                 policy.prev=np.clip(policy.prev,lower,upper).astype(np.float32)
             if use_onnx:
                 ctx=np.array([[float(depth.mean()),initial_depth,cmd[0],age]],dtype=np.float64)
                 feed=dict(mean=raw[None],joint=joint[None].astype(np.float64),context=ctx)
+                if forecast is not None:
+                    feed['velocity']=qd[None].astype(np.float64)
                 action=policy.feedback.run(None,feed)[0][0]
                 assert np.isfinite(action).all()
                 feedback_error=max(feedback_error,float(abs(action-policy.prev).max()))

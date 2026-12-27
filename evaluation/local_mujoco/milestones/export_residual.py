@@ -16,13 +16,14 @@ from residual import adjust
 
 class Feedback(torch.nn.Module):
     """One shared feedback law. All inputs are in actor order, before target mapping."""
-    def __init__(self,theta,scale,projection=None):
+    def __init__(self,theta,scale,projection=None,forecast=None):
         super().__init__()
+        self.register_buffer('forecast',None if forecast is None else torch.as_tensor(forecast,dtype=torch.float64))
         self.register_buffer('projection',None if projection is None else torch.as_tensor(projection))
         self.register_buffer('theta',torch.as_tensor(theta,dtype=torch.float64))
         self.register_buffer('scale',torch.as_tensor(scale,dtype=torch.float64))
 
-    def forward(self,mean,q,context):
+    def forward(self,mean,q,context,velocity=None):
         # Context columns are current and first depth means, command, and walk age.
         depth,initial,command,age=context.unbind(1)
         result=list(mean.unbind(1))
@@ -60,10 +61,26 @@ class Feedback(torch.nn.Module):
         for i,axes in enumerate(((15,16),(19,20),(27,28),(5,),(8,))):
             for j in axes:
                 add(j,gain*(t[10+i]+start*t[15+i]))
+        if self.forecast is not None:
+            f=self.forecast
+            launch=ramp((initial-.789)/.003)*ramp((.78-age)/.45)
+            for offset,axis in enumerate((11,23,25,15,19,27)):
+                for side in (0,1):
+                    add(axis+side,launch*f[5+offset])
+            for axis in range(25,29):
+                pos=q[:,axis]+f[0]*velocity[:,axis]
+                lo,hi,space_factor,gain=(-.87267,.5236,1.,f[1]) if axis<27 else (-.2618,.2618,.4,f[2])
+                margin=space_factor*f[3]
+                error=torch.minimum(torch.maximum(pos,lo+margin),hi-margin)-pos
+                add(axis,space*torch.clamp(error*gain,-.35,.35))
         action=torch.where(command[:,None]>0,torch.stack(result,1),mean)
         if self.projection is not None:
             action=torch.minimum(torch.maximum(action.double(),self.projection[0]),self.projection[1]).float()
         return action
+
+
+def digest_file(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def build(folder):
@@ -101,7 +118,13 @@ def build(folder):
         sign=np.array(hw['actor_to_physx_sign'])[order]
         action=(limits*sign-default)/scale
         projection=np.array([action.min(0)+2.e-6/scale,action.max(0)-2.e-6/scale])
-    net=Feedback(theta,scale,projection).eval()
+    forecast=recipe.get('forecast')
+    if forecast is not None:
+        if len(forecast)!=11 or not np.isfinite(forecast).all() or bool(forecast[4])!=(projection is not None):
+            raise ValueError('forecast settings')
+        if digest_file(folder/'source/protect.py')!=recipe['protect_sha256']:
+            raise ValueError('forecast source')
+    net=Feedback(theta,scale,projection,forecast).eval()
     rng=np.random.default_rng(927)
     n=2048
     mean=rng.standard_normal((n,29)).astype('f')
@@ -111,6 +134,8 @@ def build(folder):
     context[100:200,0]=.65
     context[200:205,1]=[.531,.57,.748,.75,.775]
     inputs={'mean':mean,'joint':q,'context':context}
+    if forecast is not None:
+        inputs['velocity']=rng.uniform(-15.,15.,(n,29))
     tensors=tuple(torch.from_numpy(v) for v in inputs.values())
     onnx_path=model/'feedback.onnx'
     torch.onnx.export(net,tuple(v[:1] for v in tensors),onnx_path,opset_version=17,
@@ -123,6 +148,11 @@ def build(folder):
     torch_out=net(*tensors).detach().numpy()
     ref=np.stack([adjust(x,np.array([de]),j,[cmd],scale,theta,init,age)
                   for x,j,(de,init,cmd,age) in zip(mean,q,context)])
+    if forecast is not None:
+        from protect import predict
+        for i,(_,initial,cmd,age) in enumerate(context):
+            if cmd>0.:
+                ref[i]=predict(ref[i],q[i],inputs['velocity'][i],scale,forecast,initial,age)
     if projection is not None:
         ref=np.clip(ref,projection[0],projection[1]).astype('f')
     parity=dict(projected=projection is not None,samples=n,scale_source='params/env.yaml',max_scale_rounding=float(abs(rounded-scale).max()),numpy_onnx=float(abs(out-ref).max()),
