@@ -48,6 +48,11 @@ def sample(mj, m, d, z):
         v_error = max(v_error, max(abs(rot@vel[3:]-ctrl[u,4:7])))
     if p_error>1.e-6 or v_error>1.e-5:
         raise ValueError('kinematics do not match recorded position or world velocity')
+    if 'actor_imu' in z:
+        a = z['actor_imu'][1:].astype(float)
+        np.testing.assert_allclose(a[:,3:],gravity,rtol=0.,atol=1.e-6)
+        np.testing.assert_allclose(a[:,:3]/.25,omega,rtol=1.e-6,atol=1.e-6)
+        gravity, omega = a[:,3:], a[:,:3]/.25
     estimate = np.rad2deg(reconstruct(np.array(gravity),np.array(omega)))
     truth = np.rad2deg(np.unwrap(y)-y[0])
     err = abs(estimate-truth)
@@ -58,7 +63,8 @@ def sample(mj, m, d, z):
         if ix<0:
             raise ValueError('support predates initial orientation')
         at[j] = [float(estimate[ix]),float(truth[ix])]
-    return dict(label=r['di'], exit_after=r['outcome']=='exit' and r['arrive'] is not None,
+    return dict(label=r['di'], actor_imu='actor_imu' in z,
+                exit_after=r['outcome']=='exit' and r['arrive'] is not None,
                 completion=r['outcome']=='complete', max_position_m=p_error, max_velocity_m_s=v_error,
                 decisions=len(err), mae_deg=float(err.mean()), max_deg=float(err.max()), at=at)
 
@@ -88,6 +94,7 @@ def run(path, stream):
                 with np.load(io.BytesIO(arc.extractfile(obj).read()),allow_pickle=False) as z:
                     rows[obj.name] = sample(mj,m,d,z)
     out = dict(model_sha=hashlib.sha256(path.read_bytes()).hexdigest(), version=mj.__version__,
+               direct_observations=sum(r['actor_imu'] for r in rows.values()),
                max_position_m=max(r['max_position_m'] for r in rows.values()),
                max_velocity_m_s=max(r['max_velocity_m_s'] for r in rows.values()))
     for name in ('UP','DOWN'):

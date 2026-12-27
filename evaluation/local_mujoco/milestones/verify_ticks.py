@@ -42,6 +42,12 @@ def check_episode(z, r, totals, detail=None, *, landing_distance=1.):
         ext=z.pop('contact_extra')
         require(root.shape==(steps,13) and ext.shape==(len(ext),15) and np.isfinite(root).all() and np.isfinite(ext).all(),'extra fields')
         match(ext[(ext[:,3]>0)&(ext[:,0]<=steps-int(r['outcome']=='guard')),:8],c[:,:8],'extra contact alignment')
+    if 'actor_imu' in z:
+        a = z['actor_imu']
+        shapes['actor_imu'] = (len(u),6)
+        require(a.dtype==np.float32 and a.shape==shapes['actor_imu'], 'Actor IMU layout')
+        require(np.allclose(np.linalg.norm(a[:,3:],axis=1),1.,rtol=0,atol=1.e-5),'projected gravity')
+        totals['actor_imu_ticks'] += len(a)
     if 'preproject' in z:
         shapes['preproject']=(len(u),29)
         require(z['preproject'].dtype==np.float32,'unprojected actions')

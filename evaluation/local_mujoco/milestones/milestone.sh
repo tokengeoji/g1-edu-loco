@@ -33,7 +33,7 @@ if [[ ! -s "$d/traces.tar" ]]; then
         docker exec -i -w "$tmp" "$ctr" tar xf -
     docker exec -i -w "$tmp" "$ctr" sh -c 'cat >source/raw_eval.py' < "$here/raw_eval.py"
     docker exec -w "$tmp" "$ctr" env -u DISPLAY -u WAYLAND_DISPLAY CUDA_VISIBLE_DEVICES='' \
-        OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 nice -n 16 \
+        OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 G1_RECORD_ACTOR_IMU="$gpu" nice -n 16 \
         python3 -Bu source/raw_eval.py "$model" 12 |tee "$d/sim.log"
     docker exec -w "$tmp/output" "$ctr" cat "$model.jsonl" > "$d/trials.jsonl"
     [[ $(wc -l < "$d/trials.jsonl") -eq 200 ]]

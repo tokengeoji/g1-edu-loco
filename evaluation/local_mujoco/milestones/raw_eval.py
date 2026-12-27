@@ -1,5 +1,5 @@
 # Author: Codex
-import sys,json,random
+import sys,json,random,os
 sys.path[:0]=['source','/workspace/runs/edu_sim2sim_stage/sim_snap']
 from simulation.policy import rollout
 from pathlib import Path
@@ -131,6 +131,7 @@ def trial(args, *, theta=None, variant="", command_delay=False):
     assert np.allclose(m.opt.gravity, [0,0,-9.81])
     assert [m.body(b).name for b in r.feet]==[side+'_ankle_roll_link' for side in ('left','right')]
     root=np.empty((hz*horizon,13))
+    actor_imu=[] if os.environ.get("G1_RECORD_ACTOR_IMU")=="1" else None
     contact_extra=[]
     delays=[]
     lag=np.random.default_rng(seed+4309)
@@ -138,6 +139,10 @@ def trial(args, *, theta=None, variant="", command_delay=False):
     for t in range(50*horizon):
         cmd=speed if t>=50 else 0.
         target,_,fid,ts,_,_,_,velocity=e._observe_robot(r,policy,np.array([cmd,0.,0.],np.float32))
+        if actor_imu is not None:
+            # Last sample of each eight-entry history as actually given to the Actor.
+            obs=policy.last_actor_input[0]
+            actor_imu.append(np.concatenate((obs[21:24],obs[45:48])))
         if profile==1: assert abs(ts-max(0,(t-1)*.02))<1e-7,(ts,t)
         else: assert -.00001 <= d.time-ts < .034
         if cmd>0:
@@ -246,6 +251,8 @@ def trial(args, *, theta=None, variant="", command_delay=False):
     if command_delay:
         record["control_delay_ticks"]=delays
     extra_arrays={} if preproject is None else dict(preproject=np.asarray(preproject))
+    if actor_imu is not None:
+        extra_arrays["actor_imu"]=np.asarray(actor_imu)
     np.savez_compressed(path,**extra_arrays,root=root[:stepcount],
         contact_extra=np.asarray(contact_extra,dtype=np.float64).reshape(-1,15),state=trace[:stepcount],pose=poses[:stepcount],
         control=np.asarray(pstream,dtype=np.float64),contacts=np.asarray(contacts,dtype=np.float64).reshape(-1,9),
