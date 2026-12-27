@@ -30,8 +30,10 @@ def passed_series(results):
 
 
 def check_series(root, end, count=3, *, variant='forecast_5_0'):
-    require(variant in ('forecast_5_0','projected','roll_4_0'), 'unknown policy family')
-    require(end % 50 == 0 and 1 <= count <= 3 and end >= 100+50*(count-1), 'boundary')
+    require(variant in ('forecast_5_0','projected','roll_4_0','adapt','physxfit'), 'unknown policy family')
+    new=variant in ('adapt','physxfit')
+    start=50 if new else 100
+    require(end % 50 == 0 and 1 <= count <= 3 and end >= start+50*(count-1), 'boundary')
     first = end-50*(count-1)
     require(variant!='roll_4_0' or first>=250, 'no retroactive roll series')
     matrix = root/'source/matrix_50.json'
@@ -39,8 +41,15 @@ def check_series(root, end, count=3, *, variant='forecast_5_0'):
     starts = read(matrix)['episodes']
     reference = {(r['direction'],r['index']):(r['seed'],r['dist_to_first_step_m'],r['initial_y_m']) for r in starts}
     require(len(reference)==200, 'fixed starts')
-    raw = root/'refine'
-    parent = sha(raw/'source/initial.json')
+    raw = root/('adapt' if variant=='adapt' else 'refine')
+    seed = root/'pilots/gpu1_projected_200/gpu1_projected_200/residual.json'
+    if variant=='physxfit':
+        raw=root/'physx/search'
+        parent=sha(seed)
+    else:
+        parent=sha(raw/'source/initial.json')
+        if new:
+            require(parent==sha(seed),'expected projected parent')
     prior = []
     family = None
     results = []
@@ -49,8 +58,16 @@ def check_series(root, end, count=3, *, variant='forecast_5_0'):
         train = read(p)
         require(train['update']==n and train['parent']==parent, 'training continuity')
         parent = sha(p)
-        prior.extend(train['starts'])
-        if n%10==0:
+        if variant=='physxfit':
+            proof=read(raw/'verified'/p.name)
+            require(proof['sha256']==parent and proof['episodes']==28 and proof['max_error']<1.e-5,
+                    'PhysX verification')
+            require(train['init']==sha(seed),'PhysX parent')
+            train['base']=read(seed)['base']
+            prior.extend(dict(dist_to_first_step_m=k['dist'],initial_y_m=k['y']) for k in train['starts'])
+        else:
+            prior.extend(train['starts'])
+        if n%10==0 and variant!='physxfit':
             proof = read(raw/'archive'/f'block-{n-9:06d}-{n:06d}.verified.json')
             require(proof['verified'] and proof['checkpoint']==parent and proof['episodes']==360,
                     'training archive')
@@ -66,8 +83,12 @@ def check_series(root, end, count=3, *, variant='forecast_5_0'):
                 cfg['base']==train['base']==meta['base_sha256'], 'weights')
         require(sha(m/'residual.json')==meta['recipe_sha256'] and
                 sha(m/'feedback.onnx')==meta['feedback_sha256'], 'ONNX digest')
-        require(sha(d/'source/residual.py')==cfg['code']==train['sources']['residual.py'], 'feedback source')
-        if variant=='projected':
+        reference_code=read(seed)['code'] if variant=='physxfit' else train['sources']['residual.py']
+        require(sha(d/'source/residual.py')==cfg['code']==reference_code, 'feedback source')
+        if new:
+            require(cfg['theta'][10:]==read(seed)['theta'][10:] and
+                    sha(d/'source/raw_eval.py')==sha(root/'forecast/source/raw_eval.py'),'preserved coefficients')
+        if variant=='projected' or new:
             require('forecast' not in cfg and cfg.get('action_projection') and meta['projected'],
                     'expected bounded action history')
         else:
@@ -97,11 +118,14 @@ def check_series(root, end, count=3, *, variant='forecast_5_0'):
             done = sum(x['outcome']=='complete' for x in a)
             safe = sum(x['safe'] for x in a)
             require([len(a),done,safe]==ev[side]['counts'] and len(a)==100 and
-                    checks[side]['tested']==safe, 'counts')
-            stats[side] = dict(complete=done,safe=safe,additional=checks[side]['confirmed'])
+                    checks[side].get('tested',0)==safe, 'counts')
+            confirmed=checks[side].get('confirmed',0)
+            require(0<=confirmed<=safe<=done<=100,'nested decisions')
+            stats[side] = dict(complete=done,safe=safe,additional=confirmed)
         results.append(dict(update=n,training=parent,feedback=meta['feedback_sha256'],evaluation=stats))
     passed = passed_series(results)
-    return dict(fixed=results,three_boundaries=passed),prior
+    conservative=passed and all(r['evaluation'][k]['additional']>=80 for r in results for k in ('UP','DOWN'))
+    return dict(fixed=results,three_boundaries=passed,three_geometry=conservative),prior
 
 
 def check_fresh(root, training, labels):
@@ -110,7 +134,8 @@ def check_fresh(root, training, labels):
 
     def add(r):
         observed.add((r['dist_to_first_step_m'],r['initial_y_m']))
-        seeds.add(r['seed'])
+        if 'seed' in r:
+            seeds.add(r['seed'])
 
     def original(r):
         observed.add((r['dist'],r['initial_y_m']))
@@ -118,6 +143,13 @@ def check_fresh(root, training, labels):
 
     for r in training:
         add(r)
+    for line in ('adapt','refine'):
+        for record in (root/line/'records').glob('update-*.json'):
+            for r in read(record)['starts']:
+                add(r)
+    for record in (root/'physx').glob('fit*/update-*.json'):
+        for r in read(record)['starts']:
+            observed.add((r['dist'],r['y']))
     for p in [root/'source/matrix_50.json',*sorted((root/'panels').glob('validation*/matrix_50.json'))]:
         for r in read(p)['episodes']:
             add(r)
@@ -153,11 +185,11 @@ def check_fresh(root, training, labels):
 
 if __name__=='__main__':
     n = int(sys.argv[1])
-    flags={'--projected':'projected','--roll':'roll_4_0'}
+    flags={'--projected':'projected','--roll':'roll_4_0','--adapt':'adapt','--physxfit':'physxfit'}
     options=[a for a in sys.argv[2:] if a.startswith('--')]
     require(len(options)<=1 and all(a in flags for a in options),'policy selection')
     variant=flags[options[0]] if options else 'forecast_5_0'
-    first=250 if variant=='roll_4_0' else 100
+    first={'roll_4_0':250,'adapt':50,'physxfit':50}.get(variant,100)
     result,history=check_series(Path('.'),n,min(3,1+(n-first)//50),variant=variant)
     labels=[a for a in sys.argv[2:] if a not in flags]
     if labels:
