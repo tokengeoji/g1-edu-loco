@@ -42,6 +42,25 @@ def summarize(root):
             if progress:
                 summary['measured_range_m'] = [min(progress),max(progress)]
         result['diagnostic'][label] = summary
+    path=Path('extra')/('confirmed_'+root.name+'.tar')
+    if path.is_file():
+        verify(root,path,confirmed=True)
+        extra=read(path.with_suffix('.json'))
+        results=extra['aggregate']
+        for side in ('UP','DOWN'):
+            rows=[r for r in extra['episodes'].values() if r['direction']==side]
+            require(len(rows)==results[side]['replayed']==result['fixed'][side]['geometry'],
+                    'original confirmed set')
+            valid=[r['geometry'] for r in rows if r['safe'] and r['geometry']['geometry']
+                   and r['geometry']['landing'] and not r['geometry']['contact']]
+            results[side].update(min_advance_m=min((r['distance'] for r in valid),default=None),
+                                 min_up=min((r['minimum_up'] for r in valid),default=None))
+        with path.open('rb') as f:
+            digest=hashlib.sha256()
+            for chunk in iter(lambda: f.read(2**20),b''):
+                digest.update(chunk)
+            receipt=digest.hexdigest()
+        result['extended_successes']=dict(requested_distance=1.25,sha256=receipt,results=results)
     return result
 
 

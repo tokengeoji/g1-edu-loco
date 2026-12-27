@@ -16,11 +16,16 @@ from verify_ticks import check_episode, require
 DISTANCE = 1.10
 
 
-def select(d, geometry=False):
-    if geometry:
+def select(d, geometry=False, *, confirmed=False):
+    if geometry or confirmed:
+        require(not (geometry and confirmed), 'two replay modes')
         data = json.loads((d/'support_geometry.json').read_text())['episodes']
-        needed = {k for k, v in data.items() if v['geometry'] and not v['landing']
-                  and not v['contact'] and v['distance'] is not None and v['distance'] < 1.}
+        if confirmed:
+            needed = {k for k, v in data.items() if v['geometry'] and v['landing']
+                      and not v['contact'] and v['distance'] is not None and v['distance'] >= 1.}
+        else:
+            needed = {k for k, v in data.items() if v['geometry'] and not v['landing']
+                      and not v['contact'] and v['distance'] is not None and v['distance'] < 1.}
         rows = {r['id']:r for r in map(json.loads,(d/'trials.jsonl').read_text().splitlines()) if r['id'] in needed}
         require(rows.keys()==needed, 'missing start for landing diagnosis')
         return rows
@@ -29,9 +34,9 @@ def select(d, geometry=False):
     return {r['id']:r for r in map(json.loads,(d/'trials.jsonl').read_text().splitlines()) if r['id'] in needed}
 
 
-def verify(d, path, geometry=False):
-    queue = select(d, geometry)
-    distance = 1.25 if geometry else DISTANCE
+def verify(d, path, geometry=False, *, confirmed=False):
+    queue = select(d, geometry, confirmed=confirmed)
+    distance = 1.25 if (geometry or confirmed) else DISTANCE
     results, totals = {}, Counter()
     with tarfile.open(path) as extra, tarfile.open(d/'traces.tar') as orig:
         names = {Path(p.name).stem:p for p in orig if p.name.endswith('.npz')}
@@ -79,10 +84,11 @@ def verify(d, path, geometry=False):
 if __name__=='__main__':
     d=Path(sys.argv[1])
     geometry = '--geometry' in sys.argv[2:]
-    extra = [v for v in sys.argv[2:] if v != '--geometry']
-    require(len(extra)<=1, 'usage: extended_walk.py directory [archive] [--geometry]')
+    confirmed = '--confirmed' in sys.argv[2:]
+    extra = [v for v in sys.argv[2:] if v not in ('--geometry','--confirmed')]
+    require(len(extra)<=1, 'usage: extended_walk.py directory [archive] [--geometry|--confirmed]')
     if not extra:
         print(json.dumps([[r[k] for k in ('model','di','index','speed','rise','go','n','profile')]
-                          for r in select(d, geometry).values()]))
+                          for r in select(d, geometry, confirmed=confirmed).values()]))
     else:
-        verify(d,Path(extra[0]), geometry)
+        verify(d,Path(extra[0]), geometry, confirmed=confirmed)

@@ -11,9 +11,15 @@ for d in "$@";do
   m=${d##*/}
   [[ "$d" == "pilots/$m" && ! -L "$d" && -s "$d/verified.json" && -s "$d/traces.tar" ]]
   [[ $m =~ ^gpu1_[a-z0-9_]+$ ]]
-  b=extra/geo_$m
+  prefix=geo
+  selection=--geometry
+  if [[ ${G1_CONFIRM_WALK:-0} == 1 ]];then
+    prefix=confirmed
+    selection=--confirmed
+  fi
+  b=extra/${prefix}_$m
   if ! test -e "$d/vertical_faces.json";then python3 -B "$code/load_check.py" "$d";fi
-  python3 -B "$code/extended_walk.py" "$d" --geometry > "$b.list"
+  python3 -B "$code/extended_walk.py" "$d" "$selection" > "$b.list"
   if [[ $(cat "$b.list") == '[]' ]];then echo "$m no extension";continue;fi
   if ! test -e "$b.tar";then
     tmp=$(docker exec "$ctr" mktemp -d /tmp/g1-extra-XXXXXXXX)
@@ -43,6 +49,6 @@ PY
     docker exec -w "$tmp" "$ctr" tar cf - source/raw_eval.py "$b.list" "output/$m" > "$b.part"
     mv "$b.part" "$b.tar"
   fi
-  python3 -B "$code/extended_walk.py" "$d" "$b.tar" --geometry
-  if ! test -e "upload/${m}_geometry_land.tar";then ln "$b.tar" "upload/${m}_geometry_land.tar";fi
+  python3 -B "$code/extended_walk.py" "$d" "$b.tar" "$selection"
+  if [[ $prefix == geo ]] && ! test -e "upload/${m}_geometry_land.tar";then ln "$b.tar" "upload/${m}_geometry_land.tar";fi
 done
