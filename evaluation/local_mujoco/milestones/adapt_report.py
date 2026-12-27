@@ -98,6 +98,8 @@ def run(root,n,variant,dest):
         c=current['counts'][d]
         lines.append(f"- {title} {c['center']}/{c['center_n']}건. 첫 10회 {c['early']}/{c['ten_n']}건, 마지막 10회 {c['late']}/{c['ten_n']}건.")
     if current['paired_counts']:
+        if variant=='physxfit' and n>=200:
+            lines+=['','151회부터 첫 깊이 영상 때문에 해당 보정이 일곱 후보 모두에서 비활성인 조건은 순위 계산에만 PhysX 점수의 후보 평균을 사용했다. 아래 안전 건수와 개별 점수는 원래 관측값을 그대로 사용했다.']
         lines+=['','위 수치는 PhysX 단독의 판정이다. MuJoCo도 같은 후보와 출발점을 사용한다. 각 후보와 출발점에서 두 엔진의 낮은 점수를 먼저 선택했다. 상행 평균에 상행 최솟값의 0.22배와 하행 평균의 0.20배를 더해 후보의 순위를 정했다. 갱신 전 중심 및 전체 후보의 안전 판정을 구별한다.','',
                 '| 엔진 | 상행 중심 | 하행 중심 | 상행 전체 | 하행 전체 |','|---|---:|---:|---:|---:|']
         for key,label in [('physx','PhysX'),('mujoco','MuJoCo'),('both','두 엔진 동시')]:

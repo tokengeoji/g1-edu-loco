@@ -9,6 +9,28 @@ from support_geometry import contiguous_start
 
 
 class Support(unittest.TestCase):
+    def test_released_sample_log(self):
+        import gzip
+        import hashlib
+        import json
+        import tempfile
+        from pathlib import Path
+        from verify_series import previous_rollouts
+        body = b'{"record":{"seed":17}}'
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)/'example'
+            base = folder/'archive'
+            base.mkdir(parents=True)
+            src = base/'rollouts.jsonl.gz'
+            src.write_bytes(gzip.compress(body))
+            (base/'output.drive.json').write_text(json.dumps(dict(
+                dataset='gpu1_local_example', name='output.tar', entries=1,
+                rollout_sha256=hashlib.sha256(body).hexdigest())))
+            self.assertEqual(list(previous_rollouts(folder)),[json.loads(body)])
+            src.write_bytes(gzip.compress(body+b' '))
+            with self.assertRaises(ValueError):
+                list(previous_rollouts(folder))
+
     def test_same_foot_and_one_tick_gap(self):
         for width in (8,20):
             a=np.zeros((width,1,2))

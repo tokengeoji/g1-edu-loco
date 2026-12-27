@@ -148,6 +148,23 @@ def check_series(root, end, count=3, *, variant='forecast_5_0'):
     return dict(fixed=results,three_boundaries=passed,three_geometry=conservative),prior
 
 
+def previous_rollouts(folder):
+    """Read the exact sampled starts after verified raw frames have moved to Drive."""
+    tar = folder/'archive/output.tar'
+    if tar.exists():
+        with tarfile.open(tar) as f:
+            yield from map(json.loads, f.extractfile('output/rollouts.jsonl'))
+        return
+    import gzip
+    index = read(tar.with_suffix('.drive.json'))
+    data = gzip.decompress((folder/'archive/rollouts.jsonl.gz').read_bytes())
+    require(index['dataset']=='gpu1_local_'+folder.name and index['name']==tar.name,
+            'prior search identity')
+    require(hashlib.sha256(data).hexdigest()==index['rollout_sha256'] and
+            len(data.splitlines())==index['entries'] and index['entries']>0, 'prior search sample log')
+    yield from map(json.loads, data.splitlines())
+
+
 def check_fresh(root, training, labels):
     observed = set()
     seeds = set()
@@ -175,9 +192,8 @@ def check_fresh(root, training, labels):
             add(r)
     for stage in ('study','study2','lateral','selection','close','balance','joint'):
         d = root/stage
-        with tarfile.open(d/'archive/output.tar') as f:
-            for r in map(json.loads,f.extractfile('output/rollouts.jsonl')):
-                original(r['record'])
+        for r in previous_rollouts(d):
+            original(r['record'])
     for p in sorted(root.glob('approach*/trials.jsonl')):
         for r in map(json.loads,open(p)):
             original(r)
