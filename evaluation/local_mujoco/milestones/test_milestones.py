@@ -126,6 +126,16 @@ class FaceSupport(unittest.TestCase):
 
 
 class Confirmation(unittest.TestCase):
+    def test_independent_counts(self):
+        from confirmation_stats import wilson
+        lower,upper=wilson(418,500)
+        self.assertAlmostEqual(lower,.80100536,places=7)
+        self.assertAlmostEqual(upper,.86587108,places=7)
+        self.assertLess(wilson(170,200)[0],.8)
+        for k,n in ((0,0),(1,0),(-1,100),(101,100)):
+            with self.assertRaises(ValueError):
+                wilson(k,n)
+
     def test_no_partial_or_mixed_success(self):
         def point(n,up=80,down=80):
             return dict(update=n,training=str(n),evaluation={'UP':{'safe':up},'DOWN':{'safe':down}})
