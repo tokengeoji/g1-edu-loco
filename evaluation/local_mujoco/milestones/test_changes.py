@@ -10,6 +10,42 @@ def row(n, passes):
 
 
 class Changes(unittest.TestCase):
+    def test_exit_bounds_use_the_known_non_completers(self):
+        from course_exit import overlap, terminal_bounds
+        self.assertEqual(overlap(8, 6, 5), [3, 5])
+        # First row has exits only after a full sequence. Only the second
+        # row has a partial sequence. Combining counts first would lose that.
+        a, b = row(6, 6), row(6, 1)
+        a.update(completions=1, failures=dict(course_exit=5))
+        b.update(failures=dict(course_exit=2, fall=3))
+        for record in a, b:
+            record['reach_rates'] = [1.]*10
+        counts = terminal_bounds([a, b])
+        self.assertEqual(counts['exit_overlap_bounds']['before_ten'], [2, 2])
+        self.assertEqual(counts['exit_overlap_bounds']['after_ten'], [5, 5])
+        self.assertEqual(counts['loaded_without_sequence'][-1], 5)
+        a['reach_rates'][3] = 0.
+        with self.assertRaises(ValueError):
+            terminal_bounds([a, b])
+
+    def test_exit_by_foot_or_floor(self):
+        from course_exit import classify
+        import numpy as np
+        pose = np.zeros((3,14))
+        case = dict(pose=pose, contacts=np.empty((0,9)),
+                    body_names=['left_ankle_roll_link','right_ankle_roll_link'],
+                    geom_names=['iic_floor_col'])
+        trial = dict(n=10,go=.29,steps=3)
+        pose[-1,7] = 6.41
+        self.assertEqual(classify(case, trial), 'front')
+        pose[-1,7], pose[-1,5] = 6., -.65
+        self.assertEqual(classify(case, trial), 'side')
+        case['contacts'] = np.array([[3,1,0,1,0,0,0,0,0]])
+        self.assertEqual(classify(case, trial), 'side+floor')
+        pose[1,1] = .7
+        with self.assertRaises(ValueError):
+            classify(case, trial)
+
     def test_pool_uses_terminal_counts(self):
         result = pool([row(9, 5), row(1, 0)])
         self.assertEqual(result['episodes'], 10)
