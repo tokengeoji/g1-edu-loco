@@ -39,3 +39,4 @@
 - 같은 출발점의 고정 상행을 비교하는 명령은 python3 -B physx/compact_ascents.py gpu1_physxfit_50 gpu1_roll_4_0_400과 python3 -B physx/phase_gap.py 순서로 실행한다. 원본 MuJoCo TAR와 PhysX 물리 틱 파일이 필요하다. 각 파일은 업로드한 묶음별 SHA-256에 따라 복원할 수 있다. 작업용 파일에는 물리 틱 상태와 명령이 포함되므로 집계만 공개한다.
 - study.sh의 lift는 XML의 초기 몸통 높이만 10 mm 올린다. frames는 초기 몸통 높이를 유지하고 두 허리 및 양쪽 어깨 관절의 수직 오프셋을 바꾼다. 두 조건 모두 기본 장면과 같은 질량, 관성, 충돌체와 관절 한계를 유지한 별도 시험이다.
 - frames에서는 torso.py와 toe.py를 실행할 때 같은 기준점을 사용한다. 기본 XML로 재구성하면 몸통 속도와 발 위치에 오차가 생긴다. 세 조건의 검산이 끝나면 python3 -B physx/compare_frames.py gpu1_physxfit_50으로 가중치와 출발점을 대조하고 성공 증감을 집계한다.
+- python3 -B physx/fixed_pairs.py checkf50_ gpu1_physxfit_50은 PhysX 검산 기록과 같은 시작점의 MuJoCo 지지·완주 판정에 대해 교집합을 구한다. 각 묶음의 방향별 대표 형상과 모든 센서 연결을 별도로 검사한다. 대표 형상과 개별 시행의 기록 수를 구분한다.
