@@ -22,6 +22,7 @@ def card(folder, output, prior, archived):
     m=now['means']
     profile=('4단 혼합 14×30, 17×33, 19×29 cm · 물리와 PD 500 Hz · 깊이 30 Hz',
              '18×29 cm 10단 · 물리와 PD 200 Hz · 깊이 50 Hz, 한 프레임 지연')[int(gpu)]
+    historical=(folder/'profile.json').is_file()
     lines=[f'# GPU {gpu} U{u} 검증', '',
         f'학습 구간은 U{u-49}–{u}이다. {profile}. 정책은 50 Hz, 이동 명령은 0.45–0.55 m/s다.',
         f'50회 중 다리 접촉 감점 적용 기록은 {now["samples_with_leg"]}회다. 각 다리의 이벤트당 −0.5점이며 재감지에 비접촉 100 ms가 필요하다.',
@@ -34,6 +35,46 @@ def card(folder, output, prior, archived):
         v=ev[di]
         lines.append(f'| {label} | {v["counts"][1]}% | {v["counts"][2]}% | {" · ".join(map(str,v["treads"]))} | {v["skip"]} | {v["edge_fall"]} |')
     lines+=['','일반과 안전은 동일한 정책의 결과다. 경계 판정 변화는 직전 틱의 바닥을 대입하면 그 틱의 전도 조건이 사라지는 경우다. 완주로 바꾸지 않았다.']
+    if historical:
+        raw=load(folder/'profile.json')
+        prefix=[f'# GPU {gpu} U{u} 선행 실행 검증','',
+            f'저장된 U{u-49}–U{u} 구간을 재분석했다. 이 정책은 현재 진행 중인 학습의 선행 가중치다.']
+        runtime=load(folder/('after'+gpu)/'hardware.json')
+        notes={}
+        for record in sorted((folder/('after'+gpu)).glob('update-*.json')):
+            r=load(record)
+            spec=r['courses']
+            task='도착 후 1 m 보행' if spec.get('flat_walk_m')==1. else '기존 도착 판정'
+            speed=', '.join(k.replace('-','–') for k in r.get('speed_tracking',{})) or '미기록'
+            if gpu=='0':
+                camera=30
+                terrain='혼합 4단'
+            else:
+                camera=int(raw['changed'].get('depth_hz',[runtime['depth_hz']])[0])
+                if r['run_id'].endswith('continue') and spec.get('moving_command_m_s')==.3:
+                    camera=60
+                terrain='목표 10단'
+            k=(terrain,camera,task,speed)
+            notes.setdefault(k,[]).append(r['update'])
+        prefix+=['', '### 학습 설정', '']
+        for (terrain,camera,task,speed),updates in notes.items():
+            label=f"U{min(updates)}" if len(updates)==1 else f"U{min(updates)}–U{max(updates)}"
+            prefix.append(f"- {label} 구간은 {terrain}, {task}, 명령 {speed} m/s, 물리·PD {runtime['physics_hz']} Hz, 깊이 {camera} Hz다.")
+        depth='50 Hz와 20 ms 지연' if gpu=='1' else '30 Hz와 추가 지연 0 ms'
+        prefix+=['',f"현재와 같은 고정 재시험에는 목표 10단, 정책 50 Hz, 물리·PD {runtime['physics_hz']} Hz, 깊이 {depth} 조건을 사용했다. 학습 프로필과 고정 시험 프로필은 별도 보존했다."]
+        prefix.append('원격 훈련 로그상 다리 이벤트 감점은 이 구간에 없었다. 아래의 발별 지지와 다리 충돌 비용 계산은 비교용 로컬 분석이다.')
+        prefix.append('이 구간의 훈련 원본은 '+', '.join(f'{name} {n}회' for name,n in now['runs'].items())+'다.')
+        if 'settle_timeout' in now['reward_sums']:
+            prefix.append('도착 후 정지 판정이 있던 시기의 원격 일반 완주율은 후속 1 m 보행 과제와 판정이 다르다. 고정 시험은 동일한 도착 후 1 m 기준을 적용한다.')
+        lines=prefix+['']+lines[lines.index('## 고정 정책 MuJoCo'):]
+    if (folder/'support_geometry.json').exists():
+        geom=load(folder/'support_geometry.json')['aggregate']
+        g=[geom.get(di,{}).get('confirmed',0) for di in ('UP','DOWN')]
+        lines+=['',f'수직 힘과 접촉면을 보수적으로 다시 확인한 통과 수는 상행 {g[0]}건, 하행 {g[1]}건이다. [기본 및 추가 검사 구분](last_tread.md)을 참조한다.']
+    if (folder/'last_tread.json').exists():
+        last=load(folder/'last_tread.json')['aggregate']
+        if last['n']:
+            lines+=['',f"하행 안전 {last['n']}건 중 10단을 지지하는 한 발이 같은 구간에 도착면도 누른 경우는 {last['same_foot_landing']}건이다. 10단 단독 수직 하중의 구간 최댓값 중앙값은 체중의 {last['median_peak_bw']:.2f}배다."]
     toe=load(folder/'toe.json')['stats_mm']['UP'] if (folder/'toe.json').is_file() else None
     if toe:
         lines+=['','### 상행 발끝 여유', '',
@@ -61,25 +102,27 @@ def card(folder, output, prior, archived):
         lines+=['',f'직전 경계 대비 상행 일반 {changes[0]:+d}%p, 안전 {changes[1]:+d}%p, 하행 일반 {changes[2]:+d}%p, 안전 {changes[3]:+d}%p다.']
     if prior:
         best=max(prior,key=lambda k:(min(prior[k][d]['counts'][2] for d in ev),sum(prior[k][d]['counts'][2] for d in ev)))
-        lines+=['',f'앞선 동일 실행 경계 중 양방향 안전율의 최솟값이 가장 높은 정책은 U{best}이다. 동률이면 두 방향 합으로 비교했다. 이 정책의 상행 안전율은 {prior[best]["UP"]["counts"][2]}%, 하행은 {prior[best]["DOWN"]["counts"][2]}%다.']
+        lines+=['',f'앞선 비교 가능 경계 중 양방향 안전율의 최솟값이 가장 높은 정책은 U{best}이다. 동률이면 두 방향 합으로 비교했다. 이 정책의 상행 안전율은 {prior[best]["UP"]["counts"][2]}%, 하행은 {prior[best]["DOWN"]["counts"][2]}%다.']
     else:
-        lines+=['','이번 실행의 첫 50회 경계다. 이전 실행의 결과는 공통 보고서에서 구분했다.']
+        lines+=['','현재 대조가 끝난 앞선 50회 경계가 없다. 다른 실행의 집계는 별도로 비교한다.']
     lines+=['','## 학습 중 집계','',
         '| 구간 | 일반 완주율 | 상행 완주/종료 | 하행 완주/종료 | 1,000틱당 관절각 위반 | 420결정당 환경 평균 보상 |',
         '|---|---:|---:|---:|---:|---:|']
     for b in (before,now):
+        if b is None:
+            continue
         up,down=(b['by_direction'][di] for di in ('up','down'))
         lines.append(f'| U{b["start"]}–{b["end"]} | {b["completion_pct"]:.2f}% | {up[1]}/{up[0]} | {down[1]}/{down[0]} | {b["violations_per_1000"]:.3f} | {b["means"]["reward_per_lane_window"]:.4f} |')
     lines+=['', '훈련 중 종료된 에피소드를 합산했다. 학습의 안전 완주율은 에피소드별 원시 시계열이 없어 산출할 수 없다.',
             '', '| 평균 지표 | 직전 50회 | 현재 50회 |','|---|---:|---:|']
     for k,v in m.items():
-        lines.append(f'| {k} | {fmt(before["means"].get(k))} | {fmt(v)} |')
+        lines.append(f'| {k} | {fmt(before["means"].get(k) if before else None)} | {fmt(v)} |')
     lines+=['',f'Adam의 log_std 갱신 단계는 {ck["step"]:,}이고 29축 중 1차 모멘트가 음수인 축은 {ck["negative_moments"]}개다. 이 값은 단독으로 퇴화의 인과관계를 입증하지 않는다.',
             '', '### 보상 분해','', '환경 하나의 420결정 구간 평균이다. 마지막 세 행은 관절각 항의 구성요소다.',
             '', '| 항목 | 직전 | 현재 | 변화 |','|---|---:|---:|---:|']
     for group in ('reward_sums','joint_cost_components'):
         for k,v in now[group].items():
-            old=before[group].get(k)
+            old=before[group].get(k) if before else None
             delta='해당 없음' if old is None else f'{v-old:+.5f}'
             lines.append(f'| {k} | {fmt(old)} | {v:.5f} | {delta} |')
     for di,label in [('UP','상행'),('DOWN','하행')]:
@@ -102,7 +145,7 @@ def card(folder, output, prior, archived):
             surfaces=', '.join(f'{k} {n}' for k,n in sorted(v['surfaces'].items()))
             lines.append(f'| {key} | {v["episodes"]} | {v["events"]} | {v["ticks"]} | {v["peak_n"]:.1f} | {surfaces} |')
     lines+=['','## 해석과 다음 50회','',
-        f'학습 일반 완주율은 직전 대비 {now["completion_pct"]-before["completion_pct"]:+.2f}%p 변했다. 상행 안전 완주를 막은 주요 지표는 아래와 같다.']
+        f'학습 일반 완주율은 직전 대비 {now["completion_pct"]-before["completion_pct"]:+.2f}%p 변했다. 상행 안전 완주를 막은 주요 지표는 아래와 같다.' if before else '동일 계보의 선행 50회 원자료가 없는 첫 구간은 직전 대비 변화를 계산하지 않았다.']
     for key,values in [('비발 접촉',{k:v['episodes'] for k,v in ev['UP']['contacts'].items()}),
                        ('URDF 위반',{k:v[0] for k,v in ev['UP']['axis']['urdf'].items()})]:
         if values:
@@ -119,7 +162,11 @@ def card(folder, output, prior, archived):
     if archived and (folder/'sha_checked').is_file():
         lines[-1]='- Drive 원자료의 파일명, 상위 폴더, 크기와 SHA-256을 대조했다. 분할 파일은 원본 TAR의 해당 구간과도 일치했다.'
     (output/(folder.name+'.md')).write_text('\n'.join(lines)+'\n')
-    (output/(folder.name+'.json')).write_text(json.dumps(dict(training=now,evaluation=ev,checkpoint=ck,ascent_clearance_mm=toe,local_cost_model=costs),indent=2,allow_nan=False)+'\n')
+    data=dict(training=now,evaluation=ev,checkpoint=ck,ascent_clearance_mm=toe,local_cost_model=costs)
+    for key in ('support_geometry','last_tread'):
+        if (folder/(key+'.json')).is_file():
+            data[key]=load(folder/(key+'.json'))['aggregate']
+    (output/(folder.name+'.json')).write_text(json.dumps(data,indent=2,allow_nan=False)+'\n')
     return ev
 
 
@@ -134,5 +181,5 @@ if __name__=='__main__':
     for gpu in (0,1):
         prior={}
         for d in sorted(root.glob(f'gpu{gpu}_u*'),key=lambda d:int(d.name.split('_u')[1])):
-            if (d/'summary.json').is_file():
+            if all((d/f).is_file() for f in ('ready','summary.json','training.json','verified.json')):
                 prior[int(d.name.split('_u')[1])]=card(d,out,prior,(d/'drive_checked').is_file())
