@@ -10,6 +10,40 @@ def row(n, passes):
 
 
 class Changes(unittest.TestCase):
+    def test_lateral_samples_by_support_not_outcome(self):
+        import numpy as np
+        from course_exit import support_samples, by_first_foot, arrival_exit, arrival_summary
+        pose = np.zeros((11,14))
+        pose[:,1] = np.arange(11)*.03
+        pose[-1,5] = .66
+        root = np.zeros((11,13))
+        root[:,3] = root[:,6] = np.sqrt(.5)
+        root[:,8] = .2
+        z = dict(pose=pose,root=root)
+        samples = support_samples(z, dict(seq='LR',ticks=[1,3]))
+        np.testing.assert_allclose(samples, [[0,.2,90],[.06,.2,90]])
+        table = by_first_foot([('L',samples),('L',samples[:1])])
+        self.assertEqual([table['L'][i]['n'] for i in (1,2)],[2,1])
+        r = dict(arrive=1.,origin=0.,hz=10,passed=[i/10 for i in range(1,11)],
+                 both=[True,False],flat_m=.01)
+        a = arrival_summary([arrival_exit(z,r,'side')])
+        self.assertEqual(a['crossing'], {'L+':1})
+        self.assertEqual(a['both'], 0)
+
+    def test_arrival_change(self):
+        from course_exit import arrival_change, terminal_bounds
+        a = dict(episodes=200, arrivals=80, complete=40)
+        b = dict(episodes=100, arrivals=20, complete=5)
+        change = arrival_change(a, b)
+        self.assertAlmostEqual(change['arrival_pp'], -7.5)
+        self.assertAlmostEqual(change['after_arrival_pp'], -7.5)
+        self.assertAlmostEqual(change['total_pp'], -15.)
+        self.assertIsNone(arrival_change(a, dict(episodes=10, arrivals=0, complete=0)))
+        r = row(20, 15)
+        r.update(arrivals=10, completions=7, reach_rates=[1.]*10,
+                 failures=dict(course_exit=12, fall=1))
+        self.assertEqual(terminal_bounds([r])['exit_overlap_bounds']['after_arrival'], [2, 3])
+
     def test_exit_bounds_use_the_known_non_completers(self):
         from course_exit import overlap, terminal_bounds
         self.assertEqual(overlap(8, 6, 5), [3, 5])
