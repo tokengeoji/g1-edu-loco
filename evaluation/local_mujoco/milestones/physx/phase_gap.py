@@ -110,6 +110,12 @@ def evaluate(model, paths):
 
 if __name__=='__main__':
     result={}
-    for tag,model in [('checkr400_', 'gpu1_roll_4_0_400'),('checkf50_','gpu1_physxfit_50')]:
+    import sys
+    tests=[('checkr400_', 'gpu1_roll_4_0_400'),('checkf50_','gpu1_physxfit_50')]
+    if len(sys.argv)>1:
+        boundaries=list(map(int,sys.argv[1:]))
+        assert all(v>0 and v%50==0 for v in boundaries)
+        tests=[(f'checkf{n}_',f'gpu1_physxfit_{n}') for n in boundaries]
+    for tag,model in tests:
         result[model]=evaluate(model,sorted(Path('physx').glob(tag+'[0-9]*')))
     print(json.dumps(result,allow_nan=False,indent=2))

@@ -101,13 +101,28 @@ def train(env,policy,model,out,horizon,meta,hw,first,last,prior):
     ctrl.hashes['dynamic.onnx']=identity['graph']
     rng=np.random.default_rng(271227851)
     scale=np.array([.028,.025,.020,.041,.043,.037,.030,.034,.025,.017])
+    short=first>100
+    fields=slice(10,20) if short else slice(0,10)
+    if short:
+        assert paired
+        # Preserve the earlier ten gains. Use the scale of the existing lateral search.
+        scale=np.array([.012,.023,.018,.026,.045,.015,.028,.017,.028,.046])
+        anchor=Path('paired/source/anchor.json')
+        assert sha(anchor)=='d223d2a3fb3b08b707e32c752bb757fa9ca5daea77c7d22357d1de534b216b6a'
+        frozen=json.loads(anchor.read_text())
     center=init.copy()
     sigma=scale.copy()
     parent=sha(recipe)
     if first>1:
         history=root/prior/f'update-{first-1:06d}.json'
         prev=json.loads(history.read_text())
-        if first==2:
+        if first==101:
+            assert short and prev==frozen and sha(history)==sha(anchor)
+            assert {k for k in source if source[k]!=prev['sources'][k]}=={'fit.py'}
+            assert prev['sources']['fit.py']=='7fb2a8b9da417b01038f1029a24315656f85a244ed1168e2cc7e9571f4263d67'
+            delta={k for k in paired_source if paired_source[k]!=prev['paired']['source'].get(k)}
+            assert delta=={'paired_rollout.py','anchor.json'}
+        elif first==2:
             # The first update used a single batch of 28. All later batches use 14 lanes.
             assert sha(history)=='d02f58d920dbbd0fd6919605ae11c74b3341d90a0d3aa0aa23109cbae647580f'
             assert {k for k in source if source[k]!=prev['sources'][k]}=={'fit.py'}
@@ -124,7 +139,12 @@ def train(env,policy,model,out,horizon,meta,hw,first,last,prior):
         parent=sha(history)
         rng.bit_generator.state=prev['rng']
         center=np.array(prev['center'])
-        sigma=np.array(prev['sigma'])
+        if short:
+            assert prev['sigma']==frozen['sigma']
+            assert prev['center'][:10]==frozen['center'][:10] and prev['center'][20:]==init[20:].tolist()
+            sigma=.18*scale if first==101 else np.array(prev['short_sigma'])
+        else:
+            sigma=np.array(prev['sigma'])
     x0=env.robot.data.default_root_state[:,0].tolist()
     for u in range(first,last+1):
         if shutil.disk_usage(out).free<4_800_000_000:
@@ -135,10 +155,14 @@ def train(env,policy,model,out,horizon,meta,hw,first,last,prior):
         starts=samples(rng)
         noise=rng.normal(size=(3,10))*sigma
         pop=np.tile(center,(7,1))
-        pop[1:4,:10]+=noise
-        pop[4:,:10]-=noise
-        pop[:,:10]=np.clip(pop[:,:10],init[:10]-3.5*scale,init[:10]+3.5*scale)
-        assert np.array_equal(pop[0],center) and (pop[:,10:]==init[10:]).all()
+        pop[1:4,fields]+=noise
+        pop[4:,fields]-=noise
+        pop[:,fields]=np.clip(pop[:,fields],init[fields]-3.5*scale,init[fields]+3.5*scale)
+        assert np.array_equal(pop[0],center)
+        if short:
+            assert (pop[:,:10]==frozen['center'][:10]).all() and (pop[:,20:]==init[20:]).all()
+        else:
+            assert (pop[:,10:]==init[10:]).all()
         if paired:
             folder_mj=Path('paired/output')/folder.name
             request=dict(update=u,starts=starts,pop=pop.tolist(),parent=parent,source=paired_source)
@@ -194,8 +218,8 @@ def train(env,policy,model,out,horizon,meta,hw,first,last,prior):
         down=ranked[:,1::2]
         obj=up.mean(1)+.22*up.min(1)+.20*down.mean(1)
         best=np.argsort(-obj,kind='stable')[:3]
-        elite=pop[best,:10]
-        center[:10]=.55*center[:10]+.45*np.average(elite,axis=0,weights=[.5,.3,.2])
+        elite=pop[best,fields]
+        center[fields]=.55*center[fields]+.45*np.average(elite,axis=0,weights=[.5,.3,.2])
         sigma=np.maximum(.18*scale,.88*sigma+.12*elite.std(0))
         files={str(f.relative_to(folder)):sha(f) for f in sorted(folder.glob('pair*/*.json'))}
         state=dict(update=u,init=identity['recipe'],sources=source,parent=parent,center=center.tolist(),sigma=sigma.tolist(),
@@ -205,6 +229,10 @@ def train(env,policy,model,out,horizon,meta,hw,first,last,prior):
         ck=out/f'update-{u:06d}.json'
         if paired:
             state['paired']=evidence
+        if short:
+            state['short_sigma']=state['sigma']
+            state['sigma']=frozen['sigma']
+            state['short_parent']=sha(anchor)
         save(ck,state)
         parent=sha(ck)
         print('FIT',u,round(state['seconds'],2),'up',int(safe[:,::2].sum()),'down',int(safe[:,1::2].sum()),

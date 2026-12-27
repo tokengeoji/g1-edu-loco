@@ -38,5 +38,5 @@ def extract(path, dest):
 
 if __name__=='__main__':
     for name in sys.argv[1:]:
-        assert name in ('gpu1_physxfit_50','gpu1_roll_4_0_400')
+        assert name=='gpu1_roll_4_0_400' or (name.startswith('gpu1_physxfit_') and name.removeprefix('gpu1_physxfit_').isdecimal())
         extract(Path('pilots')/name, Path('paired/analysis')/name)

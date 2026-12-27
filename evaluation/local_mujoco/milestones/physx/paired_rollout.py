@@ -119,7 +119,13 @@ def batch(folder, pool):
     pop = np.array(cfg['pop'])
     starts = cfg['starts']
     assert pop.shape == (len(pop), 42) and np.isfinite(pop).all()
-    assert (pop[:,10:] == read(Path('source/initial.json'))['theta'][10:]).all()
+    initial=read(Path('source/initial.json'))['theta']
+    if u>100:
+        anchor=Path('source/anchor.json')
+        assert sha(anchor)=='d223d2a3fb3b08b707e32c752bb757fa9ca5daea77c7d22357d1de534b216b6a'
+        assert (pop[:,:10]==read(anchor)['center'][:10]).all() and (pop[:,20:]==initial[20:]).all()
+    else:
+        assert (pop[:,10:]==initial[10:]).all()
     jobs = []
     for i, row in enumerate(starts):
         assert row['direction'] in ('UP','DOWN') and .4 <= row['dist'] <= .7 and abs(row['y']) <= .1

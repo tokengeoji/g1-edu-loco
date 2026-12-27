@@ -26,7 +26,20 @@ def interval(root,variant,n):
         counts[d]=dict(n=int(b.size),all=int(b.sum()),center_n=int(b[:,0].size),
                        center=int(b[:,0].sum()),early=int(b[:10,0].sum()),late=int(b[-10:,0].sum()),
                        ten_n=int(b[:10,0].size))
-    return dict(first=n-49,last=n,seconds=sum(v['seconds'] for v in states),
+    mixed=any('paired' in u for u in states)
+    sims={}
+    if mixed:
+        require(variant=='physxfit' and all('paired' in u for u in states),'mixed interval')
+        other=np.array([u['paired']['safe'] for u in states],bool)
+        require(bits.shape==other.shape,'matched starts')
+        for label,values in [('physx',bits),('mujoco',other),('both',bits & other)]:
+            sims[label]={}
+            for di in ('UP','DOWN'):
+                b=values[:,:,np.array(directions)==di]
+                sims[label][di]=dict(population=int(b.sum()),total=int(b.size),center=int(b[:,0].sum()),
+                                     first_ten=int(b[:10,0].sum()),last_ten=int(b[-10:,0].sum()),
+                                     center_count=int(b[:,0].size))
+    return dict(first=n-49,last=n,seconds=sum(v['seconds'] for v in states),paired_counts=sims,
                 counts=counts,center_delta_l2=distance,sigma=np.mean(states[-1]['sigma']),
                 mean_objective=float(np.mean([v['objectives'][0] for v in states])))
 
@@ -84,6 +97,15 @@ def run(root,n,variant,dest):
     for d,title in [('UP','상행'),('DOWN','하행')]:
         c=current['counts'][d]
         lines.append(f"- {title} {c['center']}/{c['center_n']}건. 첫 10회 {c['early']}/{c['ten_n']}건, 마지막 10회 {c['late']}/{c['ten_n']}건.")
+    if current['paired_counts']:
+        lines+=['','위 수치는 PhysX 단독의 판정이다. MuJoCo도 같은 후보와 출발점을 사용한다. 각 후보와 출발점에서 두 엔진의 낮은 점수를 먼저 선택했다. 상행 평균에 상행 최솟값의 0.22배와 하행 평균의 0.20배를 더해 후보의 순위를 정했다. 갱신 전 중심 및 전체 후보의 안전 판정을 구별한다.','',
+                '| 엔진 | 상행 중심 | 하행 중심 | 상행 전체 | 하행 전체 |','|---|---:|---:|---:|---:|']
+        for key,label in [('physx','PhysX'),('mujoco','MuJoCo'),('both','두 엔진 동시')]:
+            b=current['paired_counts'][key]
+            vals=[f"{b[di][x]} / {b[di][count]}" for x,count in [('center','center_count'),('population','total')]
+                  for di in ['UP','DOWN']]
+            lines.append(f"| {label} | "+' | '.join(vals)+' |')
+        lines+=['','같은 출발점에서 비교한 후보 7개의 점수는 서로 독립적이지 않다. 이 표의 중심은 갱신마다 달라진다. 50회 고정 시험에는 마지막 갱신 직후의 단일 중심을 사용한다.']
     lines+=['','## 기본 장면의 실패와 안전 항목','']
     for di,title in [('UP','상행'),('DOWN','하행')]:
         a=ref['summary'][di]

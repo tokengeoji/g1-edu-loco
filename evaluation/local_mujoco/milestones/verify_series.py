@@ -96,8 +96,14 @@ def check_series(root, end, count=3, *, variant='forecast_5_0'):
         reference_code=read(seed)['code'] if variant=='physxfit' else train['sources']['residual.py']
         require(sha(d/'source/residual.py')==cfg['code']==reference_code, 'feedback source')
         if new:
-            require(cfg['theta'][10:]==read(seed)['theta'][10:] and
-                    sha(d/'source/raw_eval.py')==sha(root/'forecast/source/raw_eval.py'),'preserved coefficients')
+            original=read(seed)['theta']
+            if variant=='physxfit' and n>100:
+                anchor=raw/'records/update-000100.json'
+                require(train['short_parent']==sha(anchor) and cfg['theta'][:10]==read(anchor)['center'][:10] and
+                        cfg['theta'][20:]==original[20:],'preserved range and far-field coefficients')
+            else:
+                require(cfg['theta'][10:]==original[10:],'preserved coefficients')
+            require(sha(d/'source/raw_eval.py')==sha(root/'forecast/source/raw_eval.py'),'same simulator')
         if variant=='projected' or new:
             require('forecast' not in cfg and cfg.get('action_projection') and meta['projected'],
                     'expected bounded action history')

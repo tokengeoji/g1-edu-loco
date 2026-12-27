@@ -35,6 +35,18 @@ def check(files,output):
     h=load(Path('boundary/gpu1_u1000/after1/hardware.json'))
     for i,ck in enumerate(files,1):
         v=load(ck)
+        near=i>100
+        field=slice(10,20) if near else slice(0,10)
+        paired_dir=Path('paired/entry' if near else 'paired')
+        if i==101:
+            original_sigma=sigma.copy()
+            assert history==digest(paired_dir/'source/anchor.json')
+            assert history=='d223d2a3fb3b08b707e32c752bb757fa9ca5daea77c7d22357d1de534b216b6a'
+            base_scale=np.array([.012,.023,.018,.026,.045,.015,.028,.017,.028,.046])
+            sigma=.18*base_scale
+        if near:
+            assert 'paired' in v and v['short_parent']==digest(paired_dir/'source/anchor.json')
+            np.testing.assert_allclose(v['sigma'],original_sigma,atol=1.e-14,rtol=0)
         assert v['init']==digest(parent) and v['parent']==history and v['update']==i
         assert ck.name==f'update-{i:06d}.json'
         history=digest(ck)
@@ -43,7 +55,7 @@ def check(files,output):
             if i==1 and name=='fit.py' and digest(src)!=value:
                 src=Path('physx/search/first')/name
             if 'paired' in v and name=='fit.py':
-                src=Path('paired')/name
+                src=paired_dir/name
             assert value==digest(src),src
         starts=v['starts']
         assert len(starts)==4
@@ -53,9 +65,9 @@ def check(files,output):
             assert starts[r]['y']==float(rng.integers(-6553,6554))/65536
         noise=rng.normal(size=(3,10))*sigma
         pop=np.tile(center,(7,1))
-        pop[1:4,:10]+=noise
-        pop[4:,:10]-=noise
-        pop[:,:10]=np.clip(pop[:,:10],initial[:10]-3.5*base_scale,initial[:10]+3.5*base_scale)
+        pop[1:4,field]+=noise
+        pop[4:,field]-=noise
+        pop[:,field]=np.clip(pop[:,field],initial[field]-3.5*base_scale,initial[field]+3.5*base_scale)
         np.testing.assert_allclose(v['pop'],pop,atol=1.e-14,rtol=0)
         order=rng.permutation(7)
         np.testing.assert_array_equal(v['assignment'],np.repeat(order,4))
@@ -73,7 +85,7 @@ def check(files,output):
             values=load(path/'result.json')
             assert all(cfg[k]==v[k] for k in ['update','parent','pop','starts'])
             assert cfg['source']==values['source']==ev['source']
-            assert cfg['source']=={p.name:digest(p) for p in Path('paired/source').iterdir() if p.is_file()}
+            assert cfg['source']=={p.name:digest(p) for p in (paired_dir/'source').iterdir() if p.is_file()}
             assert ev['request']==values['request']==digest(path/'request.json')
             assert ev['records']==values['records']==digest(path/'rollouts.jsonl')
             assert ev['result']==digest(path/'result.json')
@@ -84,11 +96,11 @@ def check(files,output):
             ranked=np.where(ranked<=other,ranked,other)
         up=ranked[:,::2]
         np.testing.assert_allclose(obj,up.mean(1)+.22*up.min(1)+.20*ranked[:,1::2].mean(1),atol=1.e-12,rtol=0)
-        elite=pop[np.argsort(-obj,kind='stable')[:3],:10]
-        center[:10]=.55*center[:10]+.45*np.average(elite,axis=0,weights=[.5,.3,.2])
+        elite=pop[np.argsort(-obj,kind='stable')[:3],field]
+        center[field]=.55*center[field]+.45*np.average(elite,axis=0,weights=[.5,.3,.2])
         sigma=np.maximum(.18*base_scale,.88*sigma+.12*elite.std(0))
         np.testing.assert_allclose(v['center'],center,atol=1.e-14,rtol=0)
-        np.testing.assert_allclose(v['sigma'],sigma,atol=1.e-14,rtol=0)
+        np.testing.assert_allclose(v['short_sigma' if near else 'sigma'],sigma,atol=1.e-14,rtol=0)
         saved=output/ck.name
         if saved.exists():
             assert load(saved)['sha256']==history

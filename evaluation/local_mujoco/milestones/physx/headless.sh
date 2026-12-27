@@ -12,8 +12,13 @@ here=/workspace/local-eval/milestones
 extra=()
 if [[ ${G1_PAIRED:-0} == 1 ]];then
    [[ $6 == fit && $2 == gpu1_projected_200 ]]
-   test -f paired/fit.py && test -d paired/output || exit 2
-   extra=(-e G1_PAIRED=1 -v "$PWD/paired/fit.py:$here/physx/fit.py:ro" -v "$PWD/paired:$here/paired:ro"
+   inputs=paired
+   if [[ ${G1_PAIRED_ENTRY:-0} == 1 ]];then
+       inputs=paired/entry
+       test "$4" -ge 101 && test -f "$inputs/source/anchor.json" || exit 2
+   fi
+   test -f "$inputs/fit.py" && test -d "$inputs/output" && test -d paired/output || exit 2
+   extra=(-e G1_PAIRED=1 -v "$PWD/$inputs/fit.py:$here/physx/fit.py:ro" -v "$PWD/$inputs:$here/paired:ro"
           -v "$PWD/paired/output:$here/paired/output")
 fi
 docker run "${extra[@]}" -i --rm --pull never --network none --gpus device=0 --shm-size=2g -u 0 \
