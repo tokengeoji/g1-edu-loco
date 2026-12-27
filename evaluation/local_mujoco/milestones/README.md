@@ -44,3 +44,8 @@ bash "$code/available.sh" 1
 python3 -B "$code/verify_refinement.py" refine refine/archive/block-000001-000010.tar 1 10
 python3 -B "$code/conservative.py" pilots/gpu1_close_2_6
 ```
+
+## 실제 접촉 위치와 학습 집계
+
+- sphere_check.py는 기본 MuJoCo 컨테이너에서 발의 실제 충돌 구와 상자 접촉을 확인한다. support_geometry.py는 새 형식의 안전 성공 건을 물리 틱으로 읽고, 수직 합력과 접촉점 위치를 이용해 10개 단과 도착면을 다시 계산한다. 지형 내부까지 들어간 구는 접촉점에서 윗면을 복원할 수 없어 보수적 추가 집계에서 제외될 수 있다. 이 집계는 기본 성능표에 섞지 않는다.
+- refinement_report.py는 milestones에서 검산이 끝난 학습 구간과 고정 시험 결과를 읽는다. 첫 인수는 로컬 갱신 번호, 둘째 인수는 보고서 출력 폴더다. 각 행동 방식에서 이전 경계와 지금의 일반·안전 성공을 비교한다. 갱신에 사용한 샘플은 갱신 전 평균, 고정 시험은 갱신 후 평균으로 구별한다.

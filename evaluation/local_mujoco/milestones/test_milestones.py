@@ -53,6 +53,20 @@ class Support(unittest.TestCase):
         self.assertEqual(streaks(a[:,0]>=35.)[-1].tolist(),[0,8])
 
 
+class GeometryCheck(unittest.TestCase):
+    def test_one_foot_windows(self):
+        from support_geometry import contiguous_start
+        a=np.zeros((16,2))
+        a[:4,0]=35.
+        a[4:11,1]=35.
+        self.assertEqual(contiguous_start(a,35.,8),(None,None))
+        a[11,1]=35.
+        self.assertEqual(contiguous_start(a,35.,8),(4,1))
+        a[6,1]=34.999
+        self.assertEqual(contiguous_start(a,35.,8),(None,None))
+        self.assertEqual(contiguous_start(a[:4],35.,8),(None,None))
+
+
 class CostAndPolicy(unittest.TestCase):
     def test_rejected_tick_and_knee(self):
         names=['left_knee_joint','right_knee_joint','waist_pitch_joint']
