@@ -3,6 +3,8 @@ import numpy as np
 from strict import sequence, landing, streaks
 from costs import costs
 from residual import adjust
+from verify_series import passed_series
+from support_geometry import contiguous_start
 
 
 class Support(unittest.TestCase):
@@ -65,6 +67,28 @@ class GeometryCheck(unittest.TestCase):
         a[6,1]=34.999
         self.assertEqual(contiguous_start(a,35.,8),(None,None))
         self.assertEqual(contiguous_start(a[:4],35.,8),(None,None))
+
+
+class Confirmation(unittest.TestCase):
+    def test_no_partial_or_mixed_success(self):
+        def point(n,up=80,down=80):
+            return dict(update=n,training=str(n),evaluation={'UP':{'safe':up},'DOWN':{'safe':down}})
+        good=[point(n) for n in (100,150,200)]
+        self.assertTrue(passed_series(good))
+        self.assertFalse(passed_series(good[:2]))
+        self.assertFalse(passed_series(good[:2]+[point(250)]))
+        self.assertFalse(passed_series([point(100,99,79),point(150,79,99),point(200,99,99)]))
+        good[2]['training']=good[0]['training']
+        self.assertFalse(passed_series(good))
+
+    def test_independent_vertical_window(self):
+        for width in (8,20):
+            load=np.zeros((width+2,2))
+            load[1:,0]=35.
+            load[width//2,0]=34.99
+            load[2:,1]=35.
+            self.assertEqual(contiguous_start(load,35.,width),(2,1))
+            self.assertEqual(contiguous_start(load[:-1],35.,width),(None,None))
 
 
 class CostAndPolicy(unittest.TestCase):

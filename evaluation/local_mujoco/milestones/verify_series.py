@@ -1,0 +1,152 @@
+"""Verify consecutive local evaluations and independent confirmation panel identities."""
+from collections import Counter
+import hashlib
+import json
+from pathlib import Path
+import sys
+import tarfile
+
+from panel import PANEL
+from verify_ticks import require
+
+
+def read(p):
+    return json.loads(p.read_text())
+
+
+def sha(p):
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def passed_series(results):
+    # Each entry must come from a separately verified checkpoint.
+    if len(results)!=3:
+        return False
+    n=results[0]['update']
+    return (n>0 and n%50==0 and
+            [r['update'] for r in results]==[n,n+50,n+100] and
+            len({r['training'] for r in results})==3 and
+            all(r['evaluation'][side]['safe']>=80 for side in ('UP','DOWN') for r in results))
+
+
+def check_series(root, end, count=3):
+    require(end % 50 == 0 and 1 <= count <= 3 and end >= 100+50*(count-1), 'boundary')
+    first = end-50*(count-1)
+    matrix = root/'source/matrix_50.json'
+    require(sha(matrix)==PANEL, 'original panel')
+    starts = read(matrix)['episodes']
+    reference = {(r['direction'],r['index']):(r['seed'],r['dist_to_first_step_m'],r['initial_y_m']) for r in starts}
+    require(len(reference)==200, 'fixed starts')
+    raw = root/'refine'
+    parent = sha(raw/'source/initial.json')
+    prior = []
+    family = None
+    results = []
+    for n in range(1,end+1):
+        p = raw/'records'/f'update-{n:06d}.json'
+        train = read(p)
+        require(train['update']==n and train['parent']==parent, 'training continuity')
+        parent = sha(p)
+        prior.extend(train['starts'])
+        if n%10==0:
+            proof = read(raw/'archive'/f'block-{n-9:06d}-{n:06d}.verified.json')
+            require(proof['verified'] and proof['checkpoint']==parent and proof['episodes']==360,
+                    'training archive')
+        if n<first or n%50:
+            continue
+        model = f'gpu1_forecast_5_0_{n}'
+        d = root/'pilots'/model
+        require((d/'ready').is_file() and read(d/'verified.json')['verified'], 'audit')
+        m = d/model
+        cfg = read(m/'residual.json')
+        meta = read(m/'feedback.json')
+        require(cfg['training_checkpoint']==parent and cfg['theta']==train['center'] and
+                cfg['base']==train['base']==meta['base_sha256'], 'weights')
+        require(sha(m/'residual.json')==meta['recipe_sha256'] and
+                sha(m/'feedback.onnx')==meta['feedback_sha256'], 'ONNX digest')
+        require(sha(d/'source/residual.py')==cfg['code'] and
+                sha(d/'source/protect.py')==cfg['protect_sha256'], 'feedback source')
+        require(cfg['forecast']==read(root/'approach3/params.json')['params'][5] and
+                sha(d/'source/protect.py')==sha(root/'forecast/source/protect.py') and
+                sha(d/'source/raw_eval.py')==sha(root/'forecast/source/raw_eval.py'), 'predeclared series')
+        profile = (cfg['base'],cfg['code'],cfg['protect_sha256'],cfg['forecast'],
+                   sha(d/'source/raw_eval.py'),sha(d/'after1/hardware.json'))
+        if family is None:
+            family = profile
+        require(family==profile, 'mixed series')
+        rows = list(map(json.loads,open(d/'trials.jsonl')))
+        require(len(rows)==200 and all(r['speed']==.50 and r['pt']==meta['recipe_sha256'] and
+                r['model']==model and r['feedback_error']<1.e-5 for r in rows), 'policy identity')
+        actual = {(r['di'],r['index']):(r['seed'],r['dist'],r['initial_y_m']) for r in rows}
+        require(actual==reference,'trial starts')
+        details = list(map(json.loads,open(d/'details.jsonl')))
+        require(len(details)==200 and {r['id'] for r in details}=={r['id'] for r in rows}, 'decision set')
+        ev = read(d/'summary.json')
+        checks = read(d/'support_geometry.json')['aggregate']
+        stats = {}
+        for side in ('UP','DOWN'):
+            a = [x for x in details if x['di']==side]
+            done = sum(x['outcome']=='complete' for x in a)
+            safe = sum(x['safe'] for x in a)
+            require([len(a),done,safe]==ev[side]['counts'] and len(a)==100 and
+                    checks[side]['tested']==safe, 'counts')
+            stats[side] = dict(complete=done,safe=safe,additional=checks[side]['confirmed'])
+        results.append(dict(update=n,training=parent,feedback=meta['feedback_sha256'],evaluation=stats))
+    passed = passed_series(results)
+    return dict(fixed=results,three_boundaries=passed),prior
+
+
+def check_fresh(root, training, labels):
+    observed = set()
+    seeds = set()
+
+    def add(r):
+        observed.add((r['dist_to_first_step_m'],r['initial_y_m']))
+        seeds.add(r['seed'])
+
+    def original(r):
+        observed.add((r['dist'],r['initial_y_m']))
+        seeds.add(r['seed'])
+
+    for r in training:
+        add(r)
+    for p in [root/'source/matrix_50.json',*sorted((root/'panels').glob('validation*/matrix_50.json'))]:
+        for r in read(p)['episodes']:
+            add(r)
+    for stage in ('study','study2','lateral','selection','close','balance','joint'):
+        d = root/stage
+        with tarfile.open(d/'archive/output.tar') as f:
+            for r in map(json.loads,f.extractfile('output/rollouts.jsonl')):
+                original(r['record'])
+    for p in sorted(root.glob('approach*/trials.jsonl')):
+        for r in map(json.loads,open(p)):
+            original(r)
+    for p in sorted((root/'pilots').glob('*/trials.jsonl')):
+        if any(p.parent.name.endswith('_'+k) for k in labels):
+            continue
+        for r in map(json.loads,open(p)):
+            original(r)
+    result = dict(prior_coordinates=len(observed),prior_seeds=len(seeds),panels={})
+    for label in labels:
+        d = root/'panels'/label
+        p = d/'matrix_50.json'
+        require(sha(p)==(d/'sha256').read_text().strip(),'reserved panel')
+        a = read(p)['episodes']
+        require(Counter(r['direction'] for r in a)=={'UP':100,'DOWN':100}, 'directions')
+        for r in a:
+            require(r['seed'] not in seeds and (r['dist_to_first_step_m'],r['initial_y_m']) not in observed,
+                    'non-independent starts')
+            require(.4<=r['dist_to_first_step_m']<=.7 and abs(r['initial_y_m'])<=.1 and
+                    r['initial_yaw_deg']==0, 'range')
+            add(r)
+        result['panels'][label]=sha(p)
+    return result
+
+
+if __name__=='__main__':
+    n = int(sys.argv[1])
+    result, history = check_series(Path('.'),n,min(3,n//50-1))
+    if len(sys.argv)>2:
+        require(result['three_boundaries'], 'confirmation not yet due')
+        result['fresh'] = check_fresh(Path('.'),history,sys.argv[2:])
+    print(json.dumps(result,indent=2,allow_nan=False))

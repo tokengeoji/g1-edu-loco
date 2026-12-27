@@ -66,6 +66,7 @@ if [[ ! -s "$d/toe.json" ]]; then
 fi
 python3 "$here/training.py" boundary "$history"
 mkdir -p reports upload
-python3 "$here/report.py" boundary reports
+python3 "$here/report.py" boundary reports prior/checkpoints
+test -s "reports/$model.md" && test -s "reports/$model.json" || exit 6
 python3 "$here/pack.py" "$d"
 touch "$d/ready"

@@ -175,11 +175,25 @@ def require_panel(ev):
         raise ValueError('incomplete evaluation')
 
 
-if __name__=='__main__':
-    root,out=map(Path,sys.argv[1:3])
+def render(root,out,ancestors=None):
     out.mkdir(exist_ok=True,parents=True)
+    required=('summary.json','training.json','verified.json','checkpoint.json','costs.json','toe.json')
     for gpu in (0,1):
         prior={}
-        for d in sorted(root.glob(f'gpu{gpu}_u*'),key=lambda d:int(d.name.split('_u')[1])):
-            if all((d/f).is_file() for f in ('ready','summary.json','training.json','verified.json')):
-                prior[int(d.name.split('_u')[1])]=card(d,out,prior,(d/'drive_checked').is_file())
+        folders=list(root.glob(f'gpu{gpu}_u*'))
+        if ancestors is not None:
+            folders += [d for d in ancestors.glob(f'gpu{gpu}_u*') if (d/'ready').is_file()]
+        for d in sorted(folders,key=lambda d:int(d.name.split('_u')[1])):
+            # The newest run gets its ready marker only after reporting and packaging.
+            if not all((d/f).is_file() and (d/f).stat().st_size for f in required):
+                continue
+            if not load(d/'verified.json').get('verified'):
+                raise ValueError('missing tick proof')
+            u=int(d.name.split('_u')[1])
+            if u in prior:
+                raise ValueError('duplicate boundary')
+            prior[u]=card(d,out,prior,(d/'drive_checked').is_file())
+
+
+if __name__=='__main__':
+    render(*map(Path,sys.argv[1:]))
