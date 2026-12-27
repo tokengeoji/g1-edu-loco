@@ -1,0 +1,206 @@
+# Author: Codex
+import sys,json,random
+sys.path[:0]=['source','/workspace/runs/edu_sim2sim_stage/sim_snap']
+from simulation.policy import rollout
+from pathlib import Path
+import numpy as np,mujoco
+import eng5_depth_hz_runner as e,eng5_scene as sc
+xml=Path('/opt/unitree_mujoco/unitree_robots/g1/g1_29dof.xml')
+cfg=Path('/workspace/simulation/vendor/hiking_stair')
+
+import math, time, hashlib, multiprocessing as mp
+base = json.load(open('source/matrix_50.json'))['episodes']
+sc.ARRIVAL_FLAT_LEN_M=2.5
+cache={}
+def trial(args, *, theta=None, variant=""):
+    model, di, index, speed, rise, go, n, profile = args
+    ep = next(t for t in base if t['index']==index and t['direction']==di)
+    seed = ep['seed']
+    random.seed(seed);np.random.seed(seed)
+    hw=json.load(open(f'after{profile}/hardware.json'))
+    hz,depth=hw['physics_hz'],hw['depth_hz']
+    delay=.020 if profile==1 else 0.
+    if model not in cache: cache[model]=rollout.StairPolicy(model,config_path=cfg,verify_public_sha256=False)
+    policy=cache[model]
+    policy.prev=np.zeros(29,np.float32);policy.depth_history.clear()
+    for h in policy.histories.values(): h.clear()
+    policy.delay_ticks=0
+    policy.last_actor_input=policy.last_encoder_input=policy.last_frame_times_s=None
+    sc.RISER_HEIGHT_M=rise;sc.GOING_M=go;sc.STEP_COUNT=n;sc.TOTAL_RISE_M=n*rise
+    r,boxes,js=e._build_robot(xml,di,policy.cfg,terrain_fix='thick_col',mu=1.,pelvis_x_m=1.-ep['dist_to_first_step_m'],initial_y_m=ep['initial_y_m'],initial_yaw_deg=0.,initial_knee_offset_rad=0.,camera_hz=depth,camera_delay_s=delay,camera_rng=np.random.default_rng(seed+1000003),landing_hold_s=1.,hw_profile='edu_aligned')
+    if theta is not None:
+        from residual import adjust
+        if not hasattr(policy,'frozen'):
+            policy.frozen=policy.action
+        def adapted(omega,gravity,cmd,qr,qd,depth,ts):
+            raw=policy.frozen(omega,gravity,cmd,qr,qd,depth,ts)
+            policy.prev=adjust(raw,depth,qr+r.default,cmd,r.action_scale,theta)
+            return policy.prev
+        policy.action=adapted
+    elif hasattr(policy,'frozen'):
+        policy.action=policy.frozen
+    m,d=r.model,r.data
+    m.opt.timestep=1./hz
+    mujoco.mj_forward(m,d)
+    assert sc.check_t0_containment_and_noncontact(m,d,r.truth,r.feet)['passed']
+    assert abs(r.truth['landing_end_x_m'] - (1+n*go+2.5))<1e-6
+    ids=[hw['order_physx'].index(name) for name in rollout.JOINTS]
+    lo,hi=np.array(hw['position_trip_urdf_bounds_rad'])[ids].T
+    for array,key in [(r.kp,'kp_nm_per_rad'),(r.kd,'kd_nm_per_rad_s'),(r.limits.lower,'position_lower_rad'),(r.limits.upper,'position_upper_rad'),(r.limits.velocity,'max_speed_rad_s'),(r.limits.effort,'max_motor_torque_nm')]:
+        assert np.allclose(array,np.array(hw[key])[ids],atol=1e-5),key
+    assert np.allclose(lo,r.urdf_limits.lower,atol=1e-5) and np.allclose(hi,r.urdf_limits.upper,atol=1e-5)
+    hard={i for i in range(m.nbody) if m.body(i).name in ('pelvis','torso_link') or m.body(i).name.startswith('waist_')}
+    extra={}
+    feet={b:i for i,b in enumerate(r.feet)}
+    tid=[m.geom(f'iic_tread_{i+1}').id for i in range(n)]+[-9]
+    landing=m.geom("iic_landing").id
+    floor=r.cf_id
+    for k,ge in enumerate(tid[:-1]):
+        assert abs(m.geom_pos[ge,2]+m.geom_size[ge,2] - rise*(k+1 if di=='UP' else n-1-k)) < 1e-7
+        assert abs(m.geom_size[ge,0]*2-go)<1e-7
+    assert abs(m.geom_size[landing,0]*2-2.5)<1e-7
+    weight=m.body_mass.sum()*9.81
+    arrival=None;origin=None;both=[False,False];level=dwell=0;endseq=None
+    result=None;cmd_ticks=0;flat_ticks=0;vsum=vflat=vmae=0.;last_x=max_x=0.
+    passed_at=[]
+    kneeids=[rollout.JOINTS.index(s+'_knee_joint') for s in ['left','right']]
+    stepcount=0;horizon=35 if n==10 else 14
+    cnt=np.zeros((3,29),int);peak=np.zeros((3,29));streak=np.zeros_like(cnt);longest=np.zeros_like(cnt)
+    knee_min=1.;edu_max=0.;force=np.zeros(6);vel=np.zeros(6)
+    first_violation=None; overflat=0; last_stage=None
+    # Record the values used by the judge including the trip-causing state.
+    baseid=f"{variant}{model}_{di}_{index:03d}_v{round(speed*100)}_{round(rise*100)}x{round(go*100)}x{n}_p{profile}"
+    path=Path("output")/mode/(baseid+".npz")
+    trace=np.empty((hz*horizon,87),dtype=np.float64)
+    poses=np.full((hz*horizon,14),np.nan,dtype=np.float64)
+    pstream=[]; contacts=[]; caught=[-hz,-hz];events=[]
+    weight_n=float(weight); checked_vx=[]
+    assert np.allclose(m.opt.gravity, [0,0,-9.81])
+    assert [m.body(b).name for b in r.feet]==[side+'_ankle_roll_link' for side in ('left','right')]
+    root=np.empty((hz*horizon,13))
+    contact_extra=[]
+    for t in range(50*horizon):
+        cmd=speed if t>=50 else 0.
+        target,_,fid,ts,_,_,_,velocity=e._observe_robot(r,policy,np.array([cmd,0.,0.],np.float32))
+        if profile==1: assert abs(ts-max(0,(t-1)*.02))<1e-7,(ts,t)
+        else: assert -.00001 <= d.time-ts < .034
+        if cmd>0:
+            cmd_ticks+=1;vsum+=float(velocity[0])
+            if arrival is not None:
+                flat_ticks+=1; vflat+=float(velocity[0]);vmae+=abs(float(velocity[0])-cmd)
+        pstream.append([t,cmd,fid,ts,*velocity,*target,*policy.prev])
+        applied=np.clip(target,r.limits.lower,r.limits.upper)
+        for sub in range(hz//50):
+            d.ctrl[r.motor]=np.clip(r.kp*(applied-d.qpos[r.qidx])-r.kd*d.qvel[r.vidx],r.ctrl_lower,r.ctrl_upper)
+            mujoco.mj_step(m,d);stepcount+=1;r.step_counter=stepcount
+            root[stepcount-1]=np.r_[d.qpos[:7],d.qvel[:6]]
+            q=d.qpos[r.qidx];qd=d.qvel[r.vidx];eff=d.qfrc_actuator[r.vidx]
+            trace[stepcount-1,:29]=q;trace[stepcount-1,29:58]=qd;trace[stepcount-1,58:]=eff
+            excess=np.stack([np.maximum(lo-q,q-hi),abs(qd)-r.limits.velocity,abs(eff)-r.limits.effort])
+            assert np.isfinite(excess).all()
+            over=excess>0
+            cnt+=over;peak=np.maximum(peak,excess);streak=(streak+1)*over;longest=np.maximum(longest,streak)
+            if over[0].any():
+                if first_violation is None: first_violation=[d.time,level,arrival is not None]
+                if arrival is not None: overflat+=int(over[0].sum())
+            knee_min=min(knee_min,q[kneeids[0]],q[kneeids[1]])
+            edu_max=max(edu_max,(q-r.limits.upper).max(),(r.limits.lower-q).max())
+            if (excess[0].max()>hw['position_trip_immediate_excess_rad'] or streak[0].max()>=hw['position_limit_ticks'] or streak[1:].max()>=hw['torque_speed_limit_ticks']):
+                result="guard"
+            loads=[0.,0.];land=[0.,0.];hit=outside=False
+            for ci,c in enumerate(d.contact):
+                a,b=c.geom
+                if m.geom_bodyid[a]==0: ge,body,nz=a,m.geom_bodyid[b],c.frame[2]
+                elif m.geom_bodyid[b]==0: ge,body,nz=b,m.geom_bodyid[a],-c.frame[2]
+                else: continue
+                mujoco.mj_contactForce(m,d,ci,force)
+                # Contact force in world coordinates on the robot. Contact point velocity
+                # uses MuJoCo's pre-integration COM-based spatial velocity.
+                sign=1 if ge==a else -1
+                w=d.cvel[body]
+                rx,ry,rz=c.pos-d.subtree_com[m.body_rootid[body]]
+                vx=w[3]+w[1]*rz-w[2]*ry
+                vy=w[4]+w[2]*rx-w[0]*rz
+                vz=w[5]+w[0]*ry-w[1]*rx
+                world=sign*(c.frame.reshape(3,3).T@force[:3])
+                contact_extra.append((stepcount,body,ge,force[0],nz,*c.pos,*world,vx,vy,vz,c.dist))
+                if result=="guard" or force[0]<=0:continue
+                contacts.append((stepcount,body,ge,force[0],nz,*c.pos,level))
+                if body not in feet:
+                    if body in hard:hit=True
+                    nm=m.body(body).name
+                    if nm.endswith(("_knee_link","_ankle_pitch_link")):
+                        side=int(nm.startswith("right_"))
+                        if stepcount-caught[side]>round(.10*hz):events.append([stepcount,side,level,nm,m.geom(ge).name,float(force[0])])
+                        caught[side]=stepcount
+                    if nm not in extra: extra[nm]=[d.time,level,0,0.]
+                    extra[nm][2]+=1;extra[nm][3]=max(extra[nm][3],float(force[0]))
+                    continue
+                if ge==floor:outside=True
+                if nz<.95:continue
+                if ge==tid[level]:loads[feet[body]]+=force[0]
+                if ge==landing:land[feet[body]]+=force[0]
+            if result=="guard":break
+            # Contacts refer to the integrated step. Refresh body positions at its end.
+            mujoco.mj_kinematics(m,d)
+            x,y,z=d.xpos[r.torso];last_x=float(x);max_x=max(max_x,last_x)
+            upright=d.xmat[r.torso,8]
+            poses[stepcount-1]=[x,y,z,upright,*d.xpos[r.feet[0]],*d.xpos[r.feet[1]],*loads,*land]
+            if outside or any(not (0.<=d.xpos[b,0]<=r.truth['landing_end_x_m'] and abs(d.xpos[b,1])<.65) for b in [r.torso]+r.feet):
+                result='exit';break
+            h=0 if x<1 else min(n,1+int((x-1)/go))
+            floor_z=rise*(h if di=='UP' else n-h)
+            if upright<.5 or z<floor_z+.4: result='fall';break
+            if hit:result='body';break
+            if level<n:
+                dwell=dwell+1 if max(loads)>=.35*weight else 0
+                if dwell>=round(.04*hz):
+                    level+=1;dwell=0;passed_at.append(d.time)
+                    if level==n:endseq=d.time
+            if level==n and arrival is None and x>=r.truth['finish_x_m'] and max(land)>=.1*weight:
+                arrival=d.time;origin=float(x)
+            if arrival is not None:
+                for j in range(2):both[j]=both[j] or land[j]>=.1*weight
+                if all(both) and x>=origin+1. and max(land)>=.1*weight and upright>=.8:
+                    mujoco.mj_forward(m,d)
+                    mujoco.mj_objectVelocity(m,d,mujoco.mjtObj.mjOBJ_XBODY,r.torso,vel,0)
+                    checked_vx.append([stepcount,float(vel[3])])
+                    if vel[3]>0:result='complete';break
+            if r.camera.exposure_due(d.time):
+                mujoco.mj_fwdPosition(m,d);r.camera.update(m,d,r.torso,step_idx=stepcount)
+        if result:break
+        mujoco.mj_forward(m,d)
+    record=dict(id=baseid,mode=mode,checked_vx=checked_vx,events=events,weight_n=weight_n,initial_y_m=ep['initial_y_m'],dist=ep['dist_to_first_step_m'],model=model,profile=profile,di=di,index=index,seed=seed,speed=speed,rise=rise,go=go,n=n,
+       duration=d.time,hz=hz,depth=depth,delay=delay,steps=stepcount,level=level,seq=endseq,arrive=arrival,
+       origin=origin,flat_m=None if origin is None else last_x-origin,both=list(map(bool,both)),x=last_x,max_x=max_x,
+       outcome=result or 'timeout',cmd_ticks=cmd_ticks,vsum=vsum,flat_ticks=flat_ticks,vflat=vflat,vmae=vmae,
+       count=cnt.sum(axis=1).tolist(),peaks=peak.max(axis=1).tolist(),longest=longest.max(axis=1).tolist(),
+       joints={name:[int(cnt[0,i]),float(peak[0,i])] for i,name in enumerate(rollout.JOINTS) if cnt[0,i]},
+       knee_min=float(knee_min),edu_max=float(edu_max),first_violation=first_violation,overflat=overflat,passed=passed_at,
+       contact=extra,frames=r.camera.frames_captured,pt=policy.model_info['export_json']['sha256'])
+
+
+    np.savez_compressed(path,root=root[:stepcount],
+        contact_extra=np.asarray(contact_extra,dtype=np.float64).reshape(-1,15),state=trace[:stepcount],pose=poses[:stepcount],
+        control=np.asarray(pstream,dtype=np.float64),contacts=np.asarray(contacts,dtype=np.float64).reshape(-1,9),
+        joint_names=np.array(rollout.JOINTS),body_names=np.array([m.body(i).name for i in range(m.nbody)]),
+        geom_names=np.array([m.geom(i).name for i in range(m.ngeom)]),bounds=np.stack((lo,hi,r.limits.lower,r.limits.upper,r.limits.velocity,r.limits.effort)),
+        record=json.dumps(record,separators=(',',':'),allow_nan=False))
+    record['sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
+    return record
+
+def make(mode):
+    g=int(mode[3])
+    for i in range(1,101):
+        for di in ('UP','DOWN'):
+            yield mode,di,i,.50,.18,.29,10,g
+if __name__=='__main__':
+    mode=sys.argv[1]
+    tests=list(make(mode));assert len(set(tests))==len(tests)>0
+    folder=Path('output')/mode
+    folder.mkdir(parents=True,exist_ok=True)
+    print(mode,len(tests),time.ctime(),flush=True)
+    with open('output/'+mode+'.jsonl','x') as f,mp.get_context("fork").Pool(int(sys.argv[2])) as pool:
+        for i,row in enumerate(pool.imap_unordered(trial,tests),1):
+            print(json.dumps(row,separators=(',',':'),allow_nan=False),file=f,flush=True)
+            if i%50==0 or mode=='smoke' or i==len(tests):print(i,row['id'],row['level'],row['outcome'],time.ctime(),flush=True)
