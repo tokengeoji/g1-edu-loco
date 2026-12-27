@@ -96,3 +96,7 @@ last_tread.py는 기본 하행 안전 건에서 10단의 첫 40 ms 지지 구간
 - depth_partition.py에 고정 시험 경로와 first_depth.py로 다시 만든 fixed.jsonl을 넘긴다. 고정 시험은 시드를 공유하므로 방향·시행 번호·시드 조합을 대조한다. roll_only는 현재 11개 학습 계수 중 발목 롤 항만 변할 수 있는 조건이다. 고정 계수의 다른 제어 작용도 유지한다.
 - pitch_sensitivity.py는 600회의 확정된 중심에서 한 계수씩 바꾼다. 학습에 쓰던 로컬 컨테이너 소스와 하드웨어 설정 사본에 순수한 부모 상태를 source/base600.json으로 추가한다. 새 디렉터리에서 `python3 -B source/pitch_sensitivity.py 4`로 실행한다. 36개 하행 시작점은 동일한 7개 설정을 공유하며 임의의 개별 결과를 고르지 않는다.
 - 전체 출력의 u000001 디렉터리를 rollouts.tar로 보관한다. 원래 params.json, rollouts.jsonl, 소스 사본과 함께 check_pitch_sensitivity.py에 디렉터리를 넘긴다. 원본 물리 기록, 해시, 정책 오차, 지지와 도착 항목 및 각 시작점의 변화가 검산 대상이다. 실험 루트에서 `python3 -B pitch_sensitivity.py --fixed 1` 또는 마지막 인수 2로 피치 보정의 양방향 변화를 별도 내보내기 경로에 준비한다. 두 후보에 같은 200건의 고정 시험을 마치면 flex_panel.py로 교집합과 차이를 재검산한다.
+
+## 601회 이후의 피치 굽힘 보정
+
+600회 상태와 직전 소스의 별도 사본에서 refine.py만 갱신한다. `python3 -B source/refine.py 5 601 610 --roll-cap --require-top --tune-flex`로 12번째 탐색 항목을 시작한다. 이전 11개 탐색 폭은 600회 값 그대로다. 20번의 최초 표준편차는 0.005 rad이며 탐색 구간은 원래 계수 ±0.015 rad다. 600회 부모의 해시와 다른 모든 소스가 같아야 한다. 이전 상태, 원본 기록, 기존 명령의 의미를 보존한다. verify_roll.py가 갱신 전 상태와 12차원 잡음에서 후보 및 다음 상태를 검산한다. 새 상태에 이전 11개만 지정하면 탐색 폭 개수 검사가 이를 거부한다.

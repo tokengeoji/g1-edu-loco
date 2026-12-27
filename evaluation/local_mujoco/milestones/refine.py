@@ -68,7 +68,10 @@ def starts(rng,u):
 
 def main():
     workers,start,through=map(int,sys.argv[1:4])
-    check_top=sys.argv[4:]==['--roll-cap','--require-top']
+    flex=sys.argv[4:]==['--roll-cap','--require-top','--tune-flex']
+    check_top=flex or sys.argv[4:]==['--roll-cap','--require-top']
+    if flex and start<601:
+        raise ValueError('expected the verified 600 parent or later flex checkpoint')
     cap=check_top or sys.argv[4:]==['--roll-cap']
     if cap and (start<571<=through or (start>=571)!=check_top):
         raise ValueError('use a separate source snapshot and top check from 571')
@@ -85,6 +88,9 @@ def main():
     rng=np.random.default_rng(2712265)
     fields=np.r_[22,32:42]
     scale=np.array([.012,.002,.0025,.003,.005,.007,.007,.012,.002,.003,.0025])
+    if flex:
+        fields=np.append(fields,20)
+        scale=np.append(scale,.005)
     lower,upper=initial[fields]-3*scale,initial[fields]+3*scale
     lower[[0,7]]=0.
     sigma=scale.copy()
@@ -109,10 +115,20 @@ def main():
             assert ck['update']==570 and ck['base']==recipe['base']
             assert set(sources)==set(ck['sources'])|{'support_geometry.py'}
             assert all(sources[k]==v for k,v in ck['sources'].items() if k!='refine.py')
+        elif flex and start==601:
+            assert sha(prior)=='36c5d3a63ef73aa322a0f61006f070e19569a4477b9264c915f221bd66028f70'
+            assert ck['update']==600 and ck['base']==recipe['base']
+            assert set(sources)==set(ck['sources'])
+            assert all(sources[k]==v for k,v in ck['sources'].items() if k!='refine.py')
+            assert ck['center'][20]==initial[20] and len(ck['sigma'])==11
         elif ck['sources']!=sources or ck['base']!=recipe['base'] or ck['update']!=start-1:
             raise ValueError('resume mismatch')
         center=np.asarray(ck['center'])
         sigma=np.asarray(ck['sigma'])
+        if flex and start==601:
+            sigma=np.append(sigma,scale[-1])
+        if sigma.shape!=scale.shape:
+            raise ValueError('resume optimizer dimensions')
         rng.bit_generator.state=ck['rng']
         parent=sha(prior)
     with mp.get_context('fork').Pool(workers) as pool:
@@ -144,6 +160,8 @@ def main():
                        sigma=sigma.tolist(),rng=rng.bit_generator.state,starts=eps,pop=pop.tolist(),
                        objectives=objective.tolist(),scores=scores.tolist(),safe=counts.tolist(),
                        rollout_sha256=sha(folder/'rollouts.jsonl'),seconds=time.monotonic()-tick)
+            if flex:
+                state['tune_flex']=True
             if check_top:
                 state['finish_bonus']=np.array([r['finish_bonus'] for r in rows]).reshape(6,6).tolist()
             p=root/f'update-{u:06d}.json'

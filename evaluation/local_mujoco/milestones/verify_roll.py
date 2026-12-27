@@ -13,6 +13,11 @@ def verify(directory, stream, state, prior, rows):
     init = np.array(json.loads((directory/'source/initial.json').read_text())['theta'])
     fields = np.array([22,*range(32,42)])
     free = np.array([.012,.002,.0025,.003,.005,.007,.007,.012,.002,.003,.0025])
+    flex = state.get('tune_flex',False)
+    if flex:
+        assert state['update']>=601
+        fields = np.r_[fields,20]
+        free = np.r_[free,.005]
     lower,upper = init[fields]-3*free, init[fields]+3*free
     lower[[0,7]] = 0.
     i = state['update']
@@ -27,7 +32,14 @@ def verify(directory, stream, state, prior, rows):
         for k in prior['sources']:
             if k!='refine.py':
                 assert prior['sources'][k]==state['sources'][k]
+    elif i==601 and flex:
+        assert state['parent']=='36c5d3a63ef73aa322a0f61006f070e19569a4477b9264c915f221bd66028f70'
+        assert state['sources'].keys()==prior['sources'].keys()
+        assert all(state['sources'][k]==v for k,v in prior['sources'].items() if k!='refine.py')
+        assert sigma.shape==(11,) and center[20]==init[20]
+        sigma = np.r_[sigma,.005]
     else:
+        assert flex==prior.get('tune_flex',False)
         assert state['sources']==prior['sources']
     assert ('finish_bonus' in state)==(i>=571)
     gen = np.random.default_rng()
@@ -39,7 +51,8 @@ def verify(directory, stream, state, prior, rows):
                     initial_yaw_deg=0.,speed=v)
         assert state['starts'][j]==expect
     proposals = np.tile(center,(6,1))
-    noise = gen.standard_normal((3,11))
+    assert sigma.shape==fields.shape==free.shape
+    noise = gen.standard_normal((3,len(fields)))
     for t,r in enumerate([noise[0],noise[1],-noise[0],-noise[1],noise[2]],1):
         proposals[t,fields] = np.clip(center[fields]+sigma*r,lower,upper)
     if not np.array_equal(center,init):

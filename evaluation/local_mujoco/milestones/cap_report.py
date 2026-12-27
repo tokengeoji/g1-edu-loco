@@ -92,6 +92,14 @@ def measure(n):
     require(len(corrected)==50 and sum(r['decisions'] for r in corrected)==tr['control_ticks'],'decision records')
     tr.update(corrected=sum(r['changed'] for r in corrected), max_error=max(r['max_error'] for r in corrected))
     require(tr['corrected']>0 and tr['max_error']<1.e-5,'training feedback')
+    stages=[read(Path('refine/records')/f'update-{u:06d}.json') for u in range(n-49,n+1)]
+    axes={len(r['sigma']) for r in stages}
+    require(len(axes)==1 and all(len(r['sigma'])==11+bool(r.get('tune_flex')) for r in stages),
+            'number of tuned coefficients')
+    if any(r.get('tune_flex') for r in stages):
+        tr['tuned']=axes.pop()
+        tr['flexion']=[stages[0]['pop'][0][20],stages[-1]['center'][20]]
+        tr['finish_bonus']=sum(sum(sum(v) for v in r['finish_bonus']) for r in stages)
     prev_tr=training(n-50)
     return dict(update=n,training=tr,prior_training=prev_tr['directions'],fixed=fields,series=series)
 
@@ -101,7 +109,7 @@ def render(result):
     tr=result['training']
     cur=result['fixed']
     lines=[f'# 로컬 제어 보정 {n-49}~{n}회', '',
-           'GPU 1 U346의 Actor와 깊이 인코더를 고정하고 보정 계수 42개 중 11개를 교차 엔트로피 방법으로 갱신했다. 두 방향에서 같은 제어기를 썼다. [발목 롤 목표 조정](roll_cap_400.md)을 401회부터 학습과 검증에 적용했다. 원격 PPO 횟수와 분리한다.', '',
+           f'GPU 1 U346의 Actor와 깊이 인코더를 고정하고 보정 계수 42개 중 {tr.get("tuned",11)}개를 교차 엔트로피 방법으로 갱신했다. 두 방향에서 같은 제어기를 썼다. [발목 롤 목표 조정](roll_cap_400.md)을 401회부터 학습과 검증에 적용했다. 원격 PPO 횟수와 분리한다.', '',
            '## 고정 0.50 m/s', '',
            '| 방향 | 직전 일반 / 안전 | 일반 | 안전 | 안전 변화 | 추가 검산 | 새로 통과 / 탈락 |',
            '|---|---:|---:|---:|---:|---:|---:|']
@@ -135,6 +143,11 @@ def render(result):
         lines.append(f"- {ko} 갱신 전 평균 계수의 안전은 {b['safe']}/{b['n']}에서 {a['safe']}/{a['n']}로 바뀌었다. 평균 점수는 {b['mean_score']:.2f}에서 {a['mean_score']:.2f}로 변했다.")
     lines+=['','학습 시작점과 0.45·0.50·0.55 m/s 지령은 섞여 있다. 환산 보상은 진단용이며 교차 엔트로피 학습 점수와 구분한다. 로컬 보정에는 PPO의 KL, 엔트로피, Critic 갱신이 없다.', '',
             f"학습 상태 SHA-256은 `{tr['checkpoint']}`이다. 고정 시험 {cur['verified']['frames']:,}개 행동의 최대 오차는 {cur['max_error']:.4g}다. [관절별 초과량과 연속 시간, 충돌 부위, 비용 및 계보](cap_{n}.json)를 함께 기록했다."]
+    if tr.get('tuned')==12:
+        first,last=tr['flexion']
+        lines+=['',f"발목 피치 하한 부근의 보정 계수는 {first:.6f}에서 {last:.6f}로 변했다. "
+                   f"전체 {tr['episodes']:,}건 중 기존 안전 {tr['population_safe']:,}건, "
+                   f"윗면과 도착 보행을 확인하고 지급한 보너스는 {tr['finish_bonus']:,}건이다."]
     return '\n'.join(lines)+'\n'
 
 
