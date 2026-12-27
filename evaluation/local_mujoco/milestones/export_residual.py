@@ -24,11 +24,11 @@ class Feedback(torch.nn.Module):
         self.register_buffer('theta',torch.as_tensor(theta,dtype=torch.float64))
         self.register_buffer('scale',torch.as_tensor(scale,dtype=torch.float64))
 
-    def forward(self,mean,q,context,velocity=None):
+    def forward(self,mean,q,context,velocity=None,coefficients=None):
         # Context columns are current and first depth means, command, and walk age.
         depth,initial,command,age=context.unbind(1)
         result=list(mean.unbind(1))
-        t=self.theta
+        t=self.theta if coefficients is None else coefficients
         def add(i,offset):
             result[i]=(result[i].double()+offset/self.scale[i]).float()
         def ramp(x):
@@ -91,7 +91,7 @@ def digest_file(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def build(folder):
+def prepare(folder):
     hw=json.loads((folder/'after1/hardware.json').read_text())
     model=folder/folder.name
     recipe=json.loads((model/'residual.json').read_text())
@@ -133,6 +133,15 @@ def build(folder):
         if digest_file(folder/'source/protect.py')!=recipe['protect_sha256']:
             raise ValueError('forecast source')
     net=Feedback(theta,scale,projection,forecast).eval()
+    return net,rounded,recipe,model
+
+
+def build(folder):
+    net,rounded,recipe,model=prepare(folder)
+    theta=net.theta.numpy()
+    scale=net.scale.numpy()
+    projection=net.projection.numpy() if net.projection is not None else None
+    forecast=recipe.get('forecast')
     rng=np.random.default_rng(927)
     n=2048
     mean=rng.standard_normal((n,29)).astype('f')

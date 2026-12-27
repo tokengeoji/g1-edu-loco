@@ -81,10 +81,11 @@ def contacts(env,tick,active):
     return rows
 
 @torch.no_grad()
-def simulate(env,policy,model,out,horizon,options):
+def simulate(env,policy,model,out,horizon,options,controller=None):
     assert 0<horizon<=7000 and horizon%POLICY_TICKS==0
     lag='delay' in options
-    controller=Frozen(model,env)
+    if controller is None:
+        controller=Frozen(model,env)
     judge=SequentialGPUJudge(env.courses,env.all_masses,env.device,env.joints.names)
     reducer=PhysXContactReducer(env)
     pitch_ids=[env.robot.body_names.index(side+'_ankle_pitch_link') for side in ('left','right')]

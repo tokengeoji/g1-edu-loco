@@ -10,3 +10,14 @@
 - study.sh는 기존 로컬 검증 작업의 candidate와 audit 실행기를 이용한다. G1_MILESTONE_CODE는 이 폴더의 상위 경로다. added_geometry.py를 로컬 transfer 폴더에 두고 outer, shin, tip, both 중 하나로 원본과 비교한다. 이 코드는 원본 지형·관절·구동기 불변 조건을 검사한다.
 
 단위 검사는 이 폴더에서 python3 -B -m unittest -q test_physx로 실행한다.
+
+## 저장된 관측에서 출력 재검산
+
+로컬 ONNX Runtime 환경에서 python3 -B physx/replay.py physx/proj97을 실행한다. 수신 영상에 저장된 프레임 번호를 대조해 인코더 이력을 복원한다. 이전 행동과 관절각을 검사하고 실제 행동·목표, 재실행한 Actor·보정 출력을 비교한다. SHA-256과 함께 기록된 원본 NPZ, 그래프가 필요하다.
+
+## PhysX 보정 계수 학습
+
+1. PyTorch와 ONNX가 있는 검증 환경에서 python3 -B physx/search_graph.py pilots/gpu1_projected_200 physx/search를 실행한다. export_residual.py는 저장소의 상위 milestones 디렉터리에 둔다. 출력 파일을 새로 만들고 다섯 계수 벡터와 각각 2,048개 입력을 고정 그래프 또는 PyTorch 결과와 비교한다.
+2. 7개 후보의 각 두 거리와 두 방향을 14개씩 두 번에 나누어 평가한다. 새 실험은 bash physx/headless.sh fit001 gpu1_projected_200 7 1 7000 fit 50 init으로 시작한다. 내부 fit 모드는 확인용 고정 표본을 읽지 않는다. 전방 지형 반응에 쓰는 10개 계수만 변경한다. 원본 고정 그래프는 학습 중 항상 보존한다.
+3. 새 출력 폴더에서 다음 구간을 열 때 마지막 인자에는 직전 폴더 이름을 준다. 첫 갱신이 28개 병렬 시행이었던 기존 실험의 재개는 이전 파일과 소스 해시를 명시적으로 검사한다. 저장한 평균·표준편차·난수 상태를 읽어 다음 후보를 생성하고 원본 갱신 파일의 해시를 이어서 기록한다.
+4. python3 -B physx/verify_fit.py physx/search/verified physx/fit001 physx/fit002로 원본 파일과 정렬된 이력을 검사한다. 이 검산은 이전 기록의 표본, 후보 생성, 접촉, 점수, 그래프 출력, 중심과 분산 갱신을 다시 계산한다. 성공률은 이후 고정 표본으로 별도 계산한다.

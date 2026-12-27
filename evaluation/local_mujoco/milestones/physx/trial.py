@@ -28,9 +28,14 @@ def execute():
     torch.manual_seed(6771036)
     MODEL=Path('/workspace/stair-model')
     courses=panel(1,pairs*2)
-    matrix=json.loads(Path('source/matrix_50.json').read_text())['episodes']
-    eps=[next(ep for ep in matrix if ep['index']==start+k//2 and ep['direction'].lower()==c.kind)
-         for k,c in enumerate(courses)]
+    fitting='fit' in args[5:]
+    if fitting:
+        assert len(args)==8 and args[5]=='fit' and not use_rtx and args[7].isidentifier()
+        eps=[dict(episode_id='setup'+str(i),initial_pelvis_x_m=.45,initial_y_m=0.) for i in range(2*pairs)]
+    else:
+        matrix=json.loads(Path('source/matrix_50.json').read_text())['episodes']
+        eps=[next(ep for ep in matrix if ep['index']==start+k//2 and ep['direction'].lower()==c.kind)
+             for k,c in enumerate(courses)]
     print('CHECK',USD,courses[0].truth,courses[1].truth,flush=True)
     for c in courses:
         assert len(c.boxes)==12 and abs(c.truth['landing_end_x_m']-6.40)<1.e-6
@@ -85,7 +90,10 @@ def execute():
                 shape[rel].update(n=len(xyz),bounds=[xyz.min(0).tolist(),xyz.max(0).tolist()])
     meta['shapes']=shape
     write('meta.json',meta)
-    if horizon:
+    if fitting:
+        from fit import train
+        train(env,policy,model,out,horizon,meta,hw,start,int(args[6]),args[7])
+    elif horizon:
         from local_loop import simulate
         simulate(env,policy,model,out,horizon,args[5:])
     else:
