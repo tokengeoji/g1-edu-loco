@@ -4,6 +4,8 @@ import numpy as np
 import torch
 import json
 import sys
+import copy
+import hashlib
 torch.set_num_threads(2)
 torch.set_num_interop_threads(1)
 cache=Path('critic')
@@ -11,7 +13,27 @@ train=np.concatenate([a[a[:,793]<=80] for a in (np.load(cache/f'{u}.npy',allow_p
 alltest=np.load(cache/'950.npy',allow_pickle=False)
 test=alltest[alltest[:,793]>80]
 assert set(train[:,793]).isdisjoint(set(test[:,793]))
-state=torch.load('boundary/gpu1_u750/after1/update-000750.pt',map_location='cpu',weights_only=True)
+restore_critic = len(sys.argv)>1
+ablation=restore_critic and sys.argv[1]=='--ablation'
+if restore_critic and (len(sys.argv)!=3 or sys.argv[1] not in ('--restore-critic','--ablation')):
+    raise SystemExit('expected --restore-critic UPDATE or --ablation UPDATE')
+checkpoint = int(sys.argv[2]) if restore_critic else 750
+assert checkpoint>=750 and checkpoint%50==0
+d=Path('boundary')/f'gpu1_u{checkpoint}'
+pt=d/f'after1/update-{checkpoint:06d}.pt'
+digest=hashlib.sha256(pt.read_bytes()).hexdigest()
+assert json.loads((d/'checkpoint.json').read_text())['sha256']==digest
+state=torch.load(pt,map_location='cpu',weights_only=True)
+assert state['metrics']['update']==checkpoint
+adam=state['optimizer']
+group,=[g for g in adam['param_groups'] if g.get('role')=='critic']
+slots={k:adam['state'][k] for k in group['params']}
+assert len(slots)==len(state['critic'])
+for param,slot in zip(state['critic'].values(),slots.values()):
+    assert slot['exp_avg'].shape==slot['exp_avg_sq'].shape==param.shape
+first=slots[group['params'][0]]
+assert all(torch.count_nonzero(first[k][:,-4:])==0 for k in ('exp_avg','exp_avg_sq'))
+first_step=int(first['step'])
 assert state['critic']['0.weight'][:,-4:].abs().max()==0.
 pre=state['critic']
 def model():
@@ -35,13 +57,21 @@ def scores(errors):
         out[label]=dict(n=int(mask.sum()),rmse=float(np.sqrt(np.mean(testloss[mask]))),mae=float(abs(errors[mask]).mean()))
     return out
 
-def train_fit(progress,seed):
+batches=(len(y)+511)//512
+def train_fit(columns,seed):
+    snapshots={}
+    step=0
     inputs=x.clone();query=a.clone()
-    if not progress:
-        inputs[:,-4:]=0.;query[:,-4:]=0.
+    assert 0<=columns<=4
+    inputs[:,788+columns:]=0.;query[:,788+columns:]=0.
     net=model()
-    # Separate optimizer for this diagnostic objective. Existing Adam files stay immutable.
+    # Isolate each copy, retaining all six Critic slots and group hyperparameters when requested.
     optimizer=torch.optim.Adam(net.parameters(),lr=1e-4)
+    if restore_critic:
+        optimizer.load_state_dict(copy.deepcopy(dict(param_groups=[group],state=slots)))
+        assert optimizer.param_groups[0]['lr']==group['lr']
+        for param,slot in zip(net.parameters(),slots.values()):
+            assert all(torch.equal(value,optimizer.state[param][k]) for k,value in slot.items())
     generator=torch.Generator().manual_seed(seed)
     for epoch in range(8):
         for idx in torch.randperm(len(y),generator=generator).split(512):
@@ -51,19 +81,58 @@ def train_fit(progress,seed):
             error.backward()
             torch.nn.utils.clip_grad_norm_(net.parameters(),1.)
             optimizer.step()
-    with torch.no_grad():
-        errors=(net(query).flatten()-b).numpy()
-    return scores(errors),errors
-runs=[]
-for seed in (123,456,789):
-    baseline,e0=train_fit(False,seed)
-    extended,e1=train_fit(True,seed)
+            step+=1
+            if (ablation and step in (20,batches)) or step==8*batches:
+                with torch.no_grad():
+                    snapshots[step]=(net(query).flatten()-b).numpy()
+    if restore_critic:
+        slot=optimizer.state[net[0].weight]
+        assert int(slot['step'])==first_step+8*((len(y)+511)//512)
+        assert torch.count_nonzero(net[0].weight[:,788+columns:])==0
+        assert all(bool(torch.count_nonzero(net[0].weight[:,788+i])) for i in range(columns))
+        assert int(first['step'])==first_step
+    return snapshots
+
+def paired_starts(e0,e1):
+    # Equal weight per held-out start. Time samples within a trial are dependent.
     by=[]
     for ident in np.unique(test[:,793]):
         for up in (0,1):
             m=(test[:,793]==ident)&(test[:,794]==up)
+            assert m.any()
             by.append(float(np.mean(e1[m]**2)-np.mean(e0[m]**2)))
-    runs.append(dict(seed=seed,baseline=baseline,progress=extended,improved_starts=sum(k<0 for k in by),starts=len(by)))
+    return np.array(by).reshape(-1,2)
+
+runs=[]
+for seed in (123,456,789):
+    control=train_fit(0,seed)
+    if ablation:
+        for cols in (1,2,4):
+            results=train_fit(cols,seed)
+            for step,e1 in results.items():
+                e0=control[step]
+                by=paired_starts(e0,e1)
+                entry=dict(seed=seed,columns=cols,step=step)
+                for k,j in [('up',1),('down',0)]:
+                    m=test[:,794]==j
+                    v=by[:,j]
+                    entry[k]=dict(n=int(m.sum()),baseline_rmse=float(np.sqrt(np.mean(e0[m]**2))),
+                        rmse=float(np.sqrt(np.mean(e1[m]**2))),starts=len(v),improved=int(sum(v<0)),
+                        mean_delta_mse=float(v.mean()),median_delta_mse=float(np.median(v)),
+                        mean_without_best=float(np.sort(v)[1:].mean()))
+                runs.append(entry)
+        continue
+    e0=control[8*batches]
+    e1=train_fit(4,seed)[8*batches]
+    baseline,extended=scores(e0),scores(e1)
+    by=paired_starts(e0,e1).flatten()
+    runs.append(dict(seed=seed,baseline=baseline,progress=extended,improved_starts=int(sum(by<0)),starts=len(by)))
     print(seed,'n',len(train),len(test),'rmse',[(k,round(baseline[k]['rmse'],4),round(extended[k]['rmse'],4)) for k in baseline],runs[-1]['improved_starts'],flush=True)
-(cache/'results.json').write_text(json.dumps(dict(sources=[750,800,850,900],evaluation=950,first_80_train=True,
+assert hashlib.sha256(pt.read_bytes()).hexdigest()==digest
+meta={} if not restore_critic else dict(critic_update=checkpoint,checkpoint_sha256=digest,
+     step_before=first_step,step_after=first_step+8*((len(y)+511)//512),lr=group['lr'],
+     slots=len(slots),last_four_moments_zero=True)
+output=cache/(f'restored_{checkpoint}.json' if restore_critic else 'results.json')
+if ablation:output=cache/f'ablation_{checkpoint}.json'
+output.write_text(json.dumps(dict(**meta,sources=[750,800,850,900],evaluation=950,first_80_train=True,
                   train_rows=len(train),test_rows=len(test),identity_error=parity,runs=runs),indent=2,allow_nan=False))
