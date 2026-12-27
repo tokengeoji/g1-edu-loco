@@ -5,6 +5,22 @@ from heading_probe import reconstruct
 
 
 class TestHeading(unittest.TestCase):
+    def test_heading_columns_reset_and_exclude_future_samples(self):
+        from heading_probe import critic_heading
+        data = np.zeros((4,796),dtype=np.float32)
+        data[:,793] = [1,1,1,2]
+        data[:,795] = [44,64,84,48]
+        data[:,:24].reshape(-1,8,3)[:,:,2] = .25
+        data[:,24:48].reshape(-1,8,3)[:,:,2] = -1.
+        a = critic_heading(data)
+        np.testing.assert_allclose(a[:,788],np.sin([.02,.12,.22,.04]),atol=1.e-7)
+        self.assertTrue(np.array_equal(a[:,:788],data[:,:788]))
+        data[2,23] = .1
+        np.testing.assert_array_equal(critic_heading(data)[:2],a[:2])
+        data[1,0] = 5.
+        with self.assertRaises(ValueError):
+            critic_heading(data)
+
     def test_scale_and_newest_sample(self):
         from heading_pairs import readings
         x = np.zeros((53,896),dtype=np.float32)

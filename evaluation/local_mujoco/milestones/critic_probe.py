@@ -9,14 +9,21 @@ import hashlib
 torch.set_num_threads(2)
 torch.set_num_interop_threads(1)
 cache=Path('critic')
-train=np.concatenate([a[a[:,793]<=80] for a in (np.load(cache/f'{u}.npy',allow_pickle=False) for u in (750,800,850,900))])
-alltest=np.load(cache/'950.npy',allow_pickle=False)
+heading = len(sys.argv)>1 and sys.argv[1]=='--heading'
+def features(u):
+    data=np.load(cache/f'{u}.npy',allow_pickle=False)
+    if heading:
+        from heading_probe import critic_heading
+        return critic_heading(data)
+    return data
+train=np.concatenate([a[a[:,793]<=80] for a in (features(u) for u in (750,800,850,900))])
+alltest=features(950)
 test=alltest[alltest[:,793]>80]
 assert set(train[:,793]).isdisjoint(set(test[:,793]))
 restore_critic = len(sys.argv)>1
-ablation=restore_critic and sys.argv[1]=='--ablation'
-if restore_critic and (len(sys.argv)!=3 or sys.argv[1] not in ('--restore-critic','--ablation')):
-    raise SystemExit('expected --restore-critic UPDATE or --ablation UPDATE')
+ablation=restore_critic and sys.argv[1] in ('--ablation','--heading')
+if restore_critic and (len(sys.argv)!=3 or sys.argv[1] not in ('--restore-critic','--ablation','--heading')):
+    raise SystemExit('expected --restore-critic, --ablation, or --heading and UPDATE')
 checkpoint = int(sys.argv[2]) if restore_critic else 750
 assert checkpoint>=750 and checkpoint%50==0
 d=Path('boundary')/f'gpu1_u{checkpoint}'
@@ -64,6 +71,13 @@ def train_fit(columns,seed):
     inputs=x.clone();query=a.clone()
     assert 0<=columns<=4
     inputs[:,788+columns:]=0.;query[:,788+columns:]=0.
+    if heading and columns==4:
+        # Existing direction flags select disjoint pairs without changing any layer.
+        for arr,rows in ((inputs,train),(query,test)):
+            assert np.array_equal(rows[:,769],rows[:,794])
+            assert np.array_equal(rows[:,770],1-rows[:,794])
+            arr[:,790:792] = arr[:,788:790] * arr[:,770:771]
+            arr[:,788:790] *= arr[:,769:770]
     net=model()
     # Isolate each copy, retaining all six Critic slots and group hyperparameters when requested.
     optimizer=torch.optim.Adam(net.parameters(),lr=1e-4)
@@ -107,7 +121,7 @@ runs=[]
 for seed in (123,456,789):
     control=train_fit(0,seed)
     if ablation:
-        for cols in (1,2,4):
+        for cols in ((2,4) if heading else (1,2,4)):
             results=train_fit(cols,seed)
             for step,e1 in results.items():
                 e0=control[step]
@@ -134,5 +148,11 @@ meta={} if not restore_critic else dict(critic_update=checkpoint,checkpoint_sha2
      slots=len(slots),last_four_moments_zero=True)
 output=cache/(f'restored_{checkpoint}.json' if restore_critic else 'results.json')
 if ablation:output=cache/f'ablation_{checkpoint}.json'
+if heading:
+    output=cache/f'heading_{checkpoint}.json'
+    meta.update(inputs=['sin_relative_yaw','cos_relative_yaw_minus_one'],origin_s=.20,
+                layout={2:'shared',4:'pair for ascent then pair for descent'},
+                feature_hashes={u:hashlib.sha256((cache/f'{u}.npy').read_bytes()).hexdigest()
+                                for u in (750,800,850,900,950)})
 output.write_text(json.dumps(dict(**meta,sources=[750,800,850,900],evaluation=950,first_80_train=True,
                   train_rows=len(train),test_rows=len(test),identity_error=parity,runs=runs),indent=2,allow_nan=False))

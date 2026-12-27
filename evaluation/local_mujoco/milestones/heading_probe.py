@@ -19,6 +19,31 @@ def reconstruct(gravity, omega):
     return np.r_[0., np.cumsum(.01*(speed[1:] + speed[:-1]))]
 
 
+def critic_heading(rows):
+    """Replace only zero-padded Critic inputs. Use 0.20 s as the common yaw reference."""
+    if rows.ndim!=2 or rows.shape[1]!=796:
+        raise ValueError('critic feature shape')
+    result = rows.copy()
+    result[:,788:792] = 0.
+    cuts = np.flatnonzero((rows[1:,793:795] != rows[:-1,793:795]).any(1))+1
+    for seq in np.split(result,cuts):
+        ticks = seq[:,795]
+        if (not 40<=ticks[0]<=56 or ticks[0]%4 or not (np.diff(ticks)==20).all()):
+            raise ValueError('critic support clock')
+        # Consecutive snapshots are five decisions apart; reuse their shared three samples.
+        hist = seq[:,:48].reshape(len(seq),2,8,3)
+        if not np.array_equal(hist[1:,:,:3],hist[:-1,:,5:]):
+            raise ValueError('broken IMU history')
+        tail = hist[1:,:,3:].transpose(1,0,2,3).reshape(2,-1,3)
+        omega,gravity = np.concatenate((hist[0],tail),axis=1).astype(float)
+        if not np.allclose(np.linalg.norm(gravity,axis=1),1.,rtol=0.,atol=1.e-5):
+            raise ValueError('critic projected gravity')
+        yaw = reconstruct(gravity,omega/.25)
+        angle = yaw[7::5]-yaw[7-int((ticks[0]-40)/4)]
+        seq[:,788],seq[:,789] = np.sin(angle), np.cos(angle)-1.
+    return result
+
+
 def sample(mj, m, d, z):
     r = json.loads(z['record'].item())
     i = m.body('torso_link').id
