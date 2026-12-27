@@ -37,7 +37,7 @@ def check(files,output):
         v=load(ck)
         near=i>100
         field=slice(10,20) if near else slice(0,10)
-        paired_dir=Path('paired/entry' if near else 'paired')
+        paired_dir=Path('paired/neutral' if i>150 else 'paired/entry' if near else 'paired')
         if i==101:
             original_sigma=sigma.copy()
             assert history==digest(paired_dir/'source/anchor.json')
@@ -93,6 +93,13 @@ def check(files,output):
             assert values['episodes']==28 and 0<=values['max_error']<1.e-5
             other=np.asarray(values['score'])
             assert other.shape==ranked.shape==(7,4) and np.isfinite(other).all()
+            assert ('selection_first_depth' in v)==(i>150)
+            if i>150:
+                first_image=np.asarray(v['selection_first_depth'])
+                assert first_image.shape==(7,4) and np.isfinite(first_image).all()
+                for k in range(4):
+                    if np.min(first_image[:,k])>=.531:
+                        ranked[:,k]=np.sum(ranked[:,k])/7
             ranked=np.where(ranked<=other,ranked,other)
         up=ranked[:,::2]
         np.testing.assert_allclose(obj,up.mean(1)+.22*up.min(1)+.20*ranked[:,1::2].mean(1),atol=1.e-12,rtol=0)
@@ -119,6 +126,12 @@ def check(files,output):
             assert meta['starts']==starts[pair*slots:(pair+1)*slots]
             np.testing.assert_array_equal(meta['assignment'],np.repeat(order,slots))
             assert not load(p/'summary.json')['lag']
+            if i>150:
+                first=p/min(load(p/'summary.json')['archives'])
+                with np.load(first,allow_pickle=False) as z:
+                    assert z['ctrl_tick'][0]==0
+                    for row,sid in enumerate(meta['assignment']):
+                        assert z['ctrl_depth_mean'][0,row]==first_image[sid,pair*2+row%2]
             verdict=analyze(p,h)
             assert json.loads(json.dumps(verdict,allow_nan=False))==load(p/'verified.json')
             assert len(verdict['episodes'])==7*slots

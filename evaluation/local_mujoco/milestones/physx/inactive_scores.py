@@ -60,7 +60,7 @@ def measure(u, state):
     scores = np.array([a['scores'], b['score']])
     safe = np.array([a['safe'], b['safe']], dtype=bool)
     assert scores.shape == safe.shape == (2, 7, 4)
-    np.testing.assert_allclose(objective(np.minimum(*scores)), a['objectives'], rtol=0, atol=1.e-11)
+
     d = np.full_like(scores, np.nan, dtype=float)
     for group in range(2):
         folder = p / f'pair{group}'
@@ -89,6 +89,13 @@ def measure(u, state):
             assert obs.shape[1] == 62 and np.all(obs[:, -3] == obs[0, -4])
             d[1, slot, case] = obs[0, -3]
         assert row['safe'] == safe[1, slot, case]
+    rated = scores.copy()
+    if u>150:
+        np.testing.assert_array_equal(a['selection_first_depth'], d[0])
+        for k in range(4):
+            if (d[0,:,k]>=.531).all():
+                rated[0,:,k] = scores[0,:,k].mean()
+    np.testing.assert_allclose(objective(np.minimum(*rated)), a['objectives'], rtol=0, atol=1.e-11)
     return scores, safe, d
 
 

@@ -40,7 +40,7 @@ def interval(root,variant,n):
                                      first_ten=int(b[:10,0].sum()),last_ten=int(b[-10:,0].sum()),
                                      center_count=int(b[:,0].size))
     return dict(first=n-49,last=n,seconds=sum(v['seconds'] for v in states),paired_counts=sims,
-                counts=counts,center_delta_l2=distance,sigma=np.mean(states[-1]['sigma']),
+                counts=counts,center_delta_l2=distance,sigma=np.mean(states[-1].get('short_sigma', states[-1]['sigma'])),
                 mean_objective=float(np.mean([v['objectives'][0] for v in states])))
 
 

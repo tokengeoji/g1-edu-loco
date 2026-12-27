@@ -116,7 +116,12 @@ def train(env,policy,model,out,horizon,meta,hw,first,last,prior):
     if first>1:
         history=root/prior/f'update-{first-1:06d}.json'
         prev=json.loads(history.read_text())
-        if first==101:
+        if first==151:
+            assert short and paired and prev['paired']['source']==paired_source
+            assert {k for k in source if source[k]!=prev['sources'][k]}=={'fit.py'}
+            assert prev['sources']['fit.py']=='c85b3bb5583b5be97a52b773289f5789e6ae8704c6fafbbca7a515b96b66bb38'
+            assert prev['short_parent']==sha(anchor)
+        elif first==101:
             assert short and prev==frozen and sha(history)==sha(anchor)
             assert {k for k in source if source[k]!=prev['sources'][k]}=={'fit.py'}
             assert prev['sources']['fit.py']=='7fb2a8b9da417b01038f1029a24315656f85a244ed1168e2cc7e9571f4263d67'
@@ -176,6 +181,7 @@ def train(env,policy,model,out,horizon,meta,hw,first,last,prior):
         assigned=np.repeat(order,4)
         scores=np.zeros((7,4))
         safe=np.zeros((7,4),dtype=bool)
+        initial_depth=np.full((7,4),np.nan)
         ticks=0
         for pair in range(2):
             batch=folder/f'pair{pair}'
@@ -200,6 +206,8 @@ def train(env,policy,model,out,horizon,meta,hw,first,last,prior):
             ctrl.feedback=Population(graph,pop[slots])
             simulate(env,policy,model,batch,horizon,(),controller=ctrl)
             assert ctrl.feedback.lane==0
+            if u>150:
+                initial_depth[order,2*pair:2*pair+2]=ctrl.first.reshape(7,2)
             save(batch/'end.json',dict(success=True,horizon=horizon,model=model))
             verified=analyze(batch,hw)
             save(batch/'verified.json',verified)
@@ -213,7 +221,13 @@ def train(env,policy,model,out,horizon,meta,hw,first,last,prior):
             other,evidence=paired_result(folder_mj)
             assert evidence['source']==paired_source
             assert json.loads(request_path.read_text())==request
-            ranked=np.minimum(scores,other)
+            selection=scores.copy()
+            if u>150:
+                assert short and np.isfinite(initial_depth).all()
+                # These trials share the exact same policy, including all active coefficients.
+                for k in np.flatnonzero((initial_depth>=.531).all(axis=0)):
+                    selection[:,k]=scores[:,k].mean()
+            ranked=np.minimum(selection,other)
         up=ranked[:,::2]
         down=ranked[:,1::2]
         obj=up.mean(1)+.22*up.min(1)+.20*down.mean(1)
@@ -229,6 +243,8 @@ def train(env,policy,model,out,horizon,meta,hw,first,last,prior):
         ck=out/f'update-{u:06d}.json'
         if paired:
             state['paired']=evidence
+        if u>150:
+            state['selection_first_depth']=initial_depth.tolist()
         if short:
             state['short_sigma']=state['sigma']
             state['sigma']=frozen['sigma']

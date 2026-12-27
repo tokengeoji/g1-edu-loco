@@ -51,6 +51,11 @@ def aggregate(first, last):
         scores.append([sp, sm])
         op, om, ob = (objective(x) for x in (sp, sm, np.minimum(sp, sm)))
         selected = ob if 'paired' in px else op
+        if u>150:
+            depth = np.array(px['selection_first_depth'])
+            assert depth.shape==sp.shape and np.isfinite(depth).all()
+            corrected = np.where((depth>=.531).all(0), sp.mean(0), sp)
+            selected = objective(np.minimum(corrected,sm))
         np.testing.assert_allclose(px['objectives'], selected, atol=1.e-10, rtol=0)
         top = [np.argsort(-x,kind='stable')[:3] for x in (op, om, ob)]
         leaders.append(dict(overlap=len(set(top[0]) & set(top[1])),

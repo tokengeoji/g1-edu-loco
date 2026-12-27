@@ -13,7 +13,10 @@ extra=()
 if [[ ${G1_PAIRED:-0} == 1 ]];then
    [[ $6 == fit && $2 == gpu1_projected_200 ]]
    inputs=paired
-   if [[ ${G1_PAIRED_ENTRY:-0} == 1 ]];then
+   if [[ ${G1_PAIRED_ENTRY:-0} == 2 ]];then
+       inputs=paired/neutral
+       test "$4" -ge 151 && test -f "$inputs/source/anchor.json" || exit 2
+   elif [[ ${G1_PAIRED_ENTRY:-0} == 1 ]];then
        inputs=paired/entry
        test "$4" -ge 101 && test -f "$inputs/source/anchor.json" || exit 2
    fi
