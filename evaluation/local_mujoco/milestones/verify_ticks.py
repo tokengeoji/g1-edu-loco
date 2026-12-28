@@ -48,6 +48,18 @@ def check_episode(z, r, totals, detail=None, *, landing_distance=1.):
         require(a.dtype==np.float32 and a.shape==shapes['actor_imu'], 'Actor IMU layout')
         require(np.allclose(np.linalg.norm(a[:,3:],axis=1),1.,rtol=0,atol=1.e-5),'projected gravity')
         totals['actor_imu_ticks'] += len(a)
+    rate_test=r['model'].startswith('gpu1_f200b_') and r['model'].endswith('_slew')
+    require(rate_test==('rate_targets' in z)==(r.get('target_limiter')=='position-and-slew'),
+            'command limiter identity')
+    if rate_test:
+        shapes['rate_targets']=(len(u)+1,29)
+        targets=z['rate_targets']
+        require(targets.shape==shapes['rate_targets'] and targets.dtype==np.float64,
+                'limited command layout')
+        low,high,speed=z['bounds'][2:5]
+        require((targets[1:]>=low).all() and (targets[1:]<=high).all(),'limited command range')
+        require((np.abs(np.diff(targets,axis=0))<=speed*.02+1.e-10).all(),'limited command change')
+        totals['rate_commands'] += len(u)
     if 'preproject' in z:
         shapes['preproject']=(len(u),29)
         require(z['preproject'].dtype==np.float32,'unprojected actions')

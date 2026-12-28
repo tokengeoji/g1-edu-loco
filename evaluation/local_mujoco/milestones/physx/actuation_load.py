@@ -21,6 +21,8 @@ def one(z,hw):
     assert names==np.array(hw['order_physx'])[order].tolist()
     kp,kd = [np.array(hw[k])[order] for k in ('kp_nm_per_rad','kd_nm_per_rad_s')]
     target = np.clip(z['control'][:,7:36],lo,hi)
+    if 'rate_targets' in z:
+        target=z['rate_targets'][1:]
     lag = np.array(meta.get('control_delay_ticks',[0]*len(target)))
     ticks = np.arange(1,len(q))
     step = ticks//factor

@@ -142,6 +142,10 @@ def trial(args, *, theta=None, variant="", command_delay=False):
     delays=[]
     lag=np.random.default_rng(seed+4309)
     previous=d.qpos[r.qidx].copy()
+    rate_test=model.startswith('gpu1_f200b_') and model.endswith('_slew')
+    if rate_test:
+        assert profile==1 and not command_delay
+        held_targets=[previous.copy()]
     for t in range(50*horizon):
         cmd=speed if t>=50 else 0.
         target,_,fid,ts,_,_,_,velocity=e._observe_robot(r,policy,np.array([cmd,0.,0.],np.float32))
@@ -157,6 +161,9 @@ def trial(args, *, theta=None, variant="", command_delay=False):
                 flat_ticks+=1; vflat+=float(velocity[0]);vmae+=abs(float(velocity[0])-cmd)
         pstream.append([t,cmd,fid,ts,*velocity,*target,*policy.prev])
         commanded=np.clip(target,r.limits.lower,r.limits.upper)
+        if rate_test:
+            commanded=r.limits.limit_position_commands(target,previous,.02)
+            held_targets.append(commanded.copy())
         lag_ticks=int(lag.integers(hz//50+1)) if command_delay else 0
         if command_delay:
             delays.append(lag_ticks)
@@ -257,6 +264,9 @@ def trial(args, *, theta=None, variant="", command_delay=False):
     if command_delay:
         record["control_delay_ticks"]=delays
     extra_arrays={} if preproject is None else dict(preproject=np.asarray(preproject))
+    if rate_test:
+        record['target_limiter']='position-and-slew'
+        extra_arrays['rate_targets']=np.asarray(held_targets)
     if replay is not None:
         assert recipe.is_file() and replay and model.startswith('gpu1_f200b_')
         keys=('decision','body','depth','joint','context','mean','action')

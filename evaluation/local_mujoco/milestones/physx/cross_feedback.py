@@ -28,10 +28,36 @@ def parent(i):
     return src,meta,model,None
 
 
+def rate_test(d,n,phase):
+    original,_,state,_=parent(n)
+    src=d/d.name
+    if phase=='prepare':
+        assert not (d/'traces.tar').exists()
+        shutil.copytree(original,src,dirs_exist_ok=True)
+        (d/'after1').mkdir(exist_ok=True)
+        shutil.copyfile(original.parent/'after1/hardware.json',d/'after1/hardware.json')
+        meta=read(original/'meta.json')
+        meta.update(model_name=d.name,category='OFFLINE_RATE_CHECK',feedback=read(src/'feedback.json'),
+                    parent_model=original.name,target_limiter='position-and-slew')
+        save(src/'meta.json',meta)
+        save(d/'checkpoint.json',meta)
+    elif phase=='check':
+        for name in ('exported/0-depth_encoder.onnx','exported/actor.onnx','feedback.onnx','residual.json',
+                     'export.json','params/env.yaml','../after1/hardware.json'):
+            assert sha(src/name)==sha(original/name)
+        net=ex.StairMeanPolicy().eval()
+        net.load_state_dict(state)
+        check(d,net)
+    else:
+        raise ValueError(phase)
+
+
 def run(d,n,variant,phase):
     torch.set_num_threads(1)
-    assert n>=50 and n%50==0 and variant in {'actor','encoder'}
-    assert d==Path(f'pilots/gpu1_f200b_{n}_{variant}')
+    assert n>=0 and n%50==0 and d==Path(f'pilots/gpu1_f200b_{n}_{variant}')
+    if variant=='slew':
+        return rate_test(d,n,phase)
+    assert n>=50 and variant in {'actor','encoder'}
     parents = {i:parent(i) for i in [0,n]}
     a,e = (n,0) if variant=='actor' else (0,n)
     orig,new = parents[0][0],parents[n][0]

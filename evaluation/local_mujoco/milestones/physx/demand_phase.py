@@ -20,6 +20,8 @@ def phase(z, hw, detail):
     kp,kd=[np.array(hw[k])[keys] for k in ('kp_nm_per_rad','kd_nm_per_rad_s')]
     lo,hi,velocity,cap = z['bounds'][2:]
     target=np.clip(z['control'][:,7:36],lo,hi)
+    if 'rate_targets' in z:
+        target=z['rate_targets'][1:]
     # Index t receives the torque for step t+1 (one-based sequential support timestamps).
     t=np.arange(1,len(q))
     t=t[z['control'][t//4,1]>0]

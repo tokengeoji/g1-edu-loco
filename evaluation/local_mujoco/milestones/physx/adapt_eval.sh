@@ -6,11 +6,12 @@ code=$(cd "$(dirname "$0")/.." && pwd)
 cd "${G1_EVAL_HOME:-$HOME/g1-local-eval}/milestones"
 root=$1
 n=$2
-[[ "$root" =~ ^physx/roll_f200b[a-z0-9_]*$ && $n =~ ^[1-9][0-9]{1,6}$ ]] && ((n%50==0)) || exit 2
+[[ "$root" =~ ^physx/roll_f200b[a-z0-9_]*$ && $n =~ ^(0|[1-9][0-9]{1,6})$ ]] && ((n%50==0)) || exit 2
 [[ $(df -Pk .|awk 'END{print $4}') -ge 6000000 ]] || exit 3
 name=gpu1_f200b_$n
 variant=${3:-both}
-[[ $# -le 3 && "$variant" =~ ^(both|actor|encoder)$ ]] || exit 2
+[[ $# -le 3 && "$variant" =~ ^(both|actor|encoder|slew)$ ]] || exit 2
+[[ "$n" != 0 || "$variant" = slew ]] || exit 2
 if [[ "$variant" != both ]];then name=${name}_$variant;fi
 d=pilots/$name
 mkdir -p "$d/source"

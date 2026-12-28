@@ -23,6 +23,15 @@ def replay(d):
                 q,dq,tau=np.split(z['state'],3,axis=1)
                 lo,hi,_,cap=z['bounds'][2:]
                 targets=np.clip(z['control'][:,7:36],lo,hi)
+                rate_test=r.get('target_limiter')=='position-and-slew'
+                require(rate_test==d.name.endswith('_slew')==('rate_targets' in z),'rate test identifier')
+                if rate_test:
+                    recorded=z['rate_targets']
+                    require(recorded.shape==(len(targets)+1,len(lo)),'initial target and all commands')
+                    delta=z['bounds'][4]*.02
+                    command=np.clip(z['control'][:,7:36],recorded[:-1]-delta,recorded[:-1]+delta)
+                    targets=np.clip(command,lo,hi)
+                    require(np.array_equal(targets,recorded[1:]),'slew recurrence')
                 lag=np.asarray(r.get('control_delay_ticks',[0]*len(targets)))
                 factor=r['hz']//50
                 require(lag.shape==(len(targets),) and ((lag>=0)&(lag<=factor)).all(),'delays')
