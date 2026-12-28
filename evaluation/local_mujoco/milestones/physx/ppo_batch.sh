@@ -1,0 +1,50 @@
+#!/bin/bash
+# Local offline training sample for attribution. No remote connection.
+set -euo pipefail
+cd "${G1_EVAL_HOME:-$HOME/g1-local-eval}/milestones"
+umask 077
+tag=${1:?}; n=${2:?}; windows=${3:-2}; seed=${4:-31001}
+[[ "$tag" =~ ^roll_[a-z0-9_]+$ && "$n" =~ ^[0-9]{3,5}$ && "$windows" =~ ^[1-4]$ && "$seed" =~ ^[0-9]{4,7}$ ]]
+exec 9>physx/local.lock
+flock -n 9
+code=${G1_MILESTONE_CODE:?}
+out=physx/$tag
+entry=ppo_batch
+if [[ $# == 6 ]];then
+  [[ "$5" =~ ^roll_[a-z0-9_]+$ && "$6" =~ ^roll_[a-z0-9_]+$ && "$5" != "$6" ]]
+  entry=ppo_direction
+  windows=$5;seed=$6
+else
+  test $# -le 4
+fi
+meta=boundary/gpu1_u${n}/after1
+ck=$(printf 'update-%06d' "$n")
+run=$(python3 -B -c 'import sys,json;print(json.load(open(sys.argv[1]))["run_id"])' "$meta/$ck.json")
+[[ "$run" =~ ^g1-stair-gpu1-[a-z0-9-]+$ ]]
+par=${G1_PARENT_JSON:?}
+test -s "$par" && test -s "$meta/$ck.pt" && test -s "$meta/hardware.json" || exit 2
+im=$(docker inspect -f '{{.Image}}' "${G1_ISAAC_CONTAINER:?}")
+test "$im" = "$(docker image inspect -f '{{.Id}}' "${G1_ISAAC_IMAGE:?}")"
+mkdir -m700 "$out"
+here=/workspace/local-eval/milestones
+docker run --rm --network none --pull never --gpus device=0 --shm-size=2g -u 0 -i -w "$here" \
+ -e NVIDIA_DRIVER_CAPABILITIES=all -e ACCEPT_EULA=Y -e OMNI_KIT_ACCEPT_EULA=YES -e OMNI_KIT_ALLOW_ROOT=1 \
+ -v "$PWD/physx:$here/physx:ro" -v "$PWD/$out:$here/output" \
+ -v "$PWD/physx/lib/stair-model:/workspace/stair-model:ro" \
+ -v "$PWD/physx/lib/unitree_model:/workspace/unitree_model:ro" \
+ -v "$PWD/../.isaac/unitree_rl_lab/source:/workspace/unitree_rl_lab/source:ro" \
+ -v "$PWD/$meta/$ck.pt:$here/input.pt:ro" -v "$PWD/$meta/$ck.json:$here/input.json:ro" \
+ -v "$PWD/$meta/hardware.json:$here/hardware.json:ro" \
+ -v "$par:/workspace/runs/$run/parent.json:ro" -v "$code:$here/code:ro" \
+ --entrypoint /bin/bash "$im" -s -- "$entry" "$windows" "$seed" <<'EOS' >"$out/log.txt" 2>&1
+set -eu
+umask 022
+ulimit -c 0
+unset DISPLAY WAYLAND_DISPLAY
+export PYTHONPATH="$PWD/physx/code:$PWD/physx:$PWD/code:/workspace/unitree_rl_lab/source/unitree_rl_lab:$PWD/physx/lib:$PWD/physx/lib/ort-lib:${PYTHONPATH:-}"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONFAULTHANDLER=1 PYTHONDONTWRITEBYTECODE=1 VK_DRIVER_FILES=/etc/vulkan/icd.d/nvidia_icd.json
+entry=$1; shift
+exec /isaac-sim/python.sh -Bu "code/physx/$entry.py" "$@"
+EOS
+test -s "$out/sample.json"
+du -sh "$out"

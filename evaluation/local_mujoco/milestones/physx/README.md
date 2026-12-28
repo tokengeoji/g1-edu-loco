@@ -56,3 +56,16 @@ F101~150의 점수와 최초 관절 상태를 각각 `python3 -B physx/inactive_
 이전 구간의 소스를 보존하고 별도 입력 디렉터리 paired/neutral을 만든다. paired/entry와 같은 source와 after1, 빈 output 경로 및 갱신된 fit.py를 둔다. 기존 F100 및 F150 상태 해시를 대조한 후 G1_PAIRED=1 및 G1_PAIRED_ENTRY=2로 headless.sh를 구동한다. MuJoCo에는 동일한 source를 연결한다. 새 상태에는 후보 순서대로 최초 깊이 관측 평균을 각 4개씩 저장한다. verify_fit.py에서 원본 물리 기록의 차선 배정을 역산해 최초 깊이와 학습 목적값을 대조한다.
 
 PhysX에서 같은 출발 조건의 후보 7개가 모두 근거리 보정을 쓰지 않으면 해당 7개 점수의 평균으로 그 조건의 순위를 계산한다. 그다음 양쪽 엔진 중 낮은 점수를 선택한다. 원점수, 안전 판정, 관절 한계와 보상 함수는 유지한다. 대부분의 비활성 조건에서 수치 차이가 있는지는 별도로 원점수를 사용해 확인한다.
+
+## 원본 PPO 갱신의 방향별 기여
+
+로컬에서만 ppo_batch.sh를 실행한다. G1_MILESTONE_CODE는 이 디렉터리의 상위 milestones 절대경로이며 G1_PARENT_JSON에는 해당 실행에서 검증한 parent.json의 로컬 사본을 지정한다. 컨테이너 변수는 위와 동일하다. 공개 모델, 저장된 학습 소스와 닫힌 체크포인트는 읽기 전용으로 전달한다. 자료를 넣는 physx/roll_* 경로는 새로운 이름이어야 한다.
+
+```bash
+bash "$G1_MILESTONE_CODE/physx/ppo_batch.sh" roll_u1250a 1250 2 31001
+bash "$G1_MILESTONE_CODE/physx/ppo_batch.sh" roll_u1250b 1250 2 31002
+bash "$G1_MILESTONE_CODE/physx/ppo_batch.sh" roll_joint1250a 1250 2 31001 roll_u1250a roll_u1250b
+python3 -B "$G1_MILESTONE_CODE/physx/ppo_contacts.py" boundary/gpu1_u1250/after1/hardware.json physx/roll_u1250a physx/roll_u1250b
+```
+
+첫 두 명령은 기존 관측·보상·자동 초기화를 사용해 레인당 420결정인 두 구간을 각각 수집한다. 세 번째는 구간별로 각각 독립된 부모 상태에서 두 가지 정규화를 대조한다. 두 자료를 마지막 인자로 받으면 앞쪽 구간 수와 시드는 사용하지 않는다. 마지막 검산은 시간 순서와 하중·구동기·보상 검증용이다. 원자료를 복원할 때 시드 순서에 맞춰 a와 b를 구분하고 파일명의 gpu1_ppo_번호_문자_ 접두사를 제거한다. U1200 첫 시드는 원래 깊이 배열을, 나머지는 같은 바이트의 프레임을 한 번씩만 저장한 배열과 복원 인덱스를 사용한다. 두 방식을 모두 지원한다.
