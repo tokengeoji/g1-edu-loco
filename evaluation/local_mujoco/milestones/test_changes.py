@@ -10,6 +10,29 @@ def row(n, passes):
 
 
 class Changes(unittest.TestCase):
+    def test_miss_fourth_bounds_are_per_update(self):
+        from course_mix import fourth
+        a = dict(row(10,4), pass_rates=[1.,.9,.8,.4], reach_rates=[1.,.9,.9,.5],
+                 failures={'course_exit':5,'fall':1})
+        b = dict(a, reach_rates=[1.]*4, failures={'fall':6})
+        result = fourth([a,b])
+        self.assertEqual(result['load_seen'], 15)
+        self.assertEqual(result['missed_fourth_bounds'],
+                         dict(exit=[3,4], no_load=[3,4], no_load_and_exit=[2,4]))
+
+    def test_four_steps_and_composition(self):
+        from course_mix import delta
+        a=row(10,4)
+        a['pass_rates']=[1.,.9,.8,.4]
+        result=pool([a],4)
+        self.assertEqual(result['losses'],[0,1,1,4,0,0])
+        high = dict(episodes=30,of_all_pct=[80.])
+        low = dict(episodes=10,of_all_pct=[40.])
+        parts = delta({'a-down':high,'b-down':low},
+                      {'a-down':dict(high,episodes=10),'b-down':dict(low,episodes=30)},'down')
+        self.assertEqual(sum(r['rate_pp'] for r in parts.values()),0.)
+        self.assertEqual(sum(r['composition_pp'] for r in parts.values()),-20.)
+
     def test_lateral_samples_by_support_not_outcome(self):
         import numpy as np
         from course_exit import support_samples, by_first_foot, arrival_exit, arrival_summary

@@ -9,13 +9,14 @@ import sys
 from verify_ticks import require
 
 
-def pool(directions):
-    stages = [0] * 13
+def pool(directions, levels=10):
+    require(levels in (4,10), 'unsupported course length')
+    stages = [0] * (levels+3)
     failures = Counter()
     for d in directions:
         n = d['episodes']
         rates = d['pass_rates']
-        require(len(rates) == 10, 'requires 10 treads')
+        require(len(rates) == levels, 'tread count')
         raw = [p * n for p in rates]
         require(all(math.isclose(c, round(c), rel_tol=0, abs_tol=1e-6) for c in raw),
                 'pass counter not recoverable')
@@ -24,8 +25,8 @@ def pool(directions):
         require(sum(d['failures'].values()) + counts[-1] == n, 'unclassified training episode')
         stages = [a + b for a, b in zip(stages, counts)]
         failures.update(d['failures'])
-    return dict(episodes=stages[0], pass_counts=stages[1:11], arrivals=stages[11],
-                completions=stages[12], failures=dict(failures),
+    return dict(episodes=stages[0], pass_counts=stages[1:-2], arrivals=stages[-2],
+                completions=stages[-1], failures=dict(failures),
                 losses=[a-b for a, b in zip(stages, stages[1:])],
                 conditional_pct=[100*b/a if a else None for a, b in zip(stages, stages[1:])],
                 of_all_pct=[100*b/stages[0] if stages[0] else None for b in stages[1:]])
