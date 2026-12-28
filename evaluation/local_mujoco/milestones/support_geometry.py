@@ -80,7 +80,8 @@ def validate(z):
 
 def analyze(d):
     records = {a['id']:a for a in map(json.loads,open(d/'details.jsonl')) if a['safe']}
-    stats = {'UP':Counter(), 'DOWN':Counter()}
+    stats = {side:Counter(tested=0,geometry_failed=0,extra_contact=0,flat_failed=0,confirmed=0)
+             for side in ('UP','DOWN')}
     data = {}
     with tarfile.open(d/'traces.tar','r|*') as archive:
         for m in archive:

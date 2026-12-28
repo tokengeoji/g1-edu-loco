@@ -60,6 +60,19 @@ def training(n):
     return stats
 
 
+def geometry_counts(extra,current):
+    """Old archives recorded an empty Counter when no trial qualified for the extra checks."""
+    result={}
+    for di in ('UP','DOWN'):
+        count=current[di]['counts'][2]
+        row=extra[di]
+        if row=={} and count==0:
+            row=dict(tested=0,geometry_failed=0,extra_contact=0,flat_failed=0,confirmed=0)
+        require(row.get('tested')==count and 0<=row.get('confirmed',-1)<=count,'comparison sample size')
+        result[di]=row
+    return result
+
+
 def evaluation(model,previous,identity):
     d = Path('pilots')/model
     require((d/'ready').exists() and read(d/'verified.json')['verified'], 'evaluation archive')
@@ -72,9 +85,7 @@ def evaluation(model,previous,identity):
     require(maximum<1.e-5 and len(trials)==200, 'policy parity')
     current = read(d/'summary.json')
     prior = read(Path('pilots')/previous/'summary.json')
-    extra = read(d/'support_geometry.json')['aggregate']
-    for di in ('UP','DOWN'):
-        require(current[di]['counts'][2]==extra[di]['tested'], 'comparison sample size')
+    extra = geometry_counts(read(d/'support_geometry.json')['aggregate'],current)
     return dict(model=model, previous=previous, policy=policy, fixed=current, geometry=extra,
                 verified=read(d/'verified.json'), previous_counts={k:v['counts'] for k,v in prior.items()},
                 max_error=maximum, costs=read(d/'costs.json'))

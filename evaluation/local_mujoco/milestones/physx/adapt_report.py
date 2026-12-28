@@ -8,7 +8,7 @@ import sys
 
 sys.path[:0] = [str(Path(__file__).resolve().parent),str(Path(__file__).resolve().parents[1])]
 from cap_report import compare, quality
-from refinement_report import evaluation, read
+from refinement_report import evaluation, geometry_counts, read
 
 
 def name(i):
@@ -84,7 +84,7 @@ def build(root,n):
     for i in range(0,n+1,50):
         path = Path('pilots')/name(i)
         f = read(path/'summary.json')
-        more = read(path/'support_geometry.json')['aggregate']
+        more = geometry_counts(read(path/'support_geometry.json')['aggregate'],f)
         history.append(dict(B=i,ordinary=[f[s]['counts'][1] for s in ('UP','DOWN')],
                             safe=[f[s]['counts'][2] for s in ('UP','DOWN')],
                             confirmed=[more[s]['confirmed'] for s in ('UP','DOWN')]))
