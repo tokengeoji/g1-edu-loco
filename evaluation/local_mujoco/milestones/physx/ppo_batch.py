@@ -148,8 +148,12 @@ def run(out, m, windows, seed):
     critic, scale, opt, ref, previous = h.state_from_release(actor,m,saved)
     arm = os.environ.get('G1_PPO_ARM')
     if arm:
-        test = local_step(arm,m,h,actor,critic,scale,opt,ref,out)
-        if seed==31003 and arm!='parent':
+        test = local_step('parent' if arm=='heading' else arm,m,h,actor,critic,scale,opt,ref,out)
+        if arm=='heading':
+            from heading import Heading
+            actor = Heading(actor)
+            test['arm'] = arm
+        if seed==31003 and arm in ('pooled','by_direction'):
             torch.save(dict(step=test,mean_policy=actor.state_dict(),critic=critic.state_dict(),
                             log_std=scale.detach(),optimizer=opt.state_dict()),out/'probe.pt')
         print('UPDATED',test,flush=True)
@@ -190,6 +194,8 @@ def run(out, m, windows, seed):
         assert torch.isfinite(batch['advantage']).all()
         ticks, data = [out/f'{key}{i}.npz' for key in ('ticks','batch')]
         capture.flush(ticks)
+        if arm=='heading':
+            batch['yaw_command'] = actor.take(420)
         pack_decisions(data,batch)
         info['windows'].append(dict(index=i,raw=raw,ticks=sha(ticks),batch=sha(data)))
         print('COLLECTED',i,raw['outcomes'],flush=True)

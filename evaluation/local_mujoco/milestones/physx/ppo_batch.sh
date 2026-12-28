@@ -30,9 +30,9 @@ here=/workspace/local-eval/milestones
 extra=()
 arm=${G1_PPO_ARM:-}
 if [[ -n "$arm" ]];then
-    [[ $entry == ppo_batch && $n == 1250 && $windows == 2 && $seed =~ ^3100[34]$ && $arm =~ ^(parent|pooled|by_direction)$ ]]
+    [[ $entry == ppo_batch && $n == 1250 && $windows == 2 && $seed =~ ^3100[34]$ && $arm =~ ^(parent|pooled|by_direction|heading)$ ]]
     extra=(-e "G1_PPO_ARM=$arm")
-    if [[ "$arm" != parent ]];then
+    if [[ "$arm" == pooled || "$arm" == by_direction ]];then
         for f in gpu1_ppo_1250_{a,b}_{batch,ticks}{0,1}.npz;do
             if [[ -s "upload/$f" ]];then
                 extra+=(-v "$PWD/upload/$f:$here/upload/$f:ro")
