@@ -28,11 +28,26 @@ test "$im" = "$(docker image inspect -f '{{.Id}}' "${G1_ISAAC_IMAGE:?}")"
 mkdir -m700 "$out"
 here=/workspace/local-eval/milestones
 extra=()
+if [[ ${G1_PPO_COMPARE:-} =~ ^(mirror|half)$ ]]; then
+    [[ $entry == ppo_direction && $n == 1250 && $windows == roll_u1250c && $seed == roll_u1250h ]]
+    extra=(-e "G1_PPO_COMPARE=$G1_PPO_COMPARE")
+    for f in gpu1_ppo_1250_{c,h}_{batch,ticks}{0,1}.npz;do
+        test -s "upload/$f"
+        extra+=(-v "$PWD/upload/$f:$here/upload/$f:ro")
+    done
+fi
 arm=${G1_PPO_ARM:-}
 if [[ -n "$arm" ]];then
-    [[ $entry == ppo_batch && $n == 1250 && $windows == 2 && $seed =~ ^3100[34]$ && $arm =~ ^(parent|pooled|by_direction|heading)$ ]]
+    [[ $entry == ppo_batch && $n == 1250 && $windows == 2 ]]
+    [[ ( $seed =~ ^3100[34]$ && $arm =~ ^(parent|pooled|by_direction|heading)$ ) ||
+       ( $seed =~ ^3100[56]$ && $arm =~ ^(parent|rate|half)$ ) ]]
     extra=(-e "G1_PPO_ARM=$arm")
-    if [[ "$arm" == pooled || "$arm" == by_direction ]];then
+    if [[ $arm == rate || $arm == half ]];then
+        for f in gpu1_ppo_1250_{c,h}_{batch,ticks}{0,1}.npz;do
+            test -s "upload/$f"
+            extra+=(-v "$PWD/upload/$f:$here/upload/$f:ro")
+        done
+    elif [[ "$arm" == pooled || "$arm" == by_direction ]];then
         for f in gpu1_ppo_1250_{a,b}_{batch,ticks}{0,1}.npz;do
             if [[ -s "upload/$f" ]];then
                 extra+=(-v "$PWD/upload/$f:$here/upload/$f:ro")

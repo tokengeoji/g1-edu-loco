@@ -88,11 +88,15 @@ def materials(h, env, offset):
 def local_step(arm,m,h,actor,critic,scale,opt,ref,out):
     """Single isolated update from two previously captured rollouts, each cut at 420 decisions."""
     from ppo_direction import load_window, normalize
-    assert m['update']==1250 and arm in ('parent','pooled','by_direction')
+    assert m['update']==1250 and arm in ('parent','pooled','by_direction','rate','half')
     info = dict(arm=arm,parent=m['checkpoint_sha256'],minibatch_seed=427011)
     if arm!='parent':
-        windows = [load_window(Path('physx')/('roll_u1250'+d),i,m) for i in (0,1) for d in ('a','b')]
-        assert [w[2]['seed'] for w in windows]==[31001,31002]*2
+        source = 'ch' if arm in ('rate','half') else 'ab'
+        windows = [load_window(Path('physx')/('roll_u1250'+d),i,m) for i in (0,1) for d in source]
+        expected = [31003,31004] if source=='ch' else [31001,31002]
+        assert [w[2]['seed'] for w in windows]==expected*2
+        if arm=='half':
+            opt.param_groups[0]['lr'] *= .5
         # Keep the original 14-lane likelihood replay shape and the original per-window GAE.
         z = {k:torch.cat([w[0][k] for w in windows]) for k in windows[0][0]
              if torch.is_tensor(windows[0][0][k]) and k!='body_history'}
@@ -114,6 +118,10 @@ def local_step(arm,m,h,actor,critic,scale,opt,ref,out):
         info['stats'] = {key:stats[key] for key in (
             'optimizer_steps','pre_update_log_prob_max_abs_error','mean_action_std','post_update_exact_kl',
             'ratio_clip_fraction','learning_rate','critic_lr','policy_loss','value_loss','entropy')}
+        if source=='ch':
+            info['input_seeds'] = expected
+            info['stats'].update(accepted_log_std_lr=stats['accepted_log_std_lr'],
+                                 proposed_policy_lr=stats['proposed_policy_lr'])
         info['retries'] = len(stats['rejected_ppo_candidates'])
         info['decisions'] = len(z['reward'])
         assert info['decisions']==23520
@@ -153,7 +161,8 @@ def run(out, m, windows, seed):
             from heading import Heading
             actor = Heading(actor)
             test['arm'] = arm
-        if seed==31003 and arm in ('pooled','by_direction'):
+        if ((seed==31003 and arm in ('pooled','by_direction')) or
+                (seed==31005 and arm in ('rate','half'))):
             torch.save(dict(step=test,mean_policy=actor.state_dict(),critic=critic.state_dict(),
                             log_std=scale.detach(),optimizer=opt.state_dict()),out/'probe.pt')
         print('UPDATED',test,flush=True)

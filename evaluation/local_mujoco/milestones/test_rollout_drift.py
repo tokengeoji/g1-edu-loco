@@ -24,3 +24,18 @@ class Movement(unittest.TestCase):
             rows[2][key]=val
             with self.assertRaises(ValueError):
                 drift(rows)
+
+    def test_initial_scale_bounds(self):
+        from rollout_drift import rate_bounds
+        rows = window()
+        for r in rows:
+            r.update(learning_rate=1.e-6,target_kl=.003,scale_only_kl=.0001,min_action_std=.1)
+        a = rate_bounds(rows,.05)
+        self.assertEqual(a['exceeds_initial_min_count'],50)
+        self.assertAlmostEqual(a['scale_fraction'],1/21)
+        self.assertLess(a['lower'],.1*(.004/29)**.5)
+        self.assertGreater(a['upper'],.1*(.004/29)**.5)
+        self.assertEqual(rate_bounds(rows,.1)['exceeds_initial_min_count'],0)
+        rows[0]['scale_only_kl'] *= 2.
+        with self.assertRaises(ValueError):
+            rate_bounds(rows,.05)
