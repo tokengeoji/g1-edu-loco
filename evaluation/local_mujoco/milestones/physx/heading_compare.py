@@ -95,10 +95,25 @@ def replay(folder,record,actor,scale):
         for lag in range(8):
             body[lag:,:,71-3*lag] = np.where(age[lag:]>=200+4*lag,stored[:len(body)-lag,:,1],0.)
     worst = 0.
+    initial = None
     for i in range(2):
         with np.load(folder/f'batch{i}.npz') as z:
             depth = z['depth_frames'][z['depth_index']]
             b = body[420*i:420*(i+1)].reshape(-1,768)
+            if 'feedback_memory' in z:
+                memory = z['feedback_memory']
+                local_age = z['episode_tick']
+                np.testing.assert_array_equal(memory[:,1],(local_age//4-50).clip(min=0))
+                np.testing.assert_array_equal((b[:,-29:]==0).all(1),local_age==0)
+                if initial is None:
+                    initial = np.full(14,np.nan)
+                avg = depth[:,-1].mean((1,2)).reshape(420,14)
+                sequence = []
+                for m,r in zip(avg,local_age.reshape(420,14)):
+                    initial = np.where(r==0,m,initial)
+                    sequence.append(initial)
+                np.testing.assert_allclose(memory[:,0],np.concatenate(sequence),atol=2.e-7,rtol=0.)
+                b = np.concatenate((b,memory),axis=1)
             action = z['raw_action']
             ll = z['old_log_prob']
             for j in range(0,len(action),512):

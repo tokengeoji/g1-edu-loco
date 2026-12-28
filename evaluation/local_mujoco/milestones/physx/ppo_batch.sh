@@ -46,6 +46,11 @@ if [[ -n "$arm" ]];then
         parent=${G1_EARLY_UPDATE:?}
         test -s "$parent"
         extra+=(-v "$parent:$here/early.pt:ro")
+        if [[ -n ${G1_FEEDBACK:-} ]]; then
+            [[ $arm == early_noise && $G1_FEEDBACK =~ ^gpu1_(cap10_550|physxfit_200)$ ]]
+            test -s "pilots/$G1_FEEDBACK/$G1_FEEDBACK/feedback.onnx"
+            extra+=(-e "G1_FEEDBACK=$G1_FEEDBACK" -v "$PWD/pilots/$G1_FEEDBACK:$here/pilots/$G1_FEEDBACK:ro")
+        fi
     elif [[ $arm == rate || $arm == half ]];then
         for f in gpu1_ppo_1250_{c,h}_{batch,ticks}{0,1}.npz;do
             test -s "upload/$f"

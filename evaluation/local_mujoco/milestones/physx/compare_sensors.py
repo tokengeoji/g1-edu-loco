@@ -38,7 +38,9 @@ def verify(scenarios):
     out = {}
     for seed,keys in scenarios:
         prior = []
-        for tag,update,noisy in zip(keys,(1250,346,346,1250),(False,False,True,True),strict=True):
+        for tag in keys:
+            update = 1250 if tag in ('c','h','v','w') else 346
+            noisy = tag not in ('c','h','r','s')
             folder = Path('physx')/f'roll_u{update}{tag}'
             source = Path(os.environ['G1_EARLY_UPDATE']) if update==346 else latest/'update-001250.pt'
             data,state = measure(folder,hw)
@@ -58,6 +60,11 @@ def verify(scenarios):
             data['joint_input'] = check_angle(folder,hw,seed,width)
             actor = StairMeanPolicy().eval().to(device)
             actor.load_state_dict(check['mean_policy'])
+            if tag in ('fx','fy','cx','cy'):
+                from observed_feedback import ObservedFeedback
+                name = 'gpu1_physxfit_200' if tag.startswith('f') else 'gpu1_cap10_550'
+                actor = ObservedFeedback(actor,Path('pilots')/name).to(device).eval()
+                require(test['feedback']==name and test['feedback_sha256']==actor.digest,'feedback identity')
             noise,first,age,_,_,_,cmd = replay(folder,data,actor,check['log_std'].to(device))
             for name,(other,normal,mask,time,speed) in prior:
                 same = mask & first

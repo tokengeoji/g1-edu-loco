@@ -188,6 +188,12 @@ def run(out, m, windows, seed):
                         adam_steps=[int(opt.state[g['params'][0]]['step']) for g in opt.param_groups])
             assert len(opt.state)==23 and all(int(opt.state[p]['step'])==s for g,s in
                 zip(opt.param_groups,test['adam_steps'],strict=True) for p in g['params'])
+        feedback = os.environ.get('G1_FEEDBACK')
+        if feedback:
+            from observed_feedback import ObservedFeedback
+            assert arm=='early_noise'
+            actor = ObservedFeedback(actor,Path('pilots')/feedback).cuda().eval()
+            test.update(feedback=feedback,feedback_sha256=actor.digest)
         if arm=='heading':
             from heading import Heading
             actor = Heading(actor)
@@ -234,6 +240,8 @@ def run(out, m, windows, seed):
         assert torch.isfinite(batch['advantage']).all()
         ticks, data = [out/f'{key}{i}.npz' for key in ('ticks','batch')]
         capture.flush(ticks)
+        if arm and feedback:
+            batch['feedback_memory'] = actor.take(420)
         if arm=='heading':
             batch['yaw_command'] = actor.take(420)
         pack_decisions(data,batch)
