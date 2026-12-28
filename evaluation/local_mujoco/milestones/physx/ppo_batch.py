@@ -88,7 +88,7 @@ def materials(h, env, offset):
 def local_step(arm,m,h,actor,critic,scale,opt,ref,out):
     """Single isolated update from two previously captured rollouts, each cut at 420 decisions."""
     from ppo_direction import load_window, normalize
-    assert m['update']==1250 and arm in ('parent','pooled','by_direction','rate','half')
+    assert (m['update']==346 and arm=='parent') or (m['update']==1250 and arm in ('parent','pooled','by_direction','rate','half'))
     info = dict(arm=arm,parent=m['checkpoint_sha256'],minibatch_seed=427011)
     if arm!='parent':
         source = 'ch' if arm in ('rate','half') else 'ab'
@@ -149,14 +149,45 @@ def run(out, m, windows, seed):
     torch.manual_seed(seed)
     torch.set_num_threads(1)
     courses = h.panel(1,lanes)
-    obs = VectorStairInputs(h.MODEL,lanes,'cuda:0')
+    arm = os.environ.get('G1_PPO_ARM')
+    noisy = arm in ('early_noise','latest_noise')
+    original = m
+    if noisy:
+        # Dedicated generator. Do not advance action, delay, domain or native sensor RNG streams.
+        class AngleInputs(VectorStairInputs):
+            def observe(self,tick,angular,gravity,command,q_rel,dq):
+                eps = joint_rng.uniform(-.01,.01,tuple(q_rel.shape))
+                q_rel = q_rel+q_rel.new_tensor(eps)
+                return super().observe(tick,angular,gravity,command,q_rel,dq)
+
+        joint_rng = np.random.default_rng(71000+seed)
+        obs = AngleInputs(h.MODEL,lanes,'cuda:0')
+    else:
+        obs = VectorStairInputs(h.MODEL,lanes,'cuda:0')
     actor = h.StairMeanPolicy(h.MODEL).cuda()
-    saved = torch.load('input.pt',map_location='cpu',weights_only=True)
+    selected = 'early.pt' if arm in ('early','early_noise') else 'input.pt'
+    saved = torch.load(selected,map_location='cpu',weights_only=True)
+    if selected=='early.pt':
+        digest = sha(Path(selected))
+        assert digest=='8cb6d411c41db75a2263ee070162842b734aed4044499f8f46648480d06cbc34'
+        prior = saved['metrics']
+        assert prior['update']==346
+        assert all(prior[k]==m[k] for k in ('init_sha256','anchor_hash','target_kl'))
+        assert 'leg_collision' not in prior['courses']
+        assert dict(prior['courses'],leg_collision=h.LEG_RULE)==m['courses']
+        assert h.LEG_RULE['per_event']==-.5 and h.LEG_RULE['rearm_s']==.1
+        m = dict(m,update=346,checkpoint_sha256=digest)
     assert saved['metrics']['update'] == m['update']
     critic, scale, opt, ref, previous = h.state_from_release(actor,m,saved)
-    arm = os.environ.get('G1_PPO_ARM')
     if arm:
-        test = local_step('parent' if arm=='heading' else arm,m,h,actor,critic,scale,opt,ref,out)
+        test = local_step('parent' if arm in ('heading','early','early_noise','latest_noise') else arm,
+                          m,h,actor,critic,scale,opt,ref,out)
+        if arm in ('early','early_noise','latest_noise'):
+            test.update(arm=arm,checkpoint_source=saved['metrics']['source_sha256'],
+                        sensor_halfwidth_rad=.01 if noisy else 0.,joint_seed=71000+seed if noisy else None,
+                        adam_steps=[int(opt.state[g['params'][0]]['step']) for g in opt.param_groups])
+            assert len(opt.state)==23 and all(int(opt.state[p]['step'])==s for g,s in
+                zip(opt.param_groups,test['adam_steps'],strict=True) for p in g['params'])
         if arm=='heading':
             from heading import Heading
             actor = Heading(actor)
@@ -184,7 +215,7 @@ def run(out, m, windows, seed):
     h.restore_rng(saved,scale.device)
     if seed != h.SEED:
         torch.manual_seed(seed)
-    collector.reset(seed,3*(m['update']+1),sensor_state=saved if seed==h.SEED else None)
+    collector.reset(seed,3*(original['update']+1),sensor_state=saved if seed==h.SEED else None)
     info = dict(update=m['update'],seed=seed,lanes=lanes,steps=420,checkpoint=m['checkpoint_sha256'],
                 source=m['source_sha256'],config=m['courses'],material_offset=offset,local_depth='stereo mesh raycast',
                 directions=[c.kind for c in courses],material_hash=material_hash,usd=LAYERS,
@@ -226,5 +257,10 @@ if __name__=='__main__':
                            kit_args='--/log/file='+str(out.resolve())+'/kit.log')
     try:
         run(out,m,count,seed)
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        sys.stderr.flush()
+        raise
     finally:
         launcher.app.close(skip_cleanup=True)
