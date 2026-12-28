@@ -34,6 +34,11 @@ def trial(args, *, theta=None, variant="", command_delay=False):
     replay=[] if os.environ.get("G1_F200B_PROBE")=="1" else None
     preproject=None
     forecast=None
+    startup=None
+    if model.startswith('gpu1_f200b_') and model.endswith('_first3'):
+        from startup_frames import FirstThree
+        startup=FirstThree()
+        images=[]
     if recipe.is_file():
         import onnxruntime as ort
         if theta is not None:
@@ -68,7 +73,12 @@ def trial(args, *, theta=None, variant="", command_delay=False):
         use_onnx=recipe.is_file()
         def adapted(omega,gravity,cmd,qr,qd,depth,ts):
             nonlocal initial_depth,feedback_error
-            if initial_depth is None:
+            if startup is not None and len(startup.samples)<3:
+                count=len(startup.samples)
+                initial_depth=startup.update(ts,float(depth.mean()),cmd[0])
+                if len(startup.samples)>count:
+                    images.append(depth.copy())
+            elif initial_depth is None:
                 initial_depth=float(depth.mean())
             raw=policy.frozen(omega,gravity,cmd,qr,qd,depth,ts)
             age=max(0.,r.data.time-1.)
@@ -264,6 +274,10 @@ def trial(args, *, theta=None, variant="", command_delay=False):
     if command_delay:
         record["control_delay_ticks"]=delays
     extra_arrays={} if preproject is None else dict(preproject=np.asarray(preproject))
+    if startup is not None:
+        assert len(images)==3
+        record['startup']='median-three-exposures'
+        extra_arrays['startup_images']=np.stack(images)
     if rate_test:
         record['target_limiter']='position-and-slew'
         extra_arrays['rate_targets']=np.asarray(held_targets)

@@ -28,7 +28,7 @@ def parent(i):
     return src,meta,model,None
 
 
-def rate_test(d,n,phase):
+def control_test(d,n,phase,variant):
     original,_,state,_=parent(n)
     src=d/d.name
     if phase=='prepare':
@@ -37,8 +37,11 @@ def rate_test(d,n,phase):
         (d/'after1').mkdir(exist_ok=True)
         shutil.copyfile(original.parent/'after1/hardware.json',d/'after1/hardware.json')
         meta=read(original/'meta.json')
-        meta.update(model_name=d.name,category='OFFLINE_RATE_CHECK',feedback=read(src/'feedback.json'),
-                    parent_model=original.name,target_limiter='position-and-slew')
+        meta.update(model_name=d.name,feedback=read(src/'feedback.json'),parent_model=original.name)
+        if variant=='slew':
+            meta.update(category='OFFLINE_RATE_CHECK',target_limiter='position-and-slew')
+        else:
+            meta.update(category='OFFLINE_STARTUP_CHECK',startup='median-three-exposures')
         save(src/'meta.json',meta)
         save(d/'checkpoint.json',meta)
     elif phase=='check':
@@ -55,8 +58,8 @@ def rate_test(d,n,phase):
 def run(d,n,variant,phase):
     torch.set_num_threads(1)
     assert n>=0 and n%50==0 and d==Path(f'pilots/gpu1_f200b_{n}_{variant}')
-    if variant=='slew':
-        return rate_test(d,n,phase)
+    if variant in ('slew','first3'):
+        return control_test(d,n,phase,variant)
     assert n>=50 and variant in {'actor','encoder'}
     parents = {i:parent(i) for i in [0,n]}
     a,e = (n,0) if variant=='actor' else (0,n)

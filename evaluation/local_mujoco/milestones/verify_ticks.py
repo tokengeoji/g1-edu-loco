@@ -74,7 +74,17 @@ def check_episode(z, r, totals, detail=None, *, landing_distance=1.):
         require(np.array_equal(z['sample_body'][:,21:24],z['actor_imu'][ix,:3]), 'sampled gyro')
         require(np.array_equal(z['sample_body'][:,45:48],z['actor_imu'][ix,3:]), 'sampled gravity')
         de = z['sample_depth'][:,-1].mean((1,2))
-        match(z['sample_context'],np.column_stack((de,np.full_like(de,de[0]),u[ix,1],np.maximum(ix*.02-1,0))),
+        initial=np.full_like(de,de[0])
+        first3=r['model'].endswith('_first3')
+        require(first3==('startup_images' in z)==(r.get('startup')=='median-three-exposures'),'startup mode')
+        if first3:
+            a=z['startup_images']
+            shapes['startup_images']=(3,18,32)
+            require(a.shape==shapes['startup_images'] and a.min()>=0 and a.max()<=1,'startup frame range')
+            require(np.array_equal(a[0],z['sample_depth'][0,-1]),'startup image')
+            require(np.array_equal(u[:4,2],[0,0,1,2]) and (u[:4,1]==0).all(),'startup capture order')
+            initial[1:]=np.median(a.mean((1,2)))
+        match(z['sample_context'],np.column_stack((de,initial,u[ix,1],np.maximum(ix*.02-1,0))),
               'feedback context')
         totals['actor_probes'] += m
     require(z.keys() == shapes.keys(), 'arrays')

@@ -1,4 +1,4 @@
-"""Compare original and rate-limited controller responses at the same starts."""
+"""Compare frozen controller responses at the same starts, with one preprocessing change."""
 from pathlib import Path
 import hashlib
 import json
@@ -46,8 +46,9 @@ def changes(d):
     return {s:group(v)for s,v in groups.items()}
 
 
-def compare_one(n):
-    here=Path('pilots')/f'gpu1_f200b_{n}_slew'
+def compare_one(n,mode='slew'):
+    assert mode in ('slew','first3')
+    here=Path('pilots')/f'gpu1_f200b_{n}_{mode}'
     parent=Path('pilots')/(f'gpu1_f200b_{n}' if n else 'gpu1_physxfit_200')
     assert read(here/'checkpoint.json')['parent_model']==parent.name
     for k in ['feedback.onnx','exported/actor.onnx','exported/0-depth_encoder.onnx','residual.json','params/env.yaml']:
@@ -60,16 +61,23 @@ def compare_one(n):
     identity=read(here/here.name/'residual.json')['training_checkpoint']
     val=evaluation(here.name,parent.name,identity)
     val.update(paired=compare(parent,here),quality=quality(here),before=quality(parent),
-            probes=read(here/'on_policy_inputs.json'),trajectory=changes(here),
+            probes=read(here/'on_policy_inputs.json'),
             physical=read(Path('reports')/(here.name+'_phase.json')))
+    if mode=='slew':
+        val['trajectory']=changes(here)
+    else:
+        assert read(here/'checkpoint.json')['startup']=='median-three-exposures'
+        val['startup']='median-three-exposures'
     return val
 
 
 if __name__=='__main__':
     n=int(sys.argv[1])
-    out=compare_one(n)
+    mode=sys.argv[2] if len(sys.argv)>2 else 'slew'
+    out=compare_one(n,mode)
     for d in ['UP','DOWN']:
         print(n,d,out['previous_counts'][d],out['fixed'][d]['counts'],out['before'][d]['confirmed'],
             out['quality'][d]['confirmed'],out['paired'][d]['confirmed'],
-            out['trajectory'][d]['walking'],out['trajectory'][d]['commands'])
-    Path(f'reports/gpu1_f200b_{n}_slew_pair.json').write_text(json.dumps(out,allow_nan=False,indent=2)+'\n')
+            out['trajectory'][d]['walking'] if mode=='slew' else mode,
+            out['trajectory'][d]['commands'] if mode=='slew' else '')
+    Path(f'reports/gpu1_f200b_{n}_{mode}_pair.json').write_text(json.dumps(out,allow_nan=False,indent=2)+'\n')

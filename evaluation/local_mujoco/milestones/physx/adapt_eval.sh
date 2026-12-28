@@ -10,8 +10,8 @@ n=$2
 [[ $(df -Pk .|awk 'END{print $4}') -ge 6000000 ]] || exit 3
 name=gpu1_f200b_$n
 variant=${3:-both}
-[[ $# -le 3 && "$variant" =~ ^(both|actor|encoder|slew)$ ]] || exit 2
-[[ "$n" != 0 || "$variant" = slew ]] || exit 2
+[[ $# -le 3 && "$variant" =~ ^(both|actor|encoder|slew|first3)$ ]] || exit 2
+[[ "$n" != 0 || "$variant" = slew || "$variant" = first3 ]] || exit 2
 if [[ "$variant" != both ]];then name=${name}_$variant;fi
 d=pilots/$name
 mkdir -p "$d/source"
@@ -31,6 +31,7 @@ fi
 ctr=jsj-g1-mujoco-official
 if ! test -s "$d/traces.tar";then
     cp source/{matrix_50.json,eng5*.py} "$code"/{raw_eval.py,residual.py} "$d/source/"
+    if [[ "$variant" = first3 ]];then cp "$code"/startup_frames.py "$d/source/";fi
     tmp=$(docker exec "$ctr" mktemp -d /tmp/g1-eval50-XXXXXXXX)
     [[ $tmp =~ ^/tmp/g1-eval50-[A-Za-z0-9]{8}$ ]]
     printf '%s\n' "$tmp" >"$d/local_tmp"
