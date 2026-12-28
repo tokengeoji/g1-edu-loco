@@ -9,6 +9,9 @@ n=$2
 [[ "$root" =~ ^physx/roll_f200b[a-z0-9_]*$ && $n =~ ^[1-9][0-9]{1,6}$ ]] && ((n%50==0)) || exit 2
 [[ $(df -Pk .|awk 'END{print $4}') -ge 6000000 ]] || exit 3
 name=gpu1_f200b_$n
+variant=${3:-both}
+[[ $# -le 3 && "$variant" =~ ^(both|actor|encoder)$ ]] || exit 2
+if [[ "$variant" != both ]];then name=${name}_$variant;fi
 d=pilots/$name
 mkdir -p "$d/source"
 exec 8>"$d/eval.lock"
@@ -17,7 +20,12 @@ test ! -f "$d/ready" || exit 0
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 CUDA_VISIBLE_DEVICES='' MPLBACKEND=Agg
 py=${G1_ADAPT_PYTHON:-$HOME/miniconda3/envs/g1-rpl-matched-mujoco/bin/python}
 if ! test -s "$d/checkpoint.json";then
-    "$py" -IB "$code/physx/adapt_export.py" "$root" "$n" "$d" >"$d/export.log" 2>&1 || { tail -12 "$d/export.log";exit 4; }
+    if [[ "$variant" = both ]];then
+        prep=("$code/physx/adapt_export.py" "$root" "$n" "$d")
+    else
+        prep=("$code/physx/cross_feedback.py" "$d" "$n" "$variant" prepare)
+    fi
+    "$py" -IB "${prep[@]}" >"$d/export.log" 2>&1 || { tail -12 "$d/export.log";exit 4; }
 fi
 ctr=jsj-g1-mujoco-official
 if ! test -s "$d/traces.tar";then
@@ -39,7 +47,11 @@ if ! test -e "$d/scratch_checked";then
     bash candidate/check_bound.sh "$name"
     touch "$d/scratch_checked"
 fi
-"$py" -IB "$code/physx/adapt_parity.py" "$d"
+if [[ "$variant" = both ]];then
+    "$py" -IB "$code/physx/adapt_parity.py" "$d"
+else
+    "$py" -IB "$code/physx/cross_feedback.py" "$d" "$n" "$variant" check
+fi
 python3 -B "$code/panel.py" source/matrix_50.json "$d"
 python3 -B "$code/torque.py" "$d" |tee "$d/torque.log"
 for item in strict support_geometry last_tread costs conservative;do

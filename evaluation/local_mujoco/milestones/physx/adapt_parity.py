@@ -9,12 +9,13 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from adapt_export import ex, read, save, sha, export_residual
 
 
-def check(d):
+def check(d,net=None):
     torch.set_num_threads(1)
     meta = read(d/'checkpoint.json')
-    assert meta['base_pt_sha256']==sha(next((d/'after1').glob('*.pt')))
-    net = ex.StairMeanPolicy().eval()
-    net.load_state_dict(ex._load_checkpoint(next((d/'after1').glob('*.pt')))['mean_policy'])
+    if net is None:
+        assert meta['base_pt_sha256']==sha(next((d/'after1').glob('*.pt')))
+        net = ex.StairMeanPolicy().eval()
+        net.load_state_dict(ex._load_checkpoint(next((d/'after1').glob('*.pt')))['mean_policy'])
     correction,_,recipe,model = export_residual.prepare(d)
     assert recipe['base']==meta['base_pt_sha256'] and meta['pt_sha256']==sha(model/'residual.json')
     assert meta['feedback']['feedback_sha256']==sha(model/'feedback.onnx')

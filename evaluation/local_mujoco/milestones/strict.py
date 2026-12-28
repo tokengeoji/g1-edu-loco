@@ -170,13 +170,28 @@ def analyze(d):
     if meta.get('category')=='OFFLINE_MODULE_CROSS':
         export=json.loads((d/d.name/'export.json').read_text())
         parents=export['parents']
-        require(set(parents)=={'actor','encoder'} and expected is None and
+        recipe_digest=None
+        if expected is not None:
+            require(meta.get('identity')=='module pair and frozen recipe', 'cross recipe type')
+            folder=d/d.name
+            recipe_digest=hashlib.sha256((folder/'residual.json').read_bytes()).hexdigest()
+            recipe=json.loads((folder/'residual.json').read_text())
+            proof=json.loads((folder/'feedback.json').read_text())
+            require(proof==meta['feedback'] and proof['recipe_sha256']==expected==recipe_digest,
+                    'cross recipe digest')
+            require(proof['base_sha256']==recipe['base']==meta['module_pair_sha256']==meta['base_pt_sha256'],
+                    'cross recipe parents')
+            require(hashlib.sha256((folder/'feedback.onnx').read_bytes()).hexdigest()==proof['feedback_sha256'],
+                    'cross feedback digest')
+        require(set(parents)=={'actor','encoder'} and
                 export['checkpoint'] is None and meta['update'] is None, 'module provenance')
         expected=hashlib.sha256(json.dumps(parents,sort_keys=True).encode()).hexdigest()
         require(expected==export['sha256']==meta['module_pair_sha256'], 'module pair digest')
         for name in ('actor.onnx','0-depth_encoder.onnx'):
             require(hashlib.sha256((d/d.name/'exported'/name).read_bytes()).hexdigest()==
                     export['files'][name], 'module digest')
+        if recipe_digest is not None:
+            expected=recipe_digest
     pending = {r['id']:r for r in manifest}
     require(len(manifest)==len(pending)==200,'trial count')
     with tarfile.open(d/'traces.tar','r|*') as tar:

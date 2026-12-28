@@ -40,12 +40,13 @@ def load(u, ex):
     return original, meta, data['mean_policy'], tail
 
 
-def cross(a, e, originals, ex):
+def cross(a, e, originals, ex, *, name=None):
     actor, am, ap, _ = originals[a]
     encoder, em, ep, _ = originals[e]
     assert am['opset_version'] == em['opset_version'] and am['ir_version'] == em['ir_version']
     assert (actor / 'params/env.yaml').read_bytes() == (encoder / 'params/env.yaml').read_bytes()
-    name = f'gpu1_actor{a}_encoder{e}'
+    name = name or f'gpu1_actor{a}_encoder{e}'
+    assert name.startswith('gpu1_') and name.replace('_','').isalnum()
     d = Path('pilots') / name / name
     assert not (d.parent / 'traces.tar').exists()
     paths = {'actor.onnx': actor, '0-depth_encoder.onnx': encoder}
