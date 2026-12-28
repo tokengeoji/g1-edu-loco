@@ -1,0 +1,597 @@
+{
+  "sha256": {
+    "gpu1_observed_346_geometry.json": "1c9047d02595038e2c4e8f9f56b5b68430e07767757c5ea27c9fd49341c93953",
+    "gpu1_ppo_346_fx_sample.json": "039179fa6027f7887fa00d9694481463af87b8d43cd169dd618a64c93ae71fc5",
+    "gpu1_ppo_346_fx_batch0.npz": "4e9a0a44556d2ac71a1b608982abe7efa42e9737388ff5c9a12c11f2d121c76d",
+    "gpu1_ppo_346_fx_ticks0.npz": "e0453cae5191f78375919373a71eeacc669c45bd066f3bc459b216177197f14a",
+    "gpu1_ppo_346_fx_batch1.npz": "60b50e10f8e21836fd86b984cb3aa7ce8046b37eb4d3e07fc191e37c83c4cc82",
+    "gpu1_ppo_346_fx_ticks1.npz": "919ef36ea911c9ea8ac49ad114c14ac853528aba6f449ca7902cfe60b353b06b",
+    "gpu1_ppo_346_fy_sample.json": "8024cf6d9e7107ea825df23081c75d34df2007e5a684abf502bb15b15b957a60",
+    "gpu1_ppo_346_fy_batch0.npz": "ab0752beb35c3dbedf2283da0907d8de3f48d7a670df82ffaee3dbdfd15b742f",
+    "gpu1_ppo_346_fy_ticks0.npz": "faec735f2bbe3a1f06363f54415e4d3efb82fa5f4ad33c21c6440413abaf2864",
+    "gpu1_ppo_346_fy_batch1.npz": "63f70c78344ac74a56f90eb2149e4f6cfbe2ebcbd3e0a174e078b230fd9a8471",
+    "gpu1_ppo_346_fy_ticks1.npz": "9e0e52788c23f2a4bc69c3bb0d0888529e8c26d596e0fab242d5e26d50285f82"
+  },
+  "fx": {
+    "seed": 31003,
+    "gamma": 1.0,
+    "replay_error": {
+      "1.0": [
+        0.0,
+        0.0
+      ],
+      "0.99": [
+        1.3591134548187256,
+        1.3560600280761719
+      ]
+    },
+    "alternating": 0,
+    "up": {
+      "decisions": 4780,
+      "live_ticks": 23495,
+      "live_pre_ticks": 11676,
+      "leg": {
+        "events": 51,
+        "before_new": 25,
+        "on_or_after": 26,
+        "whole_delay": 11,
+        "substep": [
+          13,
+          12,
+          14,
+          12
+        ],
+        "delay": [
+          12,
+          12,
+          9,
+          7,
+          11
+        ],
+        "positive_gae": 4,
+        "positive_centered": 4,
+        "early_positive_centered": 2,
+        "positive_reward": 1,
+        "simultaneous": 1,
+        "same_tick": 0,
+        "gae_sum": -91.28372913599014,
+        "leg_gae_sum": -39.46799026235778,
+        "where_removing_leg_flips_fixed_sign": 7
+      },
+      "step": {
+        "events": 116,
+        "before_new": 58,
+        "on_or_after": 58,
+        "whole_delay": 28,
+        "substep": [
+          21,
+          33,
+          36,
+          26
+        ],
+        "delay": [
+          32,
+          12,
+          18,
+          26,
+          28
+        ],
+        "positive_gae": 78,
+        "positive_centered": 73,
+        "early_positive_centered": 39,
+        "positive_reward": 116,
+        "simultaneous": 1,
+        "same_tick": 0,
+        "gae_sum": 29.458540350198746,
+        "leg_gae_sum": -6.032649296909342,
+        "where_removing_leg_flips_fixed_sign": 3
+      },
+      "left": {
+        "events": 17,
+        "before_new": 8,
+        "on_or_after": 9,
+        "whole_delay": 4,
+        "substep": [
+          4,
+          5,
+          5,
+          3
+        ],
+        "delay": [
+          5,
+          3,
+          3,
+          2,
+          4
+        ],
+        "positive_gae": 0,
+        "positive_centered": 0,
+        "early_positive_centered": 0,
+        "positive_reward": 0,
+        "simultaneous": 0,
+        "same_tick": 0,
+        "gae_sum": -39.90291655063629,
+        "leg_gae_sum": -13.468578328788528,
+        "where_removing_leg_flips_fixed_sign": 0
+      },
+      "right": {
+        "events": 34,
+        "before_new": 17,
+        "on_or_after": 17,
+        "whole_delay": 7,
+        "substep": [
+          9,
+          7,
+          9,
+          9
+        ],
+        "delay": [
+          7,
+          9,
+          6,
+          5,
+          7
+        ],
+        "positive_gae": 4,
+        "positive_centered": 4,
+        "early_positive_centered": 2,
+        "positive_reward": 1,
+        "simultaneous": 1,
+        "same_tick": 0,
+        "gae_sum": -51.38081258535385,
+        "leg_gae_sum": -25.999411933569252,
+        "where_removing_leg_flips_fixed_sign": 7
+      },
+      "leg_immediate": {
+        "n": 25,
+        "positive": 0,
+        "sum": -12.5,
+        "variance": 2.365250723282395,
+        "variance_without": 2.3593426288112282
+      },
+      "step_immediate": {
+        "n": 58,
+        "positive": 58,
+        "sum": 87.0,
+        "variance": 2.365250723282395,
+        "variance_without": 2.3723162285439083
+      },
+      "both_immediate": {
+        "n": 83,
+        "positive": 58,
+        "sum": 74.5,
+        "variance": 2.365250723282395,
+        "variance_without": 2.3665033267339344
+      }
+    },
+    "down": {
+      "decisions": 4901,
+      "live_ticks": 23501,
+      "live_pre_ticks": 11792,
+      "leg": {
+        "events": 0,
+        "before_new": 0,
+        "on_or_after": 0,
+        "whole_delay": 0,
+        "substep": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delay": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "positive_gae": 0,
+        "positive_centered": 0,
+        "early_positive_centered": 0,
+        "positive_reward": 0,
+        "simultaneous": 0,
+        "same_tick": 0,
+        "gae_sum": 0.0,
+        "leg_gae_sum": 0.0,
+        "where_removing_leg_flips_fixed_sign": 0
+      },
+      "step": {
+        "events": 128,
+        "before_new": 60,
+        "on_or_after": 68,
+        "whole_delay": 26,
+        "substep": [
+          33,
+          31,
+          36,
+          28
+        ],
+        "delay": [
+          29,
+          25,
+          25,
+          23,
+          26
+        ],
+        "positive_gae": 104,
+        "positive_centered": 102,
+        "early_positive_centered": 48,
+        "positive_reward": 128,
+        "simultaneous": 0,
+        "same_tick": 0,
+        "gae_sum": 107.18378169834614,
+        "leg_gae_sum": 0.0,
+        "where_removing_leg_flips_fixed_sign": 0
+      },
+      "left": {
+        "events": 0,
+        "before_new": 0,
+        "on_or_after": 0,
+        "whole_delay": 0,
+        "substep": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delay": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "positive_gae": 0,
+        "positive_centered": 0,
+        "early_positive_centered": 0,
+        "positive_reward": 0,
+        "simultaneous": 0,
+        "same_tick": 0,
+        "gae_sum": 0.0,
+        "leg_gae_sum": 0.0,
+        "where_removing_leg_flips_fixed_sign": 0
+      },
+      "right": {
+        "events": 0,
+        "before_new": 0,
+        "on_or_after": 0,
+        "whole_delay": 0,
+        "substep": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delay": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "positive_gae": 0,
+        "positive_centered": 0,
+        "early_positive_centered": 0,
+        "positive_reward": 0,
+        "simultaneous": 0,
+        "same_tick": 0,
+        "gae_sum": 0.0,
+        "leg_gae_sum": 0.0,
+        "where_removing_leg_flips_fixed_sign": 0
+      },
+      "leg_immediate": {
+        "n": 0,
+        "positive": 0,
+        "sum": 0.0,
+        "variance": 1.9399087070183136,
+        "variance_without": 1.9399087070183136
+      },
+      "step_immediate": {
+        "n": 60,
+        "positive": 60,
+        "sum": 90.0,
+        "variance": 1.9399087070183136,
+        "variance_without": 1.9411774693709487
+      },
+      "both_immediate": {
+        "n": 60,
+        "positive": 60,
+        "sum": 90.0,
+        "variance": 1.9399087070183136,
+        "variance_without": 1.9411774693709487
+      }
+    }
+  },
+  "fy": {
+    "seed": 31004,
+    "gamma": 1.0,
+    "replay_error": {
+      "1.0": [
+        0.0,
+        0.0
+      ],
+      "0.99": [
+        1.4152612686157227,
+        1.3602585792541504
+      ]
+    },
+    "alternating": 0,
+    "up": {
+      "decisions": 4923,
+      "live_ticks": 23501,
+      "live_pre_ticks": 11704,
+      "leg": {
+        "events": 50,
+        "before_new": 24,
+        "on_or_after": 26,
+        "whole_delay": 11,
+        "substep": [
+          13,
+          13,
+          12,
+          12
+        ],
+        "delay": [
+          9,
+          9,
+          9,
+          12,
+          11
+        ],
+        "positive_gae": 12,
+        "positive_centered": 12,
+        "early_positive_centered": 4,
+        "positive_reward": 3,
+        "simultaneous": 3,
+        "same_tick": 0,
+        "gae_sum": -74.83172978460789,
+        "leg_gae_sum": -35.22952797485911,
+        "where_removing_leg_flips_fixed_sign": 7
+      },
+      "step": {
+        "events": 130,
+        "before_new": 71,
+        "on_or_after": 59,
+        "whole_delay": 30,
+        "substep": [
+          36,
+          38,
+          25,
+          31
+        ],
+        "delay": [
+          21,
+          32,
+          23,
+          24,
+          30
+        ],
+        "positive_gae": 100,
+        "positive_centered": 97,
+        "early_positive_centered": 52,
+        "positive_reward": 130,
+        "simultaneous": 3,
+        "same_tick": 0,
+        "gae_sum": 59.84630027413368,
+        "leg_gae_sum": -7.445122121766092,
+        "where_removing_leg_flips_fixed_sign": 3
+      },
+      "left": {
+        "events": 13,
+        "before_new": 8,
+        "on_or_after": 5,
+        "whole_delay": 3,
+        "substep": [
+          6,
+          4,
+          3,
+          0
+        ],
+        "delay": [
+          3,
+          1,
+          5,
+          1,
+          3
+        ],
+        "positive_gae": 0,
+        "positive_centered": 0,
+        "early_positive_centered": 0,
+        "positive_reward": 0,
+        "simultaneous": 0,
+        "same_tick": 0,
+        "gae_sum": -34.28506124019623,
+        "leg_gae_sum": -10.779805192460739,
+        "where_removing_leg_flips_fixed_sign": 0
+      },
+      "right": {
+        "events": 37,
+        "before_new": 16,
+        "on_or_after": 21,
+        "whole_delay": 8,
+        "substep": [
+          7,
+          9,
+          9,
+          12
+        ],
+        "delay": [
+          6,
+          8,
+          4,
+          11,
+          8
+        ],
+        "positive_gae": 12,
+        "positive_centered": 12,
+        "early_positive_centered": 4,
+        "positive_reward": 3,
+        "simultaneous": 3,
+        "same_tick": 0,
+        "gae_sum": -40.54666854441166,
+        "leg_gae_sum": -24.449722782398368,
+        "where_removing_leg_flips_fixed_sign": 7
+      },
+      "leg_immediate": {
+        "n": 24,
+        "positive": 0,
+        "sum": -12.0,
+        "variance": 2.0249721463188424,
+        "variance_without": 2.0196590765996367
+      },
+      "step_immediate": {
+        "n": 71,
+        "positive": 71,
+        "sum": 106.5,
+        "variance": 2.0249721463188424,
+        "variance_without": 2.0389232562003747
+      },
+      "both_immediate": {
+        "n": 93,
+        "positive": 71,
+        "sum": 94.5,
+        "variance": 2.0249721463188424,
+        "variance_without": 2.033106265216174
+      }
+    },
+    "down": {
+      "decisions": 4955,
+      "live_ticks": 23503,
+      "live_pre_ticks": 12029,
+      "leg": {
+        "events": 0,
+        "before_new": 0,
+        "on_or_after": 0,
+        "whole_delay": 0,
+        "substep": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delay": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "positive_gae": 0,
+        "positive_centered": 0,
+        "early_positive_centered": 0,
+        "positive_reward": 0,
+        "simultaneous": 0,
+        "same_tick": 0,
+        "gae_sum": 0.0,
+        "leg_gae_sum": 0.0,
+        "where_removing_leg_flips_fixed_sign": 0
+      },
+      "step": {
+        "events": 131,
+        "before_new": 81,
+        "on_or_after": 50,
+        "whole_delay": 38,
+        "substep": [
+          41,
+          39,
+          28,
+          23
+        ],
+        "delay": [
+          18,
+          28,
+          22,
+          25,
+          38
+        ],
+        "positive_gae": 109,
+        "positive_centered": 105,
+        "early_positive_centered": 61,
+        "positive_reward": 131,
+        "simultaneous": 0,
+        "same_tick": 0,
+        "gae_sum": 84.97044046223164,
+        "leg_gae_sum": 0.0,
+        "where_removing_leg_flips_fixed_sign": 0
+      },
+      "left": {
+        "events": 0,
+        "before_new": 0,
+        "on_or_after": 0,
+        "whole_delay": 0,
+        "substep": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delay": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "positive_gae": 0,
+        "positive_centered": 0,
+        "early_positive_centered": 0,
+        "positive_reward": 0,
+        "simultaneous": 0,
+        "same_tick": 0,
+        "gae_sum": 0.0,
+        "leg_gae_sum": 0.0,
+        "where_removing_leg_flips_fixed_sign": 0
+      },
+      "right": {
+        "events": 0,
+        "before_new": 0,
+        "on_or_after": 0,
+        "whole_delay": 0,
+        "substep": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delay": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "positive_gae": 0,
+        "positive_centered": 0,
+        "early_positive_centered": 0,
+        "positive_reward": 0,
+        "simultaneous": 0,
+        "same_tick": 0,
+        "gae_sum": 0.0,
+        "leg_gae_sum": 0.0,
+        "where_removing_leg_flips_fixed_sign": 0
+      },
+      "leg_immediate": {
+        "n": 0,
+        "positive": 0,
+        "sum": 0.0,
+        "variance": 2.223210196905882,
+        "variance_without": 2.223210196905882
+      },
+      "step_immediate": {
+        "n": 81,
+        "positive": 81,
+        "sum": 121.5,
+        "variance": 2.223210196905882,
+        "variance_without": 2.2391170553632005
+      },
+      "both_immediate": {
+        "n": 81,
+        "positive": 81,
+        "sum": 121.5,
+        "variance": 2.223210196905882,
+        "variance_without": 2.2391170553632005
+      }
+    }
+  }
+}
