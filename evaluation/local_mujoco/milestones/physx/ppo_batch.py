@@ -87,10 +87,10 @@ def materials(h, env, offset):
 
 def local_step(arm,m,h,actor,critic,scale,opt,ref,out):
     """Single isolated update from two previously captured rollouts, each cut at 420 decisions."""
-    from ppo_direction import load_window, normalize
     assert (m['update']==346 and arm=='parent') or (m['update']==1250 and arm in ('parent','pooled','by_direction','rate','half'))
     info = dict(arm=arm,parent=m['checkpoint_sha256'],minibatch_seed=427011)
     if arm!='parent':
+        from ppo_direction import load_window, normalize
         source = 'ch' if arm in ('rate','half') else 'ab'
         windows = [load_window(Path('physx')/('roll_u1250'+d),i,m) for i in (0,1) for d in source]
         expected = [31003,31004] if source=='ch' else [31001,31002]
@@ -143,7 +143,10 @@ def run(out, m, windows, seed):
     assert DT == .005 and POLICY_TICKS == 4 and h.SETTINGS == m['courses']['env']
     for name,digest in LAYERS.items():
         assert sha(USD.parent/name)==digest
-    lanes = 14
+    adapt = os.environ.get('G1_ADAPT')=='f200b'
+    lanes = 56 if adapt else 14
+    if adapt:
+        torch.backends.cudnn.allow_tf32 = False
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -178,6 +181,14 @@ def run(out, m, windows, seed):
         assert h.LEG_RULE['per_event']==-.5 and h.LEG_RULE['rearm_s']==.1
         m = dict(m,update=346,checkpoint_sha256=digest)
     assert saved['metrics']['update'] == m['update']
+    parent = m['checkpoint_sha256']
+    resume = os.environ.get('G1_ADAPT_RESUME')
+    if resume:
+        assert adapt and sha(Path('resume.pt'))==resume
+        saved = torch.load('resume.pt',map_location='cpu',weights_only=True)
+        assert saved['metrics']['run_id']=='local-f200b' and saved['metrics']['update']>346
+        joint_rng.bit_generator.state = json.loads(saved['metrics']['joint_rng'])
+        parent = resume
     critic, scale, opt, ref, previous = h.state_from_release(actor,m,saved)
     if arm:
         test = local_step('parent' if arm in ('heading','early','early_noise','latest_noise') else arm,
@@ -215,13 +226,15 @@ def run(out, m, windows, seed):
     material_hash = materials(h,env,offset)
     env.recovery,env.friction_mode,env.uniform_check = True,'mix',True
     physics = SequentialPhysics(env)
-    capture = Capture(physics)
-    physics.contacts = capture
+    if not adapt:
+        capture = Capture(physics)
+        physics.contacts = capture
     collector = SequentialCollector(physics,obs)
     h.restore_rng(saved,scale.device)
-    if seed != h.SEED:
+    if seed != h.SEED and not resume:
         torch.manual_seed(seed)
-    collector.reset(seed,3*(original['update']+1),sensor_state=saved if seed==h.SEED else None)
+    first = previous['update'] if adapt else original['update']
+    collector.reset(seed,3*(first+1),sensor_state=saved if seed==h.SEED or resume else None)
     info = dict(update=m['update'],seed=seed,lanes=lanes,steps=420,checkpoint=m['checkpoint_sha256'],
                 source=m['source_sha256'],config=m['courses'],material_offset=offset,local_depth='stereo mesh raycast',
                 directions=[c.kind for c in courses],material_hash=material_hash,usd=LAYERS,
@@ -233,6 +246,10 @@ def run(out, m, windows, seed):
         info['initial'] = {k:env.state[k].tolist() for k in ('q','dq','root')}
         info['initial']['speeds'] = env.speed_t.tolist()
     print('READY local training data collector',m['update'],lanes,seed,flush=True)
+    if adapt:
+        from local_adapt import train
+        save(out/'sample.json',info)
+        return train(out,h,info,collector,actor,critic,scale,opt,ref,previous,parent,joint_rng)
     for i in range(windows):
         batch, raw = collector.collect(critic,scale,actor,steps=420)
         assert raw['transitions']==lanes*420 and raw['engine_ticks']==1680

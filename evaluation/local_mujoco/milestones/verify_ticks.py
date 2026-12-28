@@ -51,6 +51,20 @@ def check_episode(z, r, totals, detail=None, *, landing_distance=1.):
     if 'preproject' in z:
         shapes['preproject']=(len(u),29)
         require(z['preproject'].dtype==np.float32,'unprojected actions')
+    if r['model'].startswith('gpu1_f200b_'):
+        ix = np.r_[0,np.arange(50,len(u),100)]
+        m = len(ix)
+        shapes.update(sample_decision=(m,),sample_mean=(m,29),sample_action=(m,29),
+                      sample_joint=(m,29),sample_body=(m,768),sample_depth=(m,8,18,32),
+                      sample_context=(m,4))
+        require(np.array_equal(z['sample_decision'],ix), 'sampled decisions')
+        require(np.array_equal(z['sample_action'],u[ix,36:]), 'sampled actions')
+        require(np.array_equal(z['sample_body'][:,21:24],z['actor_imu'][ix,:3]), 'sampled gyro')
+        require(np.array_equal(z['sample_body'][:,45:48],z['actor_imu'][ix,3:]), 'sampled gravity')
+        de = z['sample_depth'][:,-1].mean((1,2))
+        match(z['sample_context'],np.column_stack((de,np.full_like(de,de[0]),u[ix,1],np.maximum(ix*.02-1,0))),
+              'feedback context')
+        totals['actor_probes'] += m
     require(z.keys() == shapes.keys(), 'arrays')
     for k, a in z.items():
         require(a.shape == shapes[k] and (k == 'pose' or np.isfinite(a).all()), k)

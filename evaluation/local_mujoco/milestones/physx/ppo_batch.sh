@@ -39,9 +39,20 @@ fi
 arm=${G1_PPO_ARM:-}
 if [[ -n "$arm" ]];then
     [[ $entry == ppo_batch && $n == 1250 && $windows == 2 ]]
-    [[ ( $seed =~ ^3100[34]$ && $arm =~ ^(parent|pooled|by_direction|heading|early|early_noise|latest_noise)$ ) ||
+    [[ ( $seed == 41873 && $arm == early_noise && ${G1_ADAPT:-} == f200b ) ||
+       ( $seed =~ ^3100[34]$ && $arm =~ ^(parent|pooled|by_direction|heading|early|early_noise|latest_noise)$ ) ||
        ( $seed =~ ^3100[56]$ && $arm =~ ^(parent|rate|half)$ ) ]]
     extra=(-e "G1_PPO_ARM=$arm")
+    if [[ ${G1_ADAPT:-} == f200b ]];then
+        [[ $arm == early_noise && $seed == 41873 && $G1_FEEDBACK == gpu1_physxfit_200 ]]
+        extra+=(-e G1_ADAPT=f200b)
+        if [[ -n ${G1_ADAPT_RESUME:-} ]];then
+            [[ $G1_ADAPT_RESUME =~ ^physx/roll_f200b[a-z0-9_]*/update-[0-9]{6}[.]pt$ ]]
+            sha=$(cut -d' ' -f1 "${G1_ADAPT_RESUME%.pt}.sha256")
+            [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
+            extra+=(-e "G1_ADAPT_RESUME=$sha" -v "$PWD/$G1_ADAPT_RESUME:$here/resume.pt:ro")
+        fi
+    fi
     if [[ $arm == early || $arm == early_noise ]];then
         parent=${G1_EARLY_UPDATE:?}
         test -s "$parent"
@@ -83,5 +94,9 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONFAULTHAN
 entry=$1; shift
 exec /isaac-sim/python.sh -Bu "code/physx/$entry.py" "$@"
 EOS
+if [[ ${G1_ADAPT:-} == f200b ]];then
+    echo "Local adaptation returned. Inspect its log and the last sealed checkpoint." >&2
+    exit 1
+fi
 test -s "$out/sample.json"
 du -sh "$out"

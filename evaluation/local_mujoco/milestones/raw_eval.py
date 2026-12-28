@@ -31,6 +31,7 @@ def trial(args, *, theta=None, variant="", command_delay=False):
     recipe=Path(model)/'residual.json'
     fingerprint=policy.model_info['export_json']['sha256']
     feedback_error=0.
+    replay=[] if os.environ.get("G1_F200B_PROBE")=="1" else None
     preproject=None
     forecast=None
     if recipe.is_file():
@@ -87,6 +88,11 @@ def trial(args, *, theta=None, variant="", command_delay=False):
                 assert np.isfinite(action).all()
                 feedback_error=max(feedback_error,float(abs(action-policy.prev).max()))
                 assert feedback_error<1.e-5
+                if replay is not None and (t==0 or t%100==50):
+                    # Small, deterministic sample of inputs seen by the deployed graph.
+                    replay.append((t,policy.last_actor_input[0,:768].copy(),
+                                   policy.last_encoder_input[0].copy(),joint.copy(),ctx[0].copy(),
+                                   raw.copy(),action.copy()))
                 policy.prev=action
             return policy.prev
         policy.action=adapted
@@ -251,6 +257,10 @@ def trial(args, *, theta=None, variant="", command_delay=False):
     if command_delay:
         record["control_delay_ticks"]=delays
     extra_arrays={} if preproject is None else dict(preproject=np.asarray(preproject))
+    if replay is not None:
+        assert recipe.is_file() and replay and model.startswith('gpu1_f200b_')
+        keys=('decision','body','depth','joint','context','mean','action')
+        extra_arrays.update({'sample_'+key:np.asarray(items) for key,items in zip(keys,zip(*replay))})
     if actor_imu is not None:
         extra_arrays["actor_imu"]=np.asarray(actor_imu)
     np.savez_compressed(path,**extra_arrays,root=root[:stepcount],

@@ -11,7 +11,7 @@ class ObservedFeedback(torch.nn.Module):
     def __init__(self,actor,folder):
         super().__init__()
         folder = Path(folder)
-        self.actor = actor
+        self.backbone = actor
         self.feedback,_,recipe,path = prepare(folder)
         record = json.loads((path/'feedback.json').read_text())
         assert recipe['base']==record['base_sha256']=='8cb6d411c41db75a2263ee070162842b734aed4044499f8f46648480d06cbc34'
@@ -25,6 +25,11 @@ class ObservedFeedback(torch.nn.Module):
         self.first = None
         self.ticks = None
         self.history = []
+
+    @property
+    def actor(self):
+        # The native PPO diagnostics compare the last linear head before and after a step.
+        return self.backbone.actor
 
     def forward(self,body,depth):
         signal = body[:,:768]
@@ -48,7 +53,7 @@ class ObservedFeedback(torch.nn.Module):
                                signal[:,69],memory[:,1].double()*.02),dim=1)
         q = self.nominal+signal[:,275:304].double()
         dq = signal[:,507:536].double()/.05
-        return self.feedback(self.actor(signal,depth),q,context,dq)
+        return self.feedback(self.backbone(signal,depth),q,context,dq)
 
     def take(self,steps):
         assert len(self.history)==steps

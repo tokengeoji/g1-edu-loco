@@ -136,7 +136,7 @@ def prepare(folder):
     return net,rounded,recipe,model
 
 
-def build(folder):
+def build(folder, frozen=None):
     net,rounded,recipe,model=prepare(folder)
     theta=net.theta.numpy()
     scale=net.scale.numpy()
@@ -155,9 +155,13 @@ def build(folder):
         inputs['velocity']=rng.uniform(-15.,15.,(n,29))
     tensors=tuple(torch.from_numpy(v) for v in inputs.values())
     onnx_path=model/'feedback.onnx'
-    torch.onnx.export(net,tuple(v[:1] for v in tensors),onnx_path,opset_version=17,
-        input_names=list(inputs),output_names=['action'],
-        dynamic_axes={k:{0:'batch'} for k in (*inputs,'action')})
+    if frozen is None:
+        torch.onnx.export(net,tuple(v[:1] for v in tensors),onnx_path,opset_version=17,
+            input_names=list(inputs),output_names=['action'],
+            dynamic_axes={k:{0:'batch'} for k in (*inputs,'action')})
+    else:
+        # An existing immutable correction graph must pass the same 2,048 numerical checks.
+        onnx_path.write_bytes(Path(frozen).read_bytes())
     onnx.checker.check_model(str(onnx_path))
     opts=ort.SessionOptions()
     opts.intra_op_num_threads=opts.inter_op_num_threads=1
