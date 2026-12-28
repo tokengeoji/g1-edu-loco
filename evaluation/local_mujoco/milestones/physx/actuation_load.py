@@ -23,6 +23,8 @@ def one(z,hw):
     target = np.clip(z['control'][:,7:36],lo,hi)
     if 'rate_targets' in z:
         target=z['rate_targets'][1:]
+    if 'issued_targets' in z:
+        target=z['issued_targets']
     lag = np.array(meta.get('control_delay_ticks',[0]*len(target)))
     ticks = np.arange(1,len(q))
     step = ticks//factor

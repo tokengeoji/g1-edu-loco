@@ -47,10 +47,14 @@ def changes(d):
 
 
 def compare_one(n,mode='slew'):
-    assert mode in ('slew','first3')
+    assert mode in ('slew','first3','reserve')
     here=Path('pilots')/f'gpu1_f200b_{n}_{mode}'
     parent=Path('pilots')/(f'gpu1_f200b_{n}' if n else 'gpu1_physxfit_200')
     assert read(here/'checkpoint.json')['parent_model']==parent.name
+    if mode=='reserve':
+        parent=Path('pilots')/f'gpu1_f200b_{n}_first3'
+        assert read(here/'checkpoint.json')['target_limiter']=='pd-at-issue'
+        assert (here/'source/startup_frames.py').read_bytes()==(parent/'source/startup_frames.py').read_bytes()
     for k in ['feedback.onnx','exported/actor.onnx','exported/0-depth_encoder.onnx','residual.json','params/env.yaml']:
         assert (here/here.name/k).read_bytes()==(parent/parent.name/k).read_bytes()
     assert (here/'source/matrix_50.json').read_bytes()==(parent/'source/matrix_50.json').read_bytes()

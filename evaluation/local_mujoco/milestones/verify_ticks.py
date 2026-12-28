@@ -49,6 +49,15 @@ def check_episode(z, r, totals, detail=None, *, landing_distance=1.):
         require(np.allclose(np.linalg.norm(a[:,3:],axis=1),1.,rtol=0,atol=1.e-5),'projected gravity')
         totals['actor_imu_ticks'] += len(a)
     rate_test=r['model'].startswith('gpu1_f200b_') and r['model'].endswith('_slew')
+    issue_test=r['model'].startswith('gpu1_f200b_') and r['model'].endswith('_reserve')
+    require(issue_test==('issued_targets' in z)==(r.get('target_limiter')=='pd-at-issue'),'PD issue identity')
+    if issue_test:
+        shapes.update(initial_pd=(2,29),issued_targets=(len(u),29))
+        low,high=z['bounds'][2:4]
+        issued=z['issued_targets']
+        require((issued>=low).all() and (issued<=high).all(),'PD command range')
+        totals['pd_issues']+=len(issued)
+        totals['infeasible_axes']+=r['infeasible_axes']
     require(rate_test==('rate_targets' in z)==(r.get('target_limiter')=='position-and-slew'),
             'command limiter identity')
     if rate_test:
@@ -75,7 +84,7 @@ def check_episode(z, r, totals, detail=None, *, landing_distance=1.):
         require(np.array_equal(z['sample_body'][:,45:48],z['actor_imu'][ix,3:]), 'sampled gravity')
         de = z['sample_depth'][:,-1].mean((1,2))
         initial=np.full_like(de,de[0])
-        first3=r['model'].endswith('_first3')
+        first3=r['model'].endswith('_first3') or issue_test
         require(first3==('startup_images' in z)==(r.get('startup')=='median-three-exposures'),'startup mode')
         if first3:
             a=z['startup_images']

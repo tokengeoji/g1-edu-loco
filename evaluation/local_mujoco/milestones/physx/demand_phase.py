@@ -22,6 +22,8 @@ def phase(z, hw, detail):
     target=np.clip(z['control'][:,7:36],lo,hi)
     if 'rate_targets' in z:
         target=z['rate_targets'][1:]
+    if 'issued_targets' in z:
+        target=z['issued_targets']
     # Index t receives the torque for step t+1 (one-based sequential support timestamps).
     t=np.arange(1,len(q))
     t=t[z['control'][t//4,1]>0]

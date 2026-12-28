@@ -42,6 +42,9 @@ def control_test(d,n,phase,variant):
             meta.update(category='OFFLINE_RATE_CHECK',target_limiter='position-and-slew')
         else:
             meta.update(category='OFFLINE_STARTUP_CHECK',startup='median-three-exposures')
+            if variant=='reserve':
+                meta.update(category='OFFLINE_PD_ISSUE',target_limiter='pd-at-issue',
+                            position_noise_rad=.01,velocity_noise_rad_s=.5)
         save(src/'meta.json',meta)
         save(d/'checkpoint.json',meta)
     elif phase=='check':
@@ -58,7 +61,7 @@ def control_test(d,n,phase,variant):
 def run(d,n,variant,phase):
     torch.set_num_threads(1)
     assert n>=0 and n%50==0 and d==Path(f'pilots/gpu1_f200b_{n}_{variant}')
-    if variant in ('slew','first3'):
+    if variant in ('slew','first3','reserve'):
         return control_test(d,n,phase,variant)
     assert n>=50 and variant in {'actor','encoder'}
     parents = {i:parent(i) for i in [0,n]}

@@ -35,7 +35,7 @@ def trial(args, *, theta=None, variant="", command_delay=False):
     preproject=None
     forecast=None
     startup=None
-    if model.startswith('gpu1_f200b_') and model.endswith('_first3'):
+    if model.startswith('gpu1_f200b_') and model.endswith(('_first3','_reserve')):
         from startup_frames import FirstThree
         startup=FirstThree()
         images=[]
@@ -153,6 +153,13 @@ def trial(args, *, theta=None, variant="", command_delay=False):
     lag=np.random.default_rng(seed+4309)
     previous=d.qpos[r.qidx].copy()
     rate_test=model.startswith('gpu1_f200b_') and model.endswith('_slew')
+    issue_test=model.startswith('gpu1_f200b_') and model.endswith('_reserve')
+    if issue_test:
+        from issue_bound import constrain
+        assert profile==1 and not command_delay
+        initial_pd=np.stack([d.qpos[r.qidx],d.qvel[r.vidx]])
+        issued=[]
+        infeasible=0
     if rate_test:
         assert profile==1 and not command_delay
         held_targets=[previous.copy()]
@@ -171,6 +178,11 @@ def trial(args, *, theta=None, variant="", command_delay=False):
                 flat_ticks+=1; vflat+=float(velocity[0]);vmae+=abs(float(velocity[0])-cmd)
         pstream.append([t,cmd,fid,ts,*velocity,*target,*policy.prev])
         commanded=np.clip(target,r.limits.lower,r.limits.upper)
+        if issue_test:
+            commanded,bad=constrain(commanded,d.qpos[r.qidx],d.qvel[r.vidx],r.limits.lower,r.limits.upper,
+                                     r.kp,r.kd,r.limits.effort)
+            issued.append(commanded.copy())
+            infeasible+=int(bad.sum())
         if rate_test:
             commanded=r.limits.limit_position_commands(target,previous,.02)
             held_targets.append(commanded.copy())
@@ -274,6 +286,10 @@ def trial(args, *, theta=None, variant="", command_delay=False):
     if command_delay:
         record["control_delay_ticks"]=delays
     extra_arrays={} if preproject is None else dict(preproject=np.asarray(preproject))
+    if issue_test:
+        record['target_limiter']='pd-at-issue'
+        record['infeasible_axes']=infeasible
+        extra_arrays.update(initial_pd=initial_pd,issued_targets=np.asarray(issued))
     if startup is not None:
         assert len(images)==3
         record['startup']='median-three-exposures'

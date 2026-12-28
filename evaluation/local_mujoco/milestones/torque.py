@@ -23,6 +23,25 @@ def replay(d):
                 q,dq,tau=np.split(z['state'],3,axis=1)
                 lo,hi,_,cap=z['bounds'][2:]
                 targets=np.clip(z['control'][:,7:36],lo,hi)
+                if 'issued_targets' in z:
+                    require(d.name.endswith('_reserve') and r['hz']==200 and 'control_delay_ticks' not in r,
+                            'PD test conditions')
+                    first=z['initial_pd']
+                    x=np.vstack([first[0],q[3::4]])[:len(targets)]
+                    v=np.vstack([first[1],dq[3::4]])[:len(targets)]
+                    # Recompute by clamping torque, not by repeating the interval implementation.
+                    limit=cap-(kd*.5+kp*.01)
+                    demand=kp*(targets-x)-kd*v
+                    clipped=np.clip(demand,-limit,limit)
+                    projected=targets+(clipped-demand)/kp
+                    issued=z['issued_targets']
+                    np.testing.assert_allclose(issued,np.clip(projected,lo,hi),rtol=0,atol=2.e-6)
+                    require(int((abs(kp*(issued-x)-kd*v)>limit+2.e-5).sum())==r['infeasible_axes'],
+                            'infeasible command count')
+                    targets=issued
+                    np.testing.assert_allclose(tau[0],np.clip(kp*(issued[0]-first[0])-kd*first[1],-cap,cap),
+                                               rtol=0,atol=2.e-5)
+                    ticks+=1
                 rate_test=r.get('target_limiter')=='position-and-slew'
                 require(rate_test==d.name.endswith('_slew')==('rate_targets' in z),'rate test identifier')
                 if rate_test:
