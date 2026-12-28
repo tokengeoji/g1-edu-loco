@@ -27,7 +27,20 @@ im=$(docker inspect -f '{{.Image}}' "${G1_ISAAC_CONTAINER:?}")
 test "$im" = "$(docker image inspect -f '{{.Id}}' "${G1_ISAAC_IMAGE:?}")"
 mkdir -m700 "$out"
 here=/workspace/local-eval/milestones
-docker run --rm --network none --pull never --gpus device=0 --shm-size=2g -u 0 -i -w "$here" \
+extra=()
+arm=${G1_PPO_ARM:-}
+if [[ -n "$arm" ]];then
+    [[ $entry == ppo_batch && $n == 1250 && $windows == 2 && $seed =~ ^3100[34]$ && $arm =~ ^(parent|pooled|by_direction)$ ]]
+    extra=(-e "G1_PPO_ARM=$arm")
+    if [[ "$arm" != parent ]];then
+        for f in gpu1_ppo_1250_{a,b}_{batch,ticks}{0,1}.npz;do
+            if [[ -s "upload/$f" ]];then
+                extra+=(-v "$PWD/upload/$f:$here/upload/$f:ro")
+            fi
+        done
+    fi
+fi
+docker run "${extra[@]}" --rm --network none --pull never --gpus device=0 --shm-size=2g -u 0 -i -w "$here" \
  -e NVIDIA_DRIVER_CAPABILITIES=all -e ACCEPT_EULA=Y -e OMNI_KIT_ACCEPT_EULA=YES -e OMNI_KIT_ALLOW_ROOT=1 \
  -v "$PWD/physx:$here/physx:ro" -v "$PWD/$out:$here/output" \
  -v "$PWD/physx/lib/stair-model:/workspace/stair-model:ro" \

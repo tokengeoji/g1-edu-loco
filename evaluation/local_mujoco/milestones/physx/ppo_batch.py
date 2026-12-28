@@ -85,6 +85,43 @@ def materials(h, env, offset):
     return hashlib.sha256(full.numpy().tobytes()).hexdigest()
 
 
+def local_step(arm,m,h,actor,critic,scale,opt,ref,out):
+    """Single isolated update from two previously captured rollouts, each cut at 420 decisions."""
+    from ppo_direction import load_window, normalize
+    assert m['update']==1250 and arm in ('parent','pooled','by_direction')
+    info = dict(arm=arm,parent=m['checkpoint_sha256'],minibatch_seed=427011)
+    if arm!='parent':
+        windows = [load_window(Path('physx')/('roll_u1250'+d),i,m) for i in (0,1) for d in ('a','b')]
+        assert [w[2]['seed'] for w in windows]==[31001,31002]*2
+        # Keep the original 14-lane likelihood replay shape and the original per-window GAE.
+        z = {k:torch.cat([w[0][k] for w in windows]) for k in windows[0][0]
+             if torch.is_tensor(windows[0][0][k]) and k!='body_history'}
+        z['body_history'] = z['critic_input'][:,:768]
+        masks = {d:torch.cat([w[1][d] for w in windows]) for d in ('up','down')}
+        # Two independently reset sequences cannot be treated as one continuous clock.
+        # Replay with the original 14-lane shape only to verify the pre-update likelihood.
+        from simulation.isaaclab.stair_train import distribution
+        with torch.no_grad():
+            for window,_,_ in windows:
+                logits = [distribution(actor,scale,window,slice(t,t+14)).log_prob(window['raw_action'][t:t+14])
+                          for t in range(0,len(window['reward']),14)]
+                torch.testing.assert_close(torch.cat(logits),window['old_log_prob'],rtol=0.,atol=3.e-4)
+        if arm=='by_direction':
+            z['advantage'] = normalize(z['advantage'],masks,True)
+        torch.manual_seed(info['minibatch_seed'])
+        stats = h.ppo_update(actor,critic,scale,opt,z,official_reference=ref,anchor_coef=h.ANCHOR_COEF)
+        assert stats['optimizer_steps']==20 and stats['post_update_exact_kl']<=m['target_kl']
+        info['stats'] = {key:stats[key] for key in (
+            'optimizer_steps','pre_update_log_prob_max_abs_error','mean_action_std','post_update_exact_kl',
+            'ratio_clip_fraction','learning_rate','critic_lr','policy_loss','value_loss','entropy')}
+        info['retries'] = len(stats['rejected_ppo_candidates'])
+        info['decisions'] = len(z['reward'])
+        assert info['decisions']==23520
+    info.update(actor=h.actor_digest(actor.state_dict()),critic=h.actor_digest(critic.state_dict()),
+                scale=h._scale_hash(scale))
+    return info
+
+
 def run(out, m, windows, seed):
     from simulation.isaaclab import stair_hiking as h
     from simulation.isaaclab.stair_policy import load_config
@@ -109,6 +146,14 @@ def run(out, m, windows, seed):
     saved = torch.load('input.pt',map_location='cpu',weights_only=True)
     assert saved['metrics']['update'] == m['update']
     critic, scale, opt, ref, previous = h.state_from_release(actor,m,saved)
+    arm = os.environ.get('G1_PPO_ARM')
+    if arm:
+        test = local_step(arm,m,h,actor,critic,scale,opt,ref,out)
+        if seed==31003 and arm!='parent':
+            torch.save(dict(step=test,mean_policy=actor.state_dict(),critic=critic.state_dict(),
+                            log_std=scale.detach(),optimizer=opt.state_dict()),out/'probe.pt')
+        print('UPDATED',test,flush=True)
+        torch.cuda.empty_cache()
     env = StairVectorEnv(courses,load_config(h.MODEL),USD,'cuda:0',tracker_factory=h.SequentialTracker,
                          camera_factory=lambda cfg,n,dev:RaycastStereo(n,cfg,dev,courses))
     env.camera.env = env
@@ -133,6 +178,10 @@ def run(out, m, windows, seed):
                 links=env.terrain_sensor_links,terrain=[(s,i) for s,i,_ in env.contact_views],
                 lanes_y=env.lanes_t.tolist(),lanes_z=env.lane_z_t.tolist(),joints=env.joints.names,
                 windows=[])
+    if arm:
+        info['test'] = test
+        info['initial'] = {k:env.state[k].tolist() for k in ('q','dq','root')}
+        info['initial']['speeds'] = env.speed_t.tolist()
     print('READY local training data collector',m['update'],lanes,seed,flush=True)
     for i in range(windows):
         batch, raw = collector.collect(critic,scale,actor,steps=420)

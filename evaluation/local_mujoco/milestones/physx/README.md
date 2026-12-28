@@ -69,3 +69,15 @@ python3 -B "$G1_MILESTONE_CODE/physx/ppo_contacts.py" boundary/gpu1_u1250/after1
 ```
 
 첫 두 명령은 기존 관측·보상·자동 초기화를 사용해 레인당 420결정인 두 구간을 각각 수집한다. 세 번째는 구간별로 각각 독립된 부모 상태에서 두 가지 정규화를 대조한다. 두 자료를 마지막 인자로 받으면 앞쪽 구간 수와 시드는 사용하지 않는다. 마지막 검산은 시간 순서와 하중·구동기·보상 검증용이다. 원자료를 복원할 때 시드 순서에 맞춰 a와 b를 구분하고 파일명의 gpu1_ppo_번호_문자_ 접두사를 제거한다. U1200 첫 시드는 원래 깊이 배열을, 나머지는 같은 바이트의 프레임을 한 번씩만 저장한 배열과 복원 인덱스를 사용한다. 두 방식을 모두 지원한다.
+
+### 고정 부모에서 한 번 갱신한 뒤 새 궤적 비교
+
+U1250의 a와 b를 복원한 경우에만 실행한다. 원본 명령과 물성 범위, 관측 잡음 및 다리 비용을 유지한다. 아래에는 한 시드의 예를 적었다.
+
+```bash
+G1_PPO_ARM=parent bash "$G1_MILESTONE_CODE/physx/ppo_batch.sh" roll_u1250c 1250 2 31003
+G1_PPO_ARM=pooled bash "$G1_MILESTONE_CODE/physx/ppo_batch.sh" roll_u1250d 1250 2 31003
+G1_PPO_ARM=by_direction bash "$G1_MILESTONE_CODE/physx/ppo_batch.sh" roll_u1250e 1250 2 31003
+```
+
+학습 자료는 a와 b의 원본 파일명 또는 같은 자료를 가리키는 상대 심볼릭 링크로 준비한다. 업로드용 파일을 별도 디렉터리에 두면 해당 파일만 읽기 전용으로 연결한다. 두 번째 시드 31004의 실행 f·g·h에는 각각 by_direction·pooled·parent를 배정한다. i는 31003 parent의 반복이다. 마지막에 python3 -B "$G1_MILESTONE_CODE/physx/ppo_closed.py"로 검산한다. 시험용 가중치는 원격 복구용 체크포인트로 사용하지 않는다.
