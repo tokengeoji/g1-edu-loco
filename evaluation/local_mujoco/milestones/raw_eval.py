@@ -35,7 +35,7 @@ def trial(args, *, theta=None, variant="", command_delay=False):
     preproject=None
     forecast=None
     startup=None
-    if model.startswith('gpu1_f200b_') and model.endswith(('_first3','_reserve')):
+    if model.startswith('gpu1_f200b_') and model.endswith(('_first3','_reserve','_median_slew')):
         from startup_frames import FirstThree
         startup=FirstThree()
         images=[]

@@ -84,7 +84,7 @@ def check_episode(z, r, totals, detail=None, *, landing_distance=1.):
         require(np.array_equal(z['sample_body'][:,45:48],z['actor_imu'][ix,3:]), 'sampled gravity')
         de = z['sample_depth'][:,-1].mean((1,2))
         initial=np.full_like(de,de[0])
-        first3=r['model'].endswith('_first3') or issue_test
+        first3=r['model'].endswith(('_first3','_median_slew')) or issue_test
         require(first3==('startup_images' in z)==(r.get('startup')=='median-three-exposures'),'startup mode')
         if first3:
             a=z['startup_images']
