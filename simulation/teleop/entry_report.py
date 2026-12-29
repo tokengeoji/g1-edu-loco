@@ -79,7 +79,8 @@ def stopped_report(rows, count=100):
             or set(f)-set("0123456789abcdef")) for f in fingerprints):
         raise ValueError('different policies, controls or judges')
     for r in rows:
-        if (r['variant'] not in ('settled','balanced','public','u346','public_limit','u346_limit') or r['direction'] not in ('UP','DOWN')
+        if (r['variant'] not in ('settled','balanced','public','u346','public_limit','u346_limit',
+                                'hip_only','ankle_only') or r['direction'] not in ('UP','DOWN')
                 or not 1 <= r['index'] <= count or r['speed'] not in (.45,.50,.55)
                 or type(r['safe']) is not bool or type(r['ordinary']) is not bool
                 or r['safe'] != (r['reason']=='safe')):
@@ -127,7 +128,7 @@ def stopped_report(rows, count=100):
         if r.get('evaluation_sha256') and (r['safe'] or 'torque_error_nm' in r) and not (
                 0. <= r['torque_error_nm'] <= 1.e-8 and r['brake_ticks'] >= 0
                 and 0. <= r['brake_max_nm'] <= 15.+1.e-8 and 'trip_tick' not in r
-                and (r['variant']=='settled' or (r['brake_ticks']==0 and r['brake_max_nm']==0.))):
+                and (r['variant'] in ('settled','ankle_only') or (r['brake_ticks']==0 and r['brake_max_nm']==0.))):
             raise ValueError('unverified ankle torque')
     if not groups:
         raise ValueError('no trials')
@@ -188,11 +189,20 @@ def stopped_report(rows, count=100):
                 m['body_contacts'] = Counter(
                     r['trip_body']+' '+r['trip_geom'] for r in trials if 'trip_body' in r)
             base = groups.get(('balanced',)+spec[1:])
-            if base and spec[0]=='settled':
+            if base and spec[0] in ('settled','hip_only','ankle_only'):
                 m['paired_vs_balanced'] = Counter(
                     ('both' if r['safe'] else 'lost') if base[di,r['index']]['safe']
                     else ('gained' if r['safe'] else 'neither') for r in trials)
-            if result['probe']!='none':
+            if result['probe']=='depth60':
+                ages = Counter()
+                for r in trials:
+                    bins = {int(k):v for k,v in r['image_age_ms'].items()}
+                    if (r['depth_hz']!=60 or set(bins)-{20,25,30} or not bins
+                            or any(type(n) is not int or n<=0 for n in bins.values())):
+                        raise ValueError('unexpected camera timing')
+                    ages.update(bins)
+                m['image_age_ms'] = ages
+            elif result['probe']!='none':
                 field = 'pitch_deg' if result['probe']=='mount' else 'friction'
                 m[field] = {v:dict(n=sum(r[field]==v for r in trials),
                                    safe=sum(r[field]==v and r['safe'] for r in trials))

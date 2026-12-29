@@ -70,7 +70,7 @@ def verify_effort(z, row, entry):
     minimum = np.minimum(0., (lo[25:]+RESERVE-q[:,25:])/HORIZON)
     maximum = np.maximum(0., (hi[25:]-RESERVE-q[:,25:])/HORIZON)
     brake = np.zeros_like(q)
-    if entry.variant == 'settled':
+    if entry.variant in ('settled','ankle_only'):
         change = np.clip(dq[:,25:],minimum,maximum)-dq[:,25:]
         brake[:,25:] = np.clip(EXTRA_KD*change, -MAX_BRAKE, MAX_BRAKE)
     effort = kp*(target-q)-kd*dq

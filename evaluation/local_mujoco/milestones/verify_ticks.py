@@ -24,11 +24,16 @@ def match(actual, expected, field):
                 np.allclose(actual, expected, rtol=0, atol=1e-8), field)
 
 
-def check_episode(z, r, totals, detail=None, *, landing_distance=1., approach=None, approach_speed=.30):
+def check_episode(z, r, totals, detail=None, *, landing_distance=1., approach=None,
+                  approach_speed=.30, depth60=False):
     require(landing_distance >= 1. and np.isfinite(landing_distance), "minimum landing distance")
     require(json.loads(str(z.pop('record'))) == r, 'record')
     hz, depth, steps, n = (r[k] for k in ('hz', 'depth', 'steps', 'n'))
-    require((hz, depth, r['delay']) == [(500, 30, 0.), (200, 50, .02)][r['profile']], 'profile')
+    if depth60:
+        require(approach is not None and (r['profile'],hz,depth,r['delay'])==(1,200,60,.02),
+                '60 Hz approach profile')
+    else:
+        require((hz, depth, r['delay']) == [(500, 30, 0.), (200, 50, .02)][r['profile']], 'profile')
     horizon = hz * (35 if n == 10 else 14)
     require(0 < steps <= horizon and r['di'] in ('UP', 'DOWN'), 'duration or direction')
     match(r['duration'], steps / hz, 'duration')

@@ -68,6 +68,20 @@ python3 simulation/teleop/entry_report.py --stopped "$out/paired.jsonl" > "$out/
 
 [정지 전환 2차 검증](../../docs/experiments/2026-12-27-stairs/stop_switch_v2_20261229.md)에서는 양다리가 벌어질 때 고관절 보정을 줄였다. 도착 평지에서는 온라인 판정상 1.10 m까지 걸은 뒤 실제 발 지지 기준으로 1 m 이상 전진했는지 별도 확인했다.
 
+<a id="stair-timing"></a>
+
+## 고관절과 발목을 분리하고 영상 주기를 바꾸는 무인 진단
+
+위와 같은 Linux 개발 PC에서 저장소 루트를 기준으로 실행한다. 네 방식 모두 U346과 F200을 그대로 사용한다. `hip_only`는 추가 고관절 목표 조절만, `ankle_only`는 추가 발목 감쇠만 켠다. 두 진단은 0.50 m/s에서만 허용하며 키보드로 선택할 수 없다.
+
+```bash
+out=$(mktemp -d)
+./simulation/teleop/entry_test.sh 100 balanced hip_only ankle_only settled --probe depth60 > "$out/timing.jsonl" &&
+python3 simulation/teleop/entry_report.py --stopped "$out/timing.jsonl" > "$out/summary.json"
+```
+
+정책 50 Hz와 최소 영상 지연 20 ms를 유지하면서 모의 촬영 주기를 60 Hz로 바꾼다. 표준 50 Hz 촬영은 `--probe depth60`을 생략한다. 계단 명령에 0~20 ms 지연도 추가하려면 시험 명령의 출력 리디렉션 앞에 `--delay`를 붙인다. 각 조건을 독립적으로 집계한다. [측정값과 전이 한계](../../docs/experiments/2026-12-27-stairs/stop_timing_20261229.md)
+
 <a id="stair-references"></a>
 
 ## 같은 정지 자세에서 정책과 목표각 제한을 분리하는 시험

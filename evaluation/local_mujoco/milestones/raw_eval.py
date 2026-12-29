@@ -32,6 +32,13 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
     random.seed(seed);np.random.seed(seed)
     hw=json.load(open(f'after{profile}/hardware.json'))
     hz,depth=hw['physics_hz'],hw['depth_hz']
+    sample_at_60 = getattr(entry,'probe',None)=='depth60'
+    if sample_at_60:
+        if (profile,hz,depth)!=(1,200,50):
+            raise ValueError('unexpected depth test profile')
+        depth=60
+        trip_log['depth_hz']=depth
+        trip_log['image_age_ms']={}
     delay=.020 if profile==1 else 0.
     if model not in cache: cache[model]=rollout.StairPolicy(model,config_path=cfg,verify_public_sha256=False)
     policy=cache[model]
@@ -219,7 +226,18 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
             # Last sample of each eight-entry history as actually given to the Actor.
             obs=policy.last_actor_input[0]
             actor_imu.append(np.concatenate((obs[21:24],obs[45:48])))
-        if profile==1: assert abs(ts-max(0,(t-1)*.02))<1e-7,(ts,t)
+        if sample_at_60:
+            # Validate each consumed frame, including episodes stopped by a guard.
+            # Capture on the first 5 ms tick at or beyond a 1/60 s deadline.
+            cutoff=max(0., t/50.-delay)
+            if (fid!=math.floor(cutoff*depth+1e-9) or
+                    abs(ts-math.ceil(fid*hz/depth)/hz)>1e-7):
+                raise ValueError('unexpected camera frame or timestamp')
+            if t>0:
+                ages=trip_log['image_age_ms']
+                age=int(round((t/50.-ts)*1000))
+                ages[age]=ages.get(age,0)+1
+        elif profile==1: assert abs(ts-max(0,(t-1)*.02))<1e-7,(ts,t)
         else: assert -.00001 <= d.time-ts < .034
         if cmd>0:
             cmd_ticks+=1;vsum+=float(velocity[0])

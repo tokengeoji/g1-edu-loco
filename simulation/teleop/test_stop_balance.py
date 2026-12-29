@@ -180,6 +180,18 @@ class StopReport(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 stopped_report([dict(pair[0],**change),pair[1]], count=1)
 
+    def test_camera_ages_do_not_merge_with_nominal_depth(self):
+        pair = [dict(r,probe="depth60",depth_hz=60,image_age_ms={"20":2,"25":1,"30":2})
+                for r in (self.good,self.down)]
+        reports = stopped_report([self.good,self.down]+pair,count=1)
+        self.assertEqual(len(reports), 2)
+        result = next(r for r in reports if r["probe"]=="depth60")
+        self.assertEqual(result["DOWN"]["image_age_ms"], {20:2,25:1,30:2})
+        for change in (dict(depth_hz=50),dict(image_age_ms={"15":1}),
+                       dict(image_age_ms={}),dict(image_age_ms={"25":-1})):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                stopped_report([pair[0],dict(pair[1],**change)], count=1)
+
 
 class AnkleBrake(unittest.TestCase):
     def test_pacing_uses_the_same_rule_for_both_legs(self):

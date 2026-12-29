@@ -37,6 +37,7 @@ def evaluation_digest():
 
 
 REFERENCES = ('public','u346','public_limit','u346_limit')
+STOPPED = ('balanced','settled','hip_only','ankle_only')
 
 
 class Blocked(RuntimeError):
@@ -179,7 +180,7 @@ class Settled(Trial):
         self.trip_log = self.log
         if variant in ('public_limit','u346_limit'):
             self.log.update(limited_cycles=0, max_projection_rad=0.)
-        self.brake_ankles = balance.ankle_torque if variant == 'settled' else None
+        self.brake_ankles = balance.ankle_torque if variant in ('settled','ankle_only') else None
 
     def episode(self, ep):
         # The same generated start is used for both directions of a new pair.
@@ -287,7 +288,7 @@ class Settled(Trial):
         return corrected
 
     def stair_target(self, tick, r, target, previous, initial_depth=None):
-        if self.variant == 'settled':
+        if self.variant in ('settled','hip_only'):
             adjusted = balance.damp_retraction(target, r.data.qpos[r.qidx], r.data.qvel[r.vidx])
             if self.speed != .50:
                 adjusted = balance.pace_target(adjusted,self.speed,initial_depth,r.limits.lower,r.limits.upper)
@@ -301,7 +302,7 @@ def run(case):
     variant, di, index, options = case
     reference = variant in REFERENCES
     model = 'gpu1_'+variant.split('_')[0] if reference else MODEL
-    controlled = reference or variant in ('balanced','settled')
+    controlled = reference or variant in STOPPED
     trial = Settled(variant, **options) if controlled else Trial(variant)
     log = trial.log
     log.update(variant=variant, direction=di, index=index, ordinary=False, safe=False)
@@ -335,7 +336,8 @@ def run(case):
         prefix = None if variant=='standing' else (trial.stop,trial.switch,trial.start)
         check_episode(dict(z),row,Counter(),approach=prefix,
                       landing_distance=trial.landing_distance if controlled else 1.,
-                      approach_speed=balance.APPROACH if controlled else .30)
+                      approach_speed=balance.APPROACH if controlled else .30,
+                      depth60=controlled and trial.probe=='depth60')
         if controlled:
             log.update(balance.verify_rest(z, trial.switch, trial.stop, trial.dwell, row))
             log.update(balance.verify_effort(z, row, trial))
@@ -356,14 +358,14 @@ if __name__ == '__main__':
     OUT.mkdir(parents=True,exist_ok=True)
     parser = argparse.ArgumentParser()
     parser.add_argument('count', type=int)
-    parser.add_argument('variants', nargs='+', choices=('moving','stop','pause','standing','slew','balanced','settled',*REFERENCES))
+    parser.add_argument('variants', nargs='+', choices=('moving','stop','pause','standing','slew',*STOPPED,*REFERENCES))
     parser.add_argument('--panel', type=int, default=0)
     parser.add_argument('--speed', type=float, choices=(.45,.50,.55), default=.50)
     parser.add_argument('--jitter', action='store_true')
     timing = parser.add_mutually_exclusive_group()
     timing.add_argument('--delay', action='store_true')
     timing.add_argument('--stamped-delay', action='store_true')
-    parser.add_argument('--probe', choices=('none','mount','traction'), default='none')
+    parser.add_argument('--probe', choices=('none','mount','traction','depth60'), default='none')
     args = parser.parse_args()
     if not 1 <= args.count <= 100 or not 0 <= args.panel < 1000000 or len(set(args.variants))!=len(args.variants):
         parser.error('invalid count, panel or duplicate variant')
@@ -374,8 +376,10 @@ if __name__ == '__main__':
     delayed = args.delay or args.stamped_delay
     opts = dict(panel=args.panel, speed=args.speed, jitter=args.jitter, delay=delayed,
                 stamped=args.stamped_delay, probe=args.probe)
-    if (args.panel or args.jitter or delayed or args.probe!='none' or args.speed!=.50) and set(args.variants)-{'balanced','settled'}:
-        parser.error('extra options require balanced or settled')
+    if (args.panel or args.jitter or delayed or args.probe!='none' or args.speed!=.50) and set(args.variants)-set(STOPPED):
+        parser.error('extra options require a stopped controller')
+    if args.speed!=.50 and set(args.variants).intersection(('hip_only','ankle_only')):
+        parser.error('isolate feedback at 0.50 m/s only')
     cases = [(v,d,i,opts) for i in range(1,args.count+1) for v in args.variants for d in ('UP','DOWN')]
     workers = 2 if references else 8
     with mp.Pool(min(workers,len(cases)),maxtasksperchild=20) as pool:

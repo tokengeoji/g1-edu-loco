@@ -170,6 +170,7 @@ Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-unitree-29/stairs.xml`**을 
 
 | 항목 | 확인한 버전·구성 |
 | --- | --- |
+| [고관절·발목 보정과 영상 주기](../experiments/2026-12-27-stairs/stop_timing_20261229.md) (2026-12-29) | 아래 정지 전환 3차와 같은 MuJoCo 3.2.3 환경에서 모의 촬영 50·60 Hz와 추가 명령 지연을 비교했다. [진단 방법](../../simulation/teleop/README.md#stair-timing) |
 | [공개 Stair·U346·F200 비교](../experiments/2026-12-27-stairs/stop_reference_20261229.md) (2026-12-29) | 정지 전환 3차와 같은 환경이다. [별도 진단 명령](../../simulation/teleop/README.md#stair-references)은 로컬 공개 모델 및 U346 사본을 추가로 검사한다. |
 | [정지 전환 3차 검증](../experiments/2026-12-27-stairs/stop_switch_v3_20261229.md) (2026-12-29) | 아래 정지 전환과 같은 Linux 호스트 및 MuJoCo 3.2.3에서 U346과 F200을 고정했다. 새 400쌍과 명령 지연, 카메라 각도, 마찰, 속도, 제동 시점의 영향을 [무인 시험](../../simulation/teleop/README.md#stopped-stairs)으로 비교했다. |
 | [정지 전환 2차 검증](../experiments/2026-12-27-stairs/stop_switch_v2_20261229.md) (2026-12-29) | 아래와 같은 Linux 호스트·MuJoCo 컨테이너에서 거리와 시드가 다른 출발점 400쌍을 시험했다. [계단 장면과 정지 조작 방법](../../simulation/teleop/README.md#stopped-stairs) |
