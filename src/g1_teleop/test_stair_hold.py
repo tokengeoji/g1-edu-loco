@@ -1,6 +1,6 @@
 # Author: Codex (IIC)
 """No hardware imports, no motion RPCs. Check the physical teleop key path with a fake client."""
-from contextlib import contextmanager, redirect_stdout
+from contextlib import contextmanager, nullcontext, redirect_stdout
 from io import StringIO
 import json
 from pathlib import Path
@@ -13,6 +13,7 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 from . import stair_sensors as sensor
+from . import __main__ as cli
 from .__main__ import TerminalKeys
 from .control import Controller, CONFIRM_SECONDS
 from .test_control import NativeClient
@@ -25,7 +26,7 @@ class ManualHold(unittest.TestCase):
         self.probe = Mock()
         self.probe.return_value.poll.return_value = None
         self.now = 100.
-        self.c = Controller(self.client, clock=lambda: self.now, stair_probe=self.probe)
+        self.c = Controller(self.client, clock=lambda: self.now, stair_probe=self.probe, b0_backend="cpu")
 
     def test_lock_zeroes_and_interrupts_all_modes(self):
         self.c.handle("i")
@@ -44,7 +45,7 @@ class ManualHold(unittest.TestCase):
         self.c.handle("s")
         self.probe.assert_not_called()
         self.c.handle("\r")
-        self.probe.assert_called_once()
+        self.probe.assert_called_once_with(501)
         self.c.handle("b")
         self.c.handle("\r")
         self.assertTrue(self.c.stair_hold)
@@ -55,6 +56,46 @@ class ManualHold(unittest.TestCase):
         self.c.handle("\r")
         self.assertFalse(self.c.stair_hold)
         self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
+
+    def test_delayed_501_requires_fresh_stop_and_confirmation(self):
+        self.client.state = 4
+        self.c.handle("8")
+        self.assertIn("501 진입 미확인", self.c.handle("\r"))
+        self.assertIn("속도 명령 전송 없음", self.c.handle("s"))
+        self.client.state = 501
+        self.c.handle("\r")
+        self.probe.assert_not_called()
+        self.assertIn("B0 계단 정책 진단", self.c.handle("s"))
+        self.c.handle("\r")
+        self.probe.assert_called_once_with(501)
+        self.probe.return_value.poll.return_value = 2
+        self.assertIn("B0 진단 실패", self.c.tick())
+        self.c.handle("i")
+        self.assertTrue(self.c.stair_hold)
+        self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
+
+    def test_terminal_passes_shadow_only_for_confirmed_501(self):
+        def keyboard(controller, *, live):
+            self.assertTrue(live)
+            controller.handle("s")
+            start.assert_not_called()
+            controller.handle("\r")
+
+        for gait, backend in ((501, "cuda"), (802, "cuda"), (501, "cpu"), (501, None)):
+            self.client.state = gait
+            with patch.object(cli, "connect", return_value=(self.client, "sport", gait)), \
+                    patch.object(cli, "live_session_lock", return_value=nullcontext()), \
+                    patch.object(cli, "interact", keyboard), patch.object(cli.subprocess, "Popen") as start, \
+                    patch.object(sys, "stdin"), patch.object(sys, "stdout"):
+                args = ["--interface", "test-nic", "--domain", "7"]
+                if backend:
+                    args.extend(["--b0-backend", backend])
+                with patch.dict(cli.os.environ, {}, clear=True), patch.object(Path, "is_dir", return_value=False):
+                    self.assertEqual(cli.main(args), 0)
+                expected = [sys.executable, "-m", "g1_teleop.stair_sensors", "test-nic", "7"]
+                if gait == 501 and backend:
+                    expected.extend(["--b0-shadow", backend])
+                start.assert_called_once_with(expected, stdin=cli.subprocess.DEVNULL)
 
     def test_aborted_stale_and_changed_fsm(self):
         self.c.handle("s")
@@ -106,6 +147,29 @@ class ManualHold(unittest.TestCase):
 
 
 class HardwareInputs(unittest.TestCase):
+    def test_replay_uses_exact_recording_and_checks_report(self):
+        path = Path("/tmp/stair-input-example/state")
+        report = dict(source="teleop_recording", diagnostic_only=True, motor_commands_sent=0,
+                      backends=dict(depth="cpu", encoder="cpu", actor="cpu", feedback="cpu"),
+                      inference_p95_ms=1.5, inference_max_ms=2.,
+                      transition_verified=False, policy_cycles=94, first_pose_gap_rad=0.1,
+                      first_gap_joint="knee", pd_joint="hip", peak_unclipped_pd_ratio=1.5,
+                      unclipped_pd_over_samples=1, target_step_over_cycles=3)
+        with patch.object(Path, "is_file", return_value=True), patch.object(sensor.subprocess, "run") as run, \
+                redirect_stdout(StringIO()) as out:
+            run.return_value = NS(returncode=0, stdout=json.dumps(report))
+            sensor.replay_b0(path)
+            cmd = run.call_args.args[0]
+            self.assertEqual(cmd[-4:], ["--state", str(path), "--prior", "load"])
+            self.assertNotIn("--live", cmd)
+            self.assertIn("1.50배", out.getvalue())
+            run.return_value.stdout = json.dumps(dict(report, transition_verified=True))
+            with self.assertRaises(ValueError):
+                sensor.replay_b0(path)
+            run.return_value.returncode = 1
+            with self.assertRaises(RuntimeError):
+                sensor.replay_b0(path)
+
     def setUp(self):
         self.msg = NS(mode_pr=0, tick=1, motor_state=[NS(q=0., dq=0., tau_est=0.) for _ in range(29)])
         self.imu = NS(gyroscope=[0., 0., 0.], quaternion=[1., 0., 0., 0.])

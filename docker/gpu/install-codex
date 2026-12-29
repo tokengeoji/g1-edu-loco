@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Author: Codex (IIC)
+# Install the complete official CLI package inside the ARM64 image.
+set -euo pipefail
+version=0.180.0
+sha256=bb96fb69894e0047233cb116a231cb14048c48245dd3a78cc4133925e5c580d8
+url="https://github.com/openai/codex/releases/download/rust-v$version/codex-package-aarch64-unknown-linux-musl.tar.gz"
+target="${DESTDIR:-}/opt/codex-$version"
+link="${DESTDIR:-}/usr/local/bin/codex"
+
+[[ $(dpkg --print-architecture) == arm64 ]] || { echo 'Codex requires ARM64' >&2; exit 1; }
+for path in "$target" "$link"; do
+    if [[ -e $path || -L $path ]]; then
+        echo "Preserving existing $path" >&2
+        exit 1
+    fi
+done
+
+work=$(mktemp -d)
+trap 'rm -r -- "$work"' EXIT
+curl -fsSL --proto '=https' --retry 3 --connect-timeout 20 "$url" -o "$work/cli.tar.gz"
+echo "$sha256  $work/cli.tar.gz" | sha256sum -c -
+mkdir "$work/package" "$work/home" "$work/tmp"
+tar -xzf "$work/cli.tar.gz" --no-same-owner -C "$work/package"
+for tool in codex codex-exec-server codex-code-mode-host; do
+    test -x "$work/package/bin/$tool"
+done
+test -x "$work/package/codex-path/rg"
+test -f "$work/package/codex-package.json"
+HOME="$work/home" CODEX_HOME="$work/home" TMPDIR="$work/tmp" \
+    "$work/package/bin/codex" --version | grep -Fx "codex-cli $version"
+mkdir -p "$(dirname "$target")" "$(dirname "$link")"
+mv -T "$work/package" "$target"
+ln -srT "$target/bin/codex" "$link"

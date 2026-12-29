@@ -3,6 +3,7 @@
 import contextlib
 import hashlib
 import io
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -13,6 +14,45 @@ from unittest.mock import patch
 import numpy as np
 
 from evaluation.hardware import pc2_fetch as fetcher, pc2_stairs as pc
+from evaluation.hardware.b0_replay import cuda_graph
+
+
+class CudaWarmup(unittest.TestCase):
+    def test_requires_cuda_compute_and_matching_output(self):
+        cuda, cpu = "CUDAExecutionProvider", "CPUExecutionProvider"
+        settings = NS()
+        result = np.zeros((1, 29), np.float32)
+        names, op, reference = [cuda, cpu], "Gemm", result
+
+        def profile():
+            filename = Path(settings.profile_file_prefix + ".json")
+            filename.write_text(json.dumps([dict(cat="Node", args=dict(provider=cuda, op_name=op))]))
+            return filename
+
+        gpu = NS(disable_fallback=lambda: None, get_providers=lambda: names,
+                 get_inputs=lambda: [NS(name="obs", type="tensor(float)", shape=[1, 896])],
+                 run=lambda *_: [result], end_profiling=profile)
+        ort = NS(get_available_providers=lambda: [cuda, cpu], SessionOptions=lambda: settings,
+                 InferenceSession=lambda *a, providers: gpu if providers[0] != cpu else NS(run=lambda *_: [reference]))
+        self.assertIs(cuda_graph(ort, b"model", "actor"), gpu)
+        op = "Mul"
+        gpu.get_inputs = lambda: [NS(name="mean", type="tensor(float)", shape=["batch", 29]),
+                                  NS(name="joint", type="tensor(double)", shape=["batch", 29]),
+                                  NS(name="context", type="tensor(double)", shape=["batch", 4])]
+        self.assertIs(cuda_graph(ort, b"model", "feedback.onnx"), gpu)
+        op = "Gemm"
+        reference = result + 1
+        with self.assertRaisesRegex(RuntimeError, "불일치"):
+            cuda_graph(ort, b"model", "actor")
+        op = "MemcpyToHost"
+        with self.assertRaisesRegex(RuntimeError, "연산 실행 미확인"):
+            cuda_graph(ort, b"model", "actor")
+        names = [cpu]
+        with self.assertRaisesRegex(RuntimeError, "초기화 실패"):
+            cuda_graph(ort, b"model", "actor")
+        ort.get_available_providers = lambda: [cpu]
+        with self.assertRaisesRegex(RuntimeError, "CUDAExecutionProvider 없음"):
+            cuda_graph(ort, b"model", "actor")
 
 
 class Model:
@@ -146,6 +186,20 @@ class Diagnostics(unittest.TestCase):
                 f.run(self.p)
         with patch.object(f, "snapshot", lambda: (None, 0)):
             with self.assertRaisesRegex(ValueError, "동시 수신"):
+                f.run(self.p)
+
+    def test_changed_payload_can_share_tick_but_cannot_extend_freshness(self):
+        f = self.f
+        def sample():
+            f.state.crc = f.now
+            f.state.tick = f.now // interval
+            return (f.now, f.state), 0
+        f.crc.Crc = lambda state: state.crc
+        with patch.object(f, "snapshot", sample):
+            interval = pc.PERIOD_NS * 2
+            self.assertEqual(f.run(self.p)["same_tick_new_payload"], 200)
+            interval = 10**12
+            with self.assertRaisesRegex(ValueError, "tick 갱신 지연"):
                 f.run(self.p)
 
     def test_camera_selection(self):

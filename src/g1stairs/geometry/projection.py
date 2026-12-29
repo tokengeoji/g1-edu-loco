@@ -1,6 +1,7 @@
 """Convert stored depth samples to metric coordinates without filling missing pixels."""
 
 from dataclasses import dataclass
+import os
 
 import numpy as np
 from g1stairs.session import read_json
@@ -92,11 +93,21 @@ def camera_rays(intrinsics, *, simulated=False):
     return _sdk_rays(width, height, (fx, fy, cx, cy), model, coefficients)
 
 
-def deproject(depth, rays, depth_scale_m, calibration):
+def deproject(depth, rays, depth_scale_m, calibration, *, simulated=False):
     if depth.dtype.kind != "u" or depth.dtype.itemsize != 2 or depth.shape != rays.shape[:2]:
         raise ValueError("depth must be a uint16 image matching the recorded intrinsics")
     if not np.isfinite(depth_scale_m) or depth_scale_m <= 0:
         raise ValueError("depth_scale_m must be finite and positive")
+    backend = "cpu" if simulated else os.environ.get("G1_STAIR_PROJECTION_BACKEND", "cpu")
+    if backend == "cuda":
+        from .cuda_projection import project
+        return project(depth, rays, depth_scale_m, calibration)
+    if backend != "cpu":
+        raise ValueError("G1_STAIR_PROJECTION_BACKEND must be cpu or cuda")
+    return _cpu_points(depth, rays, depth_scale_m, calibration)
+
+
+def _cpu_points(depth, rays, depth_scale_m, calibration):
     points = (rays * (depth.astype(float) * depth_scale_m)[..., None]) @ calibration.rotation.T
     points += calibration.translation_m
     points[depth == 0] = np.nan

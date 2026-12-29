@@ -4,6 +4,7 @@
 import argparse
 import fcntl
 import os
+from pathlib import Path
 import select
 import signal
 import subprocess
@@ -356,7 +357,9 @@ def interact(controller, *, live=False):
     if not controller.mujoco:
         help_text += "\ns 계단 앞 정지·이동 입력 잠금 (B0 구동 없음) · b → Enter 평지 입력 복귀"
         if live:
-            extra_help += "\ns 후 정지 확인 → Enter · D435i USB·몸통 IMU·관절 상태 2초 기록"
+            help_text += "\ns → 정지 확인 후 Enter · D435i 깊이와 기체 상태 2초 기록"
+            if controller.b0_backend:
+                help_text += f" · FSM 501에서 B0 계단 정책 진단 ({controller.b0_backend}, 보행 전환 없음)"
         help_text += "\n속도 요청 수락은 보행 서비스의 응답입니다. 실제 발걸음과 회전은 현장에서 확인하세요."
         extra_help += "\n!/@/#/$ Run(801/802) 속도 상한 0/1/2/3"
     if controller.timed_velocity:
@@ -427,6 +430,9 @@ def main(argv=None):
                       help="B0 계단 상행·하행 연습 (로컬 MuJoCo 전용, 실기 차단)")
     parser.add_argument("--stair-start", type=int, metavar="1..100",
                         help="계단 모드의 고정 출발 조건 번호 (기본 1)")
+    parser.add_argument("--b0-backend", choices=("cpu", "cuda"),
+                        default=os.getenv("G1_B0_BACKEND"),
+                        help=argparse.SUPPRESS if mujoco else "501에서 s → Enter 후 기록 재생에 쓸 장치 (모터 출력 없음)")
     parser.add_argument("--interface", default=interface, metavar="NIC", help=f"G1 연결 인터페이스 (기본 {interface})")
     parser.add_argument("--domain", type=int, default=0, help="보행 SDK DDS 도메인 ID (기본 0)")
     parser.add_argument("--service", choices=("auto", "sport"), default="auto",
@@ -524,14 +530,22 @@ def main(argv=None):
                 fsm = client.fsm
                 show(f"오프라인 모의 제어 · 초기 FSM={display_fsm(fsm)}")
             default_run = fsm if fsm in RUN_IDS else LAB_RUN_FSM
-            def probe():
+            # The original CPU tools image records inputs without a policy installation.
+            backend = args.b0_backend
+            if (backend is None and Path("/opt/g1-stair/wheels").is_dir()
+                    and (Path(__file__).resolve().parents[2] / "evaluation/hardware/pc2_stairs.py").is_file()):
+                backend = "cpu"
+
+            def probe(gait):
                 # Keep the Python sensor DDS participants separate from the native motion client.
-                return subprocess.Popen([sys.executable, "-m", "g1_teleop.stair_sensors",
-                                         args.interface, str(args.domain)], stdin=subprocess.DEVNULL)
+                command = [sys.executable, "-m", "g1_teleop.stair_sensors", args.interface, str(args.domain)]
+                if gait == 501 and backend:
+                    command.extend(["--b0-shadow", backend])
+                return subprocess.Popen(command, stdin=subprocess.DEVNULL)
 
             controller = Controller(client, run_fsm=args.run_fsm or default_run,
                                     straight_speed=args.straight_speed, timed_velocity=args.timed_velocity, mujoco=mujoco,
-                                    stair_probe=probe if live and not mujoco else None)
+                                    stair_probe=probe if live and not mujoco else None, b0_backend=backend)
             interact(controller, live=live)
     except EndSession:
         return 0

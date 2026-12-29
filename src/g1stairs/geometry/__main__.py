@@ -79,7 +79,7 @@ def _measure(args):
                         raise ValueError("recorded camera pose frame mismatch")
                     calibration = Calibration.from_mapping(pose)
                 depth = np.load(frame_file, allow_pickle=False)
-                points = deproject(depth, rays, scale, calibration)
+                points = deproject(depth, rays, scale, calibration, simulated=simulated)
                 result = measure_surfaces(points, calibration.translation_m, calibration.ground_z_m, options)
                 result.update(
                     frame_number=sample["frame_number"],

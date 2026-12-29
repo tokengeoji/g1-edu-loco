@@ -1,9 +1,12 @@
 # Author: Codex (IIC)
 """Two seconds of real G1 inputs. Subscribe only. Never import the motor client."""
 from contextlib import ExitStack
+import json
 import math
+import os
 from pathlib import Path
 import signal
+import subprocess
 import sys
 import time
 
@@ -116,12 +119,49 @@ def save(meta, samples, root):
           f"수평 속력 최대 {batch['speed'].max():.3f} m/s · "
           f"몸통 각속도 최대 {np.linalg.norm(batch['gyro'], axis=1).max():.3f} rad/s", flush=True)
     print(f"[실측] {root/name/'state'} · 노출 시각 동기·양발 지지·골반 기준 거리 미확인", flush=True)
+    return root / name / "state"
+
+
+def replay_b0(state, backend="cpu"):
+    """Replay this capture only. Isolate ONNX/NumPy from both SDK processes."""
+    script = Path(__file__).resolve().parents[2] / "evaluation/hardware/pc2_stairs.py"
+    if not script.is_file():
+        raise RuntimeError("PC2에 계단 정책 진단 코드가 없습니다. 센서 기록은 보존됩니다.")
+    env = dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1")
+    wheels = "/opt/g1-stair/wheels"
+    env["PYTHONPATH"] = os.pathsep.join(filter(None, (wheels, "/opt/unitree_sdk2_python", env.get("PYTHONPATH"))))
+    result = subprocess.run(
+        [sys.executable, "-B", str(script), "--backend", backend, "--state", str(state), "--prior", "load"],
+        env=env, timeout=30 if backend == "cuda" else 10,
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
+    if result.returncode:
+        raise RuntimeError(f"B0 기록 재생 중단 (종료 코드 {result.returncode})")
+    report = json.loads(result.stdout)
+    if (report["backends"] != dict.fromkeys(("depth", "encoder", "actor", "feedback"), backend)
+            or report["source"] != "teleop_recording" or report["diagnostic_only"] is not True
+            or report["motor_commands_sent"] != 0 or report["transition_verified"] is not False):
+        raise ValueError("기록 재생 전용 결과를 확인할 수 없습니다.")
+    print(f"[B0 진단] 깊이 전처리·인코더·행동 정책·피드백 {backend} · {report['policy_cycles']}회 "
+          f"p95 {report['inference_p95_ms']:.2f} ms · 최대 {report['inference_max_ms']:.2f} ms\n"
+          f"[B0 진단] 첫 목표와 측정각 최대 차이 "
+          f"{math.degrees(report['first_pose_gap_rad']):.1f}° ({report['first_gap_joint']})\n"
+          f"[B0 진단] 가상 요구 토크 최대 {report['peak_unclipped_pd_ratio']:.2f}배 "
+          f"({report['pd_joint']}, 상한 초과 {report['unclipped_pd_over_samples']}회) · "
+          f"목표 변화량 한계 초과 {report['target_step_over_cycles']}회\n"
+          "[B0 진단] 기록 재생 전용 · 모터 전송 0건 · 양발 지지와 제어권 전환 미검증", flush=True)
 
 
 if __name__ == "__main__":
     try:
         signal.alarm(12)
-        save(*capture(sys.argv[1], int(sys.argv[2])), Path("/workspace/runs"))
+        state = save(*capture(sys.argv[1], int(sys.argv[2])), Path("/workspace/runs"))
+        signal.alarm(0)
     except (ImportError, OSError, ValueError, RuntimeError, AttributeError) as error:
         print(f"[센서 확인 실패] {error}", file=sys.stderr)
         sys.exit(1)
+    if sys.argv[3:4] == ["--b0-shadow"]:
+        try:
+            replay_b0(state, sys.argv[4] if len(sys.argv) > 4 else "cpu")
+        except (OSError, ValueError, RuntimeError, KeyError, TypeError, subprocess.TimeoutExpired) as error:
+            print(f"[B0 진단 실패] {error}", file=sys.stderr)
+            sys.exit(2)

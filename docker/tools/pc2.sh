@@ -6,9 +6,10 @@ shopt -s nullglob
 print_create_command() {
   local sysfs=$1 usb camera node parent base path bus number
   local -a devices=()
-  local name=jsj-g1-tools image=g1-jsj:base cameras=0
+  local name=jsj-g1-tools image=g1-jsj:base cameras=0 runtime=runc
   case ${2-} in
     stair-shadow) name=jsj-g1-stair-shadow; image=g1-jsj:stair-shadow ;;
+    gpu) name=jsj-g1-gpu; image=g1-jsj:gpu; runtime=nvidia ;;
     '') ;;
     *) return 2 ;;
   esac
@@ -37,7 +38,7 @@ print_create_command() {
     done
   done
 
-  if [[ $name == jsj-g1-stair-shadow && $cameras != 1 ]]; then
+  if [[ $name != jsj-g1-tools && $cameras != 1 ]]; then
     echo '계단 관측용 USB D435i 한 대를 확인할 수 없습니다.' >&2
     return 1
   elif ((${#devices[@]} == 0)); then
@@ -45,12 +46,12 @@ print_create_command() {
   fi
   # A name collision must stop the command before it can start another container.
   printf '%s\n' '아래 Docker 명령을 G1 PC2 호스트에서 실행하세요.' >&2
-  printf '%q ' docker create --name "$name" --pull never --init --runtime=runc --network host \
+  printf '%q ' docker create --name "$name" --pull never --init --runtime="$runtime" --network host \
     --cap-drop ALL --security-opt no-new-privileges:true --log-driver none \
     "${devices[@]}" "$image"
   printf '&& docker start %q\n' "$name"
 }
 
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
-  print_create_command /sys
+  print_create_command /sys "${1-}"
 fi

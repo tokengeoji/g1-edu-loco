@@ -3,6 +3,7 @@
 import argparse
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -157,6 +158,9 @@ def main(argv=None, *, simulated_ros=False):
     commands.add_parser("remote", help="stream ROS camera images over an SSH tunnel or view them on a development PC")
     start = commands.add_parser("start", help="start the stock USB D435i and publish live ROS images and CameraInfo")
     start.add_argument("--stream", choices=("both", "color", "depth"), default="both")
+    start.add_argument("--color-backend", choices=("cpu", "cuda"),
+                       default=os.environ.get("G1_CAMERA_COLOR_BACKEND", "cpu"),
+                       help="YUYV to BGR8 conversion. Default is G1_CAMERA_COLOR_BACKEND or cpu")
     start.add_argument("--timeout-s", type=_positive, default=5.0,
                        help="stop with a diagnostic if a selected stream sends no fresh frames")
     start.set_defaults(action=publish.start)

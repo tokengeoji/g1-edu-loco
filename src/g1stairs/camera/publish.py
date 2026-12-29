@@ -2,7 +2,7 @@
 """Publish the stock D435i's native optical streams using librealsense and ROS 2."""
 
 from array import array
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 import math
 import sys
 import time
@@ -70,7 +70,43 @@ class FrameStamp:
         return self.offset_ns + device_ns
 
 
-def image_message(kind, frame, info, stamp, message_type):
+def _color_backend(args, stack):
+    if args.color_backend == "cuda":
+        from . import cuda_color
+        return "cuda", stack.enter_context(cuda_color.converter(args.width, args.height))
+    if args.color_backend != "cpu":
+        raise CameraError("INVALID_COLOR_BACKEND: G1_CAMERA_COLOR_BACKEND must be cpu or cuda")
+    try:
+        import cv2
+    except (ImportError, OSError):
+        return "sdk", None
+    return "cpu", lambda packed: cv2.cvtColor(packed, cv2.COLOR_YUV2BGR_YUY2)
+
+
+def _color_format(rs, device, args):
+    # Avoid the SDK's implicit CUDA conversion on CPU-only Jetson containers.
+    for sensor in device.query_sensors():
+        for stream in sensor.get_stream_profiles():
+            if stream.stream_type() != rs.stream.color or stream.format() != rs.format.yuyv:
+                continue
+            video = stream.as_video_stream_profile()
+            if (video.width(), video.height(), video.fps()) == (args.width, args.height, args.fps):
+                return rs.format.yuyv
+    if args.color_backend == "cuda":
+        raise CameraError("COLOR_PROFILE_UNSUPPORTED: requested backend needs a native YUYV profile")
+    return rs.format.bgr8
+
+
+def _yuyv_to_bgr(pixels, height, width, convert):
+    # pyrealsense2 exposes the same packed bytes as uint16 or a pair of uint8.
+    if pixels.shape == (height, width) and pixels.dtype == np.uint16:
+        pixels = pixels.view(np.uint8).reshape(height, width, 2)
+    if width % 2 or pixels.shape != (height, width, 2) or pixels.dtype != np.uint8:
+        raise CameraError("COLOR_FORMAT_MISMATCH: expected a packed YUYV frame")
+    return convert(pixels)
+
+
+def image_message(kind, frame, info, stamp, message_type, convert=None):
     pixels = np.asanyarray(frame.get_data())
     if kind == "depth":
         if pixels.shape != (info.height, info.width) or pixels.dtype != np.uint16:
@@ -78,6 +114,8 @@ def image_message(kind, frame, info, stamp, message_type):
         pixels = depth_millimetres(pixels, frame.get_units())
         encoding = "16UC1"
     else:
+        if convert is not None:
+            pixels = _yuyv_to_bgr(pixels, info.height, info.width, convert)
         if pixels.shape != (info.height, info.width, 3) or pixels.dtype != np.uint8:
             raise CameraError("COLOR_FORMAT_MISMATCH: expected a BGR8 frame")
         encoding = "bgr8"
@@ -93,14 +131,17 @@ def image_message(kind, frame, info, stamp, message_type):
 
 
 @contextmanager
-def open_camera(args, kinds):
+def open_camera(args, kinds, backend="cpu"):
     rs = realsense._sdk()
     try:
         context = rs.context()
         config = rs.config()
-        _, model = realsense._select_device(rs, context, config, args.device_index)
+        device, model = realsense._select_device(rs, context, config, args.device_index)
         for kind in kinds:
-            fmt = rs.format.z16 if kind == "depth" else rs.format.bgr8
+            if kind == "depth":
+                fmt = rs.format.z16
+            else:
+                fmt = rs.format.bgr8 if backend == "sdk" else _color_format(rs, device, args)
             config.enable_stream(getattr(rs.stream, kind), args.width, args.height, fmt, args.fps)
         pipeline = rs.pipeline(context)
         profile = pipeline.start(config)
@@ -133,7 +174,15 @@ def start(args):
     node = None
     try:
         node = rclpy.create_node("g1_head_camera", enable_rosout=False, start_parameter_services=False)
-        with open_camera(args, kinds) as (model, pipeline, profiles):
+        with ExitStack() as stack:
+            backend, convert = _color_backend(args, stack) if "color" in kinds else (None, None)
+            model, pipeline, profiles = stack.enter_context(open_camera(args, kinds, backend))
+            if "color" in kinds:
+                if realsense._enum_name(profiles["color"].format()) != "yuyv":
+                    if args.color_backend == "cuda":
+                        raise CameraError("COLOR_PROFILE_MISMATCH: expected native YUYV")
+                    backend, convert = "sdk", None
+                print(f"Color conversion backend: {backend}", flush=True)
             infos, publishers, clocks = {}, {}, {}
             for k in kinds:
                 topic = f"{CAMERA_ROOT}/{k}"
@@ -154,7 +203,7 @@ def start(args):
                     if frame and frame.get_frame_number() != previous_number[k]:
                         info = infos[k]
                         stamp = Time(nanoseconds=clocks[k].nanoseconds(frame, received_ns)).to_msg()
-                        image = image_message(k, frame, info, stamp, Image)
+                        image = image_message(k, frame, info, stamp, Image, convert)
                         info.header.stamp = stamp
                         publishers[k][0].publish(image)
                         publishers[k][1].publish(info)

@@ -88,7 +88,7 @@ class Controller:
 
     # Keep the waist_3dof keyword for older callers.
     def __init__(self, client, *, waist_3dof=False, run_fsm=LAB_RUN_FSM, straight_speed=None,
-                 timed_velocity=False, clock=time.monotonic, mujoco=False, stair_probe=None):
+                 timed_velocity=False, clock=time.monotonic, mujoco=False, stair_probe=None, b0_backend=None):
         if type(run_fsm) is not int or run_fsm not in RUN_IDS:
             raise ValueError(f"지원하지 않는 Run FSM: {run_fsm}")
         if straight_speed is not None and not 0 < straight_speed <= MAX_STRAIGHT_SPEED:
@@ -120,6 +120,7 @@ class Controller:
         self.stair_hold = False
         self._held_gait = None
         self._stair_probe = stair_probe
+        self.b0_backend = b0_backend
         self._sensor_job = None
 
     @property
@@ -367,7 +368,12 @@ class Controller:
                     and self._sensor_job is None):
                 self._pending = "s"
                 self._confirm_deadline = self.clock() + CONFIRM_SECONDS
-                inspect = "정지 확인 후 4초 안에 Enter · USB 깊이와 기체 상태 2초 기록\n"
+                inspect = "정지 확인 후 4초 안에 Enter · USB 깊이와 기체 상태 2초 기록"
+                if current == 501 and self.b0_backend:
+                    inspect += f" 후 B0 계단 정책 진단 ({self.b0_backend}, 보행 전환 없음)"
+                inspect += "\n"
+            elif self._held_gait is None:
+                inspect = "보행 모드 전환 미확인 · f로 FSM 확인 후 s를 다시 누르세요.\n"
             return (f"계단 앞 입력 잠금 · FSM={current} · 속도 0 요청 수락 · 실제 정지는 별도 확인\n"
                     f"{inspect}B0 구동 없음 · f 상태 조회 · k 정지 재요청 · b → Enter로 평지 입력 복귀")
         if key == "f":
@@ -392,10 +398,10 @@ class Controller:
                 return "요청 취소 · 잠금 유지 · f 상태 확인 후 k 정지 재요청"
             if selected == "s":
                 try:
-                    self._sensor_job = self._stair_probe()
+                    self._sensor_job = self._stair_probe(self._held_gait)
                 except Exception as error:
                     return f"센서 확인 시작 실패 · 입력 잠금 유지 ({error})"
-                return "USB 깊이·몸통 IMU·29축 상태 기록 중 · 이동 입력 잠금 유지"
+                return "USB 깊이·몸통 IMU·29축 상태 기록 중 · 이동 입력 잠금 유지 · 계단 보행 비활성"
             self.stair_hold = False
             self._held_gait = None
             self._last_stop_at = self.clock()
@@ -465,10 +471,12 @@ class Controller:
             result = self._sensor_job.poll()
             if result is not None:
                 self._sensor_job = self._pending = None
-                state = "완료" if result == 0 else "실패"
-                return f"센서 기록 {state} · 입력 잠금 유지 · B0 구동 없음"
+                state = {0: "센서 기록 완료", 2: "센서 기록 완료 · B0 진단 실패"}.get(result, "센서 기록 실패")
+                return f"{state} · 입력 잠금 유지 · B0 구동 없음 · s 재시도 또는 b → Enter 평지 복귀"
         if self._pending is not None and now >= self._confirm_deadline:
             self._pending = None
+            if self.stair_hold:
+                return "확인 시간 만료 · 잠금 유지 · s로 다시 점검 또는 b → Enter 평지 복귀"
             return "모드 선택 시간이 지났습니다."
         if self.exit_requested or not self._moving_key:
             return None

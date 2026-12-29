@@ -2,10 +2,11 @@
 """PC2 diagnostic for the frozen stopped-entry controller. No command transport."""
 import argparse
 from collections import deque
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stdout
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import sys
 import tarfile
@@ -193,6 +194,7 @@ class Shadow:
                     peak_unclipped_pd_ratio=self.peak_torque_ratio, pd_joint=self.load_axis,
                     unclipped_pd_over_samples=self.over,
                     inference_p95_ms=float(np.percentile(self.inference, 95)),
+                    inference_p99_ms=float(np.percentile(self.inference, 99)),
                     inference_max_ms=max(self.inference))
 
 
@@ -200,7 +202,7 @@ def recorded(policy, path, prior="pose"):
     meta = json.loads((path/"manifest.json").read_text())
     with np.load(path/"inputs.npz", allow_pickle=False) as saved:
         data = dict(saved)
-    states, images = frames(meta, data)
+    states, images = frames(meta, data, policy.normalize)
     shadow = Shadow(policy, prior)
     for i, image in zip(states[:100], images):
         shadow.observe(*(data[k][i] for k in ("q", "dq", "tau_est", "wxyz", "gyro")), image)
@@ -210,7 +212,8 @@ def recorded(policy, path, prior="pose"):
 class Depth:
     """Retain only the last few cropped USB frames and their host receipt times."""
 
-    def __init__(self):
+    def __init__(self, normalize=normalized):
+        self.normalize = normalize
         self.meta = {}
         self.queue = deque(maxlen=8)
         self.lock = threading.Lock()
@@ -242,7 +245,7 @@ class Depth:
             return None
         at, z = frame
         require(now-at <= MAX_AGE, "USB 깊이 40 ms 초과")
-        return at, normalized(z[None], self.meta["depth_scale_m"])[0]
+        return at, self.normalize(z[None], self.meta["depth_scale_m"])[0]
 
     def collect(self):
         try:
@@ -255,13 +258,13 @@ class Depth:
 
 
 @contextmanager
-def sensors(interface, domain):
+def sensors(interface, domain, normalize=normalized):
     from unitree_sdk2py.core.channel import ChannelSubscriber
     from unitree_sdk2py.idl.unitree_hg.msg.dds_ import IMUState_
     from unitree_sdk2py.utils.crc import CRC
 
     crc = CRC()
-    low, imu, depth = Receiver(0), Receiver(0), Depth()
+    low, imu, depth = Receiver(0), Receiver(0), Depth(normalize)
     with subscribe(interface, domain, low):
         reader = ChannelSubscriber(TORSO, IMUState_)
         reader.Init(imu.on_sample, 0)
@@ -300,6 +303,8 @@ def monitor(policy, low, imu, depth, crc, clock=time.monotonic_ns, wait=time.sle
         wait(.005)
     origin = clock()
     previous = previous_imu = previous_frame = None
+    tick_start = None
+    shared_ticks = 0
     repeated_imu = repeated_frame = 0
     ages, costs, state_ages, late, repeats = [], [], [], 0, 0
     for tick in range(400):
@@ -315,13 +320,22 @@ def monitor(policy, low, imu, depth, crc, clock=time.monotonic_ns, wait=time.sle
         t, msg = low_item
         u, torso = imu_item
         require(0 <= now-t <= MAX_AGE and 0 <= now-u <= MAX_AGE, "관절 또는 IMU 수신 지연")
-        state_ages.append(((now-t)/1.e6, (now-u)/1.e6))
-        require(previous is None or (t >= previous[0] and msg.tick >= previous[1]
-                and (t == previous[0]) == (msg.tick == previous[1])), "LowState 시각 또는 tick 역전")
+        # Distinct CRC-checked samples can share a firmware tick. Never refresh
+        # its age until tick advances, or accept a replay with a new timestamp.
+        current = (t, msg.tick, msg.crc)
+        if previous is None or msg.tick > previous[1]:
+            require(previous is None or t > previous[0], "LowState 시각 역전")
+            tick_start = t
+        elif current != previous:
+            require(t > previous[0] and msg.tick == previous[1] and msg.crc != previous[2],
+                    "LowState 시각 또는 tick 역전·중복")
+            shared_ticks += 1
+        require(now-tick_start <= MAX_AGE, "LowState tick 갱신 지연")
+        state_ages.append(((now-tick_start)/1.e6, (now-u)/1.e6))
         require(previous_imu is None or u >= previous_imu, "IMU 수신 시각 역전")
-        repeats += int(previous == (t, msg.tick))
+        repeats += int(previous == current)
         repeated_imu += int(previous_imu == u)
-        previous, previous_imu = (t, msg.tick), u
+        previous, previous_imu = current, u
         image = None
         if tick % 4 == 0:
             frame = depth.image_at(now)
@@ -342,7 +356,7 @@ def monitor(policy, low, imu, depth, crc, clock=time.monotonic_ns, wait=time.sle
                 peak_frame_age_ms=max(ages), min_frame_age_ms=min(ages),
                 max_lowstate_age_ms=max(a for a, b in state_ages),
                 max_torso_imu_age_ms=max(b for a, b in state_ages),
-                repeated_lowstate=repeats, repeated_torso_imu=repeated_imu,
+                repeated_lowstate=repeats, same_tick_new_payload=shared_ticks, repeated_torso_imu=repeated_imu,
                 repeated_depth=repeated_frame, missed_5ms=late, max_cycle_ms=max(costs))
 
 
@@ -353,6 +367,8 @@ def main():
     group.add_argument("--state", type=Path, help="기존 teleop 계단 센서 기록 폴더")
     group.add_argument("--check", action="store_true", help="모델과 ONNX 로딩만 확인")
     parser.add_argument("--bundle", type=Path, default=BUNDLE)
+    parser.add_argument("--backend", choices=("cpu", "cuda"), default=os.getenv("G1_B0_BACKEND", "cpu"),
+                        help="깊이 전처리·인코더·행동 정책·피드백 연산 장치. cuda는 GPU 연산 검증 필수")
     parser.add_argument("--interface", help="실제 기체 유선 NIC")
     parser.add_argument("--domain", type=int, default=0)
     parser.add_argument("--prior", choices=("pose", "load"), default="pose",
@@ -361,15 +377,19 @@ def main():
     if args.live and (not args.interface or not 0 <= args.domain <= 232):
         parser.error("--live에는 실제 --interface와 유효한 DDS domain이 필요합니다.")
     try:
-        policy = B0(bundle(args.bundle))
-        if args.live:
-            with sensors(args.interface, args.domain) as args_live:
-                report = monitor(policy, *args_live, prior=args.prior)
-        elif args.state:
-            report = recorded(policy, args.state, args.prior)
-        else:
-            report = dict(artifact=BUNDLE_SHA, policy=MODEL, joints=len(policy.sdk),
-                          sdk_layout=check_sdk(policy), motor_commands_sent=0)
+        # The SDK may print a reader warning while closing subscriptions.
+        # Keep diagnostics visible on stderr and reserve stdout for JSON.
+        with redirect_stdout(sys.stderr):
+            policy = B0(bundle(args.bundle), args.backend)
+            if args.live:
+                with sensors(args.interface, args.domain, policy.normalize) as args_live:
+                    report = monitor(policy, *args_live, prior=args.prior)
+            elif args.state:
+                report = recorded(policy, args.state, args.prior)
+            else:
+                report = dict(artifact=BUNDLE_SHA, policy=MODEL, joints=len(policy.sdk),
+                              sdk_layout=check_sdk(policy), motor_commands_sent=0)
+        report["backends"] = policy.backends
         print(json.dumps(report, allow_nan=False, ensure_ascii=False, indent=2))
     except (OSError, RuntimeError, ValueError, AttributeError, KeyError, TypeError,
             ImportError, IndexError, tarfile.TarError) as exc:

@@ -60,7 +60,7 @@ def run(args, *, simulated=False):
             calibration, _ = load_calibration(args.calibration, metadata["frame_id"])
             rays = (camera_rays(metadata["intrinsics"], simulated=True) if simulated
                     else camera_rays(metadata["intrinsics"]))
-        points = deproject(depth, rays, metadata["depth_scale_m"], calibration)
+        points = deproject(depth, rays, metadata["depth_scale_m"], calibration, simulated=simulated)
         result = measure_surfaces(points, calibration.translation_m, calibration.ground_z_m, options)
         result.update(frame_number=sample["frame_number"], host_rx_monotonic_ns=received,
                       frame_id=calibration.frame_id)

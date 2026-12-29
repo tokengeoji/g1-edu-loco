@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+import tempfile
 
 import numpy as np
 
@@ -23,7 +24,7 @@ def checked(root, name):
     return data
 
 
-def frames(meta, batch):
+def frames(meta, batch, normalize=None):
     if (not meta["complete"] or meta["joint_order"] != list(JOINT_NAMES)
             or meta["imu"] != "rt/secondary_imu" or not _is_g1_head_camera(meta["model"])):
         raise ValueError("G1 D435i·몸통 IMU·29축 순서 확인 실패")
@@ -52,7 +53,7 @@ def frames(meta, batch):
     # a newer image than the latest complete row, even with a delayed IMU.
     delayed = np.searchsorted(t[:, 0], clock-20_000_000, side="right")-1
     depth = np.minimum(state, np.maximum(delayed, 0))
-    return state, normalized(batch['z16'][depth], scale)
+    return state, (normalize or normalized)(batch['z16'][depth], scale)
 
 
 def normalized(z16, scale):
@@ -69,23 +70,70 @@ def normalized(z16, scale):
     return (z/2.5).astype(np.float32)
 
 
+def cuda_graph(ort, data, name):
+    """Require a CUDA compute node on a real warm-up run, even if ORT silently falls back."""
+    provider = "CUDAExecutionProvider"
+    if provider not in ort.get_available_providers():
+        raise RuntimeError("CUDAExecutionProvider 없음 · Jetson GPU 이미지와 NVIDIA 런타임을 확인하세요.")
+    opts = ort.SessionOptions()
+    opts.intra_op_num_threads = opts.inter_op_num_threads = 1
+    opts.enable_profiling = True
+    with tempfile.TemporaryDirectory() as tmp:
+        opts.profile_file_prefix = str(Path(tmp) / "warmup")
+        session = ort.InferenceSession(data, opts, providers=[
+            (provider, {"cudnn_conv_algo_search": "HEURISTIC"}), "CPUExecutionProvider"])
+        session.disable_fallback()
+        if session.get_providers()[0] != provider:
+            raise RuntimeError(f"{name} CUDA 초기화 실패 · CPU 자동 전환 차단")
+        sample = {}
+        for arg in session.get_inputs():
+            shape = [1 if dim == "batch" else dim for dim in arg.shape]
+            dtype = {"tensor(double)": np.float64, "tensor(float)": np.float32}[arg.type]
+            sample[arg.name] = np.linspace(-.25, .25, int(np.prod(shape)), dtype=dtype).reshape(shape)
+        output = session.run(None, sample)[0]
+        events = json.loads(Path(session.end_profiling()).read_text())
+    ops = {event["args"].get("op_name", "") for event in events
+           if event.get("cat") == "Node" and event.get("args", {}).get("provider") == provider}
+    expected = ("mul", "add", "div") if name == "feedback.onnx" else ("conv", "gemm", "matmul")
+    if not any(op.lower().endswith(expected) for op in ops):
+        raise RuntimeError(f"{name} CUDA 연산 실행 미확인")
+    cpu_opts = ort.SessionOptions()
+    cpu_opts.intra_op_num_threads = cpu_opts.inter_op_num_threads = 1
+    reference = ort.InferenceSession(data, cpu_opts, providers=["CPUExecutionProvider"]).run(None, sample)[0]
+    if not np.isfinite(output).all() or not np.allclose(output, reference, rtol=1e-3, atol=1e-4):
+        raise RuntimeError(f"{name} CUDA 예열 결과와 CPU 기준값 불일치")
+    return session
+
+
 class B0:
     """One frozen policy state, in training order. All external angles are in SDK order."""
 
-    def __init__(self, bundle):
+    def __init__(self, bundle, backend="cpu"):
         import onnxruntime as ort
 
+        if backend not in ("cpu", "cuda"):
+            raise ValueError("B0 backend: cpu / cuda")
+        self.backends = dict.fromkeys(("depth", "encoder", "actor", "feedback"), backend)
         hw = json.loads(checked(bundle, "after1/hardware.json"))
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = opts.inter_op_num_threads = 1
 
         def graph(path):
-            return ort.InferenceSession(checked(bundle, MODEL+"/"+path), opts,
-                                        providers=["CPUExecutionProvider"])
+            data = checked(bundle, MODEL+"/"+path)
+            if backend == "cuda":
+                return cuda_graph(ort, data, path)
+            return ort.InferenceSession(data, opts, providers=["CPUExecutionProvider"])
 
         self.encoder = graph("exported/0-depth_encoder.onnx")
         self.actor = graph("exported/actor.onnx")
         self.feedback = graph("feedback.onnx")
+        self.normalize = normalized
+        if backend == "cuda":
+            if __package__:
+                from .cuda_depth import CudaDepth
+            else:
+                from cuda_depth import CudaDepth
+            self.normalize = CudaDepth(normalized)
         order = np.argsort(hw["actor_indices"])
         self.names = [hw["order_physx"][i] for i in order]
         self.sdk = np.array([JOINT_NAMES.index(n[:-6]) for n in self.names])
@@ -136,9 +184,9 @@ class B0:
         return target
 
 
-def analyze(bundle, meta, batch):
-    states, images = frames(meta, batch)
-    policy = B0(bundle)
+def analyze(bundle, meta, batch, backend="cpu"):
+    policy = B0(bundle, backend)
+    states, images = frames(meta, batch, policy.normalize)
     deltas, violations = [], []
     for step, i in enumerate(states):
         # Preserve the original open-loop standing-start convention.
@@ -148,15 +196,16 @@ def analyze(bundle, meta, batch):
         violations.append(((target < policy.lower) | (target > policy.upper)).any())
         deltas.append(abs(target-batch["q"][i, policy.sdk]))
     peak = np.unravel_index(np.argmax(deltas), np.shape(deltas))
-    return dict(decisions=len(states), max_target_error_rad=float(deltas[peak[0]][peak[1]]),
+    return dict(backends=policy.backends, decisions=len(states), max_target_error_rad=float(deltas[peak[0]][peak[1]]),
                 joint=policy.names[peak[1]], outside_target_ticks=int(sum(violations)), motor_commands_sent=0)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="B0 실측 입력 오프라인 검산 · 실기 명령 없음")
     parser.add_argument("state", type=Path)
+    parser.add_argument("--backend", choices=("cpu", "cuda"), default="cpu")
     parser.add_argument("--bundle", type=Path, default=Path.home()/"g1-local-eval/milestones/pilots"/MODEL)
     args = parser.parse_args()
     with np.load(args.state/"inputs.npz", allow_pickle=False) as data:
-        report = analyze(args.bundle, json.loads((args.state/"manifest.json").read_text()), dict(data))
+        report = analyze(args.bundle, json.loads((args.state/"manifest.json").read_text()), dict(data), args.backend)
     print(json.dumps(report, ensure_ascii=False))
