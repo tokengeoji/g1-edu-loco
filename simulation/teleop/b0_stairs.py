@@ -46,6 +46,7 @@ class Keyboard:
         self.deadline = None
         self.next_tick = None
         self.last_level = None
+        self.brake = False
 
     def stop(self, *_):
         self.exiting = True
@@ -58,6 +59,12 @@ class Keyboard:
         elif key is not None:
             raise Stopped("키 입력으로 종료")
 
+    def clear_forward(self):
+        # Discard forward repeats from initialization, but honor queued stops.
+        while select.select([self.fd], [], [], 0)[0]:
+            if self.exiting or self.keys.read_from(self.fd, "i") != "i":
+                raise Stopped("준비 중 종료 요청")
+
     def wait(self, tick, level):
         if self.exiting:
             raise Stopped("종료 요청")
@@ -68,12 +75,12 @@ class Keyboard:
                   flush=True)
             self.last_level = level
         if self.deadline is None:
-            # Discard forward repeats from initialization, but honor queued stops.
-            while select.select([self.fd], [], [], 0)[0]:
-                if self.exiting or self.keys.read_from(self.fd, "i") != "i":
-                    raise Stopped("준비 중 종료 요청")
+            self.clear_forward()
             print("[MuJoCo B0] 준비 · i 또는 ↑를 누르고 전진 · k / Space / Ctrl+C 종료 · 입력 만료 1초",
                   flush=True)
+        self.wait_for_tick()
+
+    def wait_for_tick(self):
         while True:
             now = time.monotonic()
             self.accept(None, now)
@@ -85,7 +92,7 @@ class Keyboard:
                 self.accept(key, time.monotonic())
             now = time.monotonic()
             self.accept(None, now)
-            if self.deadline and (self.next_tick is None or now >= self.next_tick):
+            if (self.brake or self.deadline) and (self.next_tick is None or now >= self.next_tick):
                 self.next_tick = now + .02
                 return
 
@@ -98,7 +105,7 @@ class StopKeyboard(Keyboard):
         self.keys.commands += b"s"
         self.entry = entry
         self.entry.keys = self
-        self.brake = self.armed = self.go = self.prompted = False
+        self.armed = self.go = self.prompted = False
 
     def accept(self, key, now):
         super().accept(None, now)
@@ -132,9 +139,7 @@ class StopKeyboard(Keyboard):
         if tick < 50:
             return
         if tick == 50:
-            while select.select([self.fd], [], [], 0)[0]:
-                if self.exiting or self.keys.read_from(self.fd, "i") != "i":
-                    raise Stopped("준비 중 종료 요청")
+            self.clear_forward()
             print("[MuJoCo] i 또는 ↑로 평지 전진 · 약 62 cm에서 s로 제동 · k / Space / Ctrl+C 종료",
                   flush=True)
         cm = (1.-self.entry.r.data.qpos[0])*100
@@ -146,20 +151,7 @@ class StopKeyboard(Keyboard):
                 print(f"[MuJoCo] 정지 확인 · 계단 {cm:.1f} cm 앞 · Enter로 계단 모드 선택", flush=True)
         elif tick % 5 == 0:
             print(f"[MuJoCo] 골반에서 첫 단까지 {cm:.1f} cm", flush=True)
-        while True:
-            now = time.monotonic()
-            self.accept(None, now)
-            delay = .05 if self.next_tick is None else max(0., self.next_tick-now)
-            if self.deadline is not None:
-                delay = min(delay, self.deadline-now)
-            if select.select([self.fd], [], [], delay)[0]:
-                key = self.keys.read_from(self.fd, "i", self.deadline)
-                self.accept(key, time.monotonic())
-            now = time.monotonic()
-            self.accept(None, now)
-            if (self.brake or self.deadline) and (self.next_tick is None or now >= self.next_tick):
-                self.next_tick = now+.02
-                return
+        self.wait_for_tick()
 
 
 def run(direction, index, keys, terminal):
@@ -181,7 +173,7 @@ def run(direction, index, keys, terminal):
     stopped_entry = os.environ.get("G1_SIM_ENTRY", "") == "--stopped"
     if stopped_entry:
         from entry_trials import Settled
-        from stop_balance import APPROACH, verify_rest
+        from stop_balance import APPROACH, verify_effort, verify_rest
         operator = StopKeyboard(sys.stdin.fileno(), keys, Settled())
     else:
         operator = Keyboard(sys.stdin.fileno(), keys)
@@ -195,6 +187,19 @@ def run(direction, index, keys, terminal):
     except Stopped as exc:
         print(f"[MuJoCo B0] {exc} · 완주 판정 없음")
         return 0
+    except RuntimeError as exc:
+        message = {
+            'approach_timeout': '평지 접근 중 제동 시점 경과',
+            'stop_outside_band': '제동 거리 범위 이탈',
+            'not_settled_or_no_confirmation': '정지 조건 미충족 또는 전환 입력 대기 시간 경과',
+            'lost_stability': '출발 직전 정지 조건 이탈',
+            'balance_target_range': '정지 자세 목표각 범위 이탈',
+            'flat_contact_outside_start': '출발 평지 밖의 접촉',
+        }.get(str(exc))
+        if not stopped_entry or message is None:
+            raise
+        print(f"[MuJoCo B0] {message} · 완주 판정 없음")
+        return 1
     if operator.exiting:
         return 130
     path = output / (row["id"] + ".npz")
@@ -208,6 +213,7 @@ def run(direction, index, keys, terminal):
             check_episode(dict(z), row, Counter(), approach=(e.stop,e.switch,e.start),
                           approach_speed=APPROACH, landing_distance=e.landing_distance)
             verify_rest(z, e.switch, e.stop, e.dwell, row)
+            verify_effort(z, row, e)
         else:
             check_episode(dict(z), row, Counter())
         stats = episode(z, row)

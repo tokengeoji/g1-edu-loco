@@ -17,6 +17,8 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
     ep = next(t for t in base if t['index']==index and t['direction']==di)
     entry=getattr(operator,'entry',None)
     landing_distance=getattr(entry,'landing_distance',1.)
+    brake_ankles=getattr(entry,'brake_ankles',None)
+    trip_log=getattr(entry,'trip_log',None)
     if not (np.isfinite(landing_distance) and landing_distance >= 1.):
         raise ValueError('invalid landing distance')
     if entry is not None:
@@ -195,7 +197,7 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
             if entry.flat:
                 target,kp,kd=entry.flat_target(r,cmd)
             elif entry.switch is not None:
-                target=entry.stair_target(t,r,target,previous)
+                target=entry.stair_target(t,r,target,previous,initial_depth)
         if actor_imu is not None:
             # Last sample of each eight-entry history as actually given to the Actor.
             obs=policy.last_actor_input[0]
@@ -226,6 +228,10 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
             delays.append(lag_ticks)
             if entry is not None and entry.flat:
                 old_kp,old_kd=kp,kd
+            elif getattr(entry,'stamped',False):
+                # The old target stays active until delivery. No packet age
+                # is visible to the policy or applied before that event.
+                commanded=entry.on_delivery(r,commanded,lag_ticks/hz)
         for sub in range(hz//50):
             if operator is not None:
                 mujoco.mj_getState(m,d,last_good,state_spec)
@@ -233,7 +239,11 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
             if entry is not None and entry.flat:
                 applied=entry.limit(r,applied)
             pk,dk=(old_kp,old_kd) if entry is not None and t==entry.switch and sub<lag_ticks else (kp,kd)
-            d.ctrl[r.motor]=np.clip(pk*(applied-d.qpos[r.qidx])-dk*d.qvel[r.vidx],r.ctrl_lower,r.ctrl_upper)
+            q,qd=d.qpos[r.qidx],d.qvel[r.vidx]
+            effort=pk*(applied-q)-dk*qd
+            if brake_ankles is not None and not entry.flat:
+                effort[25:]+=brake_ankles(q[25:],qd[25:],r.limits.lower[25:],r.limits.upper[25:])
+            d.ctrl[r.motor]=np.clip(effort,r.ctrl_lower,r.ctrl_upper)
             mujoco.mj_step(m,d);stepcount+=1;r.step_counter=stepcount
             root[stepcount-1]=np.r_[d.qpos[:7],d.qvel[:6]]
             q=d.qpos[r.qidx];qd=d.qvel[r.vidx];eff=d.qfrc_actuator[r.vidx]
@@ -243,6 +253,11 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
                 excess[0]=np.maximum(excess[0],np.maximum(r.limits.lower-q,q-r.limits.upper))
                 if not np.isfinite(excess).all() or (excess>0).any():
                     kind,axis=np.unravel_index(np.argmax(excess),excess.shape)
+                    if trip_log is not None and np.isfinite(excess).all():
+                        trip_log.update(trip_tick=stepcount, trip_joint=rollout.JOINTS[axis],
+                                        trip_limit=('angle','speed','torque')[kind], excess=excess[kind,axis],
+                                        trip_q=q[axis], trip_dq=qd[axis], trip_torque=eff[axis],
+                                        trip_target=applied[axis])
                     mujoco.mj_setState(m,d,last_good,state_spec)
                     mujoco.mj_forward(m,d)
                     reason=('각도','속도','토크')[kind]
@@ -277,6 +292,10 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
                 if result=="guard" or force[0]<=0:continue
                 contacts.append((stepcount,body,ge,force[0],nz,*c.pos,level))
                 if body not in feet:
+                    if trip_log is not None:
+                        trip_log.update(trip_tick=stepcount, trip_body=m.body(body).name,
+                                        trip_geom=m.geom(ge).name, trip_pos=c.pos.tolist(),
+                                        trip_normal_n=force[0], trip_vertical_n=world[2])
                     if operator is not None:
                         mujoco.mj_setState(m,d,last_good,state_spec)
                         mujoco.mj_forward(m,d)

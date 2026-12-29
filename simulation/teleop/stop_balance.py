@@ -14,6 +14,76 @@ READY_TICKS = 180  # 0.90 s at 200 Hz, consecutive, evaluated on physics samples
 MIN_DISTANCE, MAX_DISTANCE = .45, .55
 
 
+# The separate damping term can only remove energy. Never change the joint
+# angles, velocity limits, desired positions, or the motor torque limits.
+HORIZON = .035
+EXTRA_KD = 6.
+MAX_BRAKE = 15.
+RESERVE = np.array([.002, .002, .014, .014])
+LEAD_GAIN = 1.25
+MAX_LEAD_RAD = .30
+
+
+def ankle_torque(q, dq, lower, upper):
+    """Brake motion that would reach the end of available ankle travel soon."""
+    remaining = np.where(dq > 0., upper-q, q-lower)
+    safe_speed = np.maximum(remaining-RESERVE, 0.)/HORIZON
+    excess = np.maximum(np.abs(dq)-safe_speed, 0.)
+    return -np.sign(dq)*np.minimum(EXTRA_KD*excess, MAX_BRAKE)
+
+
+def received_target(target, previous, age, lower, upper):
+    """Optional transport experiment. Age is known only at packet delivery."""
+    if not 0. <= age <= .020:
+        raise ValueError('unverified command age')
+    if previous is None or age == 0.:
+        return target
+    lead = LEAD_GAIN * (age/.020) * (target-previous)
+    return np.clip(target+np.clip(lead,-MAX_LEAD_RAD,MAX_LEAD_RAD), lower, upper)
+
+
+def verify_effort(z, row, entry):
+    """Replay all 29 applied motor torques using the preceding physics sample."""
+    start = entry.switch * 4
+    r = entry.r
+    state = z['state']
+    q, dq = state[start-1:-1,:29], state[start-1:-1,29:58]
+    lo, hi = z['bounds'][2:4]
+    ticks = np.arange(start, len(state))
+    cycle, sub = ticks//4, ticks%4
+    issued = z['control'][:,7:36].copy()
+    if 'control_delay_ticks' in row:
+        delay = np.asarray(row['control_delay_ticks'])
+        if entry.stamped:
+            first = entry.switch + 1
+            slope = np.diff(issued[entry.switch:],axis=0)
+            correction = slope * (delay[first:,None] * LEAD_GAIN/4.)
+            issued[first:] = np.clip(issued[first:]+np.clip(correction,-MAX_LEAD_RAD,MAX_LEAD_RAD),lo,hi)
+        cycle = cycle - (sub < delay[cycle])
+    old = cycle < entry.switch
+    target = issued[cycle]
+    kp = np.broadcast_to(r.kp, q.shape).copy()
+    kd = np.broadcast_to(r.kd, q.shape).copy()
+    if old.any():
+        kp[old], kd[old] = entry.hold.kp, entry.hold.kd
+        target[old] = entry.applied
+    minimum = np.minimum(0., (lo[25:]+RESERVE-q[:,25:])/HORIZON)
+    maximum = np.maximum(0., (hi[25:]-RESERVE-q[:,25:])/HORIZON)
+    brake = np.zeros_like(q)
+    if entry.variant == 'settled':
+        change = np.clip(dq[:,25:],minimum,maximum)-dq[:,25:]
+        brake[:,25:] = np.clip(EXTRA_KD*change, -MAX_BRAKE, MAX_BRAKE)
+    effort = kp*(target-q)-kd*dq
+    expected = np.clip(effort+brake, r.ctrl_lower, r.ctrl_upper)
+    actual = state[start:,58:87]
+    delta = actual - np.clip(effort, r.ctrl_lower, r.ctrl_upper)
+    error = float(abs(actual-expected).max())
+    if not np.isfinite(error) or error > 1.e-8 or np.any(delta*dq > 1.e-8):
+        raise ValueError('motor torque or braking direction')
+    return dict(brake_ticks=int(np.any(abs(delta)>1.e-8,axis=1).sum()),
+                brake_max_nm=float(abs(delta).max()), torque_error_nm=error)
+
+
 def stopped(linear, angular, joints, support_fraction):
     """Each argument is either one sample or a matrix with one row per physics tick."""
     return ((np.linalg.norm(linear, axis=-1) <= .03)
@@ -39,6 +109,19 @@ def damp_retraction(target, q, dq):
         gain *= min(1., max(0., (.59-spread)/.14+.5))
         out[h] -= .085*gain
     return out
+
+
+def pace_target(target, speed, initial_depth, lower, upper):
+    """Small symmetric leg offsets for deviations from the nominal speed."""
+    if not np.isfinite(initial_depth) or not .45 <= speed <= .55:
+        raise ValueError('invalid stair command or depth')
+    # Reuse the continuous open-view factor from F200. No terrain identifiers.
+    view = min(1.,max(0.,(initial_depth-.57)/.13))
+    gain = view * (speed-.50)/.05
+    out = target.copy()
+    out[HIP:HIP+2] += .012*gain
+    out[KNEE:KNEE+2] += .009*gain
+    return np.clip(out, lower, upper)
 
 
 def can_balance(r, loads, weight, distance):

@@ -10,7 +10,9 @@ import numpy as np
 from g1_teleop.__main__ import TerminalKeys
 from simulation.teleop.b0_stairs import StopKeyboard, Stopped
 from simulation.teleop.entry_report import stopped_report
-from simulation.teleop.stop_balance import damp_retraction, stopped, verify_rest
+from simulation.teleop.stop_balance import (
+    ankle_torque, damp_retraction, pace_target, received_target, stopped, verify_effort, verify_rest,
+)
 
 
 class ManualStop(unittest.TestCase):
@@ -154,3 +156,75 @@ class StopReport(unittest.TestCase):
                        dict(sequence='X'*10),dict(rest_speed_max=.031),dict(strict_level=9)):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 stopped_report([self.good,dict(self.down,**change)], count=1)
+
+    def test_control_and_guard_provenance(self):
+        common = dict(evaluation_sha256="a"*64, brake_ticks=3, brake_max_nm=10.,
+                      torque_error_nm=1.e-12)
+        up, down = [dict(row, **common) for row in (self.good, self.down)]
+        report = stopped_report([up,down],count=1)[0]
+        self.assertEqual(report["UP"]["motor_torque_checks"], 1)
+        for changes in (dict(evaluation_sha256="b"*64), dict(torque_error_nm=2.e-8),
+                        dict(brake_max_nm=float("nan")),dict(brake_max_nm=15.1),dict(brake_ticks=-1),
+                        dict(trip_tick=2),dict(stamped=True)):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                stopped_report([up,dict(down,**changes)], count=1)
+
+
+class AnkleBrake(unittest.TestCase):
+    def test_pacing_uses_the_same_rule_for_both_legs(self):
+        zero = np.zeros(29)
+        expected = zero.copy()
+        expected[11:13] = .012
+        expected[23:25] = .009
+        for speed,sign in ((.45,-1),(.50,0),(.55,1)):
+            np.testing.assert_allclose(pace_target(zero,speed,.71,-1.,1.),sign*expected)
+            np.testing.assert_array_equal(pace_target(zero,speed,.49,-1.,1.),zero)
+        self.assertFalse(zero.any())
+        with self.assertRaises(ValueError):
+            pace_target(zero,.45,np.nan,-1.,1.)
+
+    def test_opposes_only_approaching_motion_and_saturates(self):
+        lo = np.array([-.87,-.87,-.26,-.26])
+        hi = np.array([.52,.52,.26,.26])
+        q = np.array([-.83,.48,-.23,.23])
+        dq = np.array([-5.,5.,-1.,1.])
+        torque = ankle_torque(q,dq,lo,hi)
+        self.assertTrue(np.all(torque*dq < 0.))
+        self.assertEqual(list(torque[:2]), [15.,-15.])
+        np.testing.assert_allclose(torque[2], -torque[3])
+        np.testing.assert_array_equal(ankle_torque(q,-dq,lo,hi), np.zeros(4))
+        np.testing.assert_array_equal(ankle_torque(q,dq/100,lo,hi), np.zeros(4))
+        np.testing.assert_array_equal(ankle_torque(hi,np.zeros(4),lo,hi), np.zeros(4))
+
+    def test_replays_braking_and_first_delayed_command(self):
+        # Two physics ticks use the outgoing gains until the first stair command.
+        robot = SimpleNamespace(kp=np.full(29,30.),kd=np.full(29,2.),
+                                ctrl_lower=np.full(29,-50.),ctrl_upper=np.full(29,50.))
+        hold = SimpleNamespace(kp=np.full(29,40.),kd=np.full(29,3.))
+        e = SimpleNamespace(r=robot, switch=1, variant='settled', hold=hold, applied=np.zeros(29), stamped=False)
+        z = dict(state=np.zeros((9,87)), bounds=np.zeros((6,29)), control=np.zeros((3,65)))
+        z['bounds'][2:4] = [[-1.],[1.]]
+        z['control'][1:,32] = .2
+        z['state'][3:8,25] = .98
+        z['state'][3:8,54] = 4.
+        z['state'][4:6,83] = -50.  # Held target, saturated.
+        z['state'][6:,83] = 30.*(.2-.98)-2.*4.-15.
+        row = dict(control_delay_ticks=[0,2,0])
+        stats = verify_effort(z,row,e)
+        self.assertAlmostEqual(stats['brake_max_nm'], 15., places=12)
+        self.assertEqual(stats['brake_ticks'], 3)
+        z['state'][6,83] += 1.e-4
+        with self.assertRaises(ValueError):
+            verify_effort(z,row,e)
+
+    def test_arrival_feedback_is_bounded(self):
+        target = np.array([.2,-.2,.1])
+        prev = np.array([.1,-.1,-.5])
+        self.assertIs(received_target(target,prev,0.,-.4,.4),target)
+        self.assertIs(received_target(target,None,.02,-.4,.4),target)
+        np.testing.assert_allclose(received_target(target,prev,.01,-.4,.4), [.2625,-.2625,.4])
+        with self.assertRaises(ValueError):
+            received_target(target,prev,.021,-.4,.4)
+        for age in (-.001, float("nan"), float("inf")):
+            with self.subTest(age=age), self.assertRaises(ValueError):
+                received_target(target,prev,age,-.4,.4)

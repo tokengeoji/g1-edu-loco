@@ -74,13 +74,20 @@ def report(rows, count=100):
 def stopped_report(rows, count=100):
     """Count every start, including blocked handoffs, and check generated pairs."""
     groups, starts, distinct, approaches = {}, {}, {}, {}
+    fingerprints = {r.get('evaluation_sha256') for r in rows}
+    if len(fingerprints) > 1 or any(f is not None and (not isinstance(f,str) or len(f)!=64
+            or set(f)-set("0123456789abcdef")) for f in fingerprints):
+        raise ValueError('different policies, controls or judges')
     for r in rows:
         if (r['variant'] not in ('settled','balanced') or r['direction'] not in ('UP','DOWN')
                 or not 1 <= r['index'] <= count or r['speed'] not in (.45,.50,.55)
                 or type(r['safe']) is not bool or type(r['ordinary']) is not bool
                 or r['safe'] != (r['reason']=='safe')):
             raise ValueError('unexpected stopped trial')
-        spec = tuple(r[k] for k in ('variant','panel','speed','jitter','delay')) + (r.get('probe','none'),)
+        if r.get('stamped') and not r['delay']:
+            raise ValueError('delivery feedback without latency')
+        spec = tuple(r[k] for k in ('variant','panel','speed','jitter','delay')) + (
+            r.get('stamped',False),r.get('probe','none'))
         key = r['direction'], r['index']
         group = groups.setdefault(spec,{})
         if key in group:
@@ -113,13 +120,20 @@ def stopped_report(rows, count=100):
                               and len(r['sequence'])==10 and not set(r['sequence'])-set('LR')
                               and r['flat_ok'] and math.isfinite(r['advance']) and r['advance']>=1.):
             raise ValueError('unverified safe result')
+        if r.get('evaluation_sha256') and (r['safe'] or 'torque_error_nm' in r) and not (
+                0. <= r['torque_error_nm'] <= 1.e-8 and r['brake_ticks'] >= 0
+                and 0. <= r['brake_max_nm'] <= 15.+1.e-8 and 'trip_tick' not in r
+                and (r['variant']=='settled' or (r['brake_ticks']==0 and r['brake_max_nm']==0.))):
+            raise ValueError('unverified ankle torque')
     if not groups:
         raise ValueError('no trials')
     reports = []
     for spec, group in sorted(groups.items()):
         if len(group)!=2*count:
             raise ValueError('missing episodes')
-        result = dict(zip(('variant','panel','speed','jitter','delay','probe'),spec))
+        result = dict(zip(('variant','panel','speed','jitter','delay','stamped','probe'),spec))
+        if rows[0].get('evaluation_sha256'):
+            result['evaluation_sha256'] = rows[0]['evaluation_sha256']
         for di in ('UP','DOWN'):
             trials = [group[di,i] for i in range(1,count+1)]
             successes = sum(r['safe'] for r in trials)
@@ -146,6 +160,26 @@ def stopped_report(rows, count=100):
             m['advance_safe_m_min_median_max'] = stats([r for r in trials if r['safe']], 'advance')
             m['failed_by_online_level'] = Counter(r['level'] for r in trials if not r['safe'])
             m['failures_before_stairs'] = sum(r['phase']=='flat' for r in trials)
+            if 'evaluation_sha256' in result:
+                verified = [r for r in trials if 'torque_error_nm' in r]
+                m['motor_torque_checks'] = len(verified)
+                m['safe_with_ankle_braking'] = sum(r['safe'] and r['brake_ticks']>0 for r in verified)
+                m['safe_with_target_adjustment'] = sum(r['safe'] and r.get('correction_cycles',0)>0
+                                                       for r in verified)
+                m['first_support_safe'] = Counter(r['sequence'][0] for r in verified if r['safe'])
+                for field in ('brake_ticks','brake_max_nm','torque_error_nm'):
+                    m[field+'_max'] = max((r[field] for r in verified),default=None)
+                m['trips'] = {}
+                for r in trials:
+                    if 'trip_joint' not in r:
+                        continue
+                    k = r['trip_joint']+' '+r['trip_limit']
+                    trip = m['trips'].setdefault(k,dict(count=0,max_excess=0.,by_level=Counter()))
+                    trip['count'] += 1
+                    trip['max_excess'] = max(trip['max_excess'],r['excess'])
+                    trip['by_level'][r['level']] += 1
+                m['body_contacts'] = Counter(
+                    r['trip_body']+' '+r['trip_geom'] for r in trials if 'trip_body' in r)
             base = groups.get(('balanced',)+spec[1:])
             if base and spec[0]=='settled':
                 m['paired_vs_balanced'] = Counter(

@@ -60,7 +60,11 @@ out=$(mktemp -d)
 python3 simulation/teleop/entry_report.py --stopped "$out/paired.jsonl" > "$out/summary.json"
 ```
 
-`balanced`는 정지 제어만 쓰고 `settled`는 추가로 계단 보행 중 관절각과 각속도에 따라 고관절 목표를 조절한다. 무인 시험은 정지가 확인된 첫 시점에 전환을 요청한다. `--panel N`으로 출발점 묶음을 바꾼다. 고정 조건 외의 시험에는 `--speed .45`, `--speed .55`, `--jitter`(제동 거리와 대기 시간), `--delay`(계단 명령 추가 지연 0~20 ms), `--probe mount`(카메라 피치 ±0.5도), `--probe traction`(지형 마찰계수 0.9 또는 1.1)을 각각 쓴다. [첫 정지 전환 시험](../../docs/experiments/2026-12-27-stairs/stop_switch_v1_20261229.md)
+`balanced`와 `settled`는 같은 평지·정지 제어기와 GPU 1 U346 + F200을 쓴다. F200에는 깊이·관절 기반 보정과 관절 목표 범위 제한이 이미 포함돼 있다. `settled`에서는 계단 보행 중 고관절 목표를 조절하고 한계에 접근하는 발목에 감쇠 토크를 추가한다. 0.50 m/s와 다른 속도에서는 첫 깊이와 속도에 따라 양쪽 고관절·무릎 목표도 조절한다. 키보드의 `--stopped`는 0.50 m/s의 `settled`를 쓴다.
+
+무인 시험은 정지가 확인된 첫 시점에 전환을 요청한다. `--panel N`으로 출발점 묶음을 바꾼다. 고정 조건 외의 시험에는 `--speed .45`, `--speed .55`, `--jitter`(제동 거리와 대기 시간), `--delay`(계단 명령 추가 지연 0~20 ms), `--probe mount`(카메라 피치 ±0.5도), `--probe traction`(지형 마찰계수 0.9 또는 1.1)을 각각 쓴다. `--stamped-delay`는 같은 지연에서 수신 시점에 명령의 경과 시간을 정확히 아는 경우만 진단한다. 실제 키보드 모드에는 적용하지 않는다.
+
+[1차 시험](../../docs/experiments/2026-12-27-stairs/stop_switch_v1_20261229.md) · [3차 시험과 실기 전이 한계](../../docs/experiments/2026-12-27-stairs/stop_switch_v3_20261229.md)
 
 [정지 전환 2차 검증](../../docs/experiments/2026-12-27-stairs/stop_switch_v2_20261229.md)에서는 양다리가 벌어질 때 고관절 보정을 줄였다. 도착 평지에서는 온라인 판정상 1.10 m까지 걸은 뒤 실제 발 지지 기준으로 1 m 이상 전진했는지 별도 확인했다.
 

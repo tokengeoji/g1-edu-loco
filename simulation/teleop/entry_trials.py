@@ -2,6 +2,7 @@
 """Headless MuJoCo tests of moving and fully stopped operator handoffs."""
 import argparse
 from collections import Counter
+from functools import lru_cache
 import hashlib
 import json
 import multiprocessing as mp
@@ -20,6 +21,19 @@ import stop_balance as balance
 
 ev.mode = MODEL
 OUT = Path("output") / MODEL
+
+
+@lru_cache(maxsize=1)
+def evaluation_digest():
+    """Tie the headless results to the same staged runtime, assets and judges."""
+    from b0_stairs import HASHES
+
+    h = hashlib.sha256(json.dumps(HASHES,sort_keys=True).encode())
+    for path in (Path(__file__),Path(ev.rollout.__file__),Path('entry_alignment.py'),
+                 Path('raw_eval.py'),Path('stop_balance.py'),Path('b0_stairs.py'),Path('residual.py'),
+                 Path('strict.py'),Path('verify_ticks.py'),Path('support_geometry.py')):
+        h.update(hashlib.sha256(path.read_bytes()).digest())
+    return h.hexdigest()
 
 
 class Blocked(RuntimeError):
@@ -120,7 +134,7 @@ class Trial:
             self.log.update(go_m=1.-d.qpos[0], go_vx=d.qvel[0])
         return .50 if t >= self.start else 0.
 
-    def stair_target(self, tick, r, target, previous):
+    def stair_target(self, tick, r, target, previous, initial_depth=None):
         if self.variant == 'slew' and tick < self.switch+5:
             if tick==self.switch:
                 self.log['original_jump_rad'] = float(np.max(abs(target-previous)))
@@ -142,13 +156,16 @@ class Settled(Trial):
 
     # Allow for a later first verified support on the landing than the
     # provisional online contact. The independent 1 m audit is unchanged.
-    landing_distance = 1.10
+    landing_distance = 1.30
 
-    def __init__(self, variant='settled', *, panel=0, speed=.50, jitter=False, delay=False, probe='none', keys=None):
+    def __init__(self, variant='settled', *, panel=0, speed=.50, jitter=False, delay=False,
+                 stamped=False, probe='none', keys=None):
         super().__init__('stop')
         self.variant = variant
         self.panel, self.speed = panel, speed
         self.jitter, self.delay_test = jitter, delay
+        self.stamped = stamped
+        self.last_request = None
         self.probe = probe
         self.friction, self.pitch = 1., 0.
         self.keys = keys
@@ -156,6 +173,8 @@ class Settled(Trial):
         self.hold = None
         self.ready = False
         self.corrections = 0
+        self.trip_log = self.log
+        self.brake_ankles = balance.ankle_torque if variant == 'settled' else None
 
     def episode(self, ep):
         # The same generated start is used for both directions of a new pair.
@@ -177,7 +196,8 @@ class Settled(Trial):
         if self.probe != 'none':
             self.log.update(probe=self.probe, friction=self.friction, pitch_deg=self.pitch)
         self.log.update(panel=self.panel, speed=self.speed, y=ep['initial_y_m'], seed=ep['seed'],
-                        mark=self.mark, dwell=self.dwell, jitter=self.jitter, delay=self.delay_test)
+                        mark=self.mark, dwell=self.dwell, jitter=self.jitter, delay=self.delay_test,
+                        stamped=self.stamped)
         return super().episode(ep)
 
     def setup(self, r, scene):
@@ -256,9 +276,16 @@ class Settled(Trial):
         self.before = d.qpos.copy(), d.qvel.copy(), d.time
         return self.speed
 
-    def stair_target(self, tick, r, target, previous):
+    def on_delivery(self, r, target, age):
+        corrected = balance.received_target(target, self.last_request, age, r.limits.lower, r.limits.upper)
+        self.last_request = target
+        return corrected
+
+    def stair_target(self, tick, r, target, previous, initial_depth=None):
         if self.variant == 'settled':
             adjusted = balance.damp_retraction(target, r.data.qpos[r.qidx], r.data.qvel[r.vidx])
+            if self.speed != .50:
+                adjusted = balance.pace_target(adjusted,self.speed,initial_depth,r.limits.lower,r.limits.upper)
             self.corrections += int(not np.array_equal(target, adjusted))
             self.log['correction_cycles'] = self.corrections
             target = adjusted
@@ -271,6 +298,8 @@ def run(case):
     trial = Settled(variant, **options) if controlled else Trial(variant)
     log = trial.log
     log.update(variant=variant, direction=di, index=index, ordinary=False, safe=False)
+    if controlled:
+        log['evaluation_sha256'] = evaluation_digest()
     try:
         row = ev.trial((MODEL,di,index,options['speed'],.18,.29,10,1),
                        variant=variant+'_',operator=trial,command_delay=options['delay'])
@@ -302,6 +331,7 @@ def run(case):
                       approach_speed=balance.APPROACH if controlled else .30)
         if controlled:
             log.update(balance.verify_rest(z, trial.switch, trial.stop, trial.dwell, row))
+            log.update(balance.verify_effort(z, row, trial))
         audit = episode(z,row)
         geo = validate(z) if audit['safe'] else {}
         safe = bool(geo and geo['geometry'] and geo['landing'] and not geo['contact'])
@@ -323,13 +353,17 @@ if __name__ == '__main__':
     parser.add_argument('--panel', type=int, default=0)
     parser.add_argument('--speed', type=float, choices=(.45,.50,.55), default=.50)
     parser.add_argument('--jitter', action='store_true')
-    parser.add_argument('--delay', action='store_true')
+    timing = parser.add_mutually_exclusive_group()
+    timing.add_argument('--delay', action='store_true')
+    timing.add_argument('--stamped-delay', action='store_true')
     parser.add_argument('--probe', choices=('none','mount','traction'), default='none')
     args = parser.parse_args()
     if not 1 <= args.count <= 100 or not 0 <= args.panel < 1000000 or len(set(args.variants))!=len(args.variants):
         parser.error('invalid count, panel or duplicate variant')
-    opts = dict(panel=args.panel, speed=args.speed, jitter=args.jitter, delay=args.delay, probe=args.probe)
-    if (args.panel or args.jitter or args.delay or args.probe!='none' or args.speed!=.50) and set(args.variants)-{'balanced','settled'}:
+    delayed = args.delay or args.stamped_delay
+    opts = dict(panel=args.panel, speed=args.speed, jitter=args.jitter, delay=delayed,
+                stamped=args.stamped_delay, probe=args.probe)
+    if (args.panel or args.jitter or delayed or args.probe!='none' or args.speed!=.50) and set(args.variants)-{'balanced','settled'}:
         parser.error('extra options require balanced or settled')
     cases = [(v,d,i,opts) for i in range(1,args.count+1) for v in args.variants for d in ('UP','DOWN')]
     with mp.Pool(min(8,len(cases)),maxtasksperchild=20) as pool:
