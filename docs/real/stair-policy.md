@@ -25,7 +25,21 @@ g1-stair --check --backend cuda
 
 ## 3. 정지 상태에서 진단
 
-실기 텔레옵에서 정지 잠금을 유지한다. 직접 수신과 텔레옵의 `Enter` 센서 기록을 동시에 사용하지 않는다. 기본 NIC는 `eth0`, 도메인은 0이다. 환경과 다르면 운영자가 확인한 값을 사용한다.
+텔레옵의 `s`는 정지 요청과 이동 입력 잠금만 수행한다. 이어서 `Enter`를 눌러도 기록이나 추론을 시작하지 않는다. 진단이 필요하면 잠금을 유지한 채 같은 컨테이너의 별도 셸을 사용한다. 아래 두 명령과 카메라 발행기는 D435i를 직접 열므로 한 번에 하나만 실행한다. 기본 NIC는 `eth0`, 도메인은 0이다. 환경과 다르면 운영자가 확인한 값을 사용한다.
+
+### FSM 501 정지 자세만 기록하기
+
+**컨테이너 내부 · 별도 셸, 실제 정지 확인 후**
+
+```bash
+g1-stair --capture --interface eth0 --domain 0
+```
+
+기록 중에는 텔레옵 키에서 손을 뗀다. 비상시에는 기록보다 현장의 정지 조치를 우선한다. 별도 읽기 전용 클라이언트가 2초간의 [센서 수집](stair-data.md#teleop-inputs) 전후에 `GetFsmId`와 `GetFsmMode`를 조회한다. 두 시점 모두 FSM 501, 모드 0(정적 상태)을 확인해야 저장한다. 자동 재생이나 B0 추론은 없다. 필요한 경우 출력된 `state` 경로로 아래의 `--state` 명령을 따로 실행한다.
+
+기존 텔레옵 기록 프로세스는 시스템 Python 패키지에서 `crc_aarch64.so`를 찾지 못해 CRC 초기화에 실패했다. `g1-stair`는 이 라이브러리가 포함된 컨테이너의 `/opt/unitree_sdk2_python`에서 SDK를 불러온다. CRC 검사는 유지한다.
+
+### 저장 없이 실시간으로 B0 진단하기
 
 **컨테이너 내부 · 정지 확인 후**
 
@@ -55,7 +69,7 @@ g1-stair --profile --state "$state" --prior load --repeats 10
 
 `first_gap_detail`에서 최대 차이 축의 SDK 및 정책 인덱스(0부터), 부호, 측정각, 이력과 행동 정책·피드백·최종 목표를 대조한다. `first_pose_to_speed_ratio`는 첫 측정각과 첫 가상 목표의 차이를 20 ms 동안의 최대 이동각으로 나눈 29축 최댓값이다. 실제 각속도와 구별한다. 이후 연속 목표의 초과 횟수는 별도로 집계한다.
 
-`entry_fsm_id`와 `entry_fsm_mode`는 새 텔레옵 진단이 기록 직전에 확인한 값이다. 이전 자료와 직접 수신 진단은 미상으로 남긴다. 정지 이력의 수평 속력·몸통 각속도·관절 속력은 [모의 정지 판정](../../simulation/teleop/stop_balance.py)의 0.03 m/s, 0.08 rad/s, 0.30 rad/s와 비교한다. 실기체의 3차원 골반 속도, 양발 하중이나 지속 정지를 보증하지 않는다. `entry_blockers`는 미확인 항목과 초과 원인을 표시하며 `transfer_allowed`는 항상 거짓이다.
+`entry_fsm_id`와 `entry_fsm_mode`는 `--capture`가 기록 직전에 확인한 값이다. 이전 자료와 직접 수신 진단은 미상으로 남긴다. 정지 이력의 수평 속력·몸통 각속도·관절 속력은 [모의 정지 판정](../../simulation/teleop/stop_balance.py)의 0.03 m/s, 0.08 rad/s, 0.30 rad/s와 비교한다. 실기체의 3차원 골반 속도, 양발 하중이나 지속 정지를 보증하지 않는다. `entry_blockers`는 미확인 항목과 초과 원인을 표시하며 `transfer_allowed`는 항상 거짓이다.
 
 저장본은 50 Hz로 재표본화하며 누락된 200 Hz 상태나 원래 SDK 메시지의 CRC를 복원할 수 없다. 직접 수신과 재생 모두 `motor_commands_sent=0`, `transition_verified=false`, `support_verified=false`여야 한다. 정상 종료가 보행 승인이나 실기 성공을 의미하지 않는다.
 
@@ -70,3 +84,7 @@ g1-stair --profile --state "$state" --prior load --repeats 10
 - PC2에 설치된 [SDK2 aaf69cb의 사용자 제어 예제](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/example/g1/high_level/g1_userctrl_dds_example.cpp#L92-L138)는 FSM 1에서만 시작한다. FSM 501에서 바로 인계할 수 있다는 근거가 없다. [서비스 해제를 사용하는 저수준 예제](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/example/g1/low_level/g1_ankle_swing_example.cpp#L177-L195)도 별도 절차다. 연구실 지정 SDK 가이드와 사용자 매뉴얼 v1.5.3의 조작 절차를 함께 확인한다.
 - [Hiking in the Wild](https://arxiv.org/html/2601.07718v2#A2)는 G1에서 비동기 깊이 처리와 50 Hz 정책을 사용한다. 카메라 프로필과 처리 지연은 PC2에서 다시 측정해야 한다. [InstinctMJ](https://github.com/project-instinct/InstinctMJ/blob/6edbc19d4e386ba42ec8a0f8c705ec4a2f983ffb/README.md#attention)가 지적한 학습·배포 관절 순서 차이를 고려해 이 프로젝트는 SDK 슬롯과 학습 축을 독립된 표로 대조한다.
 - 다음 검증에는 조작자 확인과 안전 준비를 갖춘 평지의 실제 501 정지 기록이 필요하다. 시작·복귀 직립, 양발 지지, 이전 목표와 이득, 통신 단절·지연·포화 시 중단과 복귀를 각각 검증한다. 모의시험은 지정 Sim PC에서 진행한다. 실기체에서 이 조건을 입증하기 전에는 `s`에 제어권 전환을 연결하지 않는다.
+
+### 2026-12-29 기록 경로 분리 점검
+
+운영자 로그에서 FSM 501과 정지 요청 수락을 확인했다. 이전 경로는 CRC 초기화에서 중단돼 해당 시도의 관절 자세와 B0 출력을 얻지 못했다. 통합 컨테이너에서 기본 Python의 라이브러리 누락을 재현했다. `g1-stair --check` 경로에서 실제 SDK의 합성 HG LowState를 검사하고, 별도 시험에서 손상된 CRC가 차단되는지 확인했다. 텔레옵 133개와 진단 25개 테스트가 통과했다. 기록 전후 상태 검사는 모의 응답으로 검증했다. 분리 후 실제 FSM 501에서의 USB·DDS 동시 기록은 미검증이다.

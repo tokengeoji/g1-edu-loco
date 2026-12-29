@@ -123,7 +123,7 @@ class PreviewTests(unittest.TestCase):
 
     def test_stair_inspection_never_starts_sensors_in_preview_or_dry_run(self):
         self.robot.GetFsmId.return_value = (0, 501)
-        with patch.object(cli.subprocess, "Popen") as start:
+        with patch("subprocess.Popen") as start:
             for args in (self.args, ["--dry-run"]):
                 self.assertEqual(self.keyboard(args, [b"s", b"\r", b"i", b"\x04"]), 0)
             start.assert_not_called()

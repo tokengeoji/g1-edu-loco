@@ -8,6 +8,7 @@ import io
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tarfile
 import threading
@@ -19,6 +20,7 @@ if __package__:
     from .b0_replay import B0, MODEL, frames, normalized
 else:
     from b0_replay import B0, MODEL, frames, normalized
+from g1_teleop import stair_sensors
 from g1_teleop.stair_sensors import TORSO, depth_pixels
 from g1stairs.camera import realsense
 from g1stairs.monitoring.telemetry import Receiver, subscribe
@@ -54,11 +56,17 @@ def bundle(path):
 def check_sdk(policy):
     """Test the local HG message layout without creating a channel or enabling a motor."""
     from unitree_sdk2py.idl.default import unitree_hg_msg_dds__LowCmd_ as Message
+    from unitree_sdk2py.idl.default import unitree_hg_msg_dds__LowState_ as State
     from unitree_sdk2py.utils.crc import CRC
     from g1stairs.monitoring.telemetry import JOINT_NAMES
 
     check_mapping(policy)
     msg, crc = Message(), CRC()
+    # Exercise the same HG LowState CRC path as --capture, entirely in memory.
+    state = State()
+    state.mode_machine, state.mode_pr = 5, 0
+    state.crc = crc.Crc(state)
+    stair_sensors.check_entry_state(state, crc)
     require(len(msg.motor_cmd) == 35, "G1 HG 슬롯 수 불일치")
     msg.mode_pr, msg.mode_machine = 0, 5
     for j, slot in enumerate(policy.sdk):
@@ -78,7 +86,7 @@ def check_sdk(policy):
     require(all((m.q, m.kp, m.kd, m.dq, m.tau) == (0.,)*5 for m in copy.motor_cmd[29:]),
             "미사용 모터 슬롯 변경")
     return dict(disabled_slots=len(copy.motor_cmd), checked_joints=len(JOINT_NAMES),
-                actor_mapping_verified=True, crc_roundtrip=True)
+                actor_mapping_verified=True, crc_roundtrip=True, lowstate_crc_checked=True)
 
 
 def check_mapping(policy):
@@ -436,12 +444,41 @@ def monitor(policy, low, imu, depth, crc, clock=time.monotonic_ns, wait=time.sle
                 repeated_depth=repeated_frame, missed_5ms=late, max_cycle_ms=max(costs))
 
 
+def static_snapshot(interface, domain):
+    # Isolate the native C++ DDS client from the Python sensor subscribers.
+    helper = Path(__file__).with_name("stair_status.py")
+    try:
+        result = subprocess.run([sys.executable, "-B", str(helper), interface, str(domain)],
+                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True, timeout=6)
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError("기록용 FSM 조회 시간 초과") from exc
+    require(result.returncode == 0, "기록용 FSM 조회 실패")
+    state = json.loads(result.stdout)
+    require(isinstance(state, list) and all(type(v) is int for v in state)
+            and state == [501, 0], f"기록 중단 · FSM 501 정적 상태 미확인 {state}")
+    return state
+
+
+def capture_only(interface, domain):
+    from unitree_sdk2py.utils.crc import CRC
+
+    # Load the native CRC library before opening any DDS or USB device.
+    crc = CRC()
+    start = static_snapshot(interface, domain)
+    meta, samples = stair_sensors.capture(interface, domain, crc)
+    end = static_snapshot(interface, domain)
+    meta.update(entry_fsm_id=start[0], entry_fsm_mode=start[1],
+                end_fsm_id=end[0], end_fsm_mode=end[1])
+    return stair_sensors.save(meta, samples, Path("/workspace/runs"))
+
+
 def main():
     parser = argparse.ArgumentParser(description="G1 EDU · 정지 후 계단 정책 관측 전용 · 모터 발행 없음",
                                      epilog="저장 기록 성능 비교 · g1-stair --profile --state PATH")
     group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--capture", action="store_true", help="정지한 FSM 501에서 센서 2초 기록만 수행")
     group.add_argument("--live", action="store_true", help="PC2 USB·DDS 약 2초 진단")
-    group.add_argument("--state", type=Path, help="기존 teleop 계단 센서 기록 폴더")
+    group.add_argument("--state", type=Path, help="저장된 계단 센서 기록 폴더")
     group.add_argument("--check", action="store_true", help="모델과 ONNX 로딩만 확인")
     parser.add_argument("--bundle", type=Path, default=BUNDLE)
     parser.add_argument("--backend", choices=("cpu", "cuda"), default=os.getenv("G1_B0_BACKEND", "cpu"),
@@ -451,9 +488,12 @@ def main():
     parser.add_argument("--prior", choices=("pose", "load"), default="pose",
                         help="정지 이력을 측정각 또는 하중을 반영한 가상 목표각으로 구성")
     args = parser.parse_args()
-    if args.live and (not args.interface or not 0 <= args.domain <= 232):
-        parser.error("--live에는 실제 --interface와 유효한 DDS domain이 필요합니다.")
+    if (args.live or args.capture) and (not args.interface or not 0 <= args.domain <= 232):
+        parser.error("--live 또는 --capture에는 실제 --interface와 유효한 DDS domain이 필요합니다.")
     try:
+        if args.capture:
+            capture_only(args.interface, args.domain)
+            return 0
         # The SDK may print a reader warning while closing subscriptions.
         # Keep diagnostics visible on stderr and reserve stdout for JSON.
         with redirect_stdout(sys.stderr):

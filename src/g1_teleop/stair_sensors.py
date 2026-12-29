@@ -1,13 +1,7 @@
 # Author: Codex (IIC)
 """Two seconds of real G1 inputs. Subscribe only. Never import the motor client."""
 from contextlib import ExitStack
-import json
 import math
-import os
-from pathlib import Path
-import signal
-import subprocess
-import sys
 import time
 
 import numpy as np
@@ -70,19 +64,13 @@ def check_entry_state(msg, crc):
         raise ValueError("랩 모터 온도 경보 또는 미수신")
 
 
-def capture(interface, domain, entry=None):
+def capture(interface, domain, crc):
     from unitree_sdk2py.core.channel import ChannelSubscriber
     from unitree_sdk2py.idl.unitree_hg.msg.dds_ import IMUState_
     from unitree_sdk2py.idl.unitree_go.msg.dds_ import SportModeState_
 
     low, torso, odom = (Receiver(capacity=0) for _ in range(3))
     meta = dict(source="G1 USB D435i + DDS", joint_order=list(JOINT_NAMES), imu=TORSO)
-    if entry is not None:
-        if entry != (501, 0):
-            raise ValueError("기록 전 FSM 501 정적 상태 미확인")
-        from unitree_sdk2py.utils.crc import CRC
-        crc = CRC()
-        meta.update(entry_fsm_id=entry[0], entry_fsm_mode=entry[1])
     samples, pixels = [], None
     meta["received"] = 0
 
@@ -94,8 +82,7 @@ def capture(interface, domain, entry=None):
             pixels = depth_pixels(meta["intrinsics"], realsense._sdk())
         if any(s is None for s in states):
             return
-        if entry is not None:
-            check_entry_state(states[0][1], crc)
+        check_entry_state(states[0][1], crc)
         sample = paired_sample(frame["host_rx_monotonic_ns"], *states)
         if sample is None:
             return
@@ -139,49 +126,5 @@ def save(meta, samples, root):
     return root / name / "state"
 
 
-def replay_b0(state, backend="cpu"):
-    """Replay this capture only. Isolate ONNX/NumPy from both SDK processes."""
-    script = Path(__file__).resolve().parents[2] / "evaluation/hardware/pc2_stairs.py"
-    if not script.is_file():
-        raise RuntimeError("PC2에 계단 정책 진단 코드가 없습니다. 센서 기록은 보존됩니다.")
-    env = dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1")
-    wheels = "/opt/g1-stair/wheels"
-    env["PYTHONPATH"] = os.pathsep.join(filter(None, (wheels, "/opt/unitree_sdk2_python", env.get("PYTHONPATH"))))
-    result = subprocess.run(
-        [sys.executable, "-B", str(script), "--backend", backend, "--state", str(state), "--prior", "load"],
-        env=env, timeout=30 if backend == "cuda" else 10,
-        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
-    if result.returncode:
-        raise RuntimeError(f"B0 기록 재생 중단 (종료 코드 {result.returncode})")
-    report = json.loads(result.stdout)
-    if (report["backends"] != dict.fromkeys(("depth", "encoder", "actor", "feedback"), backend)
-            or report["source"] != "teleop_recording" or report["diagnostic_only"] is not True
-            or report["motor_commands_sent"] != 0 or report["transition_verified"] is not False
-            or report["transfer_allowed"] is not False or report["support_verified"] is not False):
-        raise ValueError("기록 재생 전용 결과를 확인할 수 없습니다.")
-    print(f"[B0 진단] 깊이 전처리·인코더·행동 정책·피드백 {backend} · {report['policy_cycles']}회 "
-          f"p95 {report['inference_p95_ms']:.2f} ms · 최대 {report['inference_max_ms']:.2f} ms\n"
-          f"[B0 진단] 첫 목표와 측정각 최대 차이 "
-          f"{math.degrees(report['first_pose_gap_rad']):.1f}° ({report['first_gap_joint']})\n"
-          f"[B0 진단] 가상 요구 토크 최대 {report['peak_unclipped_pd_ratio']:.2f}배 "
-          f"({report['pd_joint']}, 상한 초과 {report['unclipped_pd_over_samples']}회) · "
-          f"목표 변화량 한계 초과 {report['target_step_over_cycles']}회\n"
-          f"[B0 진단] 제어 전환 차단 · {', '.join(report['entry_blockers'])}\n"
-          "[B0 진단] 기록 재생 전용 · 모터 전송 0건 · 양발 지지와 제어권 전환 미검증", flush=True)
-
-
 if __name__ == "__main__":
-    try:
-        signal.alarm(12)
-        entry = tuple(map(int, sys.argv[6:])) if sys.argv[5:6] == ["--entry-fsm"] else None
-        state = save(*capture(sys.argv[1], int(sys.argv[2]), entry), Path("/workspace/runs"))
-        signal.alarm(0)
-    except (ImportError, OSError, ValueError, RuntimeError, AttributeError) as error:
-        print(f"[센서 확인 실패] {error}", file=sys.stderr)
-        sys.exit(1)
-    if sys.argv[3:4] == ["--b0-shadow"]:
-        try:
-            replay_b0(state, sys.argv[4] if len(sys.argv) > 4 else "cpu")
-        except (OSError, ValueError, RuntimeError, KeyError, TypeError, subprocess.TimeoutExpired) as error:
-            print(f"[B0 진단 실패] {error}", file=sys.stderr)
-            sys.exit(2)
+    raise SystemExit("텔레옵 기록 기능은 분리되었습니다. 별도 진단은 g1-stair --capture를 사용하세요.")

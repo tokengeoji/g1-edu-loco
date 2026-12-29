@@ -9,11 +9,11 @@ import sys
 import tempfile
 from types import SimpleNamespace as NS
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import numpy as np
 
-from evaluation.hardware import pc2_fetch as fetcher, pc2_stairs as pc
+from evaluation.hardware import pc2_fetch as fetcher, pc2_stairs as pc, stair_status
 from evaluation.hardware.b0_replay import cuda_graph
 
 
@@ -309,7 +309,7 @@ class Diagnostics(unittest.TestCase):
             self.f.run(self.p)
 
     def test_no_implicit_interface_or_command_mode(self):
-        for args in ([], ["--live"], ["--live", "--interface", "test", "--domain", "-1"], ["--arm"]):
+        for args in ([], ["--live"], ["--capture"], ["--capture", "--live"], ["--live", "--interface", "test", "--domain", "-1"], ["--arm"]):
             with patch.object(sys, "argv", ["test", *args]), contextlib.redirect_stderr(io.StringIO()):
                 with self.assertRaises(SystemExit):
                     pc.main()
@@ -340,3 +340,54 @@ class Diagnostics(unittest.TestCase):
                     fetcher.fetch("x"*20, path)
                 self.assertEqual(conn.call_count, 3)
                 self.assertEqual(conn.return_value.close.call_count, 3)
+
+
+class StandaloneCapture(unittest.TestCase):
+    def test_only_stable_valid_replies(self):
+        client = NS(GetFsmId=lambda: (0, 501), GetFsmMode=lambda: (0, 0))
+        self.assertEqual(stair_status.snapshot(client), (501, 0))
+        for response in ((0, False), (False, 0), (1, None), (0, "0")):
+            client.GetFsmMode = lambda: response
+            with self.assertRaises(RuntimeError):
+                stair_status.snapshot(client)
+        ids = iter((501, 1))
+        client.GetFsmId = lambda: (0, next(ids))
+        client.GetFsmMode = lambda: (0, 0)
+        with self.assertRaisesRegex(RuntimeError, "변경"):
+            stair_status.snapshot(client)
+
+    def test_capture_needs_two_static_snapshots_and_never_loads_b0(self):
+        argv = ["test", "--capture", "--interface", "test-nic", "--domain", "7"]
+        crc = object()
+        for start, end in (([501, 0], [501, 0]), ([1, 0], None), ([501, 1], None),
+                           ([501, False], None), ([501, 0], [501, 1])):
+            replies = [NS(returncode=0, stdout=json.dumps(x)) for x in (start, end)]
+            with patch.object(sys, "argv", argv), patch.object(pc, "B0") as policy, \
+                    patch.object(pc, "bundle") as bundle, contextlib.redirect_stderr(io.StringIO()), \
+                    patch.dict(sys.modules, {"unitree_sdk2py.utils.crc": NS(CRC=lambda: crc)}), \
+                    patch.object(pc.subprocess, "run", side_effect=replies), \
+                    patch.object(pc.stair_sensors, "capture", return_value=({}, [])) as capture, \
+                    patch.object(pc.stair_sensors, "save") as save:
+                self.assertEqual(pc.main(), 0 if end == [501, 0] else 1)
+                policy.assert_not_called()
+                bundle.assert_not_called()
+                if end is None:
+                    capture.assert_not_called()
+                else:
+                    capture.assert_called_once_with("test-nic", 7, crc)
+                if end == [501, 0]:
+                    save.assert_called_once_with(dict(entry_fsm_id=501, entry_fsm_mode=0,
+                                                      end_fsm_id=501, end_fsm_mode=0),
+                                                 [], Path("/workspace/runs"))
+                else:
+                    save.assert_not_called()
+
+    def test_missing_crc_aborts_before_device_access(self):
+        module = NS(CRC=Mock(side_effect=OSError("crc_aarch64.so")))
+        with patch.dict(sys.modules, {"unitree_sdk2py.utils.crc": module}), \
+                patch.object(pc, "static_snapshot") as snapshot, \
+                patch.object(pc.stair_sensors, "capture") as capture:
+            with self.assertRaisesRegex(OSError, "crc_aarch64"):
+                pc.capture_only("eth0", 0)
+            snapshot.assert_not_called()
+            capture.assert_not_called()
