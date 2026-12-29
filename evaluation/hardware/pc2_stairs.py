@@ -31,6 +31,11 @@ PERIOD_NS = 5_000_000
 LAG_NS = 20_000_000
 MAX_AGE = 40_000_000
 
+# Independent of telemetry.JOINT_NAMES. Match simulation/policy/rollout.py JOINTS
+# to the SDK2 G1JointIndex (example/g1/low_level/g1_ankle_swing_example.cpp, PR).
+ACTOR_TO_SDK = (15, 22, 14, 16, 23, 13, 17, 24, 12, 18, 25, 0, 6, 19, 26,
+                1, 7, 20, 27, 2, 8, 21, 28, 3, 9, 4, 10, 5, 11)
+
 
 def require(ok, message):
     if not ok:
@@ -52,6 +57,7 @@ def check_sdk(policy):
     from unitree_sdk2py.utils.crc import CRC
     from g1stairs.monitoring.telemetry import JOINT_NAMES
 
+    check_mapping(policy)
     msg, crc = Message(), CRC()
     require(len(msg.motor_cmd) == 35, "G1 HG 슬롯 수 불일치")
     msg.mode_pr, msg.mode_machine = 0, 5
@@ -71,7 +77,15 @@ def check_sdk(policy):
                 ((j+1)/128., policy.kp[j], policy.kd[j], 0., 0.), "SDK 관절 대응 오류")
     require(all((m.q, m.kp, m.kd, m.dq, m.tau) == (0.,)*5 for m in copy.motor_cmd[29:]),
             "미사용 모터 슬롯 변경")
-    return dict(disabled_slots=len(copy.motor_cmd), checked_joints=len(JOINT_NAMES), crc_roundtrip=True)
+    return dict(disabled_slots=len(copy.motor_cmd), checked_joints=len(JOINT_NAMES),
+                actor_mapping_verified=True, crc_roundtrip=True)
+
+
+def check_mapping(policy):
+    require(np.array_equal(policy.sdk, ACTOR_TO_SDK), "B0 SDK 관절 순서 불일치")
+    # Only the three waist axes change sign in the torso-root training model.
+    signs = [-1 if slot in (12, 13, 14) else 1 for slot in ACTOR_TO_SDK]
+    require(np.array_equal(policy.sign, signs), "B0 관절 부호 불일치")
 
 
 def measured(p, q, dq, tau, quat, gyro):
@@ -100,6 +114,7 @@ class Shadow:
         self.goal = self.first = None
         self.first_gap = None
         self.first_axis = None
+        self.first_detail = None
         self.peak_step = self.peak_torque_ratio = self.peak_brake = 0.
         self.step_axis = self.load_axis = None
         self.inference = []
@@ -148,7 +163,23 @@ class Shadow:
                 delta = abs(goal - (x if self.goal is None else self.goal))
                 if self.goal is None:
                     self.first_gap = float(delta.max())
-                    self.first_axis = p.names[int(delta.argmax())]
+                    j = int(delta.argmax())
+                    self.first_axis = p.names[j]
+                    # Measured pose is the only available starting point. This
+                    # comparison is separate from the target-to-target counts.
+                    first_ratios = delta / (.02*p.speed)
+                    self.first_ratio = float(first_ratios.max())
+                    self.first_speed_axis = p.names[int(first_ratios.argmax())]
+                    slot = int(p.sdk[j])
+                    self.first_detail = dict(
+                        joint=self.first_axis, actor_index=j, sdk_index=slot,
+                        actor_sign=int(p.sign[j]), measured_rad=float(x[j]),
+                        neutral_rad=float(p.neutral[j]*p.sign[j]), target_rad=float(goal[j]),
+                        history_goal_rad=float(previous[slot]),
+                        history_action=float(p.history[-1][-1][j]),
+                        raw_actor_rad=float((p.neutral[j]+p.scale[j]*p.actor_mean[j])*p.sign[j]),
+                        feedback_rad=float(target[j]),
+                        pose_to_speed_ratio=float(first_ratios[j]))
                 else:
                     ratio = float(np.max(delta/(.02*p.speed)))
                     self.fast_steps += int(ratio > 1.)
@@ -167,6 +198,8 @@ class Shadow:
         torque[25:] += extra
         ratio = np.abs(torque)/p.effort
         require(np.isfinite(ratio).all(), "가상 PD 계산 오류")
+        if not self.effort_samples:
+            self.first_detail["pd_ratio"] = float(ratio[self.first_detail["actor_index"]])
         self.effort_samples += 1
         self.over += int(np.any(ratio > 1.))
         self.damped += int(np.any(extra))
@@ -175,9 +208,37 @@ class Shadow:
             self.peak_torque_ratio = float(ratio.max())
             self.load_axis = p.names[int(ratio.argmax())]
 
-    def summary(self):
+    def summary(self, *, entry_fsm_id=None, entry_fsm_mode=None, horizontal=None):
         require(self.decisions > 50 and self.goal is not None, "정책 입력 부족")
+        require(all(v is None or type(v) is int for v in (entry_fsm_id, entry_fsm_mode)),
+                "기록의 FSM 응답 형식 오류")
+        # An Enter-time snapshot cannot establish sustained rest or authorize
+        # user control. These physical prerequisites are never inferred here.
+        blockers = ["support_unverified", "prior_goal_unverified", "standard_upright_unverified",
+                    "return_unverified", "failsafe_unverified", "control_transfer_unverified"]
+        if entry_fsm_id != 501:
+            blockers.append("fsm_id_unknown" if entry_fsm_id is None else "fsm_id_not_501")
+        if entry_fsm_mode != 0:
+            blockers.append("fsm_mode_unknown" if entry_fsm_mode is None else "fsm_mode_not_static")
+        if self.first_ratio > 1.:
+            blockers.append("first_pose_gap_over_20ms_travel")
+        if self.fast_steps:
+            blockers.append("target_step_over_20ms_travel")
+        if self.over:
+            blockers.append("unclipped_pd_over_limit")
+        # stop_balance.stopped simulation references only. Horizontal odometry
+        # and torso IMU cannot recover 3-D pelvis motion or individual foot loads.
+        if horizontal is None:
+            blockers.append("horizontal_speed_unknown")
+        elif horizontal > .03:
+            blockers.append("horizontal_speed_over_sim_reference")
+        if self.max_spin > .08:
+            blockers.append("torso_spin_over_sim_reference")
+        if self.max_speed > .30:
+            blockers.append("joint_speed_over_sim_reference")
         return dict(controller="U346 + F200 + settled", motor_commands_sent=0,
+                    entry_fsm_id=entry_fsm_id, entry_fsm_mode=entry_fsm_mode,
+                    entry_blockers=blockers, transfer_allowed=False,
                     prior_goal="measured_pose_proxy" if self.prior == "pose" else "load_equivalent_proxy",
                     peak_history_offset_rad=self.max_offset, peak_warmup_tau_est_nm=self.max_load,
                     prior_goal_verified=False, support_verified=False,
@@ -185,9 +246,12 @@ class Shadow:
                     policy_cycles=self.decisions, virtual_walking_cycles=self.decisions-50,
                     observed_warmup_peak_joint_rad_s=self.max_speed,
                     observed_warmup_peak_gyro_rad_s=self.max_spin,
+                    observed_warmup_peak_horizontal_m_s=horizontal,
                     hip_cycles=self.changed, ankle_samples=self.effort_samples,
                     damped_samples=self.damped, peak_brake_nm=self.peak_brake,
                     first_pose_gap_rad=self.first_gap, first_gap_joint=self.first_axis,
+                    first_gap_detail=self.first_detail,
+                    first_pose_to_speed_ratio=self.first_ratio, first_speed_joint=self.first_speed_axis,
                     max_target_step_rad=self.peak_step, target_joint=self.step_axis,
                     target_step_over_cycles=self.fast_steps,
                     peak_target_step_to_speed_ratio=self.peak_target_ratio,
@@ -199,14 +263,26 @@ class Shadow:
 
 
 def recorded(policy, path, prior="pose"):
+    return replay_recording(Shadow(policy, prior), path)
+
+
+def replay_recording(shadow, path):
+    policy = shadow.p
     meta = json.loads((path/"manifest.json").read_text())
     with np.load(path/"inputs.npz", allow_pickle=False) as saved:
         data = dict(saved)
     states, images = frames(meta, data, policy.normalize)
-    shadow = Shadow(policy, prior)
+    horizontal = None
+    if "speed" in data:
+        speed = data["speed"]
+        require(speed.shape == (len(data["q"]),) and np.isfinite(speed).all() and (speed >= 0.).all(),
+                "기록의 수평 속력 오류")
+        horizontal = float(speed[states[:51]].max())
     for i, image in zip(states[:100], images):
         shadow.observe(*(data[k][i] for k in ("q", "dq", "tau_est", "wxyz", "gyro")), image)
-    return dict(shadow.summary(), source="teleop_recording", effort_sampling_hz=50)
+    summary = shadow.summary(entry_fsm_id=meta.get("entry_fsm_id"),
+                             entry_fsm_mode=meta.get("entry_fsm_mode"), horizontal=horizontal)
+    return dict(summary, source="teleop_recording", effort_sampling_hz=50)
 
 
 class Depth:
@@ -361,7 +437,8 @@ def monitor(policy, low, imu, depth, crc, clock=time.monotonic_ns, wait=time.sle
 
 
 def main():
-    parser = argparse.ArgumentParser(description="G1 EDU · 정지 후 계단 정책 관측 전용 · 모터 발행 없음")
+    parser = argparse.ArgumentParser(description="G1 EDU · 정지 후 계단 정책 관측 전용 · 모터 발행 없음",
+                                     epilog="저장 기록 성능 비교 · g1-stair --profile --state PATH")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--live", action="store_true", help="PC2 USB·DDS 약 2초 진단")
     group.add_argument("--state", type=Path, help="기존 teleop 계단 센서 기록 폴더")
@@ -381,6 +458,7 @@ def main():
         # Keep diagnostics visible on stderr and reserve stdout for JSON.
         with redirect_stdout(sys.stderr):
             policy = B0(bundle(args.bundle), args.backend)
+            check_mapping(policy)
             if args.live:
                 with sensors(args.interface, args.domain, policy.normalize) as args_live:
                     report = monitor(policy, *args_live, prior=args.prior)

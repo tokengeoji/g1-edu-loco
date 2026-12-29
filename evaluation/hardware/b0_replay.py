@@ -1,7 +1,7 @@
 # Author: Codex (IIC)
 """Read-only B0 inference on the compact USB + DDS recording. No robotics runtime."""
 import argparse
-from collections import deque
+from collections import Counter, deque
 import hashlib
 import json
 from pathlib import Path
@@ -70,7 +70,42 @@ def normalized(z16, scale):
     return (z/2.5).astype(np.float32)
 
 
-def cuda_graph(ort, data, name):
+class Captured:
+    """One single-threaded batch-one session. Keep CUDA graph addresses stable."""
+
+    def __init__(self, ort, data, sample, reference, name):
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads = opts.inter_op_num_threads = 1
+        provider = "CUDAExecutionProvider"
+        self.session = ort.InferenceSession(data, opts, providers=[
+            (provider, {"enable_cuda_graph": "1", "cudnn_conv_algo_search": "HEURISTIC"})])
+        self.session.disable_fallback()
+        if self.session.get_providers()[0] != provider:
+            raise RuntimeError(f"{name} CUDA 그래프 초기화 실패")
+        self.binding = self.session.io_binding()
+        self.key, value = next(iter(sample.items()))
+        self.shape = value.shape
+        self.source = ort.OrtValue.ortvalue_from_numpy(value, "cuda", 0)
+        self.output = ort.OrtValue.ortvalue_from_shape_and_type(reference.shape, np.float32, "cuda", 0)
+        self.binding.bind_ortvalue_input(self.key, self.source)
+        self.binding.bind_ortvalue_output(self.session.get_outputs()[0].name, self.output)
+        # Validate capture and a replay with changed input (detect stale buffers).
+        if not np.array_equal(self.run(None, sample)[0], reference):
+            raise RuntimeError(f"{name} CUDA 그래프 결과 불일치")
+
+    def get_inputs(self):
+        return self.session.get_inputs()
+
+    def run(self, _, inputs):
+        value = inputs[self.key]
+        if value.shape != self.shape or value.dtype != np.float32 or not value.flags.c_contiguous:
+            raise ValueError("CUDA 그래프 입력 형식 오류")
+        self.source.update_inplace(value)
+        self.session.run_with_iobinding(self.binding)
+        return [self.output.numpy()]
+
+
+def cuda_graph(ort, data, name, optimized=False, placement=None):
     """Require a CUDA compute node on a real warm-up run, even if ORT silently falls back."""
     provider = "CUDAExecutionProvider"
     if provider not in ort.get_available_providers():
@@ -92,8 +127,13 @@ def cuda_graph(ort, data, name):
             sample[arg.name] = np.linspace(-.25, .25, int(np.prod(shape)), dtype=dtype).reshape(shape)
         output = session.run(None, sample)[0]
         events = json.loads(Path(session.end_profiling()).read_text())
-    ops = {event["args"].get("op_name", "") for event in events
-           if event.get("cat") == "Node" and event.get("args", {}).get("provider") == provider}
+    nodes = [e["args"] for e in events if e.get("cat") == "Node" and e.get("args", {}).get("provider")]
+    ops = Counter(n.get("op_name", "") for n in nodes if n["provider"] == provider)
+    cpu = Counter(n.get("op_name", "") for n in nodes if n["provider"] == "CPUExecutionProvider")
+    if placement is not None:
+        placement[name] = dict(cuda=dict(ops), cpu=dict(cpu))
+    if optimized and name != "feedback.onnx" and cpu:
+        raise RuntimeError(f"{name} CUDA 그래프에 CPU 연산 포함")
     expected = ("mul", "add", "div") if name == "feedback.onnx" else ("conv", "gemm", "matmul")
     if not any(op.lower().endswith(expected) for op in ops):
         raise RuntimeError(f"{name} CUDA 연산 실행 미확인")
@@ -102,18 +142,31 @@ def cuda_graph(ort, data, name):
     reference = ort.InferenceSession(data, cpu_opts, providers=["CPUExecutionProvider"]).run(None, sample)[0]
     if not np.isfinite(output).all() or not np.allclose(output, reference, rtol=1e-3, atol=1e-4):
         raise RuntimeError(f"{name} CUDA 예열 결과와 CPU 기준값 불일치")
+    if optimized:
+        if name == "feedback.onnx":
+            if __package__:
+                from .cuda_feedback import CudaFeedback
+            else:
+                from cuda_feedback import CudaFeedback
+            return CudaFeedback(data, session)
+        captured = Captured(ort, data, sample, output, name)
+        changed = {k: -v for k, v in sample.items()}
+        if not np.array_equal(captured.run(None, changed)[0], session.run(None, changed)[0]):
+            raise RuntimeError(f"{name} CUDA 그래프 재실행 불일치")
+        return captured
     return session
 
 
 class B0:
     """One frozen policy state, in training order. All external angles are in SDK order."""
 
-    def __init__(self, bundle, backend="cpu"):
+    def __init__(self, bundle, backend="cpu", *, optimized=True):
         import onnxruntime as ort
 
         if backend not in ("cpu", "cuda"):
             raise ValueError("B0 backend: cpu / cuda")
         self.backends = dict.fromkeys(("depth", "encoder", "actor", "feedback"), backend)
+        self.placement = {}
         hw = json.loads(checked(bundle, "after1/hardware.json"))
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = opts.inter_op_num_threads = 1
@@ -121,7 +174,7 @@ class B0:
         def graph(path):
             data = checked(bundle, MODEL+"/"+path)
             if backend == "cuda":
-                return cuda_graph(ort, data, path)
+                return cuda_graph(ort, data, path, optimized, self.placement)
             return ort.InferenceSession(data, opts, providers=["CPUExecutionProvider"])
 
         self.encoder = graph("exported/0-depth_encoder.onnx")
@@ -133,7 +186,7 @@ class B0:
                 from .cuda_depth import CudaDepth
             else:
                 from cuda_depth import CudaDepth
-            self.normalize = CudaDepth(normalized)
+            self.normalize = CudaDepth(normalized, batched=optimized)
         order = np.argsort(hw["actor_indices"])
         self.names = [hw["order_physx"][i] for i in order]
         self.sdk = np.array([JOINT_NAMES.index(n[:-6]) for n in self.names])
@@ -153,6 +206,11 @@ class B0:
         self.effort = axis("max_motor_torque_nm")
         self.kp = axis("kp_nm_per_rad")
         self.kd = axis("kd_nm_per_rad_s")
+        self.reset()
+
+    def reset(self):
+        """Start an independent replay without rebuilding warmed sessions."""
+        self.actor_mean = None
         self.prev = np.zeros(29, dtype=np.float32)
         self.history = [deque(maxlen=8) for _ in range(6)]
         self.images = deque(maxlen=36)
@@ -161,6 +219,7 @@ class B0:
         latent = self.encoder.run(None, {self.encoder.get_inputs()[0].name: depth[None]})[0]
         obs = np.concatenate([body, latent.ravel()])[None]
         mean = self.actor.run(None, {self.actor.get_inputs()[0].name: obs})[0]
+        self.actor_mean = mean[0]
         return self.feedback.run(None, dict(mean=mean, joint=joint[None], context=context[None]))[0][0]
 
     def step(self, q, dq, quat, gyro, image, first_mean, speed, age, previous_goal=None):

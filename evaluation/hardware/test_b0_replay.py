@@ -61,3 +61,41 @@ class CausalReplay(unittest.TestCase):
         t[-1, 1] += 40_000_001
         with self.assertRaises(ValueError):
             frames(self.meta, self.data)
+
+
+class AccelerationChecks(unittest.TestCase):
+    def test_only_pinned_feedback_can_be_compiled(self):
+        from evaluation.hardware.cuda_feedback import expression
+        with self.assertRaisesRegex(ValueError, "해시"):
+            expression(b"untrusted graph")
+
+    def test_bad_buffer_layout_refused_before_cuda(self):
+        from evaluation.hardware.b0_replay import Captured
+        from evaluation.hardware.cuda_feedback import CudaFeedback
+        graph = Captured.__new__(Captured)
+        graph.key, graph.shape = "obs", (1, 29)
+        for value in (np.zeros((1, 29)), np.zeros((29,), np.float32),
+                      np.zeros((1, 58), np.float32)[:, ::2]):
+            with self.assertRaises(ValueError):
+                graph.run(None, dict(obs=value))
+            with self.assertRaises(ValueError):
+                CudaFeedback.__new__(CudaFeedback).run(None, dict(
+                    mean=value, joint=np.zeros((1, 29)), context=np.zeros((1, 4))))
+
+    def test_reset_clears_all_action_and_depth_history(self):
+        from evaluation.hardware.b0_replay import B0
+        policy = B0.__new__(B0)
+        policy.reset()
+        policy.images.append(1)
+        policy.history[-1].append(2)
+        policy.prev[:] = 3
+        policy.reset()
+        self.assertFalse(any(policy.history) or policy.images or policy.prev.any())
+
+    def test_trace_comparison_rejects_invalid_outputs(self):
+        from evaluation.hardware.profile_b0 import differences
+        good = dict(actor=np.zeros((3, 29)))
+        for bad in (np.zeros((1, 29)), np.full((3, 29), np.nan)):
+            with self.assertRaises(ValueError):
+                differences(good, dict(actor=bad))
+        self.assertFalse(differences(good, dict(actor=np.ones((3, 29))))["actor"]["allclose"])

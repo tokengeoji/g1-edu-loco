@@ -12,7 +12,7 @@
 <a id="pc2"></a>
 <a id="create"></a>
 
-처음 설치할 때는 D435i를 연결한 상태로 [G1 PC2에 USB 장치를 전달하는 컨테이너 생성](../container-creation-ko.md)과 [Windows 개발 컨테이너 준비](../windows-development-pc.md#1-windows-개발-컨테이너-준비)를 한 번 진행한다.
+현재 PC2의 운영 대상은 `jsj-g1-gpu` 하나다. 이미 이관한 장비에서는 빌드와 복사를 반복하지 않는다. Windows 영상 수신에는 [Windows 개발 컨테이너](../windows-development-pc.md#1-windows-개발-컨테이너-준비)를 사용한다.
 
 <a id="shell"></a>
 <a id="resume"></a>
@@ -25,10 +25,10 @@
 ssh unitree@192.168.123.164
 ```
 
-**G1 호스트 · SSH로 로그인한 터미널**에서 운영 컨테이너에 들어간다. 멈춰 있으면 먼저 `docker start jsj-g1-tools`를 실행한다.
+**G1 호스트 · SSH로 로그인한 터미널**에서 운영 컨테이너에 들어간다. 아래 명령은 이름 변경 전 기준이다. [운영 이름 전환](../../docker/gpu/README.md)을 완료했다면 같은 GPU 컨테이너의 새 이름을 쓴다.
 
 ```bash
-docker exec -it jsj-g1-tools bash
+docker exec -it jsj-g1-gpu bash
 ```
 
 <a id="camera"></a>

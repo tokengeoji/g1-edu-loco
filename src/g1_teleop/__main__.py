@@ -536,11 +536,11 @@ def main(argv=None):
                     and (Path(__file__).resolve().parents[2] / "evaluation/hardware/pc2_stairs.py").is_file()):
                 backend = "cpu"
 
-            def probe(gait):
+            def probe(gait, entry_mode=None):
                 # Keep the Python sensor DDS participants separate from the native motion client.
                 command = [sys.executable, "-m", "g1_teleop.stair_sensors", args.interface, str(args.domain)]
                 if gait == 501 and backend:
-                    command.extend(["--b0-shadow", backend])
+                    command.extend(["--b0-shadow", backend, "--entry-fsm", str(gait), str(entry_mode)])
                 return subprocess.Popen(command, stdin=subprocess.DEVNULL)
 
             controller = Controller(client, run_fsm=args.run_fsm or default_run,

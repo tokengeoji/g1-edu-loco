@@ -398,7 +398,19 @@ class Controller:
                 return "요청 취소 · 잠금 유지 · f 상태 확인 후 k 정지 재요청"
             if selected == "s":
                 try:
-                    self._sensor_job = self._stair_probe(self._held_gait)
+                    if self._held_gait == 501 and self.b0_backend:
+                        # Read-only entry snapshot. StopMove acceptance alone
+                        # cannot identify the standing submode.
+                        code, mode = self.client.GetFsmMode()
+                        self._check("GetFsmMode", code)
+                        if (type(mode) is not int or mode != 0 or self.exit_requested
+                                or self.clock() >= self._confirm_deadline or self._fsm() != 501
+                                or (cancel_requested is not None and cancel_requested())
+                                or self.clock() >= self._confirm_deadline):
+                            return "501 정적 상태 또는 확인 기한 미충족 · 기록 취소 · 입력 잠금 유지"
+                        self._sensor_job = self._stair_probe(self._held_gait, mode)
+                    else:
+                        self._sensor_job = self._stair_probe(self._held_gait)
                 except Exception as error:
                     return f"센서 확인 시작 실패 · 입력 잠금 유지 ({error})"
                 return "USB 깊이·몸통 IMU·29축 상태 기록 중 · 이동 입력 잠금 유지 · 계단 보행 비활성"

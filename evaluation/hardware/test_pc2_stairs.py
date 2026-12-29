@@ -56,6 +56,8 @@ class CudaWarmup(unittest.TestCase):
 
 
 class Model:
+    normalize = staticmethod(pc.normalized)
+
     def __init__(self):
         self.sdk = np.arange(29)[::-1]
         self.names = [str(i) for i in range(29)]
@@ -64,11 +66,17 @@ class Model:
         self.urdf = np.column_stack((self.lower, self.upper))
         self.speed, self.effort = np.full(29, 10.), np.full(29, 30.)
         self.kp, self.kd = np.full(29, 100.), np.ones(29)
+        self.neutral, self.sign = np.zeros(29), np.ones(29)
+        self.history = [[]]
         self.calls = []
+        self.scale = np.ones(29)
+        self.actor_mean = np.zeros(29)
         self.target = np.zeros(29)
 
     def step(self, q, dq, quat, gyro, image, first, speed, age, previous_goal):
         self.calls.append((speed, age, previous_goal is not None))
+        if previous_goal is not None:
+            self.history[-1].append(previous_goal[self.sdk]*self.sign-self.neutral)
         return self.target.copy()
 
 
@@ -113,6 +121,83 @@ class Diagnostics(unittest.TestCase):
         self.assertEqual(report["motor_commands_sent"], 0)
         self.assertTrue(report["diagnostic_only"])
         self.assertFalse(report["transition_verified"] or report["support_verified"])
+        self.assertFalse(report["transfer_allowed"])
+        self.assertIn("fsm_id_unknown", report["entry_blockers"])
+        self.assertIn("horizontal_speed_unknown", report["entry_blockers"])
+
+    def test_actor_mapping_and_waist_signs(self):
+        p = self.p
+        p.sdk = np.array(pc.ACTOR_TO_SDK)
+        p.sign[[2, 5, 8]] = -1.
+        pc.check_mapping(p)
+        self.assertEqual((p.sdk[4], p.sign[4]), (23, 1.))
+        p.sdk[[3, 4]] = p.sdk[[4, 3]]
+        with self.assertRaisesRegex(ValueError, "순서"):
+            pc.check_mapping(p)
+        p.sdk[[3, 4]] = p.sdk[[4, 3]]
+        p.sign[8] = 1.
+        with self.assertRaisesRegex(ValueError, "부호"):
+            pc.check_mapping(p)
+
+    def test_first_gap_is_not_a_successive_step(self):
+        p = self.p
+        p.sign[2], p.neutral[2] = -1., .1
+        self.f.joints[26].q = .05
+        p.target[2] = .5
+        p.speed[4], p.target[4] = 2., .2
+        report = self.f.run(p)
+        detail = report["first_gap_detail"]
+        self.assertEqual((detail["actor_index"], detail["sdk_index"], detail["actor_sign"]), (2, 26, -1))
+        self.assertEqual((detail["measured_rad"], detail["target_rad"], detail["neutral_rad"]), (.05, .5, -.1))
+        self.assertEqual(detail["history_goal_rad"], .05)
+        self.assertAlmostEqual(detail["history_action"], -.15)
+        self.assertAlmostEqual(detail["pd_ratio"], 1.5)
+        self.assertAlmostEqual(detail["pose_to_speed_ratio"], 2.25)
+        self.assertEqual(report["first_speed_joint"], "4")
+        self.assertAlmostEqual(report["first_pose_to_speed_ratio"], 5.)
+        self.assertEqual(report["target_step_over_cycles"], 0)
+        self.assertIn("first_pose_gap_over_20ms_travel", report["entry_blockers"])
+        self.assertIn("unclipped_pd_over_limit", report["entry_blockers"])
+        self.assertNotIn("target_step_over_20ms_travel", report["entry_blockers"])
+
+    def test_recorded_entry_evidence_never_grants_transfer(self):
+        count = 60
+        inputs = dict(q=np.zeros((count, 29)), dq=np.zeros((count, 29)),
+                      tau_est=np.zeros((count, 29)), speed=np.zeros(count),
+                      wxyz=np.tile(self.f.imu.quaternion, (count, 1)), gyro=np.zeros((count, 3)))
+        frames = (np.arange(count), [self.f.image]*count)
+        with tempfile.TemporaryDirectory() as root, patch.object(pc, "frames", return_value=frames):
+            path = Path(root)
+
+            def replay(**meta):
+                (path/"manifest.json").write_text(json.dumps(meta))
+                np.savez(path/"inputs.npz", **inputs)
+                return pc.recorded(Model(), path)
+
+            old = replay()
+            self.assertIsNone(old["entry_fsm_id"])
+            self.assertIn("fsm_mode_unknown", old["entry_blockers"])
+            self.assertIn("fsm_id_not_501", replay(entry_fsm_id=1)["entry_blockers"])
+            self.assertIn("fsm_mode_not_static", replay(entry_fsm_id=501, entry_fsm_mode=1)["entry_blockers"])
+            inputs["speed"][51] = .5
+            static = replay(entry_fsm_id=501, entry_fsm_mode=0)
+            self.assertEqual((static["entry_fsm_id"], static["entry_fsm_mode"]), (501, 0))
+            self.assertEqual(static["observed_warmup_peak_horizontal_m_s"], 0.)
+            self.assertFalse(static["transfer_allowed"])
+            self.assertFalse(static["transition_verified"])
+            self.assertIn("support_unverified", static["entry_blockers"])
+            self.assertIn("standard_upright_unverified", static["entry_blockers"])
+            self.assertFalse(any(k.startswith("fsm_") for k in static["entry_blockers"]))
+            inputs["speed"][50], inputs["gyro"][0, 0], inputs["dq"][10, 3] = .04, .09, .31
+            moving = replay(entry_fsm_id=501, entry_fsm_mode=0)
+            self.assertIn("horizontal_speed_over_sim_reference", moving["entry_blockers"])
+            self.assertIn("joint_speed_over_sim_reference", moving["entry_blockers"])
+            self.assertIn("torso_spin_over_sim_reference", moving["entry_blockers"])
+            with self.assertRaisesRegex(ValueError, "FSM"):
+                replay(entry_fsm_id=501, entry_fsm_mode=False)
+            inputs["speed"][20] = np.nan
+            with self.assertRaisesRegex(ValueError, "수평 속력"):
+                replay()
 
     def test_damping_axis_and_torque_report(self):
         q = np.zeros(29)

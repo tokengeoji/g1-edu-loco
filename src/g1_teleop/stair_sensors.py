@@ -61,13 +61,28 @@ def paired_sample(received, low, torso, odom):
                 gyro=gyro, speed=speed, yaw_speed=motion.yaw_speed)
 
 
-def capture(interface, domain):
+def check_entry_state(msg, crc):
+    # Check the original DDS payload here. Compact recordings cannot reconstruct it.
+    if msg.mode_machine != 5 or msg.mode_pr != 0 or crc.Crc(msg) != msg.crc:
+        raise ValueError("G1 29축 PR 또는 LowState CRC 불일치")
+    temps = np.asarray([list(m.temperature) for m in msg.motor_state[:29]], dtype=float)
+    if temps.shape != (29, 2) or not np.isfinite(temps).all() or temps.max() >= 80.:
+        raise ValueError("랩 모터 온도 경보 또는 미수신")
+
+
+def capture(interface, domain, entry=None):
     from unitree_sdk2py.core.channel import ChannelSubscriber
     from unitree_sdk2py.idl.unitree_hg.msg.dds_ import IMUState_
     from unitree_sdk2py.idl.unitree_go.msg.dds_ import SportModeState_
 
     low, torso, odom = (Receiver(capacity=0) for _ in range(3))
     meta = dict(source="G1 USB D435i + DDS", joint_order=list(JOINT_NAMES), imu=TORSO)
+    if entry is not None:
+        if entry != (501, 0):
+            raise ValueError("기록 전 FSM 501 정적 상태 미확인")
+        from unitree_sdk2py.utils.crc import CRC
+        crc = CRC()
+        meta.update(entry_fsm_id=entry[0], entry_fsm_mode=entry[1])
     samples, pixels = [], None
     meta["received"] = 0
 
@@ -79,6 +94,8 @@ def capture(interface, domain):
             pixels = depth_pixels(meta["intrinsics"], realsense._sdk())
         if any(s is None for s in states):
             return
+        if entry is not None:
+            check_entry_state(states[0][1], crc)
         sample = paired_sample(frame["host_rx_monotonic_ns"], *states)
         if sample is None:
             return
@@ -139,7 +156,8 @@ def replay_b0(state, backend="cpu"):
     report = json.loads(result.stdout)
     if (report["backends"] != dict.fromkeys(("depth", "encoder", "actor", "feedback"), backend)
             or report["source"] != "teleop_recording" or report["diagnostic_only"] is not True
-            or report["motor_commands_sent"] != 0 or report["transition_verified"] is not False):
+            or report["motor_commands_sent"] != 0 or report["transition_verified"] is not False
+            or report["transfer_allowed"] is not False or report["support_verified"] is not False):
         raise ValueError("기록 재생 전용 결과를 확인할 수 없습니다.")
     print(f"[B0 진단] 깊이 전처리·인코더·행동 정책·피드백 {backend} · {report['policy_cycles']}회 "
           f"p95 {report['inference_p95_ms']:.2f} ms · 최대 {report['inference_max_ms']:.2f} ms\n"
@@ -148,13 +166,15 @@ def replay_b0(state, backend="cpu"):
           f"[B0 진단] 가상 요구 토크 최대 {report['peak_unclipped_pd_ratio']:.2f}배 "
           f"({report['pd_joint']}, 상한 초과 {report['unclipped_pd_over_samples']}회) · "
           f"목표 변화량 한계 초과 {report['target_step_over_cycles']}회\n"
+          f"[B0 진단] 제어 전환 차단 · {', '.join(report['entry_blockers'])}\n"
           "[B0 진단] 기록 재생 전용 · 모터 전송 0건 · 양발 지지와 제어권 전환 미검증", flush=True)
 
 
 if __name__ == "__main__":
     try:
         signal.alarm(12)
-        state = save(*capture(sys.argv[1], int(sys.argv[2])), Path("/workspace/runs"))
+        entry = tuple(map(int, sys.argv[6:])) if sys.argv[5:6] == ["--entry-fsm"] else None
+        state = save(*capture(sys.argv[1], int(sys.argv[2]), entry), Path("/workspace/runs"))
         signal.alarm(0)
     except (ImportError, OSError, ValueError, RuntimeError, AttributeError) as error:
         print(f"[센서 확인 실패] {error}", file=sys.stderr)

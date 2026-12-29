@@ -4,6 +4,7 @@ FROM g1-jsj:base
 LABEL org.iic.g1.role="operator-gpu"
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 WORKDIR /opt/g1-stair
+COPY docker/gpu/requirements.txt /tmp/b0-graph.txt
 COPY docker/gpu/jetson-r35.3.sha256 docker/stair/requirements.txt ./
 # Extract only user-space packages. The host driver comes from the NVIDIA runtime.
 RUN set -eu; test "$(dpkg --print-architecture)" = arm64; \
@@ -19,7 +20,7 @@ RUN set -eu; wheel=/tmp/onnxruntime_gpu-1.16.0-cp38-cp38-linux_aarch64.whl; \
     curl --retry 3 -fsSL https://nvidia.box.com/shared/static/iizg3ggrtdkqawkmebbfixo7sce6j365.whl -o "$wheel"; \
     echo "44c82c33c41a0670702c67af1f1425002d57f66d5efb971b35e86067d0e971d9  $wheel" | sha256sum -c -; \
     grep -v '^onnxruntime==' requirements.txt > /tmp/gpu-requirements.txt; \
-    python3 -m pip install --no-cache-dir --no-deps --require-hashes --only-binary=:all: --target wheels -r /tmp/gpu-requirements.txt; \
+    python3 -m pip install --no-cache-dir --no-deps --require-hashes --only-binary=:all: --target wheels -r /tmp/gpu-requirements.txt -r /tmp/b0-graph.txt; \
     python3 -m pip install --no-index --no-deps --target wheels "$wheel"; rm "$wheel"; \
     PYTHONPATH="$PWD/wheels:$PYTHONPATH" python3 -c 'import onnxruntime as ort; assert "CUDAExecutionProvider" in ort.get_available_providers()'
 COPY docker/gpu/install-codex docker/gpu/
@@ -27,7 +28,7 @@ COPY docker/gpu/install-codex docker/gpu/
 RUN bash docker/gpu/install-codex && test -x /usr/local/bin/codex
 COPY src/g1stairs/ src/g1stairs/
 COPY src/g1_teleop/ src/g1_teleop/
-COPY evaluation/hardware/*.py evaluation/hardware/stair_depth.cu evaluation/hardware/
+COPY evaluation/hardware/*.py evaluation/hardware/*.cu evaluation/hardware/
 RUN set -eu; for file in src/g1stairs/camera/yuyv_cuda src/g1stairs/geometry/projection evaluation/hardware/stair_depth; do \
       /usr/local/cuda-11.4/bin/nvcc -O3 --std=c++14 -arch=sm_87 --cudart=static -Xcompiler=-fPIC \
         --shared "$file.cu" -o "${file%/*}/_${file##*/}.so"; \

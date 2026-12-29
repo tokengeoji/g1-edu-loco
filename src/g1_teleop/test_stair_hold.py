@@ -22,6 +22,7 @@ from .test_control import NativeClient
 class ManualHold(unittest.TestCase):
     def setUp(self):
         self.client = NativeClient()
+        self.client.GetFsmMode = Mock(return_value=(0, 0))
         self.client.state = 501
         self.probe = Mock()
         self.probe.return_value.poll.return_value = None
@@ -45,7 +46,7 @@ class ManualHold(unittest.TestCase):
         self.c.handle("s")
         self.probe.assert_not_called()
         self.c.handle("\r")
-        self.probe.assert_called_once_with(501)
+        self.probe.assert_called_once_with(501, 0)
         self.c.handle("b")
         self.c.handle("\r")
         self.assertTrue(self.c.stair_hold)
@@ -67,7 +68,7 @@ class ManualHold(unittest.TestCase):
         self.probe.assert_not_called()
         self.assertIn("B0 계단 정책 진단", self.c.handle("s"))
         self.c.handle("\r")
-        self.probe.assert_called_once_with(501)
+        self.probe.assert_called_once_with(501, 0)
         self.probe.return_value.poll.return_value = 2
         self.assertIn("B0 진단 실패", self.c.tick())
         self.c.handle("i")
@@ -94,8 +95,33 @@ class ManualHold(unittest.TestCase):
                     self.assertEqual(cli.main(args), 0)
                 expected = [sys.executable, "-m", "g1_teleop.stair_sensors", "test-nic", "7"]
                 if gait == 501 and backend:
-                    expected.extend(["--b0-shadow", backend])
+                    expected.extend(["--b0-shadow", backend, "--entry-fsm", "501", "0"])
                 start.assert_called_once_with(expected, stdin=cli.subprocess.DEVNULL)
+
+    def test_entry_requires_static_mode_and_fresh_501(self):
+        for reply in ((1, 0), (0, 1), (0, False), (False, 0), RuntimeError("timeout")):
+            self.client.GetFsmMode.return_value = reply
+            self.c.handle("s")
+            self.assertIn("잠금 유지", self.c.handle("\r"))
+            self.probe.assert_not_called()
+        def changed():
+            self.client.state = 1
+            return 0, 0
+        self.client.GetFsmMode.side_effect = changed
+        self.c.handle("s")
+        self.c.handle("\r")
+        self.probe.assert_not_called()
+        self.assertTrue(self.c.stair_hold)
+
+    def test_entry_mode_read_cannot_extend_confirm_deadline(self):
+        def delayed():
+            self.now += CONFIRM_SECONDS
+            return 0, 0
+        self.client.GetFsmMode.side_effect = delayed
+        self.c.handle("s")
+        self.c.handle("\r")
+        self.probe.assert_not_called()
+        self.assertTrue(self.c.stair_hold)
 
     def test_aborted_stale_and_changed_fsm(self):
         self.c.handle("s")
@@ -152,6 +178,7 @@ class HardwareInputs(unittest.TestCase):
         report = dict(source="teleop_recording", diagnostic_only=True, motor_commands_sent=0,
                       backends=dict(depth="cpu", encoder="cpu", actor="cpu", feedback="cpu"),
                       inference_p95_ms=1.5, inference_max_ms=2.,
+                      transfer_allowed=False, support_verified=False, entry_blockers=["support_unverified"],
                       transition_verified=False, policy_cycles=94, first_pose_gap_rad=0.1,
                       first_gap_joint="knee", pd_joint="hip", peak_unclipped_pd_ratio=1.5,
                       unclipped_pd_over_samples=1, target_step_over_cycles=3)
@@ -187,6 +214,20 @@ class HardwareInputs(unittest.TestCase):
         self.msg.motor_state[28].dq = float('nan')
         with self.assertRaises(ValueError):
             self.sample()
+
+    def test_entry_rejects_corrupt_or_hot_lowstate(self):
+        self.msg.mode_machine = 5
+        self.msg.crc = 12
+        crc = NS(Crc=lambda msg: 12)
+        for m in self.msg.motor_state:
+            m.temperature = [20, 21]
+        sensor.check_entry_state(self.msg, crc)
+        for key, value in (("crc", 13), ("mode_machine", 0), ("mode_pr", 1)):
+            with patch.object(self.msg, key, value), self.assertRaises(ValueError):
+                sensor.check_entry_state(self.msg, crc)
+        self.msg.motor_state[-1].temperature[1] = 80
+        with self.assertRaises(ValueError):
+            sensor.check_entry_state(self.msg, crc)
 
     def test_compact_record(self):
         samples = []

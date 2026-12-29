@@ -4,4 +4,8 @@ set -eu
 root=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)
 export PYTHONPATH="/opt/g1-stair/wheels:/opt/unitree_sdk2_python:$root/src${PYTHONPATH:+:$PYTHONPATH}"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+if [[ ${1:-} == --profile ]]; then
+    shift
+    exec timeout -k 3s 120s python3 -B "$root/evaluation/hardware/profile_b0.py" "$@"
+fi
 exec timeout -k 3s 45s python3 -B "$root/evaluation/hardware/pc2_stairs.py" "$@"
