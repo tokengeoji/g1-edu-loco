@@ -391,3 +391,133 @@ class StandaloneCapture(unittest.TestCase):
                 pc.capture_only("eth0", 0)
             snapshot.assert_not_called()
             capture.assert_not_called()
+
+
+class StairLoop(unittest.TestCase):
+    def setUp(self):
+        self.p, self.f = Model(), Feed()
+        self.p.sdk = np.array(pc.ACTOR_TO_SDK)
+        self.p.sign[[2, 5, 8]] = -1
+        self.p.reset = Mock()
+        self.origin = self.f.now
+        self.stop_at = 460
+        self.link = NS(command=self.command, ready=Mock(), progress=Mock(), stage=Mock())
+
+    def command(self):
+        tick = (self.f.now-self.origin)//pc.PERIOD_NS
+        if tick >= self.stop_at:
+            return "stop"
+        return "forward" if 240 <= tick < 340 else "hold"
+
+    def run_loop(self):
+        f = self.f
+        return pc.run_stairs(self.p, f, f.inertial, f, f.crc, self.link, lambda: f.now, f.wait)
+
+    def test_waits_for_forward_and_returns_an_sdk_ordered_candidate(self):
+        self.p.target[4] = .1
+        self.p.kp[4], self.p.kd[4] = 20., 1.2
+        frame = self.run_loop()
+        self.p.reset.assert_called_once()
+        self.link.ready.assert_called_once()
+        self.assertEqual(self.link.stage.call_count, self.stop_at-200)
+        self.assertEqual(self.link.progress.call_count, 2)
+        self.assertEqual(self.p.calls[:60], [(0., 0., True)]*60)
+        self.assertEqual(self.p.calls[60], (.5, 0., True))
+        self.assertEqual(self.p.calls[61], (.5, .02, False))
+        self.assertEqual(self.p.calls[85:], [(0., 0., True)]*30)
+        self.assertEqual((frame.q[23], frame.kp[23], frame.kd[23]), (.1, 20., 1.2))
+        self.assertFalse(np.any(frame.dq) or np.any(frame.tau))
+
+    def test_no_automatic_forward_and_early_stop(self):
+        self.link.command = lambda: "stop" if self.f.now-self.origin >= 9_000_000_000 else "hold"
+        self.assertIsNotNone(self.run_loop())
+        self.assertEqual(self.p.calls, [(0., 0., True)]*450)
+        self.link.command = lambda: "stop"
+        self.assertIsNone(self.run_loop())
+        self.link.command = lambda: "forward"
+        with self.assertRaisesRegex(ValueError, "준비 전"):
+            self.run_loop()
+
+    def test_unsafe_hold_never_reports_readiness(self):
+        self.p.target[4] = .3
+        with self.assertRaisesRegex(ValueError, "첫 자세.*4.*1.500"):
+            self.run_loop()
+        self.link.ready.assert_not_called()
+        self.link.stage.assert_not_called()
+        self.assertEqual(len(self.p.calls), 51)
+        self.f.now = self.origin
+        self.p.target[4] = .15
+        self.p.effort[4] = 10.
+        with self.assertRaisesRegex(ValueError, "PD.*4.*1.500"):
+            self.run_loop()
+        self.link.ready.assert_not_called()
+
+    def test_second_target_and_repeated_pd_are_checked(self):
+        def change():
+            if self.f.now - self.origin >= 204*pc.PERIOD_NS:
+                self.p.target[4] = -.15
+            return self.command()
+        self.link.command = change
+        self.p.target[4] = .15
+        with self.assertRaisesRegex(ValueError, "목표 변화.*4.*1.500"):
+            self.run_loop()
+
+        def overload():
+            if self.f.now - self.origin >= 201*pc.PERIOD_NS:
+                self.f.joints[23].q = .5
+            return self.command()
+        self.f.now = self.origin
+        self.p.target[4] = 0.
+        self.link.command = overload
+        self.p.calls.clear()
+        with self.assertRaisesRegex(ValueError, "PD.*4"):
+            self.run_loop()
+        self.assertEqual(len(self.p.calls), 51)
+
+    def test_faults_preempt_readiness(self):
+        self.f.imu.gyroscope[1] = .09
+        with self.assertRaisesRegex(ValueError, "몸통 각속도"):
+            self.run_loop()
+        self.f.imu.gyroscope[1] = 0.
+        self.f.joints[23].dq = .31
+        with self.assertRaisesRegex(ValueError, "관절 속도.*4"):
+            self.run_loop()
+        self.f.joints[23].dq = 0.
+        self.f.frame_delay = pc.MAX_AGE
+        with self.assertRaisesRegex(ValueError, "영상"):
+            self.run_loop()
+        self.f.frame_delay = 0
+        self.f.extra = pc.LAG_NS
+        with self.assertRaisesRegex(ValueError, "처리 지연"):
+            self.run_loop()
+        self.link.ready.assert_not_called()
+
+    def test_continuous_depth_never_accepts_unexpected_return(self):
+        depth = pc.Depth()
+        with patch.object(pc.realsense, "record") as record:
+            depth.collect(continuous=True)
+            self.assertIsNone(record.call_args.args[0])
+            self.assertIn("스트림 종료", depth.error)
+
+
+class LocalLink(unittest.TestCase):
+    def test_worker_input_expiry_and_parent_disconnect(self):
+        import socket
+        from evaluation.hardware.stair_worker import Link
+        a, b = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+        with a, b:
+            link = Link(b, lambda: now)
+            now = 3.
+            self.assertEqual(link.command(), "hold")
+            a.send(b"i 4")
+            with self.assertRaisesRegex(RuntimeError, "준비 전"):
+                link.command()
+            link.ready()
+            self.assertEqual(a.recv(64), b"ready")
+            a.send(b"i 4")
+            self.assertEqual(link.command(), "forward")
+            now = 4.
+            with self.assertRaisesRegex(RuntimeError, "만료"):
+                link.command()
+            a.close()
+            self.assertEqual(Link(b).command(), "stop")

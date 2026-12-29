@@ -1,11 +1,11 @@
 <!-- Author: Codex (IIC) -->
 # G1-EDU 키보드 텔레옵
 
-**현재 실기체에서는 속도 명령으로 계단에 진입하지 않는다.** [Unitree SDK2의 `Move`](https://github.com/unitreerobotics/unitree_sdk2/blob/main/include/unitree/robot/g1/loco/g1_loco_client.hpp#L217-L221)는 내장 보행기에 전후·좌우 속도와 회전 속도를 보낸다. 이 경로에서 학습한 B0의 관절 목표는 전달되지 않는다. 연구실 SDK 가이드는 현재 보행 모드에서 계단 등반을 피하도록 안내한다. [B0 계단 모드](../../simulation/teleop/README.md#b0-stairs)는 별도 Linux 시뮬레이터 PC 전용이며 `--stairs`를 실기 대상으로 요청하면 SDK 연결 전에 거부한다.
+**현재 실기체에서는 속도 명령으로 계단에 진입하지 않는다.** [Unitree SDK2의 `Move`](https://github.com/unitreerobotics/unitree_sdk2/blob/main/include/unitree/robot/g1/loco/g1_loco_client.hpp#L217-L221)는 내장 보행기에 전후·좌우 속도와 회전 속도를 보낸다. 이 경로에서 학습한 B0의 관절 목표는 전달되지 않는다. 연구실 SDK 가이드는 현재 보행 모드에서 계단 등반을 피하도록 안내한다. [MuJoCo 계단 보행 연습](../../simulation/teleop/README.md#b0-stairs)은 별도 Linux 시뮬레이터 PC 전용이며 `--stairs`를 실기 대상으로 요청하면 SDK 연결 전에 거부한다.
 
-**G1 PC2의 `jsj-g1-tools` 컨테이너에서 `g1 teleop`을 실행하면 실기체의 내장 보행기에 연결한다.** 기본 네트워크는 연구실 PC2의 유선 `eth0`, DDS 도메인 0이다. PC에서 공개 정책을 학습·재생하는 절차는 [Unitree Isaac Gym 실행 가이드](../../simulation/isaacgym/README.md)를 따른다.
+**G1 PC2의 `jsj-g1-gpu` 컨테이너에서 `g1 teleop`을 실행하면 실기체의 내장 보행기에 연결한다.** 기본 네트워크는 연구실 PC2의 유선 `eth0`, DDS 도메인 0이다. PC에서 공개 정책을 학습·재생하는 절차는 [Unitree Isaac Gym 실행 가이드](../../simulation/isaacgym/README.md)를 따른다.
 
-Unitree의 모드 표에는 Walk Motion이 FSM 500, 허리 3자유도 보행이 501, Run이 801로 기재되어 있다. 같은 표는 29자유도 기체에서 `ai_sport` 8.6.x.x 이후 Run ID가 802로 바뀌었다고 설명한다. 연구실 기체에서 실제로 관측한 Run ID는 802다. 12월 7일 이 기체에서 키보드 전후진이 된 모드는 **501**이다. `8 → Enter` 후 전후진을 확인했고 `k`로 정지했다. `2 → Enter`로 실제 802에 진입했을 때는 전후진하지 않았고, `v → Enter`의 500 요청 후에는 이전 FSM이 계속 회신됐다. [실기체 관찰과 FSM 확인 범위](../../docs/teleop-802-501-comparison.md) [Unitree 고수준 보행 서비스](https://support.unitree.com/home/en/G1_developer/sport_services_interface) · [연구실 Drive의 SDK 가이드](https://docs.google.com/document/d/19zWQ_dzpEi2x5Sw1CTLCrENBISpxnno_TCgQpMfb2ug/edit)
+Unitree의 모드 표에는 Walk Motion이 FSM 500, 허리 3자유도 보행이 501, Run이 801로 기재되어 있다. 같은 표는 29자유도 기체에서 `ai_sport` 8.6.x.x 이후 Run ID가 802로 바뀌었다고 설명한다. 연구실 기체에서 실제로 관측한 Run ID는 802다. 12월 7일 이 기체에서 키보드 전후진이 된 모드는 **501**이다. `8 → Enter` 후 전후진을 확인했고 `k`로 정지했다. `2 → Enter`로 실제 802에 진입했을 때는 전후진하지 않았고, `v → Enter`의 500 요청 후에는 이전 FSM이 계속 회신됐다. [실기체 관찰과 FSM 확인 범위](../../docs/teleop-802-501-comparison.md) [Unitree 고수준 보행 서비스](https://support.unitree.com/home/en/G1_developer/sport_services_interface) · 연구실 지정 SDK 가이드
 
 [컨테이너 생성·시작](../../docs/real/README.md#create) · [IIC 실기체 운영 규칙](../../AGENTS.md)
 
@@ -13,27 +13,29 @@ Unitree의 모드 표에는 Walk Motion이 FSM 500, 허리 3자유도 보행이 
 
 ## 실기체용 계단 앞 정지와 입력 잠금
 
-**실기체 계단 보행은 비활성 상태다.** 내장 보행기가 제어권을 유지한다. `g1 teleop`은 카메라를 열거나 센서 기록과 B0 추론을 시작하지 않는다. 입력 잠금은 이 터미널에만 적용되며 다른 조종기와 프로그램의 명령을 차단하지 않는다.
+**B0 계단 모드는 실시간으로 가상 목표만 계산한다. 기체의 균형은 내장 보행기가 유지하며 B0는 관절 명령을 발행하지 않는다.** 계단에서 떨어진 평지에서 점검한다. D435i를 쓰는 발행기와 별도 진단을 먼저 종료한다. 입력 잠금은 이 터미널에만 적용된다.
 
 | 키 | 동작 |
 |---|---|
-| `s` | 속도 0을 요청하고 평지 이동·회전·모드 변경 입력을 잠근다. 정지 응답이 유실되어도 잠금을 유지한다. |
-| `s` 후 `Enter` | 아무 작업도 시작하지 않고 잠금을 유지한다. |
-| `f` / `k` 또는 Space | 잠금 상태에서 현재 FSM과 보행 서비스 조회 / 정지 재요청 |
-| `b` 후 4초 안에 `Enter` | 평지 확보를 확인한 후 이 터미널의 잠금을 해제한다. 정지 요청 수락·동일 FSM을 확인할 수 없으면 잠금을 유지한다. 새 이동 키를 누를 때까지 전진하지 않는다. |
+| `s` | 속도 0을 요청하고 평지 이동·회전·모드 변경 입력을 잠근다. 통합 GPU 컨테이너에서 정지 응답과 FSM 501을 확인하면 실시간 B0 계산을 시작한다. 센서 파일은 저장하지 않는다. |
+| 정지 목표 검사 통과 후 `Enter` | 실제 정지를 현장에서 확인한 뒤 누른다. FSM 501과 정적 상태를 다시 확인하고 가상 전진 입력을 기다린다. |
+| 새 `i` 또는 `↑` | 가상 전진 0.50 m/s를 정책에 입력한다. 마지막 전진 입력 후 1초가 지나면 계산을 중단하고 잠금을 유지한다. |
+| `f` | 현재 FSM과 보행 서비스, 실행 중인 B0 상태를 확인한다. |
+| `k`, Space 또는 계산 중 `s` | B0 계산을 중단하고 정지를 재요청한다. 입력 잠금은 유지한다. |
+| `b` 후 4초 안에 `Enter` | 평지 확보 후 복귀한다. B0 프로세스 종료와 정지 요청 수락, 동일 FSM을 확인해야 잠금을 해제한다. 종료 중이면 종료 후 다시 `b → Enter`를 누른다. |
 
-정지 응답만으로 실제 정지와 양발 지지를 판정할 수 없다. 정지 응답 미확인 시 물리 조종기로 상태를 확인한다. Ctrl+C는 기존 종료 정지 절차를 따른다.
+**복귀 후 새 이동 키는 실제 평지 보행 명령이다.** 정지 응답이나 가상 목표 검사만으로 실제 정지와 양발 지지를 판정할 수 없다. 응답이 불분명하면 물리 조종기로 상태를 확인한다. Ctrl+C는 기존 종료 정지 절차를 따른다.
 
-필요할 때만 같은 컨테이너의 별도 셸에서 [501 정지 자세 기록과 B0 검산](../../docs/real/stair-policy.md)을 실행한다. 텔레옵은 별도 셸의 작업 상태를 알 수 없으므로 기록이나 실시간 진단을 끝낼 때까지 입력 잠금을 유지한다.
+[입력 검사와 차단 기준](../../docs/real/stair-policy.md)을 확인한다. 별도 센서 기록이나 실시간 진단을 하려면 B0 계산이 끝난 뒤 같은 컨테이너의 다른 셸을 사용한다. 별도 작업이 끝날 때까지 이동 입력 잠금을 유지한다.
 
 ## 실행
 
-`jsj-g1-tools`가 실행 중인 G1-EDU PC2에서 SSH 터미널 두 개를 사용한다. 첫 번째 터미널은 온도·배터리 모니터용, 두 번째 터미널은 키보드 조작용이다. 두 터미널 모두 같은 컨테이너에 접속한다.
+`jsj-g1-gpu`가 실행 중인 G1-EDU PC2에서 SSH 터미널 두 개를 사용한다. [운영 이름 전환](../../docker/gpu/README.md)을 마쳤다면 같은 GPU 컨테이너의 새 이름을 사용한다. 첫 번째 터미널은 온도·배터리 모니터용, 두 번째 터미널은 키보드 조작용이다. 두 터미널 모두 같은 컨테이너에 접속한다.
 
 **G1 호스트 · 터미널 1**
 
 ```bash
-docker exec -it jsj-g1-tools bash
+docker exec -it jsj-g1-gpu bash
 ```
 
 **컨테이너 내부 · 터미널 1**
@@ -48,7 +50,7 @@ g1 health eth0
 **G1 호스트 · 터미널 2**
 
 ```bash
-docker exec -it jsj-g1-tools bash
+docker exec -it jsj-g1-gpu bash
 ```
 
 ### 실제 기체 조작
@@ -205,7 +207,7 @@ g1 teleop --dry-run
 **G1 호스트 · 오도메트리를 읽을 세 번째 SSH 터미널 열기**
 
 ```bash
-docker exec -it jsj-g1-tools bash
+docker exec -it jsj-g1-gpu bash
 ```
 
 **컨테이너 내부 · 터미널 3 · 정지 상태에서 각 방향 시험 전에 실행**

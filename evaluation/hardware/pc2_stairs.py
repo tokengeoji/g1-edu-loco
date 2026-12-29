@@ -5,6 +5,7 @@ from collections import deque
 from contextlib import contextmanager, redirect_stdout
 import hashlib
 import io
+from itertools import count
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,7 @@ import sys
 import tarfile
 import threading
 import time
+from typing import NamedTuple
 
 import numpy as np
 
@@ -110,6 +112,32 @@ def measured(p, q, dq, tau, quat, gyro):
             raise ValueError(f"{kind} 범위 이탈 · {p.names[int(bad.argmax())]}")
 
 
+def check_depth(image):
+    require(image.shape == (18, 32) and np.isfinite(image).all()
+            and 0. < image.min() <= image.max() <= 1., "깊이 입력 범위 오류")
+
+
+def load_history(p, x, v, tau):
+    ref = equivalent_rest_target(x, v, tau[p.sdk])
+    require(np.all((ref >= p.lower) & (ref <= p.upper))
+            and np.all((ref >= p.urdf[:, 0]) & (ref <= p.urdf[:, 1])),
+            "하중 환산 입력 범위 이탈")
+    previous = np.empty(29)
+    previous[p.sdk] = ref
+    return previous
+
+
+def virtual_pd(p, x, v, goal):
+    extra = ankle_torque(x[25:], v[25:], p.lower[25:], p.upper[25:])
+    require(np.isfinite(extra).all() and np.all(extra*v[25:] <= 1.e-8)
+            and abs(extra).max() <= 15., "가상 발목 감쇠 오류")
+    torque = p.kp*(goal-x)-p.kd*v
+    torque[25:] += extra
+    ratio = np.abs(torque)/p.effort
+    require(np.isfinite(ratio).all(), "가상 PD 계산 오류")
+    return extra, ratio
+
+
 class Shadow:
     """First second warms history. A virtual 0.50 m/s request follows for one second."""
 
@@ -139,8 +167,7 @@ class Shadow:
             self.max_spin = max(self.max_spin, float(np.linalg.norm(gyro)))
             self.max_speed = max(self.max_speed, float(np.abs(dq).max()))
         if image is not None:
-            require(image.shape == (18, 32) and np.isfinite(image).all()
-                    and 0. < image.min() <= image.max() <= 1., "깊이 입력 범위 오류")
+            check_depth(image)
             t = self.decisions
             if t in (0, 50):
                 self.first = image.mean()
@@ -151,13 +178,8 @@ class Shadow:
                 previous = q
                 self.max_load = max(self.max_load, float(np.abs(tau).max()))
                 if self.prior == "load":
-                    ref = equivalent_rest_target(x, v, tau[p.sdk])
-                    require(np.all((ref >= p.lower) & (ref <= p.upper))
-                            and np.all((ref >= p.urdf[:, 0]) & (ref <= p.urdf[:, 1])),
-                            "하중 환산 입력 범위 이탈")
-                    previous = np.empty(29)
-                    previous[p.sdk] = ref
-                    self.max_offset = max(self.max_offset, float(np.abs(ref-x).max()))
+                    previous = load_history(p, x, v, tau)
+                    self.max_offset = max(self.max_offset, float(np.abs(previous-q).max()))
             target = p.step(q, dq, quat, gyro, image, self.first,
                             .5 if t >= 50 else 0., max(0., (t-50)*.02),
                             previous_goal=previous)
@@ -199,13 +221,7 @@ class Shadow:
             self.inference.append((time.monotonic_ns()-now)/1.e6)
         if self.goal is None:
             return
-        extra = ankle_torque(x[25:], v[25:], p.lower[25:], p.upper[25:])
-        require(np.isfinite(extra).all() and np.all(extra*v[25:] <= 1.e-8)
-                and abs(extra).max() <= 15., "가상 발목 감쇠 오류")
-        torque = p.kp*(self.goal-x)-p.kd*v
-        torque[25:] += extra
-        ratio = np.abs(torque)/p.effort
-        require(np.isfinite(ratio).all(), "가상 PD 계산 오류")
+        extra, ratio = virtual_pd(p, x, v, self.goal)
         if not self.effort_samples:
             self.first_detail["pd_ratio"] = float(ratio[self.first_detail["actor_index"]])
         self.effort_samples += 1
@@ -331,9 +347,12 @@ class Depth:
         require(now-at <= MAX_AGE, "USB 깊이 40 ms 초과")
         return at, self.normalize(z[None], self.meta["depth_scale_m"])[0]
 
-    def collect(self):
+    def collect(self, continuous=False):
         try:
-            realsense.record(8., *realsense.G1_DEPTH_PROFILE, None, self.receive, self.meta)
+            realsense.record(None if continuous else 8., *realsense.G1_DEPTH_PROFILE,
+                             None, self.receive, self.meta)
+            if continuous and not self.stop.is_set():
+                self.error = "USB 깊이 스트림 종료"
         except InterruptedError:
             if not self.stop.is_set():
                 self.error = "USB 읽기 중단"
@@ -342,7 +361,7 @@ class Depth:
 
 
 @contextmanager
-def sensors(interface, domain, normalize=normalized):
+def sensors(interface, domain, normalize=normalized, *, continuous=False):
     from unitree_sdk2py.core.channel import ChannelSubscriber
     from unitree_sdk2py.idl.unitree_hg.msg.dds_ import IMUState_
     from unitree_sdk2py.utils.crc import CRC
@@ -352,7 +371,7 @@ def sensors(interface, domain, normalize=normalized):
     with subscribe(interface, domain, low):
         reader = ChannelSubscriber(TORSO, IMUState_)
         reader.Init(imu.on_sample, 0)
-        worker = threading.Thread(target=depth.collect, daemon=True)
+        worker = threading.Thread(target=depth.collect, args=(continuous,), daemon=True)
         try:
             worker.start()
             yield low, imu, depth, crc
@@ -376,10 +395,97 @@ def values(state, imu, crc):
             np.asarray(imu.quaternion, dtype=float), np.asarray(imu.gyroscope, dtype=float))
 
 
+class JointFrame(NamedTuple):
+    """One candidate in SDK slot order. No DDS publisher or motor-enable flags."""
+    q: np.ndarray
+    dq: np.ndarray
+    kp: np.ndarray
+    kd: np.ndarray
+    tau: np.ndarray
+
+
+class StairController:
+    """B0 over live measurements, with a separate zero-speed and forward phase."""
+
+    def __init__(self, policy):
+        check_mapping(policy)
+        policy.reset()
+        self.p = policy
+        self.decisions = 0
+        self.forward_steps = 0
+        self.first = self.goal = None
+        self.peak_pd = 0.
+        self.order = np.argsort(policy.sdk)
+
+    def limit(self, ratio, label):
+        j = int(np.argmax(ratio))
+        if not np.isfinite(ratio[j]) or ratio[j] > 1.:
+            raise ValueError(f"{label} · {self.p.names[j]} · {ratio[j]:.3f}배")
+
+    def observe(self, q, dq, tau, quat, gyro, image, command):
+        p = self.p
+        measured(p, q, dq, tau, quat, gyro)
+        x, v = q[p.sdk], dq[p.sdk]
+        # During the hold and up to the first forward decision these are the
+        # existing simulation rest references. Neither establishes foot contact.
+        if command == "hold" or not self.forward_steps:
+            self.limit(abs(v)/.30, "정지 중 관절 속도 초과")
+            spin = np.linalg.norm(gyro)
+            if spin > .08:
+                raise ValueError(f"정지 중 몸통 각속도 초과 · {spin/.08:.3f}배")
+        goal = self.goal
+        if image is not None:
+            check_depth(image)
+            forward = command == "forward"
+            if not forward:
+                self.forward_steps = 0
+            if not self.forward_steps:
+                self.first = image.mean()
+            previous = None if self.forward_steps else load_history(p, x, v, tau)
+            target = p.step(q, dq, quat, gyro, image, self.first, .5 if forward else 0.,
+                            self.forward_steps*.02, previous_goal=previous)
+            self.decisions += 1
+            self.forward_steps += int(forward)
+            if self.decisions <= 50:
+                return None
+            goal = damp_retraction(target, x, v)
+            bad = (~np.isfinite(goal) | (goal < p.lower) | (goal > p.upper)
+                   | (goal < p.urdf[:, 0]) | (goal > p.urdf[:, 1]))
+            if bad.any():
+                raise ValueError(f"가상 목표각 범위 이탈 · {p.names[int(bad.argmax())]}")
+            if self.goal is None or self.forward_steps == 1:
+                self.limit(abs(goal-x)/(.02*p.speed), "첫 자세 차이 20 ms 이동각 초과")
+            if self.goal is not None:
+                self.limit(abs(goal-self.goal)/(.02*p.speed), "목표 변화 20 ms 이동각 초과")
+        if goal is None:
+            return None
+        extra, ratio = virtual_pd(p, x, v, goal)
+        self.limit(ratio, "가상 PD 토크 상한 초과")
+        self.peak_pd = max(self.peak_pd, float(ratio.max()))
+        self.goal = goal
+        ff = np.zeros(29)
+        ff[p.sdk[25:]] = extra
+        return JointFrame(goal[self.order], np.zeros(29), p.kp[self.order], p.kd[self.order], ff)
+
+
+def run_stairs(policy, low, imu, depth, crc, link, clock=time.monotonic_ns, wait=time.sleep):
+    """Consume live sensors until stop or fault. Only the last valid frame is retained."""
+    return _loop(StairController(policy), low, imu, depth, crc, clock, wait, link)
+
+
 def monitor(policy, low, imu, depth, crc, clock=time.monotonic_ns, wait=time.sleep, *, prior="pose"):
-    shadow = Shadow(policy, prior)
+    return _loop(Shadow(policy, prior), low, imu, depth, crc, clock, wait)
+
+
+def _loop(shadow, low, imu, depth, crc, clock, wait, link=None):
+    ready, last = False, None
     start = clock()
     while True:
+        if link is not None:
+            command = link.command()
+            if command == "stop":
+                return None
+            require(command == "hold", "준비 전 이동 입력")
         require(depth.error is None, depth.error)
         if low.snapshot()[0] and imu.snapshot()[0] and depth.image_at(clock()) is not None:
             break
@@ -390,12 +496,19 @@ def monitor(policy, low, imu, depth, crc, clock=time.monotonic_ns, wait=time.sle
     tick_start = None
     shared_ticks = 0
     repeated_imu = repeated_frame = 0
-    ages, costs, state_ages, late, repeats = [], [], [], 0, 0
-    for tick in range(400):
+    ages, costs, state_ages = (deque(maxlen=400) for _ in range(3))
+    late = repeats = 0
+    progress_due = origin + 1_000_000_000
+    for tick in (range(400) if link is None else count()):
         due = origin + tick*PERIOD_NS
         delta = due-clock()
         if delta > 0:
             wait(delta/1.e9)
+        if link is not None:
+            command = link.command()
+            if command == "stop":
+                return last
+            require(command == "hold" or (ready and command == "forward"), "준비 전 또는 잘못된 이동 입력")
         require(depth.error is None, depth.error)
         low_item, imu_item = low.snapshot()[0], imu.snapshot()[0]
         require(low_item is not None and imu_item is not None, "관절 또는 IMU 누락")
@@ -430,11 +543,27 @@ def monitor(policy, low, imu, depth, crc, clock=time.monotonic_ns, wait=time.sle
             repeated_frame += int(previous_frame == at)
             previous_frame = at
             ages.append((now-at)/1.e6)
-        shadow.observe(*values(msg, torso, crc), image)
+        sample = values(msg, torso, crc)
+        if link is None:
+            shadow.observe(*sample, image)
+        else:
+            candidate = shadow.observe(*sample, image, command)
+            if candidate is not None:
+                link.stage(candidate)
         end = clock()
         costs.append((end-now)/1.e6)
         late += int(end > due+PERIOD_NS)
         require(end-due < LAG_NS, "단일 주기 처리 지연 20 ms 이상")
+        if link is not None:
+            require(depth.error is None, depth.error)
+            if candidate is not None:
+                last = candidate
+                if not ready:
+                    link.ready()
+                    ready = True
+                if end >= progress_due:
+                    link.progress(command, shadow.decisions, shadow.peak_pd)
+                    progress_due = end + 1_000_000_000
     require(depth.error is None, depth.error)
     return dict(shadow.summary(), source="PC2_USB_DDS", effort_sampling_hz=200,
                 peak_frame_age_ms=max(ages), min_frame_age_ms=min(ages),
@@ -451,11 +580,11 @@ def static_snapshot(interface, domain):
         result = subprocess.run([sys.executable, "-B", str(helper), interface, str(domain)],
                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True, timeout=6)
     except subprocess.TimeoutExpired as exc:
-        raise RuntimeError("기록용 FSM 조회 시간 초과") from exc
-    require(result.returncode == 0, "기록용 FSM 조회 실패")
+        raise RuntimeError("정지 상태 FSM 조회 시간 초과") from exc
+    require(result.returncode == 0, "정지 상태 FSM 조회 실패")
     state = json.loads(result.stdout)
     require(isinstance(state, list) and all(type(v) is int for v in state)
-            and state == [501, 0], f"기록 중단 · FSM 501 정적 상태 미확인 {state}")
+            and state == [501, 0], f"FSM 501 정적 상태 미확인 {state}")
     return state
 
 

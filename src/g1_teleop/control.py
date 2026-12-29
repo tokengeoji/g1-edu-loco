@@ -88,7 +88,7 @@ class Controller:
 
     # Keep the waist_3dof keyword for older callers.
     def __init__(self, client, *, waist_3dof=False, run_fsm=LAB_RUN_FSM, straight_speed=None,
-                 timed_velocity=False, clock=time.monotonic, mujoco=False):
+                 timed_velocity=False, clock=time.monotonic, mujoco=False, stair_factory=None):
         if type(run_fsm) is not int or run_fsm not in RUN_IDS:
             raise ValueError(f"지원하지 않는 Run FSM: {run_fsm}")
         if straight_speed is not None and not 0 < straight_speed <= MAX_STRAIGHT_SPEED:
@@ -119,6 +119,9 @@ class Controller:
         self._blocked_motion_deadline = 0.0
         self.stair_hold = False
         self._held_gait = None
+        self.stair_factory = None if mujoco else stair_factory
+        self.stairs = None
+        self._next_check = 0.
 
     @property
     def moving_key(self):
@@ -185,7 +188,9 @@ class Controller:
     def _status(self, current):
         text = f"현재 FSM={display_fsm(current)} · {self.speed_summary()}"
         if self.stair_hold:
-            text += " · 계단 앞 입력 잠금 · B0 구동 없음"
+            text += " · 평지 입력 잠금 · B0 모터 출력 없음"
+            if self.stairs is not None:
+                text += " · " + self.stairs.status
         if self._awaiting_fsm is not None:
             text += f" · 요청한 FSM {self._awaiting_fsm} 진입 미확인"
         return text
@@ -335,11 +340,25 @@ class Controller:
         self.turn_scale = min(2.0, max(0.5, turn))
         return self.speed_summary() + " · 다음 이동 입력부터 적용합니다."
 
-    def _stair_key(self, key, cancel_requested):
+    def _static_501(self):
+        code, mode = self.client.GetFsmMode()
+        self._check("GetFsmMode", code)
+        if type(mode) is not int or mode != 0 or self._fsm() != 501:
+            raise RuntimeError("FSM 501 정적 상태 이탈")
+
+    def _abort_stairs(self, reason):
+        self._pending = None
+        if self.stairs is not None:
+            self.stairs.stop()
+        return f"B0 계산 중단 · {reason} · 입력 잠금 유지 · 모터 출력 없음"
+
+    def _stair_key(self, key, cancel_requested, received_at):
         """Manual approach interlock. Never change firmware mode or release control."""
         selected, self._pending = self._pending, None
         self._blocked_motion = None
         if key in ("s", "k", "K", " "):
+            if self.stairs is not None:
+                self.stairs.stop()
             # Lock before the RPC. An ambiguous stop must not let tick() renew motion.
             self.stair_hold = True
             self._held_gait = None
@@ -357,19 +376,58 @@ class Controller:
                 return f"계단 앞 입력 잠금 · 정지 또는 FSM 응답 미확인 ({error}) · 물리 조종기 확인 · k 재요청"
             if current in GAIT_IDS and self._awaiting_fsm is None:
                 self._held_gait = current
-            inspect = "" if self._held_gait is not None else "보행 모드 전환 미확인 · f로 FSM 확인 후 s를 다시 누르세요.\n"
+            inspect = ""
+            if self._held_gait is None:
+                inspect = "보행 모드 전환 미확인 · f로 FSM 확인 후 s를 다시 누르세요.\n"
+            elif (key == "s" and current == 501 and self.stair_factory and self.stairs is None
+                  and not self.exit_requested and not (cancel_requested and cancel_requested())):
+                try:
+                    self.stairs = self.stair_factory()
+                    inspect = f"B0 계단 모드 · {self.stairs.status} · 내장 보행기 제어 유지\n"
+                except Exception as exc:
+                    inspect = f"B0 시작 실패 · {exc} · 입력 잠금 유지\n"
+            elif self.stairs is not None:
+                inspect = "B0 계산 중단 · 입력 잠금 유지\n"
             return (f"계단 앞 입력 잠금 · FSM={current} · 속도 0 요청 수락 · 실제 정지는 별도 확인\n"
                     f"{inspect}B0 구동 없음 · f 상태 조회 · k 정지 재요청 · b → Enter로 평지 입력 복귀")
         if key == "f":
             if not hasattr(self.client, "GetFsmMode"):
                 return self._status(self._fsm())
             from .status import status_details
-            return self._status(self._fsm()) + "\n" + status_details(self.client)
+            current = self._fsm()
+            if self.stairs is not None and current != 501:
+                self.stairs.stop()
+            return self._status(current) + "\n" + status_details(self.client)
+        if self.stairs is not None and key not in ("b", "\r", "\n"):
+            if key == "i" and self.stairs.armed:
+                if self.exit_requested or (cancel_requested and cancel_requested()):
+                    return self._abort_stairs("전진 입력 취소")
+                first = not self.stairs.deadline
+                self.stairs.forward(self.clock() if received_at is None else received_at)
+                return "B0 가상 전진 · 모터 출력 없음" if first else None
+            if key == "\x1b" or self.stairs.deadline:
+                return self._abort_stairs("다른 키 입력")
         if key == "b":
+            if self.stairs is not None:
+                self.stairs.stop()
             if selected != "b":
                 self._confirm_deadline = self.clock() + CONFIRM_SECONDS
             self._pending = "b"
             return "계단 앞 입력 잠금 해제 · 평지 확보 후 4초 안에 Enter · 이동 명령 없음"
+        if key in ("\r", "\n") and self.stairs is not None:
+            job = self.stairs
+            if selected == "b":
+                if not job.poll()[0]:
+                    return "B0 종료 중 · 입력 잠금 유지 · 종료 후 b → Enter"
+                self.stairs = None
+            elif not job.ready or job.armed:
+                return "B0 상태는 f로 확인 · 평지 입력 잠금 유지"
+            else:
+                self._static_501()
+                if self.exit_requested or (cancel_requested and cancel_requested()):
+                    return self._abort_stairs("입력 취소")
+                job.armed = True
+                return "B0 가상 전진 선택 · 새 i/↑ 대기 · 모터 출력 없음"
         if key in ("\r", "\n") and selected == "b":
             if (self._held_gait is None or self.clock() >= self._confirm_deadline
                     or self._fsm() != self._held_gait or self._awaiting_fsm is not None
@@ -386,7 +444,7 @@ class Controller:
         """Dispatch a single operator event. Never renew a command from an expired input."""
         try:
             if not self.mujoco and (self.stair_hold or key == "s"):
-                return self._stair_key(key, cancel_requested)
+                return self._stair_key(key, cancel_requested, received_at)
             if key not in VELOCITY:
                 self._blocked_motion = None
             if key in ("\r", "\n"):
@@ -436,11 +494,26 @@ class Controller:
                 return f"{self.modes[key][2]} · 4초 이내 Enter로 요청, Esc로 취소."
             return self._move(key, self.clock() if received_at is None else received_at, cancel_requested)
         except Exception as error:
+            if self.stairs is not None:
+                return self._abort_stairs(error)
             return self._fault(error)
 
     def tick(self, input_waiting=lambda: False):
         """Monitor the active gait; timed velocities also refresh until input expires."""
         now = self.clock()
+        if self.stairs is not None:
+            try:
+                done, note = self.stairs.poll()
+                if done:
+                    self.stairs = None
+                    return "B0 종료 · 입력 잠금 유지 · b → Enter 평지 복귀"
+                if self.stairs.ready and now >= self._next_check and not input_waiting():
+                    self._static_501()
+                    self._next_check = self.clock() + .5
+                if note:
+                    return note
+            except Exception as exc:
+                return self._abort_stairs(exc)
         if self._pending is not None and now >= self._confirm_deadline:
             self._pending = None
             if self.stair_hold:
@@ -459,6 +532,16 @@ class Controller:
         return None
 
     def close(self, *, force_stop=False):
+        job, self.stairs = self.stairs, None
+        if job is not None:
+            job.stop()
+        try:
+            return self._close_motion(force_stop)
+        finally:
+            if job is not None:
+                job.close()
+
+    def _close_motion(self, force_stop):
         self._pending = self._awaiting_fsm = None
         if not (force_stop or self._moving_key):
             return "텔레옵을 종료했습니다."

@@ -92,6 +92,19 @@ class G1HeadCameraTest(unittest.TestCase):
         sdk.config.return_value.enable_stream.assert_called_once_with("depth", 848, 480, "z16", 30)
         pipeline.start.assert_called_once_with(sdk.config.return_value)
 
+    def test_continuous_depth_timeout_releases_camera(self):
+        profile = _profile(640, 480, 60)
+        profile.get_intrinsics.return_value = SimpleNamespace(
+            width=640, height=480, fx=300., fy=300., ppx=320., ppy=240., model="none", coeffs=[0.]*5)
+        sdk = _sdk(_device("Intel RealSense D435i", profile, product_id="0B3A"))
+        pipe = sdk.pipeline.return_value
+        pipe.start.return_value.get_stream.return_value = profile
+        pipe.try_wait_for_frames.return_value = False, None
+        with patch.object(realsense, "_sdk", return_value=sdk):
+            with self.assertRaisesRegex(realsense.CameraError, "NO_DEPTH_FRAMES"):
+                realsense.record(None, 640, 480, 60, None, Mock(), {})
+        pipe.stop.assert_called_once()
+
     def test_record_cli_defaults_to_the_unitree_guide_profile(self):
         with patch.object(camera_cli, "_record", return_value={}) as record, redirect_stdout(io.StringIO()):
             self.assertEqual(camera_cli.main(["record", "--run", "fixture"]), 0)

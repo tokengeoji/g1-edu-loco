@@ -7,7 +7,7 @@
 
 ## FSM 501 정지 상태의 2초 센서 기록
 
-[실기체 텔레옵의 수동 잠금](../../src/g1_teleop/README.md)에서 `s`로 속도 0을 요청한다. 작업자가 실제 정지를 확인하고 이동 입력 잠금을 유지한 채 별도 셸에서 [`g1-stair --capture`](stair-policy.md)를 실행하면 아래 신호를 수집한다. 기록은 선택 사항이며 저장 후 B0를 자동으로 실행하지 않는다.
+[실기체 텔레옵](../../src/g1_teleop/README.md)의 B0 계단 모드는 깊이와 관절·몸통 IMU 입력을 메모리에서만 사용한다. 센서 기록은 선택 사항이다. 기록하려면 `k` 또는 Space로 B0 계산을 중단하고 프로세스 종료와 기체의 실제 정지를 확인한다. 이동 입력 잠금을 유지한 채 별도 셸에서 [`g1-stair --capture`](stair-policy.md)를 실행하면 아래 신호를 수집한다. 저장 후 자동으로 정책을 실행하지 않는다.
 
 - D435i에서 기존 SDK의 640×480 Z16, 60 Hz 프로필을 요청한다. 장치가 알려 준 내부 보정과 깊이 단위로 B0가 사용하는 영상 영역의 18×32개 지점을 추출한다. 전체 영상은 보관하지 않는다. 카메라 장착 각도와 위치는 이 과정에서 측정되지 않는다.
 - `rt/lowstate`에서 직렬 모드의 29축 각도·각속도·추정 토크를 읽는다. [Unitree G1 공식 예제](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/example/g1/low_level/g1_ankle_swing_example.cpp)의 `rt/secondary_imu`에서 몸통 쿼터니언·각속도를 받는다. `rt/odommodestate`에서 수평 속력과 회전 속도를 확인한다.

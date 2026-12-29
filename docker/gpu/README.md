@@ -3,7 +3,7 @@
 
 현재 운영 대상은 **`jsj-g1-gpu` 한 개**다. 여기에서 평지 텔레옵, 카메라, B0 계단 정책 진단, 모니터와 Codex를 실행한다. 이관을 마친 PC2에서는 1절을 다시 실행하지 않는다. 이름 변경과 기존 컨테이너 정리는 보류한다. [현재 판정](#b0-profile) 기존 컨테이너가 없어도 새 컨테이너는 자체 소스, SDK, 모델과 기록으로 작동하도록 구성했다. 이미지의 기반은 PC2에 이미 있는 `g1-jsj:base`다.
 
-**실기체 계단 보행은 아직 보류 중이다.** 8번의 공식 [G1 LocoClient](https://github.com/unitreerobotics/unitree_sdk2/blob/main/include/unitree/robot/g1/loco/g1_loco_client.hpp#L217-L221)와 속도·정지 처리는 유지한다. 501에서 `s`는 정지 요청과 이동 입력 잠금이다. 이어 `Enter`를 눌러도 기록이나 추론을 시작하지 않는다. 센서 기록과 B0 재생은 같은 컨테이너의 별도 셸에서 각각 실행한다. 내장 보행기가 제어권을 유지한다. [평지 입력 복귀와 키 안내](../../src/g1_teleop/README.md) · [기록과 진단 절차](../../docs/real/stair-policy.md)
+**실기체 계단 보행은 아직 보류 중이다.** 8번의 공식 [G1 LocoClient](https://github.com/unitreerobotics/unitree_sdk2/blob/main/include/unitree/robot/g1/loco/g1_loco_client.hpp#L217-L221)와 속도·정지 처리는 유지한다. 실기 텔레옵에서 `s`는 정지를 요청하고 이동 입력을 잠근다. 정지 응답과 FSM 501을 확인하면 B0가 D435i와 기체 상태를 실시간으로 받아 메모리에서 가상 목표를 계산한다. 센서 파일 저장과 관절 명령 발행은 없으며 내장 보행기가 제어권을 유지한다. [평지 입력 복귀와 키 안내](../../src/g1_teleop/README.md) · [기록과 진단 절차](../../docs/real/stair-policy.md)
 
 ## 1. PC2에서 이관 명령 출력
 
@@ -78,7 +78,7 @@ docker stop jsj-g1-tools && docker rename jsj-g1-tools jsj-g1-gpu && docker rena
 | 계단 거리 측정 | `g1 stairs live`와 `measure`에서 RealSense SDK가 계산한 광선에 깊이와 실측 보정을 적용하는 XYZ 변환은 CUDA다. 기존 평면 검출과 치수 판정은 CPU다. |
 | B0 | 18×32 깊이 단위 변환·필터·정규화는 CUDA, 인코더·행동 정책은 Jetson ONNX Runtime GPU 1.16.0의 CUDA Graph, F200은 원본과 대조한 CUDA 커널이다. 각 그래프에서 주요 연산이 CUDA에 배치됐는지 예열 프로필을 읽고 CPU 기준값과 비교한다. 텐서 준비, 일부 ONNX 연산, 입력 기한·가상 토크·CRC 검사는 CPU에서 수행한다. GPU 연산이 확인되지 않으면 진단을 중단한다. |
 
-[HALO의 G1 배포 사례](https://github.com/apple-aiml-research/ml-halo/blob/main/tracker/deploy_cpp/docs/depth.md)에서는 IR 두 장으로 깊이를 추정하는 TensorRT 경로와 D435i 자체 깊이를 구분한다. 여기서는 기존 B0 모델과 카메라의 Z16 입력을 유지한다. 별도 CPU 비교에는 `g1-stair --check --backend cpu`, `g1 camera start --color-backend cpu`를 쓴다. 카메라 발행기, `g1-stair --capture`, `g1-stair --live`는 같은 카메라를 직접 열므로 하나씩 실행한다.
+[HALO의 G1 배포 사례](https://github.com/apple-aiml-research/ml-halo/blob/main/tracker/deploy_cpp/docs/depth.md)에서는 IR 두 장으로 깊이를 추정하는 TensorRT 경로와 D435i 자체 깊이를 구분한다. 여기서는 기존 B0 모델과 카메라의 Z16 입력을 유지한다. 별도 CPU 비교에는 `g1-stair --check --backend cpu`, `g1 camera start --color-backend cpu`를 쓴다. 텔레옵의 B0 계단 모드, 카메라 발행기, `g1-stair --capture`, `g1-stair --live`는 같은 카메라를 직접 열므로 하나씩 실행한다.
 
 ## 2026-12-29 PC2에서 확인한 범위
 

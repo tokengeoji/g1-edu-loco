@@ -68,7 +68,7 @@ class ManualHold(unittest.TestCase):
         self.assertTrue(self.c.stair_hold)
         self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
 
-    def test_live_keyboard_has_no_sensor_subprocess(self):
+    def test_live_keyboard_starts_only_the_b0_loop_without_recording(self):
         def keyboard(controller, *, live):
             self.assertTrue(live)
             controller.handle("s")
@@ -78,9 +78,11 @@ class ManualHold(unittest.TestCase):
         with patch.object(cli, "connect", return_value=(self.client, "sport", 501)), \
                 patch.object(cli, "live_session_lock", return_value=nullcontext()), \
                 patch.object(cli, "interact", keyboard), patch("subprocess.Popen") as start, \
+                patch("g1_teleop.stair_session.StairSession") as worker, \
                 patch.object(sys, "stdin"), patch.object(sys, "stdout"), \
                 patch.dict(cli.os.environ, {"G1_B0_BACKEND": "cuda"}):
             self.assertEqual(cli.main(["--interface", "test-nic", "--domain", "7"]), 0)
+            worker.assert_called_once_with("test-nic", 7)
             start.assert_not_called()
 
     def test_repeat_b_does_not_extend_unlock_deadline(self):

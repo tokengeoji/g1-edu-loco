@@ -125,7 +125,7 @@ def _select_device(rs, context, config, device_index):
 
 
 def record(seconds, width, height, fps, device_index, write_frame, metadata):
-    """Start a supported D435i Z16 stream for an explicitly requested recording window."""
+    """Stream D435i Z16 to a callback. With seconds=None the callback ends the stream."""
     rs = _sdk()
     active = False
     try:
@@ -162,13 +162,15 @@ def record(seconds, width, height, fps, device_index, write_frame, metadata):
         depth_scale = None
         count = 0
         timeouts = 0
-        deadline = time.monotonic() + seconds
-        while time.monotonic() < deadline:
-            remaining_ms = math.ceil((deadline - time.monotonic()) * 1000)
+        deadline = None if seconds is None else time.monotonic() + seconds
+        while deadline is None or time.monotonic() < deadline:
+            remaining_ms = 1000 if deadline is None else math.ceil((deadline - time.monotonic()) * 1000)
             received, frames = pipeline.try_wait_for_frames(max(1, min(remaining_ms, 1000)))
             host_rx_ns = time.monotonic_ns()
             frame = frames.get_depth_frame() if received else None
             if not frame:
+                if deadline is None:
+                    raise CameraError("NO_DEPTH_FRAMES: continuous Z16 stream interrupted")
                 timeouts += 1
                 continue
             image = np.asanyarray(frame.get_data())

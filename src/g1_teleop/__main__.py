@@ -11,6 +11,7 @@ import termios
 import time
 import tty
 from contextlib import contextmanager, nullcontext
+from functools import partial
 
 from .control import (CONFIRM_SECONDS, LAB_RUN_FSM, MAX_STRAIGHT_SPEED, MODES, RUN_IDS,
                       VELOCITY, WAIST_CONFIGURATION, Controller, EndSession, display_fsm)
@@ -354,6 +355,9 @@ def interact(controller, *, live=False):
     extra_help = EXTRA_HELP
     if not controller.mujoco:
         help_text += "\ns 계단 앞 정지·이동 입력 잠금 (B0 구동 없음) · b → Enter 평지 입력 복귀"
+        if controller.stair_factory:
+            help_text += ("\n501에서 s · B0 실시간 계단 모드 (무기록·모터 출력 없음) · 내장 보행기 유지"
+                          "\n정지 목표 검사 후 Enter → 새 i/↑ 가상 전진 · k/Space 계산 중단 · f 상태")
         help_text += "\n속도 요청 수락은 보행 서비스의 응답입니다. 실제 발걸음과 회전은 현장에서 확인하세요."
         extra_help += "\n!/@/#/$ Run(801/802) 속도 상한 0/1/2/3"
     if controller.timed_velocity:
@@ -442,7 +446,7 @@ def main(argv=None):
     # Dispatch before the live session lock, DDS discovery or any SDK client.
     if args.operation in ("up", "down"):
         if not mujoco:
-            parser.error("B0 보행은 실기체에서 차단됩니다. 기존 teleop의 s 키는 정지·입력 잠금 전용입니다.")
+            parser.error("B0 보행은 실기체에서 차단됩니다. GPU 텔레옵의 s 키는 501에서 정지·잠금 후 B0 목표만 계산합니다.")
         if (args.run_fsm is not None or args.straight_speed is not None or args.timed_velocity
                 or args.waist_3dof or args.interface != "lo" or args.domain or args.service != "auto"):
             parser.error("계단 모드는 --stair-start만 함께 사용할 수 있습니다.")
@@ -521,7 +525,12 @@ def main(argv=None):
                 fsm = client.fsm
                 show(f"오프라인 모의 제어 · 초기 FSM={display_fsm(fsm)}")
             default_run = fsm if fsm in RUN_IDS else LAB_RUN_FSM
-            controller = Controller(client, run_fsm=args.run_fsm or default_run,
+            stair_factory = None
+            if live and not mujoco and os.environ.get("G1_B0_BACKEND") == "cuda":
+                from .stair_session import StairSession
+                stair_factory = partial(StairSession, args.interface, args.domain)
+
+            controller = Controller(client, run_fsm=args.run_fsm or default_run, stair_factory=stair_factory,
                                     straight_speed=args.straight_speed, timed_velocity=args.timed_velocity, mujoco=mujoco)
             interact(controller, live=live)
     except EndSession:
