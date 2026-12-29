@@ -8,7 +8,6 @@ from pathlib import Path
 import sys
 
 import numpy as np
-import onnxruntime as ort
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "simulation/teleop")]
@@ -36,17 +35,23 @@ def frames(meta, batch):
         if batch[key].shape != (count, *shape) or not np.isfinite(batch[key]).all():
             raise ValueError(f"센서 배열 오류 · {key}")
     if (count < 2 or scale <= 0 or not np.isfinite(scale) or batch['z16'].dtype != np.uint16
+            or t.dtype.kind != 'i' or (t < 0).any()
             or (np.ptp(t, axis=1) > 40_000_000).any() or (np.diff(t[:, :3], axis=0) <= 0).any()
             or (np.diff(t[:, 3]) < 0).any() or (np.diff(t[:, 0]) > 40_000_000).any()
             or any((np.diff(batch[k].astype(float)) <= 0).any() for k in ("frame", "tick", "device_ms"))
             or not np.allclose(np.linalg.norm(batch["wxyz"], axis=1), 1., atol=.02, rtol=0)):
         raise ValueError("측정 간격·단위·자세 또는 시계 오류")
-    # Most recently received robot state. Apply the nominal 20 ms image delay separately.
-    clock = np.arange(t[0, 0], t[-1, 0]+1, 20_000_000)
+    # A row does not exist until the last of its four signals has arrived.
+    # Start the hypothetical 50 Hz clock at the first complete row.
+    ready = t.max(axis=1)
+    clock = np.arange(ready[0], t[-1, 0]+1, 20_000_000)
     if len(clock) < 60:
         raise ValueError("기록이 너무 짧습니다")
-    state = np.searchsorted(t[:, 0], clock, side="right")-1
-    depth = np.maximum(np.searchsorted(t[:, 0], clock-20_000_000, side="right")-1, 0)
+    state = np.searchsorted(ready, clock, side="right")-1
+    # Use the first available frame to fill the initial history. Never use
+    # a newer image than the latest complete row, even with a delayed IMU.
+    delayed = np.searchsorted(t[:, 0], clock-20_000_000, side="right")-1
+    depth = np.minimum(state, np.maximum(delayed, 0))
     z = batch['z16'][depth].astype(float)*scale
     if (z == 0).all(axis=(1, 2)).any():
         raise ValueError("깊이 전체 결측")
@@ -61,6 +66,8 @@ def frames(meta, batch):
 
 
 def analyze(bundle, meta, batch):
+    import onnxruntime as ort
+
     states, images = frames(meta, batch)
     hw = json.loads(checked(bundle, "after1/hardware.json"))
     opts = ort.SessionOptions()
