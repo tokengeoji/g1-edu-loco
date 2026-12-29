@@ -170,6 +170,7 @@ Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-unitree-29/stairs.xml`**을 
 
 | 항목 | 확인한 버전·구성 |
 | --- | --- |
+| [공개 Stair·U346·F200 비교](../experiments/2026-12-27-stairs/stop_reference_20261229.md) (2026-12-29) | 정지 전환 3차와 같은 환경이다. [별도 진단 명령](../../simulation/teleop/README.md#stair-references)은 로컬 공개 모델 및 U346 사본을 추가로 검사한다. |
 | [정지 전환 3차 검증](../experiments/2026-12-27-stairs/stop_switch_v3_20261229.md) (2026-12-29) | 아래 정지 전환과 같은 Linux 호스트 및 MuJoCo 3.2.3에서 U346과 F200을 고정했다. 새 400쌍과 명령 지연, 카메라 각도, 마찰, 속도, 제동 시점의 영향을 [무인 시험](../../simulation/teleop/README.md#stopped-stairs)으로 비교했다. |
 | [정지 전환 2차 검증](../experiments/2026-12-27-stairs/stop_switch_v2_20261229.md) (2026-12-29) | 아래와 같은 Linux 호스트·MuJoCo 컨테이너에서 거리와 시드가 다른 출발점 400쌍을 시험했다. [계단 장면과 정지 조작 방법](../../simulation/teleop/README.md#stopped-stairs) |
 | [평지 정지 후 수동 계단 전환](../../simulation/teleop/README.md#stopped-stairs) (2026-12-29) | 호스트 Ubuntu 22.04.5 x86_64, Docker 29.1.3. `jsj-g1-mujoco-official` 내부 Ubuntu 20.04.6, Python 3.8.10, MuJoCo 3.2.3, ONNX Runtime CPU 1.17.3, NumPy 1.24.4. 위 가이드에 재확인 방법과 시험 명령을 기록했다. |

@@ -36,6 +36,9 @@ def evaluation_digest():
     return h.hexdigest()
 
 
+REFERENCES = ('public','u346','public_limit','u346_limit')
+
+
 class Blocked(RuntimeError):
     pass
 
@@ -174,6 +177,8 @@ class Settled(Trial):
         self.ready = False
         self.corrections = 0
         self.trip_log = self.log
+        if variant in ('public_limit','u346_limit'):
+            self.log.update(limited_cycles=0, max_projection_rad=0.)
         self.brake_ankles = balance.ankle_torque if variant == 'settled' else None
 
     def episode(self, ep):
@@ -294,14 +299,16 @@ class Settled(Trial):
 
 def run(case):
     variant, di, index, options = case
-    controlled = variant in ('balanced', 'settled')
+    reference = variant in REFERENCES
+    model = 'gpu1_'+variant.split('_')[0] if reference else MODEL
+    controlled = reference or variant in ('balanced','settled')
     trial = Settled(variant, **options) if controlled else Trial(variant)
     log = trial.log
     log.update(variant=variant, direction=di, index=index, ordinary=False, safe=False)
     if controlled:
         log['evaluation_sha256'] = evaluation_digest()
     try:
-        row = ev.trial((MODEL,di,index,options['speed'],.18,.29,10,1),
+        row = ev.trial((model,di,index,options['speed'],.18,.29,10,1),
                        variant=variant+'_',operator=trial,command_delay=options['delay'])
     except RuntimeError as exc:
         msg = str(exc)
@@ -349,7 +356,7 @@ if __name__ == '__main__':
     OUT.mkdir(parents=True,exist_ok=True)
     parser = argparse.ArgumentParser()
     parser.add_argument('count', type=int)
-    parser.add_argument('variants', nargs='+', choices=('moving','stop','pause','standing','slew','balanced','settled'))
+    parser.add_argument('variants', nargs='+', choices=('moving','stop','pause','standing','slew','balanced','settled',*REFERENCES))
     parser.add_argument('--panel', type=int, default=0)
     parser.add_argument('--speed', type=float, choices=(.45,.50,.55), default=.50)
     parser.add_argument('--jitter', action='store_true')
@@ -360,12 +367,17 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if not 1 <= args.count <= 100 or not 0 <= args.panel < 1000000 or len(set(args.variants))!=len(args.variants):
         parser.error('invalid count, panel or duplicate variant')
+    references = set(args.variants).intersection(REFERENCES)
+    if references:
+        from entry_delta import check_references
+        check_references()
     delayed = args.delay or args.stamped_delay
     opts = dict(panel=args.panel, speed=args.speed, jitter=args.jitter, delay=delayed,
                 stamped=args.stamped_delay, probe=args.probe)
     if (args.panel or args.jitter or delayed or args.probe!='none' or args.speed!=.50) and set(args.variants)-{'balanced','settled'}:
         parser.error('extra options require balanced or settled')
     cases = [(v,d,i,opts) for i in range(1,args.count+1) for v in args.variants for d in ('UP','DOWN')]
-    with mp.Pool(min(8,len(cases)),maxtasksperchild=20) as pool:
+    workers = 2 if references else 8
+    with mp.Pool(min(workers,len(cases)),maxtasksperchild=20) as pool:
         for result in pool.imap(run,cases):
             print(json.dumps(result,ensure_ascii=False,default=lambda x:x.item()),flush=True)

@@ -79,7 +79,7 @@ def stopped_report(rows, count=100):
             or set(f)-set("0123456789abcdef")) for f in fingerprints):
         raise ValueError('different policies, controls or judges')
     for r in rows:
-        if (r['variant'] not in ('settled','balanced') or r['direction'] not in ('UP','DOWN')
+        if (r['variant'] not in ('settled','balanced','public','u346','public_limit','u346_limit') or r['direction'] not in ('UP','DOWN')
                 or not 1 <= r['index'] <= count or r['speed'] not in (.45,.50,.55)
                 or type(r['safe']) is not bool or type(r['ordinary']) is not bool
                 or r['safe'] != (r['reason']=='safe')):
@@ -88,6 +88,10 @@ def stopped_report(rows, count=100):
             raise ValueError('delivery feedback without latency')
         spec = tuple(r[k] for k in ('variant','panel','speed','jitter','delay')) + (
             r.get('stamped',False),r.get('probe','none'))
+        if r['variant'] in ('public_limit','u346_limit'):
+            if (r['limited_cycles'] < 0 or not 0. <= r['max_projection_rad'] < math.inf
+                    or bool(r['limited_cycles']) != bool(r['max_projection_rad'])):
+                raise ValueError('invalid projection')
         key = r['direction'], r['index']
         group = groups.setdefault(spec,{})
         if key in group:
@@ -160,6 +164,9 @@ def stopped_report(rows, count=100):
             m['advance_safe_m_min_median_max'] = stats([r for r in trials if r['safe']], 'advance')
             m['failed_by_online_level'] = Counter(r['level'] for r in trials if not r['safe'])
             m['failures_before_stairs'] = sum(r['phase']=='flat' for r in trials)
+            if spec[0] in ('public_limit','u346_limit'):
+                for field in ('limited_cycles','max_projection_rad'):
+                    m[field+'_min_median_max'] = stats(trials,field)
             if 'evaluation_sha256' in result:
                 verified = [r for r in trials if 'torque_error_nm' in r]
                 m['motor_torque_checks'] = len(verified)

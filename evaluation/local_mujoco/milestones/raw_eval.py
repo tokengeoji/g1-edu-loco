@@ -22,7 +22,10 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
     if not (np.isfinite(landing_distance) and landing_distance >= 1.):
         raise ValueError('invalid landing distance')
     if entry is not None:
-        assert profile==1 and model=='gpu1_physxfit_200'
+        assert profile==1
+        if model!='gpu1_physxfit_200':
+            assert model in ('gpu1_public','gpu1_u346') and entry.variant in (model[5:],model[5:]+'_limit')
+            assert theta is None and not (Path(model)/'residual.json').exists()
         assert not command_delay or getattr(entry, 'delay_test', False)
         ep=entry.episode(ep)
     seed = ep['seed']
@@ -50,6 +53,13 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
         from startup_frames import FirstThree
         startup=FirstThree()
         images=[]
+    bound_only = getattr(entry,'variant',None) in ('public_limit','u346_limit')
+    if bound_only:
+        # Same position projection and previous-action convention as F200.
+        # No residual model and no change to the Actor or Encoder weights.
+        a=(r.limits.lower*rollout.SIGNS-r.default)/r.action_scale
+        b=(r.limits.upper*rollout.SIGNS-r.default)/r.action_scale
+        lower,upper=np.minimum(a,b)+2.e-6/r.action_scale,np.maximum(a,b)-2.e-6/r.action_scale
     if recipe.is_file():
         import onnxruntime as ort
         if theta is not None:
@@ -197,6 +207,13 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
             if entry.flat:
                 target,kp,kd=entry.flat_target(r,cmd)
             elif entry.switch is not None:
+                if bound_only:
+                    policy.prev=np.clip(policy.prev,lower,upper).astype(np.float32)
+                    projected=(r.default+r.action_scale*policy.prev)*rollout.SIGNS
+                    change=float(abs(projected-target).max())
+                    trip_log['limited_cycles']+=int(change>0.)
+                    trip_log['max_projection_rad']=max(trip_log['max_projection_rad'],change)
+                    target=projected
                 target=entry.stair_target(t,r,target,previous,initial_depth)
         if actor_imu is not None:
             # Last sample of each eight-entry history as actually given to the Actor.
@@ -211,6 +228,10 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
         pstream.append([t,cmd,fid,ts,*velocity,*target,*(entry.walk.raw if entry is not None and entry.flat else policy.prev)])
         commanded=np.clip(target,r.limits.lower,r.limits.upper)
         if operator is not None and (not np.isfinite(target).all() or not np.array_equal(target,commanded)):
+            if trip_log is not None and np.isfinite(target).all():
+                j=int(np.argmax(abs(commanded-target)))
+                trip_log.update(trip_tick=stepcount, trip_joint=rollout.JOINTS[j], trip_limit='target',
+                                trip_target=target[j], excess=abs(commanded[j]-target[j]))
             raise RuntimeError('잘못된 관절 목표')
         if issue_test:
             commanded,bad=constrain(commanded,d.qpos[r.qidx],d.qvel[r.vidx],r.limits.lower,r.limits.upper,

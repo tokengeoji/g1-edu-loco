@@ -68,6 +68,23 @@ python3 simulation/teleop/entry_report.py --stopped "$out/paired.jsonl" > "$out/
 
 [정지 전환 2차 검증](../../docs/experiments/2026-12-27-stairs/stop_switch_v2_20261229.md)에서는 양다리가 벌어질 때 고관절 보정을 줄였다. 도착 평지에서는 온라인 판정상 1.10 m까지 걸은 뒤 실제 발 지지 기준으로 1 m 이상 전진했는지 별도 확인했다.
 
+<a id="stair-references"></a>
+
+## 같은 정지 자세에서 정책과 목표각 제한을 분리하는 시험
+
+추가 대조군은 기존 로컬 평가 폴더 `milestones/pilots`의 `gpu1_public`, `gpu1_u346` 묶음을 사용한다. 두 묶음의 모델·설정 SHA-256을 검사한 후 시작한다. 일반 키보드 모드나 B0 단독 시험에는 두 자료가 필요 없다.
+
+**Linux 시뮬레이터 PC의 저장소 루트에서 실행**
+
+```bash
+out=$(mktemp -d)
+./simulation/teleop/entry_test.sh 100 public u346 public_limit u346_limit > "$out/reference.jsonl" &&
+python3 simulation/teleop/entry_report.py --stopped "$out/reference.jsonl" > "$out/totals.json"
+./simulation/teleop/entry_test.sh --attribution 12 > "$out/angles.json"
+```
+
+`public`과 `u346`은 목표각을 넘는 명령이 나오면 적용 전에 차단한다. `_limit`은 같은 범위 제한을 반영한 뒤 실제 모의 관절각·속도·토크와 접촉을 계속 검사한다. `--attribution`은 실제로 시뮬레이션을 진행하는 `settled` 한 종류의 관측 이력에 비교용 모델을 추가 추론한다. 비교 출력은 적용하지 않는다. [시험 결과와 해석 범위](../../docs/experiments/2026-12-27-stairs/stop_reference_20261229.md)
+
 ## 평지에서 B0로 전환하는 시험
 
 [0.5 m 전환 시험 결과와 한계](../../docs/experiments/2026-12-27-stairs/handoff_50cm_20261229.md)에서 고정 출발과 보행 중 전환 결과를 비교한다. 실제 조작자의 전환 시점을 재현하기 위해 첫 단까지의 골반 기준 수평 거리가 0.5 m 이하가 되는 첫 정책 주기에 입력 이벤트를 넣는다. 실기체 명령, 조작자 반응 지연과 USB 장착 오차는 시험에 포함하지 않는다.

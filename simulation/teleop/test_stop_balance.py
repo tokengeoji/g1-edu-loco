@@ -169,6 +169,17 @@ class StopReport(unittest.TestCase):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 stopped_report([up,dict(down,**changes)], count=1)
 
+    def test_projection_audit_stays_separate_from_measured_limits(self):
+        pair = [dict(r,variant="u346_limit",limited_cycles=3,max_projection_rad=.1)
+                for r in (self.good,self.down)]
+        stats = stopped_report(pair,count=1)[0]["UP"]
+        self.assertEqual(stats["safe"], 1)
+        self.assertEqual(stats["max_projection_rad_min_median_max"], [.1]*3)
+        for change in (dict(limited_cycles=-1),dict(max_projection_rad=float("nan")),
+                       dict(limited_cycles=0),dict(max_projection_rad=0.)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                stopped_report([dict(pair[0],**change),pair[1]], count=1)
+
 
 class AnkleBrake(unittest.TestCase):
     def test_pacing_uses_the_same_rule_for_both_legs(self):
