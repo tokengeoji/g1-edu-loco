@@ -23,7 +23,8 @@ RUN set -eu; wheel=/tmp/onnxruntime_gpu-1.16.0-cp38-cp38-linux_aarch64.whl; \
     python3 -m pip install --no-index --no-deps --target wheels "$wheel"; rm "$wheel"; \
     PYTHONPATH="$PWD/wheels:$PYTHONPATH" python3 -c 'import onnxruntime as ort; assert "CUDAExecutionProvider" in ort.get_available_providers()'
 COPY docker/gpu/install-codex docker/gpu/
-RUN bash docker/gpu/install-codex && codex --version
+# The installer verifies the CLI in a disposable home. Keep its temp aliases out of the image.
+RUN bash docker/gpu/install-codex && test -x /usr/local/bin/codex
 COPY src/g1stairs/ src/g1stairs/
 COPY src/g1_teleop/ src/g1_teleop/
 COPY evaluation/hardware/*.py evaluation/hardware/stair_depth.cu evaluation/hardware/

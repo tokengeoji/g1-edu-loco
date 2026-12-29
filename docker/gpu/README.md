@@ -42,21 +42,26 @@ python3 -B /opt/g1-stair/docker/gpu/check-camera.py
 g1 teleop --status
 ```
 
-[공식 ARM64 Codex CLI 0.180.0](https://github.com/openai/codex/releases/tag/rust-v0.180.0)을 빌드 중 설치하고 버전과 SHA-256을 확인한다. 기존 로그인과 대화 기록은 자동 복사하지 않는다. 새 소스는 `/workspace/g1-source`에서 볼 수 있다. 모터 온도·배터리 경보, 기체 지지와 물리 조종기를 현장에서 확인하기 전에는 실기 텔레옵을 시작하지 않는다. [실기체 운용 절차](../../docs/real/README.md)
+[공식 ARM64 Codex CLI 0.180.0](https://github.com/openai/codex/releases/tag/rust-v0.180.0)을 빌드 중 설치하고 버전과 SHA-256을 확인한다. 기존 로그인과 대화 기록은 자동 복사하지 않는다. [기기 인증](https://developers.openai.com/codex/auth/)에 쓰는 일회용 코드와 로그인 파일은 공유하지 않는다. 새 소스는 `/workspace/g1-source`에서 볼 수 있다. 모터 온도·배터리 경보, 기체 지지와 물리 조종기를 현장에서 확인하기 전에는 실기 텔레옵을 시작하지 않는다. [실기체 운용 절차](../../docs/real/README.md)
 
 ## 3. 운영 이름 전환
 
-새 컨테이너가 검증된 뒤 기존 세션의 작업을 저장하고 두 컨테이너의 텔레옵·카메라·기록을 모두 종료한다. 원본에서 이관 이후 추가 기록이 생겼다면 먼저 보존한다. 원본 중지 시 그 안에서 열린 Codex와 셸도 종료된다. 아래 명령은 이전 컨테이너를 정지 상태로 보관한다.
+새 컨테이너가 검증된 뒤 기존 세션의 작업을 저장하고 두 컨테이너의 텔레옵·카메라·기록을 모두 종료한다. 원본에서 이관 이후 추가 기록이 생겼다면 먼저 보존한다. 보관용 이름이 이미 사용 중이면 비어 있는 다른 보관용 이름을 선택한다. 원본 중지 시 그 안에서 열린 Codex와 셸도 종료된다. 아래 명령은 이전 컨테이너를 정지 상태로 보관한다.
 
 **G1 호스트 SSH 셸**
 
 ```bash
-docker stop jsj-g1-tools && docker rename jsj-g1-tools jsj-g1-tools-saved && docker rename jsj-g1-gpu jsj-g1-tools
-docker inspect jsj-g1-tools --format '{{.Config.Image}} {{.HostConfig.Runtime}} {{.State.Status}}'
+docker exec jsj-g1-gpu codex login status && \
+docker exec jsj-g1-gpu g1-stair --check --backend cuda && \
+docker exec jsj-g1-gpu python3 -B /opt/g1-stair/docker/gpu/verify-runs.py --expect "$(docker exec jsj-g1-tools python3 -B /workspace/g1-dev-ac4da5b/docker/gpu/verify-runs.py)" && \
+docker rename jsj-g1-tools jsj-g1-tools-saved && \
+docker rename jsj-g1-gpu jsj-g1-tools && \
+docker stop jsj-g1-tools-saved && \
+docker inspect jsj-g1-tools --format '{{.Config.Image}} {{.HostConfig.Runtime}} {{.State.Status}}' && \
 docker exec -it jsj-g1-tools bash
 ```
 
-출력이 `g1-jsj:gpu nvidia running`인지 확인한다. 이전 컨테이너가 정지한 상태에서 2절의 재점검을 통과하고, 실기 운용 절차에 따라 기존 8번 평지 보행과 필요한 파일까지 확인한 후에만 이전 컨테이너를 정리한다. 복구가 필요하면 새 컨테이너의 작업을 먼저 저장한 뒤 다음 순서로 이름을 되돌린다.
+두 번째 이름 변경에서 멈추면 원본은 `jsj-g1-tools-saved`로 계속 실행된다. 두 이름을 확인한 다음 필요하면 원본 이름만 되돌린다. 전환이 성공하면 `g1-jsj:gpu nvidia running`이 표시된다. 이전 컨테이너가 정지한 상태에서 2절의 로그인 상태와 장치 점검을 다시 통과하고, 실기 운용 절차에 따라 기존 8번 평지 보행과 필요한 파일까지 확인한 후에만 이전 컨테이너를 정리한다. 복구가 필요하면 새 컨테이너의 작업을 먼저 저장한 뒤 다음 순서로 이름을 되돌린다.
 
 **G1 호스트 SSH 셸 · 복구 시에만**
 
@@ -80,4 +85,27 @@ docker stop jsj-g1-tools && docker rename jsj-g1-tools jsj-g1-gpu && docker rena
 - 기존 컨테이너에서 텔레옵 132개, 카메라 32개, 기하 계산 34개, 하드웨어 진단 15개 테스트를 통과했다. `--dry-run`에서 8번 요청과 `s` 잠금, 이동 입력 차단 및 평지 입력 복귀를 검증했다. 실물 전환 명령은 전송하지 않았다.
 - D435i 깊이 단독 640×480 Z16에서 59.91 fps를 확인했다. CPU 변환으로 컬러·깊이 각 30장 이상과 ROS 루프백 수신을 확인했다. 외부 RViz 전송은 확인하지 않았다.
 - FSM 1 기록 117쌍을 사용한 CPU 재생에서 추론 97회, 첫 목표각 차이 최대 약 127.5°, 가상 토크 최대 1.27배가 관찰됐다. 501 시작 자세를 검증한 결과로 쓸 수 없다. CPU 실시간 입력 시험 한 회에서는 400주기 중 123회가 5 ms를 넘었고 다른 시험에서는 20 ms 지연 차단도 있었다.
-- 이관과 동일한 tar 방식으로 기록 2,207개 파일의 임시 복사본 해시가 일치했다. ARM64 CUDA 커널 3개를 컴파일했고 Codex 설치를 임시 경로에서 검증했다. 이 작업 환경에는 Docker 소켓과 GPU 장치가 없어 호스트 빌드, 실제 GPU 연산·지연 및 컨테이너 교체는 미검증 상태다.
+
+### 통합 NVIDIA 컨테이너 실측
+
+PC2 호스트에서 [dev e26d3c8](https://github.com/tokengeoji/g1-edu-loco/commit/e26d3c860876a08e46ef3b44c8739a824baa3e2e)로 빌드한 이미지가 `--runtime=nvidia`로 시작됐다. 빌드에서 위 213개 테스트를 다시 통과했다. 다음은 운영자가 제공한 호스트 실행 결과다.
+
+| 항목 | 확인 결과 |
+|---|---|
+| 데이터 이관 | 모델을 포함한 기록 2,207개 파일과 이전 소스 99개, 네이티브 백업 40개를 복사했다. 세 트리의 SHA-256이 각각 원본과 일치했다. |
+| D435i | 640×480 실시간 USB에서 CUDA 색 변환 후 유효한 BGR8 33장과 깊이 30장을 받았다. 프레임 개수로 FPS를 판정하지 않았다. |
+| CUDA 기준값 | YUYV 기준색 및 검정 영상 검사 통과. 합성 깊이·보정값을 사용한 Z16 → XYZ 검사에서 CPU 대비 최대 오차 0 m. 실제 공간의 거리 정확도는 별도로 측정해야 한다. |
+| B0 | 깊이 전처리, 인코더, 행동 정책, F200 피드백에서 CUDA 실행을 확인했다. 29축 대응과 비활성 35개 메시지 슬롯의 CRC 검사를 통과했다. |
+| 텔레옵 | `eth0`, DDS 0에서 읽기 전용 조회가 성공했다. 응답은 FSM 1(댐핑)이었다. 새 컨테이너의 실제 FSM 501 평지 보행 및 계단 전환은 시험하지 않았다. |
+| Codex | CLI 0.180.0 실행을 확인했다. 빌드 시 기본 홈에 생긴 임시 디렉터리 정리 경고가 있었다. [Codex의 정리 코드](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/arg0/src/lib.rs#L392-L418)는 이 경고 후에도 실행을 계속한다. 이후 빌드에서는 임시 홈에서만 버전을 검사한다. |
+
+#### 같은 정지 기록으로 B0 재생
+
+FSM 1에서 얻은 동일한 117쌍에 `--prior load`를 적용했다. 기존 컨테이너의 CPU(ONNX Runtime 1.17.3)와 새 컨테이너의 CUDA(1.16.0)에서 각각 97회 정책 출력을 계산했다. 각각 한 번 재생한 결과이며, 추론 시간에는 카메라 수신, 깊이 전처리, 제어기 전체 지연이 포함되지 않는다. 서로 다른 런타임과 환경이므로 장치 자체의 성능 비교로 일반화하지 않는다.
+
+| 재생 환경 | 추론 p95 | 추론 p99 | 최대 | 모터 전송 |
+|---|---:|---:|---:|---:|
+| 기존 CPU | 1.29 ms | 1.41 ms | 2.34 ms | 0 |
+| 새 CUDA | 5.72 ms | 7.07 ms | 7.08 ms | 0 |
+
+두 재생 모두 오른쪽 어깨 롤에서 첫 목표각 차이가 약 127.5°이고 가상 요구 토크 최대치는 상한의 1.27배였다. 토크 상한 초과 41회, 목표 변화량 한계 초과 3회가 관찰됐다. 이 기록은 내장 보행 제어권 이양, 양발 지지, 실제 모터 토크 또는 501의 시작 자세를 검증하지 않는다. GPU 실시간 입력 지연과 기체 구동은 미검증 상태다.
