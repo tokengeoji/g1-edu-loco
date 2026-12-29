@@ -15,6 +15,10 @@ cache={}
 def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
     model, di, index, speed, rise, go, n, profile = args
     ep = next(t for t in base if t['index']==index and t['direction']==di)
+    entry=getattr(operator,'entry',None)
+    if entry is not None:
+        assert profile==1 and model=='gpu1_physxfit_200' and not command_delay
+        ep=dict(ep,dist_to_first_step_m=entry.start_distance(ep))
     seed = ep['seed']
     random.seed(seed);np.random.seed(seed)
     hw=json.load(open(f'after{profile}/hardware.json'))
@@ -81,7 +85,7 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
             elif initial_depth is None:
                 initial_depth=float(depth.mean())
             raw=policy.frozen(omega,gravity,cmd,qr,qd,depth,ts)
-            age=max(0.,r.data.time-1.)
+            age=max(0.,r.data.time-1.) if entry is None else entry.age(t)
             joint=qr+r.default
             policy.prev=adjust(raw,depth,joint,cmd,r.action_scale,theta,initial_depth,age)
             if forecast is not None and cmd[0]>0:
@@ -110,6 +114,8 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
         policy.action=policy.frozen
     m,d=r.model,r.data
     m.opt.timestep=1./hz
+    if entry is not None:
+        entry.setup(r,sc)
     mujoco.mj_forward(m,d)
     assert sc.check_t0_containment_and_noncontact(m,d,r.truth,r.feet)['passed']
     assert abs(r.truth['landing_end_x_m'] - (1+n*go+2.5))<1e-6
@@ -170,7 +176,21 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
         if operator is not None:
             operator.wait(t,level)
         cmd=speed if t>=50 else 0.
+        kp,kd=r.kp,r.kd
+        if entry is not None:
+            cmd=entry.command(t,r)
+            if entry.flat or entry.switch==t:
+                policy.prev=((previous*rollout.SIGNS-r.default)/r.action_scale).astype(np.float32)
+            if entry.switch==t:
+                initial_depth=None
+        # Warm the stair network on the observed history without applying its
+        # actions on the flat. Its previous action is the physical target above.
         target,_,fid,ts,_,_,_,velocity=e._observe_robot(r,policy,np.array([cmd,0.,0.],np.float32))
+        if entry is not None:
+            if entry.flat:
+                target,kp,kd=entry.flat_target(r,cmd)
+            elif entry.switch is not None:
+                target=entry.stair_target(t,r,target,previous)
         if actor_imu is not None:
             # Last sample of each eight-entry history as actually given to the Actor.
             obs=policy.last_actor_input[0]
@@ -181,7 +201,7 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
             cmd_ticks+=1;vsum+=float(velocity[0])
             if arrival is not None:
                 flat_ticks+=1; vflat+=float(velocity[0]);vmae+=abs(float(velocity[0])-cmd)
-        pstream.append([t,cmd,fid,ts,*velocity,*target,*policy.prev])
+        pstream.append([t,cmd,fid,ts,*velocity,*target,*(entry.walk.raw if entry is not None and entry.flat else policy.prev)])
         commanded=np.clip(target,r.limits.lower,r.limits.upper)
         if operator is not None and (not np.isfinite(target).all() or not np.array_equal(target,commanded)):
             raise RuntimeError('잘못된 관절 목표')
@@ -200,7 +220,9 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
             if operator is not None:
                 mujoco.mj_getState(m,d,last_good,state_spec)
             applied=previous if sub<lag_ticks else commanded
-            d.ctrl[r.motor]=np.clip(r.kp*(applied-d.qpos[r.qidx])-r.kd*d.qvel[r.vidx],r.ctrl_lower,r.ctrl_upper)
+            if entry is not None and entry.flat:
+                applied=entry.limit(r,applied)
+            d.ctrl[r.motor]=np.clip(kp*(applied-d.qpos[r.qidx])-kd*d.qvel[r.vidx],r.ctrl_lower,r.ctrl_upper)
             mujoco.mj_step(m,d);stepcount+=1;r.step_counter=stepcount
             root[stepcount-1]=np.r_[d.qpos[:7],d.qvel[:6]]
             q=d.qpos[r.qidx];qd=d.qvel[r.vidx];eff=d.qfrc_actuator[r.vidx]
@@ -262,6 +284,8 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
                 if ge==tid[level]:loads[feet[body]]+=force[0]
                 if ge==landing:land[feet[body]]+=force[0]
             if result=="guard":break
+            if entry is not None and entry.flat:
+                entry.support(r,contacts,stepcount,feet,weight)
             # Contacts refer to the integrated step. Refresh body positions at its end.
             mujoco.mj_kinematics(m,d)
             x,y,z=d.xpos[r.torso];last_x=float(x);max_x=max(max_x,last_x)
@@ -289,7 +313,7 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
                     if vel[3]>0:result='complete';break
             if r.camera.exposure_due(d.time):
                 mujoco.mj_fwdPosition(m,d);r.camera.update(m,d,r.torso,step_idx=stepcount)
-        previous=commanded
+        previous=applied if entry is not None and entry.flat else commanded
         if result:break
         mujoco.mj_forward(m,d)
     record=dict(id=baseid,mode=mode,checked_vx=checked_vx,events=events,weight_n=weight_n,initial_y_m=ep['initial_y_m'],dist=ep['dist_to_first_step_m'],model=model,profile=profile,di=di,index=index,seed=seed,speed=speed,rise=rise,go=go,n=n,

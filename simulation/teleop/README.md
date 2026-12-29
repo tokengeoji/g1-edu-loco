@@ -30,6 +30,20 @@
 docker --host unix:///var/run/docker.sock exec jsj-g1-mujoco-official python3 -c 'import platform,mujoco,onnxruntime,numpy;print(platform.python_version(),mujoco.__version__,onnxruntime.__version__,numpy.__version__)'
 ```
 
+## 평지에서 B0로 전환하는 시험
+
+[0.5 m 전환 시험 결과와 한계](../../docs/experiments/2026-12-27-stairs/handoff_50cm_20261229.md)에서 고정 출발과 보행 중 전환 결과를 비교한다. 실제 조작자의 전환 시점을 재현하기 위해 첫 단까지의 골반 기준 수평 거리가 0.5 m 이하가 되는 첫 정책 주기에 입력 이벤트를 넣는다. 실기체 명령, 조작자 반응 지연과 USB 장착 오차는 시험에 포함하지 않는다.
+
+**Linux 시뮬레이터 PC 터미널 · 저장소 루트, 기존 B0 자료 필요**
+
+```bash
+out=$(mktemp -d)
+./simulation/teleop/entry_test.sh 100 moving stop pause standing slew > "$out/cases.jsonl" &&
+python3 simulation/teleop/entry_report.py "$out/cases.jsonl" > "$out/summary.json"
+```
+
+저장소에는 전체 집계만 남긴다. 검산기는 방향별 각 100건이 모두 다르고, 보행 중 네 조건의 전환 요청 시점과 속도가 일치하며, 전환 직전·직후에 관절 위치와 속도, 물리 시간이 보존됐는지 확인한다. 원시 틱 기록은 개별 시험 검산 후 임시 폴더에서 지운다.
+
 ## 평지 키보드 보행
 
 연구실 확장 컨테이너에서 `g1 teleop`을 실행하면 열려 있는 물리 세션을 조작한다. `8 → Enter`로 501을 선택한 뒤 이동한다. `v`의 500 요청과 `2`의 802 요청 결과는 [확장 세션의 모드 표](../README.md#docker-sim)에 있다.
