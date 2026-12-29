@@ -33,7 +33,11 @@ def damp_retraction(target, q, dq):
         gain = min(1., (.56-q[k])/.19) * min(1., (q[p]+.05)/.18)
         gain *= min(1., max(0., (-q[PITCH+1-j]-.38)/.25))
         gain *= min(1., max(0., (dq[h]-1.+min(q[h], 0.)*6.)/2.))
-        out[h] -= .060*gain
+        # With similar thigh and shank lengths, hip + half knee angle
+        # approximates the leg's sagittal angle. Taper as the legs separate.
+        spread = (q[HIP+1-j]-q[h]) + .5*(q[KNEE+1-j]-q[k])
+        gain *= min(1., max(0., (.59-spread)/.14+.5))
+        out[h] -= .085*gain
     return out
 
 
@@ -89,7 +93,7 @@ class Balance:
         ref.qpos[:3] = d.qpos[:3]
         ref.qpos[3:7] = [1., 0., 0., 0.]
         ref.qpos[r.qidx] = neutral
-        ref.qpos[r.qidx[WAIST_PITCH]] = .040
+        ref.qpos[r.qidx[WAIST_PITCH]] = .025
         mujoco.mj_forward(m, ref)
         feet = d.xpos[r.feet] - d.xpos[r.feet].mean(axis=0)
         nominal = ref.xpos[r.feet] - ref.xpos[r.feet].mean(axis=0)

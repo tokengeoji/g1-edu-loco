@@ -170,6 +170,7 @@ Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-unitree-29/stairs.xml`**을 
 
 | 항목 | 확인한 버전·구성 |
 | --- | --- |
+| [정지 전환 2차 검증](../experiments/2026-12-27-stairs/stop_switch_v2_20261229.md) (2026-12-29) | 아래와 같은 Linux 호스트·MuJoCo 컨테이너에서 거리와 시드가 다른 출발점 400쌍을 시험했다. [계단 장면과 정지 조작 방법](../../simulation/teleop/README.md#stopped-stairs) |
 | [평지 정지 후 수동 계단 전환](../../simulation/teleop/README.md#stopped-stairs) (2026-12-29) | 호스트 Ubuntu 22.04.5 x86_64, Docker 29.1.3. `jsj-g1-mujoco-official` 내부 Ubuntu 20.04.6, Python 3.8.10, MuJoCo 3.2.3, ONNX Runtime CPU 1.17.3, NumPy 1.24.4. 위 가이드에 재확인 방법과 시험 명령을 기록했다. |
 | [평지 보행 중 첫 단 0.5 m 앞에서 B0 전환](../experiments/2026-12-27-stairs/handoff_50cm_20261229.md) (2026-12-29) | Linux Sim PC의 기존 B0 컨테이너에서 Unitree 공개 29축 `velocity/v0`와 B0를 같은 200 Hz 물리 장면에서 실행했다. [명령과 환경 확인](../../simulation/teleop/README.md#b0-stairs) |
 | [B0 계단 키보드 보행과 버전 재확인](../../simulation/teleop/README.md#b0-stairs) (2026-12-29) | Linux Sim PC의 기존 `jsj-g1-mujoco-official` 컨테이너에서 Python 3.8.10, MuJoCo 3.2.3, ONNX Runtime CPU 1.17.3, NumPy 1.24.4. 그래픽 창 없이 U346 + F200을 실행한다. |

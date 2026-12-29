@@ -140,6 +140,10 @@ class Trial:
 class Settled(Trial):
     """Brake on the flat, then accept the manual stair start from measured rest."""
 
+    # Allow for a later first verified support on the landing than the
+    # provisional online contact. The independent 1 m audit is unchanged.
+    landing_distance = 1.10
+
     def __init__(self, variant='settled', *, panel=0, speed=.50, jitter=False, delay=False, probe='none', keys=None):
         super().__init__('stop')
         self.variant = variant
@@ -294,6 +298,7 @@ def run(case):
     with np.load(path,allow_pickle=False) as z:
         prefix = None if variant=='standing' else (trial.stop,trial.switch,trial.start)
         check_episode(dict(z),row,Counter(),approach=prefix,
+                      landing_distance=trial.landing_distance if controlled else 1.,
                       approach_speed=balance.APPROACH if controlled else .30)
         if controlled:
             log.update(balance.verify_rest(z, trial.switch, trial.stop, trial.dwell, row))

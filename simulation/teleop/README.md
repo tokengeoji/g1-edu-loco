@@ -62,6 +62,8 @@ python3 simulation/teleop/entry_report.py --stopped "$out/paired.jsonl" > "$out/
 
 `balanced`는 정지 제어만 쓰고 `settled`는 추가로 계단 보행 중 관절각과 각속도에 따라 고관절 목표를 조절한다. 무인 시험은 정지가 확인된 첫 시점에 전환을 요청한다. `--panel N`으로 출발점 묶음을 바꾼다. 고정 조건 외의 시험에는 `--speed .45`, `--speed .55`, `--jitter`(제동 거리와 대기 시간), `--delay`(계단 명령 추가 지연 0~20 ms), `--probe mount`(카메라 피치 ±0.5도), `--probe traction`(지형 마찰계수 0.9 또는 1.1)을 각각 쓴다. [첫 정지 전환 시험](../../docs/experiments/2026-12-27-stairs/stop_switch_v1_20261229.md)
 
+[정지 전환 2차 검증](../../docs/experiments/2026-12-27-stairs/stop_switch_v2_20261229.md)에서는 양다리가 벌어질 때 고관절 보정을 줄였다. 도착 평지에서는 온라인 판정상 1.10 m까지 걸은 뒤 실제 발 지지 기준으로 1 m 이상 전진했는지 별도 확인했다.
+
 ## 평지에서 B0로 전환하는 시험
 
 [0.5 m 전환 시험 결과와 한계](../../docs/experiments/2026-12-27-stairs/handoff_50cm_20261229.md)에서 고정 출발과 보행 중 전환 결과를 비교한다. 실제 조작자의 전환 시점을 재현하기 위해 첫 단까지의 골반 기준 수평 거리가 0.5 m 이하가 되는 첫 정책 주기에 입력 이벤트를 넣는다. 실기체 명령, 조작자 반응 지연과 USB 장착 오차는 시험에 포함하지 않는다.

@@ -9,6 +9,7 @@ import numpy as np
 
 from g1_teleop.__main__ import TerminalKeys
 from simulation.teleop.b0_stairs import StopKeyboard, Stopped
+from simulation.teleop.entry_report import stopped_report
 from simulation.teleop.stop_balance import damp_retraction, stopped, verify_rest
 
 
@@ -107,8 +108,49 @@ class RestCheck(unittest.TestCase):
             q[25+j], q[26-j] = .3, -.7
             dq[11+j] = 4.
             expect = v.copy()
-            expect[11+j] = -.06
+            expect[11+j] = -.085
             np.testing.assert_array_equal(damp_retraction(v,q,dq), expect)
+            q[12-j] = .39
+            q[24-j] = .40
+            np.testing.assert_allclose(damp_retraction(v,q,dq), .5*expect)
+            q[12-j] = .48
+            np.testing.assert_array_equal(damp_retraction(v,q,dq), v)
+            q[12-j] = 0.
             q[23+j] = .7
             np.testing.assert_array_equal(damp_retraction(v,q,dq), v)
             self.assertFalse(v.any())
+
+
+class StopReport(unittest.TestCase):
+    def setUp(self):
+        self.good = dict(variant='settled', panel=5, speed=.5, delay=False, jitter=False,
+                         direction='UP', index=1, seed=4, initial_m=.75, y=.01, ordinary=True,
+                         safe=True, level=10, strict_level=10, sequence='LR'*5, reason='safe',
+                         phase='stairs', flat_ok=True, advance=1., continuous=True, switch_m=.5,
+                         min_load=.35, speed_norm=.02, omega_norm=.06, stable_ticks=180,
+                         event_tick=80, hold_tick=94, switch_tick=150, dwell=180,
+                         event_m=.62, end_m=-4., time_s=12.,
+                         verified_rest_ticks=180, rest_load_min=.35, rest_speed_max=.03,
+                         rest_spin_max=.08, rest_joint_speed_max=.30)
+        self.down = dict(self.good, direction='DOWN')
+
+    def test_blocked_entry_stays_in_denominator(self):
+        refused = {k:self.good[k] for k in ('variant','panel','speed','delay','jitter','direction',
+                                             'index','seed','initial_m','y')}
+        refused.update(ordinary=False, safe=False, level=0, reason='approach_timeout', phase='flat')
+        m = stopped_report([refused,self.down], count=1)[0]['UP']
+        self.assertEqual((m['n'],m['switches'],m['failures_before_stairs'],m['safe']), (1,0,1,0))
+
+    def test_reject_partial_repeated_or_tampered_pairs(self):
+        pair = [self.good,self.down]
+        result = stopped_report(pair, count=1)[0]['DOWN']
+        self.assertEqual(result['safe'], 1)
+        self.assertEqual(result['mean_vx_after_switch_safe_mps_min_median_max'], [.5]*3)
+        for bad in ([self.good],pair+pair,pair+[dict(r,panel=6) for r in pair],
+                    pair+[dict(r,variant='balanced',hold_tick=95) for r in pair]):
+            with self.assertRaises(ValueError):
+                stopped_report(bad, count=1)
+        for change in (dict(safe=False),dict(seed=8),dict(switch_m=.56),dict(advance=.999),
+                       dict(sequence='X'*10),dict(rest_speed_max=.031),dict(strict_level=9)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                stopped_report([self.good,dict(self.down,**change)], count=1)

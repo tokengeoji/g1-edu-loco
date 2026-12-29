@@ -16,6 +16,9 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
     model, di, index, speed, rise, go, n, profile = args
     ep = next(t for t in base if t['index']==index and t['direction']==di)
     entry=getattr(operator,'entry',None)
+    landing_distance=getattr(entry,'landing_distance',1.)
+    if not (np.isfinite(landing_distance) and landing_distance >= 1.):
+        raise ValueError('invalid landing distance')
     if entry is not None:
         assert profile==1 and model=='gpu1_physxfit_200'
         assert not command_delay or getattr(entry, 'delay_test', False)
@@ -314,7 +317,7 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
                 arrival=d.time;origin=float(x)
             if arrival is not None:
                 for j in range(2):both[j]=both[j] or land[j]>=.1*weight
-                if all(both) and x>=origin+1. and max(land)>=.1*weight and upright>=.8:
+                if all(both) and x>=origin+landing_distance and max(land)>=.1*weight and upright>=.8:
                     mujoco.mj_forward(m,d)
                     mujoco.mj_objectVelocity(m,d,mujoco.mjtObj.mjOBJ_XBODY,r.torso,vel,0)
                     checked_vx.append([stepcount,float(vel[3])])

@@ -205,7 +205,8 @@ def run(direction, index, keys, terminal):
             e = operator.entry
             if e.switch is None:
                 raise RuntimeError("정지 전환 미완료")
-            check_episode(dict(z), row, Counter(), approach=(e.stop,e.switch,e.start), approach_speed=APPROACH)
+            check_episode(dict(z), row, Counter(), approach=(e.stop,e.switch,e.start),
+                          approach_speed=APPROACH, landing_distance=e.landing_distance)
             verify_rest(z, e.switch, e.stop, e.dwell, row)
         else:
             check_episode(dict(z), row, Counter())

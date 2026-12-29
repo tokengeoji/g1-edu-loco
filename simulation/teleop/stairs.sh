@@ -2,6 +2,9 @@
 # Author: Codex (IIC)
 # Local Linux Sim PC only. Never modify the installed operator or start another controller.
 set -euo pipefail
+if [[ $# -eq 2 && $2 == --stopped ]]; then
+    set -- "$1" 1 --stopped
+fi
 if [[ ! -t 0 || ! -t 1 || ! ${1:-} =~ ^(up|down)$ || ! ${2:-1} =~ ^([1-9][0-9]?|100)$ ||
       ( $# -eq 3 && $3 != --stopped ) || $# -gt 3 ]]; then
     echo '사용법 · simulation/teleop/stairs.sh up|down [1~100] [--stopped] · 로컬 MuJoCo 터미널 전용' >&2

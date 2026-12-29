@@ -73,9 +73,12 @@ def report(rows, count=100):
 
 def stopped_report(rows, count=100):
     """Count every start, including blocked handoffs, and check generated pairs."""
-    groups, starts, distinct = {}, {}, {}
+    groups, starts, distinct, approaches = {}, {}, {}, {}
     for r in rows:
-        if r['variant'] not in ('settled','balanced') or r['direction'] not in ('UP','DOWN'):
+        if (r['variant'] not in ('settled','balanced') or r['direction'] not in ('UP','DOWN')
+                or not 1 <= r['index'] <= count or r['speed'] not in (.45,.50,.55)
+                or type(r['safe']) is not bool or type(r['ordinary']) is not bool
+                or r['safe'] != (r['reason']=='safe')):
             raise ValueError('unexpected stopped trial')
         spec = tuple(r[k] for k in ('variant','panel','speed','jitter','delay')) + (r.get('probe','none'),)
         key = r['direction'], r['index']
@@ -91,6 +94,12 @@ def stopped_report(rows, count=100):
             raise ValueError('reused start')
         if not (.72-1e-10 <= start[0] <= .86+1e-10 and abs(start[1]) <= .10):
             raise ValueError('outside approach')
+        # Stage two (speed, delay, extra feedback) must not change the approach.
+        trial = (r['panel'],key,r['jitter'],spec[-1])
+        before = tuple(r.get(k) for k in ('mark','dwell','event_tick','event_m','hold_tick',
+                                          'switch_tick','switch_m','speed_norm','min_load','foot_gap_m'))
+        if before != approaches.setdefault(trial,before):
+            raise ValueError('mismatched approach')
         if 'switch_m' in r:
             if not (r['continuous'] and r['stable_ticks'] >= r['dwell'] >= 180
                     and .45 <= r['switch_m'] <= .55 and r['min_load'] >= .35
@@ -101,7 +110,8 @@ def stopped_report(rows, count=100):
                               and r['verified_rest_ticks']==r['dwell'] and r['rest_load_min']>=.35
                               and r['rest_speed_max']<=.03 and r['rest_spin_max']<=.08
                               and r['rest_joint_speed_max']<=.30 and r['level']==r['strict_level']==10
-                              and len(r['sequence'])==10 and r['flat_ok'] and r['advance']>=1.):
+                              and len(r['sequence'])==10 and not set(r['sequence'])-set('LR')
+                              and r['flat_ok'] and math.isfinite(r['advance']) and r['advance']>=1.):
             raise ValueError('unverified safe result')
     if not groups:
         raise ValueError('no trials')
@@ -122,8 +132,25 @@ def stopped_report(rows, count=100):
                      online_progress=[sum(r['level']>=i for r in trials) for i in range(1,11)],
                      geometry_shortfall=Counter(r['strict_level'] for r in trials if r['ordinary'] and not r['safe']))
             for field in ('event_m','switch_m','speed_norm','min_load','rest_motion_m',
-                          'foot_gap_m','jump_ratio','correction_cycles'):
+                          'foot_gap_m','jump_ratio','correction_cycles','jump_rad'):
                 m[field+'_min_median_max'] = stats(trials,field)
+            m['brake_to_start_s_min_median_max'] = stats(
+                [dict(seconds=(r['switch_tick']-r['event_tick'])*.02) for r in trials if 'switch_m' in r],
+                'seconds')
+            # Both distances are measured from the pelvis to the same first riser.
+            m['braking_m_min_median_max'] = stats(
+                [dict(m=r['event_m']-r['switch_m']) for r in trials if 'switch_m' in r], 'm')
+            m['mean_vx_after_switch_safe_mps_min_median_max'] = stats(
+                [dict(v=(r['switch_m']-r['end_m'])/(r['time_s']-.02*r['switch_tick']))
+                 for r in trials if r['safe']], 'v')
+            m['advance_safe_m_min_median_max'] = stats([r for r in trials if r['safe']], 'advance')
+            m['failed_by_online_level'] = Counter(r['level'] for r in trials if not r['safe'])
+            m['failures_before_stairs'] = sum(r['phase']=='flat' for r in trials)
+            base = groups.get(('balanced',)+spec[1:])
+            if base and spec[0]=='settled':
+                m['paired_vs_balanced'] = Counter(
+                    ('both' if r['safe'] else 'lost') if base[di,r['index']]['safe']
+                    else ('gained' if r['safe'] else 'neither') for r in trials)
             if result['probe']!='none':
                 field = 'pitch_deg' if result['probe']=='mount' else 'friction'
                 m[field] = {v:dict(n=sum(r[field]==v for r in trials),
