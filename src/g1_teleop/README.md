@@ -1,6 +1,8 @@
 <!-- Author: Codex (IIC) -->
 # G1-EDU 키보드 텔레옵
 
+**현재 실기체에서는 속도 명령으로 계단에 진입하지 않는다.** [Unitree SDK2의 `Move`](https://github.com/unitreerobotics/unitree_sdk2/blob/main/include/unitree/robot/g1/loco/g1_loco_client.hpp#L217-L221)는 내장 보행기에 전후·좌우 속도와 회전 속도를 보낸다. 이 경로에서 학습한 B0의 관절 목표는 전달되지 않는다. 연구실 SDK 가이드는 현재 보행 모드에서 계단 등반을 피하도록 안내한다. [B0 계단 모드](../../simulation/teleop/README.md#b0-stairs)는 별도 Linux 시뮬레이터 PC 전용이며 `--stairs`를 실기 대상으로 요청하면 SDK 연결 전에 거부한다.
+
 **G1 PC2의 `jsj-g1-tools` 컨테이너에서 `g1 teleop`을 실행하면 실기체의 내장 보행기에 연결한다.** 기본 네트워크는 연구실 PC2의 유선 `eth0`, DDS 도메인 0이다. PC에서 공개 정책을 학습·재생하는 절차는 [Unitree Isaac Gym 실행 가이드](../../simulation/isaacgym/README.md)를 따른다.
 
 Unitree의 모드 표에는 Walk Motion이 FSM 500, 허리 3자유도 보행이 501, Run이 801로 기재되어 있다. 같은 표는 29자유도 기체에서 `ai_sport` 8.6.x.x 이후 Run ID가 802로 바뀌었다고 설명한다. 연구실 기체에서 실제로 관측한 Run ID는 802다. 12월 7일 이 기체에서 키보드 전후진이 된 모드는 **501**이다. `8 → Enter` 후 전후진을 확인했고 `k`로 정지했다. `2 → Enter`로 실제 802에 진입했을 때는 전후진하지 않았고, `v → Enter`의 500 요청 후에는 이전 FSM이 계속 회신됐다. [실기체 관찰과 FSM 확인 범위](../../docs/teleop-802-501-comparison.md) [Unitree 고수준 보행 서비스](https://support.unitree.com/home/en/G1_developer/sport_services_interface) · [연구실 Drive의 SDK 가이드](https://docs.google.com/document/d/19zWQ_dzpEi2x5Sw1CTLCrENBISpxnno_TCgQpMfb2ug/edit)

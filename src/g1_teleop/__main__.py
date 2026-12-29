@@ -411,6 +411,10 @@ def main(argv=None):
                       help="시작 시 FSM·모터 상태를 읽고 키 입력은 메모리에서 연습")
     mode.add_argument("--dry-run", dest="operation", action="store_const", const="dry-run",
                       help="기체 연결 없이 키 입력만 연습")
+    mode.add_argument("--stairs", dest="operation", choices=("up", "down"),
+                      help="B0 계단 상행·하행 연습 (로컬 MuJoCo 전용, 실기 차단)")
+    parser.add_argument("--stair-start", type=int, metavar="1..100",
+                        help="계단 모드의 고정 출발 조건 번호 (기본 1)")
     parser.add_argument("--interface", default=interface, metavar="NIC", help=f"G1 연결 인터페이스 (기본 {interface})")
     parser.add_argument("--domain", type=int, default=0, help="보행 SDK DDS 도메인 ID (기본 0)")
     parser.add_argument("--service", choices=("auto", "sport"), default="auto",
@@ -426,6 +430,26 @@ def main(argv=None):
                              f"생략하면 기본 {MAX_STRAIGHT_SPEED:.2f} m/s에 선속도 배율 적용 "
                              f"(상한 {MAX_STRAIGHT_SPEED:.2f} m/s)")
     args = parser.parse_args(argv)
+    # Dispatch before the live session lock, DDS discovery or any SDK client.
+    if args.operation in ("up", "down"):
+        if not mujoco:
+            parser.error("B0 계단 모드는 실기체에서 사용할 수 없습니다. 로컬 MuJoCo 전용입니다.")
+        if (args.run_fsm is not None or args.straight_speed is not None or args.timed_velocity
+                or args.waist_3dof or args.interface != "lo" or args.domain or args.service != "auto"):
+            parser.error("계단 모드는 --stair-start만 함께 사용할 수 있습니다.")
+        index = 1 if args.stair_start is None else args.stair_start
+        if not 1 <= index <= 100:
+            parser.error("--stair-start는 1~100입니다.")
+        if not (sys.stdin.isatty() and sys.stdout.isatty()):
+            parser.error("계단 모드에는 대화형 TTY가 필요합니다.")
+        try:
+            from b0_stairs import run
+            return run(args.operation, index, TerminalKeys(), keyboard_terminal)
+        except (ImportError, OSError, RuntimeError, ValueError, AssertionError, termios.error) as error:
+            print(f"[MuJoCo B0] 계단 모드 중단 · {error}", file=sys.stderr)
+            return 1
+    if args.stair_start is not None:
+        parser.error("--stair-start는 --stairs 전용입니다.")
     if mujoco and args.interface == "eth0":
         # Accept the physical PC2 command while keeping DDS on container loopback.
         args.interface = "lo"

@@ -1,5 +1,36 @@
 <!-- Author: Codex (IIC) -->
-# 평지 G1 키보드 보행
+# G1 키보드 보행
+
+<a id="b0-stairs"></a>
+
+## B0 계단 모드
+
+**Linux 시뮬레이터 PC 전용이다.** 한 번에 상행 또는 하행 한 번을 키보드로 진행한다. 그래픽 창을 열거나 실기체에 명령을 보내지 않는다. PC2의 내장 보행기에서 계단을 시도하지 않는다.
+
+기존 로컬 `jsj-g1-mujoco-official` 컨테이너와 `~/g1-local-eval/milestones/pilots/gpu1_physxfit_200`의 평가 자료가 필요하다. 자료의 루트는 `G1_EVAL_HOME`으로 지정할 수 있다. 스크립트는 컨테이너 임시 폴더에 코드를 복사하고 `g1 teleop --stairs`를 호출한다. 시작 전에 정책, 보정, 설정, 장면 코드와 로봇 XML의 SHA-256을 확인한다. 자료가 없거나 일치하지 않으면 종료한다. 기존 설치는 유지하고 종료 시 임시 복사본과 시험 파일을 정리한다.
+
+**Linux 시뮬레이터 PC 터미널 · 저장소 루트에서 한 줄씩 실행**
+
+```bash
+./simulation/teleop/stairs.sh up 2
+./simulation/teleop/stairs.sh down 1
+```
+
+두 번째 인자는 고정 출발 조건 번호 1~100이며 기본값은 1이다. 모의 정지 자세 1초 후 터미널에 ‘준비’가 뜨면 `i` 또는 ↑를 계속 누른다. 마지막 입력 후 1초가 지나거나 `k`, Space, Ctrl+C를 입력하면 해당 시행을 끝낸다. 정지 후 다시 시작하려면 새 시행을 연다. 계단 위 정지와 재출발은 검증하지 않았다.
+
+- B0는 GPU 1 U346의 Actor와 깊이 인코더에 F200 보정을 결합한다. 양방향에 같은 정책을 쓴다. 계단은 18 cm × 29 cm × 10단, 전진 명령은 0.50 m/s다. 물리·PD는 200 Hz, 정책·깊이는 50 Hz, 깊이 지연은 20 ms다.
+- 부적합한 관절 목표, 실제 모의 관절의 각도·속도·토크 한계 위반 또는 발 이외의 하중 접촉을 감지하면 시행을 중단한다. 진행 표시 10/10 이후에도 매 단 같은 발의 체중 35% 이상 연속 40 ms 지지, 접촉면, 도착 평지 양발 지지와 추가 1 m 전진 등을 검산한다. 최종 출력에서 일반 완주와 안전 검산 통과를 따로 확인한다.
+- [고정 평가](../../docs/experiments/2026-12-27-stairs/physxfit_200.md)에서 MuJoCo와 PhysX가 같은 출발 조건에서 모두 통과한 비율은 상행 73%, 하행 75%다. [별도 명령 지연 시험](../../docs/experiments/2026-12-27-stairs/stopped_20261229.md)에서는 하행 지지면을 확인하지 못한 사례가 있었다. 실기 계단에서의 안정성은 입증되지 않았다.
+
+2026년 12월 29일 터미널 기능 시험에서 양방향 각 1건이 안전 검산을 통과했다. 오른쪽 발목 각도 한계로 2건, 왼쪽 무릎 접촉으로 1건이 중단됐다. 특히 무릎 접촉은 10단 지지 표시 후에 발생했다. `k`, Space, Ctrl+C, 입력 만료도 각각 완주 판정 없이 종료됐다. 의도적으로 고른 조건이므로 성공률 추정에는 쓰지 않는다.
+
+**Linux 시뮬레이터 PC 터미널 · 컨테이너 의존성 재확인**
+
+```bash
+docker --host unix:///var/run/docker.sock exec jsj-g1-mujoco-official python3 -c 'import platform,mujoco,onnxruntime,numpy;print(platform.python_version(),mujoco.__version__,onnxruntime.__version__,numpy.__version__)'
+```
+
+## 평지 키보드 보행
 
 연구실 확장 컨테이너에서 `g1 teleop`을 실행하면 열려 있는 물리 세션을 조작한다. `8 → Enter`로 501을 선택한 뒤 이동한다. `v`의 500 요청과 `2`의 802 요청 결과는 [확장 세션의 모드 표](../README.md#docker-sim)에 있다.
 

@@ -12,7 +12,7 @@ import math, time, hashlib, multiprocessing as mp
 base = json.load(open('source/matrix_50.json'))['episodes']
 sc.ARRIVAL_FLAT_LEN_M=2.5
 cache={}
-def trial(args, *, theta=None, variant="", command_delay=False):
+def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
     model, di, index, speed, rise, go, n, profile = args
     ep = next(t for t in base if t['index']==index and t['direction']==di)
     seed = ep['seed']
@@ -163,7 +163,12 @@ def trial(args, *, theta=None, variant="", command_delay=False):
     if rate_test:
         assert profile==1 and not command_delay
         held_targets=[previous.copy()]
+    if operator is not None:
+        state_spec=mujoco.mjtState.mjSTATE_INTEGRATION
+        last_good=np.empty(mujoco.mj_stateSize(m,state_spec))
     for t in range(50*horizon):
+        if operator is not None:
+            operator.wait(t,level)
         cmd=speed if t>=50 else 0.
         target,_,fid,ts,_,_,_,velocity=e._observe_robot(r,policy,np.array([cmd,0.,0.],np.float32))
         if actor_imu is not None:
@@ -178,6 +183,8 @@ def trial(args, *, theta=None, variant="", command_delay=False):
                 flat_ticks+=1; vflat+=float(velocity[0]);vmae+=abs(float(velocity[0])-cmd)
         pstream.append([t,cmd,fid,ts,*velocity,*target,*policy.prev])
         commanded=np.clip(target,r.limits.lower,r.limits.upper)
+        if operator is not None and (not np.isfinite(target).all() or not np.array_equal(target,commanded)):
+            raise RuntimeError('잘못된 관절 목표')
         if issue_test:
             commanded,bad=constrain(commanded,d.qpos[r.qidx],d.qvel[r.vidx],r.limits.lower,r.limits.upper,
                                      r.kp,r.kd,r.limits.effort)
@@ -190,6 +197,8 @@ def trial(args, *, theta=None, variant="", command_delay=False):
         if command_delay:
             delays.append(lag_ticks)
         for sub in range(hz//50):
+            if operator is not None:
+                mujoco.mj_getState(m,d,last_good,state_spec)
             applied=previous if sub<lag_ticks else commanded
             d.ctrl[r.motor]=np.clip(r.kp*(applied-d.qpos[r.qidx])-r.kd*d.qvel[r.vidx],r.ctrl_lower,r.ctrl_upper)
             mujoco.mj_step(m,d);stepcount+=1;r.step_counter=stepcount
@@ -197,6 +206,14 @@ def trial(args, *, theta=None, variant="", command_delay=False):
             q=d.qpos[r.qidx];qd=d.qvel[r.vidx];eff=d.qfrc_actuator[r.vidx]
             trace[stepcount-1,:29]=q;trace[stepcount-1,29:58]=qd;trace[stepcount-1,58:]=eff
             excess=np.stack([np.maximum(lo-q,q-hi),abs(qd)-r.limits.velocity,abs(eff)-r.limits.effort])
+            if operator is not None:
+                excess[0]=np.maximum(excess[0],np.maximum(r.limits.lower-q,q-r.limits.upper))
+                if not np.isfinite(excess).all() or (excess>0).any():
+                    kind,axis=np.unravel_index(np.argmax(excess),excess.shape)
+                    mujoco.mj_setState(m,d,last_good,state_spec)
+                    mujoco.mj_forward(m,d)
+                    reason=('각도','속도','토크')[kind]
+                    raise RuntimeError(f'{stepcount}틱 · {rollout.JOINTS[axis]} {reason} 한계 또는 비정상 값')
             assert np.isfinite(excess).all()
             over=excess>0
             cnt+=over;peak=np.maximum(peak,excess);streak=(streak+1)*over;longest=np.maximum(longest,streak)
@@ -227,6 +244,10 @@ def trial(args, *, theta=None, variant="", command_delay=False):
                 if result=="guard" or force[0]<=0:continue
                 contacts.append((stepcount,body,ge,force[0],nz,*c.pos,level))
                 if body not in feet:
+                    if operator is not None:
+                        mujoco.mj_setState(m,d,last_good,state_spec)
+                        mujoco.mj_forward(m,d)
+                        raise RuntimeError(f'{stepcount}틱 · 발 이외의 접촉 · {m.body(body).name}')
                     if body in hard:hit=True
                     nm=m.body(body).name
                     if nm.endswith(("_knee_link","_ankle_pitch_link")):
