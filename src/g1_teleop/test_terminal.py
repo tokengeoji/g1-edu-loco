@@ -377,6 +377,23 @@ raise SystemExit(cli.main(["--dry-run"]))
         os.write(self.master, b"\x04")
         self.assert_restored()
 
+    def test_keyboard_stair_lock_only_resumes_after_fresh_input(self):
+        self.start()
+        os.write(self.master, b"i")
+        self.await_output("[모의] Move(0.3, 0.0, 0.0)")
+        os.write(self.master, b"s")
+        self.assertIn(b"StopMove()", self.await_output("B0 구동 없음"))
+        os.write(self.master, b"i")
+        self.assertNotIn(b"Move(", self.await_output("잠금 유지"))
+        os.write(self.master, b"b")
+        self.await_output("평지 확보")
+        os.write(self.master, b"\r")
+        self.assertNotIn(b"Move(", self.await_output("새 이동 키 대기"))
+        os.write(self.master, b"i")
+        self.await_output("[모의] Move(0.3, 0.0, 0.0)")
+        os.write(self.master, b"\x04")
+        self.assert_restored()
+
     def test_reverse_arc_is_motion_and_does_not_request_regular_mode(self):
         self.start()
         os.write(self.master, b"m")

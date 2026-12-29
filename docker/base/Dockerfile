@@ -165,7 +165,7 @@ RUN set -e; chmod 0755 /usr/local/bin/g1 /usr/local/bin/g1-pc2-create-command; m
 
 # Exercise the real input-to-command logic with local test doubles during the build.
 RUN python3 -m unittest -q g1_teleop.test_control g1_teleop.test_preview g1_teleop.test_status \
-    g1_teleop.test_feedback g1_teleop.test_services g1stairs.camera.test_inspection \
+    g1_teleop.test_feedback g1_teleop.test_services g1_teleop.test_stair_hold g1stairs.camera.test_inspection \
     g1stairs.camera.test_publish g1stairs.camera.test_remote
 
 # Mark G1 operator shells so interactive commands are entered in the right place.

@@ -121,6 +121,14 @@ class PreviewTests(unittest.TestCase):
         self.assertIn("종료 정지 · 속도 0 요청 수락", text)
         self.robot.GetFsmId.assert_called_once_with()
 
+    def test_stair_inspection_never_starts_sensors_in_preview_or_dry_run(self):
+        self.robot.GetFsmId.return_value = (0, 501)
+        with patch.object(cli.subprocess, "Popen") as start:
+            for args in (self.args, ["--dry-run"]):
+                self.assertEqual(self.keyboard(args, [b"s", b"\r", b"i", b"\x04"]), 0)
+            start.assert_not_called()
+        self.assertNotIn("[모의] Move(", self.output.getvalue())
+
     def test_invalid_straight_speed_is_rejected_before_contacting_robot(self):
         for value in ["0", "-0.2", "0.31", "nan", "inf"]:
             with self.subTest(value=value), self.assertRaises(SystemExit):

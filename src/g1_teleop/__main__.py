@@ -6,6 +6,7 @@ import fcntl
 import os
 import select
 import signal
+import subprocess
 import sys
 import termios
 import time
@@ -194,6 +195,8 @@ class TerminalKeys:
             # blocked. Never replay movement or mode changes from that buffer.
             if any(byte in (3, 4) for byte in data):
                 return self.exit_key
+            if b"s" in data:
+                return "s"  # Treat the whole burst as a stop and lock, never a release.
             if any(byte in b"kK " for byte in data):
                 return " "
             if repeat_key and data == repeat_key.encode("ascii") * len(data):
@@ -300,12 +303,16 @@ def poll_queued(fd, keys, repeat_key, pending=None, motion_deadline=None):
         pending = "\x1b"
     while select.select([fd], [], [], 0)[0]:
         # Once a stop is queued, only consume bytes that are already available.
-        deadline = time.monotonic() if pending == " " else motion_deadline
+        deadline = time.monotonic() if pending in (" ", "s") else motion_deadline
         key = keys.read_from(fd, repeat_key, deadline)
         if key == keys.exit_key:
             return key
         keys.clean_arrow = False  # A queued arrow prefix must stay stale.
-        if key in ("k", "K", " "):
+        if key == "s":
+            pending = "s"
+        elif pending == "s":
+            continue
+        elif key in ("k", "K", " "):
             pending = " "
         elif pending != " ":
             if key != repeat_key:
@@ -323,6 +330,8 @@ def show(message, prefix=""):
 def interact(controller, *, live=False):
     fd = sys.stdin.fileno()
     keys = TerminalKeys()
+    if not controller.mujoco:
+        keys.commands += b"sb"
     prefix = "[모의] "
     if live:
         prefix = "[MuJoCo] " if controller.mujoco else "[실기체] "
@@ -345,6 +354,9 @@ def interact(controller, *, live=False):
     help_text = mode_menu(controller.modes, controller.mujoco) + KEY_HELP
     extra_help = EXTRA_HELP
     if not controller.mujoco:
+        help_text += "\ns 계단 앞 정지·이동 입력 잠금 (B0 구동 없음) · b → Enter 평지 입력 복귀"
+        if live:
+            extra_help += "\ns 후 정지 확인 → Enter · D435i USB·몸통 IMU·관절 상태 2초 기록"
         help_text += "\n속도 요청 수락은 보행 서비스의 응답입니다. 실제 발걸음과 회전은 현장에서 확인하세요."
         extra_help += "\n!/@/#/$ Run(801/802) 속도 상한 0/1/2/3"
     if controller.timed_velocity:
@@ -433,7 +445,7 @@ def main(argv=None):
     # Dispatch before the live session lock, DDS discovery or any SDK client.
     if args.operation in ("up", "down"):
         if not mujoco:
-            parser.error("B0 계단 모드는 실기체에서 사용할 수 없습니다. 로컬 MuJoCo 전용입니다.")
+            parser.error("B0 보행은 실기체에서 차단됩니다. 기존 teleop의 s 키는 정지·입력 잠금 전용입니다.")
         if (args.run_fsm is not None or args.straight_speed is not None or args.timed_velocity
                 or args.waist_3dof or args.interface != "lo" or args.domain or args.service != "auto"):
             parser.error("계단 모드는 --stair-start만 함께 사용할 수 있습니다.")
@@ -512,8 +524,14 @@ def main(argv=None):
                 fsm = client.fsm
                 show(f"오프라인 모의 제어 · 초기 FSM={display_fsm(fsm)}")
             default_run = fsm if fsm in RUN_IDS else LAB_RUN_FSM
+            def probe():
+                # Keep the Python sensor DDS participants separate from the native motion client.
+                return subprocess.Popen([sys.executable, "-m", "g1_teleop.stair_sensors",
+                                         args.interface, str(args.domain)], stdin=subprocess.DEVNULL)
+
             controller = Controller(client, run_fsm=args.run_fsm or default_run,
-                                    straight_speed=args.straight_speed, timed_velocity=args.timed_velocity, mujoco=mujoco)
+                                    straight_speed=args.straight_speed, timed_velocity=args.timed_velocity, mujoco=mujoco,
+                                    stair_probe=probe if live and not mujoco else None)
             interact(controller, live=live)
     except EndSession:
         return 0

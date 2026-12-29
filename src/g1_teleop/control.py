@@ -88,7 +88,7 @@ class Controller:
 
     # Keep the waist_3dof keyword for older callers.
     def __init__(self, client, *, waist_3dof=False, run_fsm=LAB_RUN_FSM, straight_speed=None,
-                 timed_velocity=False, clock=time.monotonic, mujoco=False):
+                 timed_velocity=False, clock=time.monotonic, mujoco=False, stair_probe=None):
         if type(run_fsm) is not int or run_fsm not in RUN_IDS:
             raise ValueError(f"지원하지 않는 Run FSM: {run_fsm}")
         if straight_speed is not None and not 0 < straight_speed <= MAX_STRAIGHT_SPEED:
@@ -117,6 +117,10 @@ class Controller:
         self._awaiting_fsm = None
         self._blocked_motion = None
         self._blocked_motion_deadline = 0.0
+        self.stair_hold = False
+        self._held_gait = None
+        self._stair_probe = stair_probe
+        self._sensor_job = None
 
     @property
     def moving_key(self):
@@ -182,6 +186,8 @@ class Controller:
 
     def _status(self, current):
         text = f"현재 FSM={display_fsm(current)} · {self.speed_summary()}"
+        if self.stair_hold:
+            text += " · 계단 앞 입력 잠금 · B0 구동 없음"
         if self._awaiting_fsm is not None:
             text += f" · 요청한 FSM {self._awaiting_fsm} 진입 미확인"
         return text
@@ -331,9 +337,76 @@ class Controller:
         self.turn_scale = min(2.0, max(0.5, turn))
         return self.speed_summary() + " · 다음 이동 입력부터 적용합니다."
 
+    def _stair_key(self, key, cancel_requested):
+        """Manual approach interlock. Never change firmware mode or release control."""
+        selected, self._pending = self._pending, None
+        self._blocked_motion = None
+        if key == selected == "s":
+            self._pending = "s"
+            return None
+        if key in ("s", "k", "K", " "):
+            # Lock before the RPC. An ambiguous stop must not let tick() renew motion.
+            self.stair_hold = True
+            self._held_gait = None
+            was_moving = self._moving_key is not None
+            self._moving_key = self._motion_fsm = None
+            self._motion_deadline = 0.
+            try:
+                # Never delay cancellation of our own outgoing velocity. When idle,
+                # check ownership before sending anything to the walking service.
+                if not was_moving and self._fsm() not in GAIT_IDS:
+                    return "계단 앞 입력 잠금 · 내장 보행 FSM 미확인 · 속도 명령 전송 없음"
+                self._stop(force=True)
+                current = self._fsm()
+            except Exception as error:
+                return f"계단 앞 입력 잠금 · 정지 또는 FSM 응답 미확인 ({error}) · 물리 조종기 확인 · k 재요청"
+            if current in GAIT_IDS and self._awaiting_fsm is None:
+                self._held_gait = current
+            inspect = ""
+            if (key == "s" and self._held_gait is not None and self._stair_probe is not None
+                    and self._sensor_job is None):
+                self._pending = "s"
+                self._confirm_deadline = self.clock() + CONFIRM_SECONDS
+                inspect = "정지 확인 후 4초 안에 Enter · USB 깊이와 기체 상태 2초 기록\n"
+            return (f"계단 앞 입력 잠금 · FSM={current} · 속도 0 요청 수락 · 실제 정지는 별도 확인\n"
+                    f"{inspect}B0 구동 없음 · f 상태 조회 · k 정지 재요청 · b → Enter로 평지 입력 복귀")
+        if key == "f":
+            if self._stair_probe is None:
+                return self._status(self._fsm())
+            from .status import status_details
+            return self._status(self._fsm()) + "\n" + status_details(self.client)
+        if key == "b":
+            if self._sensor_job is not None:
+                return "센서 확인 중 · 잠금 유지"
+            if selected != "b":
+                self._confirm_deadline = self.clock() + CONFIRM_SECONDS
+            self._pending = "b"
+            return "계단 앞 입력 잠금 해제 · 평지 확보 후 4초 안에 Enter · 이동 명령 없음"
+        if key in ("\r", "\n") and selected in ("s", "b"):
+            if self._sensor_job is not None:
+                return "센서 확인 중 · 잠금 유지"
+            if (self._held_gait is None or self.clock() >= self._confirm_deadline
+                    or self._fsm() != self._held_gait or self._awaiting_fsm is not None
+                    or (cancel_requested is not None and cancel_requested())
+                    or self.clock() >= self._confirm_deadline):
+                return "요청 취소 · 잠금 유지 · f 상태 확인 후 k 정지 재요청"
+            if selected == "s":
+                try:
+                    self._sensor_job = self._stair_probe()
+                except Exception as error:
+                    return f"센서 확인 시작 실패 · 입력 잠금 유지 ({error})"
+                return "USB 깊이·몸통 IMU·29축 상태 기록 중 · 이동 입력 잠금 유지"
+            self.stair_hold = False
+            self._held_gait = None
+            self._last_stop_at = self.clock()
+            return "평지 입력 복귀 · 자동 이동 없음 · 새 이동 키 대기"
+        return "계단 앞 입력 잠금 유지 · B0 구동 없음 · b → Enter로 평지 입력 복귀"
+
     def handle(self, key, *, received_at=None, cancel_requested=None):
         """Dispatch a single operator event. Never renew a command from an expired input."""
         try:
+            if not self.mujoco and (self.stair_hold or key == "s"):
+                return self._stair_key(key, cancel_requested)
             if key not in VELOCITY:
                 self._blocked_motion = None
             if key in ("\r", "\n"):
@@ -388,6 +461,12 @@ class Controller:
     def tick(self, input_waiting=lambda: False):
         """Monitor the active gait; timed velocities also refresh until input expires."""
         now = self.clock()
+        if self._sensor_job is not None:
+            result = self._sensor_job.poll()
+            if result is not None:
+                self._sensor_job = self._pending = None
+                state = "완료" if result == 0 else "실패"
+                return f"센서 기록 {state} · 입력 잠금 유지 · B0 구동 없음"
         if self._pending is not None and now >= self._confirm_deadline:
             self._pending = None
             return "모드 선택 시간이 지났습니다."

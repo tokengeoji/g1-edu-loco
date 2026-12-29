@@ -1,0 +1,192 @@
+# Author: Codex (IIC)
+"""No hardware imports, no motion RPCs. Check the physical teleop key path with a fake client."""
+from contextlib import contextmanager, redirect_stdout
+from io import StringIO
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace as NS
+import unittest
+from unittest.mock import Mock, patch
+
+import numpy as np
+
+from . import stair_sensors as sensor
+from .__main__ import TerminalKeys
+from .control import Controller, CONFIRM_SECONDS
+from .test_control import NativeClient
+
+
+class ManualHold(unittest.TestCase):
+    def setUp(self):
+        self.client = NativeClient()
+        self.client.state = 501
+        self.probe = Mock()
+        self.probe.return_value.poll.return_value = None
+        self.now = 100.
+        self.c = Controller(self.client, clock=lambda: self.now, stair_probe=self.probe)
+
+    def test_lock_zeroes_and_interrupts_all_modes(self):
+        self.c.handle("i")
+        self.c.handle("s")
+        self.assertEqual(self.client.wrapper_calls[-1], ("StopMove",))
+        self.assertIsNone(self.c.moving_key)
+        self.client.calls.clear()
+        for key in "i8\r2v4@+j":
+            self.c.handle(key)
+        self.c.tick()
+        self.assertTrue(self.c.stair_hold)
+        self.probe.assert_not_called()
+        self.assertEqual(self.client.calls, [])
+
+    def test_probe_only_on_confirm_and_no_unlock_when_active(self):
+        self.c.handle("s")
+        self.probe.assert_not_called()
+        self.c.handle("\r")
+        self.probe.assert_called_once()
+        self.c.handle("b")
+        self.c.handle("\r")
+        self.assertTrue(self.c.stair_hold)
+        self.probe.return_value.poll.return_value = 1
+        self.assertIn("실패", self.c.tick())
+        self.assertTrue(self.c.stair_hold)
+        self.c.handle("b")
+        self.c.handle("\r")
+        self.assertFalse(self.c.stair_hold)
+        self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
+
+    def test_aborted_stale_and_changed_fsm(self):
+        self.c.handle("s")
+        self.now += CONFIRM_SECONDS
+        self.c.handle("s")
+        self.c.handle("\r")
+        self.probe.assert_not_called()
+        self.c.handle("b")
+        self.c.handle("\r", cancel_requested=lambda: True)
+        self.assertTrue(self.c.stair_hold)
+        self.c.handle("b")
+        self.client.state = 1000
+        self.c.handle("\r")
+        self.assertTrue(self.c.stair_hold)
+
+    def test_lost_stop_reply_never_renews_velocity_or_starts_capture(self):
+        self.c.handle("i")
+        self.client.velocity_code = 1
+        self.assertIn("미확인", self.c.handle("s"))
+        self.client.calls.clear()
+        for key in "\rib\r":
+            self.c.handle(key)
+        self.c.tick()
+        self.assertEqual(self.client.calls, [])
+        self.probe.assert_not_called()
+        self.assertTrue(self.c.stair_hold)
+
+    def test_paste_and_key_bursts_cannot_release(self):
+        keys = TerminalKeys()
+        keys.commands += b"sb"
+        self.assertEqual(keys.read(b"isib\r"), "s")
+        self.assertEqual(keys.read(b"b\r"), "\x1b")
+        self.assertEqual(keys.read(b"\x1b[200~b\r\x1b[201~"), "\x1b")
+
+    def test_sim_never_takes_ownership(self):
+        c = Controller(self.client, mujoco=True, stair_probe=self.probe)
+        c.handle("s")
+        c.handle("\r")
+        self.assertFalse(c.stair_hold)
+        self.probe.assert_not_called()
+
+    def test_no_stop_or_probe_when_user_control_owns_the_robot(self):
+        self.client.state = 1000
+        self.c.handle("s")
+        self.c.handle("\r")
+        self.assertEqual(self.client.calls, [("read",)])
+        self.assertTrue(self.c.stair_hold)
+        self.probe.assert_not_called()
+
+
+class HardwareInputs(unittest.TestCase):
+    def setUp(self):
+        self.msg = NS(mode_pr=0, tick=1, motor_state=[NS(q=0., dq=0., tau_est=0.) for _ in range(29)])
+        self.imu = NS(gyroscope=[0., 0., 0.], quaternion=[1., 0., 0., 0.])
+        self.odom = NS(velocity=[0., 0., 0.], yaw_speed=0.)
+
+    def sample(self, now=0, lag=0):
+        return sensor.paired_sample(now, (now, self.msg), (now-lag, self.imu), (now, self.odom))
+
+    def test_bad_and_stale_measurements(self):
+        self.assertIsNone(self.sample(lag=40_000_001))
+        self.msg.mode_pr = 1
+        with self.assertRaises(ValueError):
+            self.sample()
+        self.msg.mode_pr = 0
+        self.msg.motor_state[28].dq = float('nan')
+        with self.assertRaises(ValueError):
+            self.sample()
+
+    def test_compact_record(self):
+        samples = []
+        for i in range(3):
+            self.msg.tick = i
+            samples.append(dict(self.sample(i*16_666_666), frame=i, device_ms=i*16.67,
+                                z16=np.ones((18, 32), np.uint16)))
+        with TemporaryDirectory() as tmp, redirect_stdout(StringIO()):
+            sensor.save(dict(received=3), samples, Path(tmp))
+            path = next(Path(tmp).glob("*/state"))
+            self.assertTrue(json.loads((path/"manifest.json").read_text())["complete"])
+            with np.load(path/"inputs.npz", allow_pickle=False) as z:
+                self.assertEqual(z['q'].shape, (3, 29))
+                self.assertEqual(z['z16'].shape, (3, 18, 32))
+            with self.assertRaises(ValueError):
+                sensor.save(dict(received=3), samples[::-1], Path(tmp))
+
+    def test_camera_uses_measured_intrinsics(self):
+        rs = NS(intrinsics=NS, distortion=NS(none=0), rs2_project_point_to_pixel=lambda p, v:
+                (p.fx*v[0]+p.ppx, p.fy*v[1]+p.ppy))
+        cfg = dict(width=640, height=480, fx=320., fy=320., cx=320., cy=240.,
+                   distortion="none", coefficients=[0.]*5)
+        y, x = sensor.depth_pixels(cfg, rs)
+        self.assertEqual(y.shape, (18, 32))
+        self.assertTrue((y > 240).all() and x[0, 0] < 320 < x[0, -1])
+        with self.assertRaises(ValueError):
+            sensor.depth_pixels(dict(cfg, fy=2000.), rs)
+
+    def test_usb_and_three_read_only_streams_close_on_capture(self):
+        streams, closed = {}, []
+        @contextmanager
+        def subscribe(nic, domain, low):
+            self.assertEqual((nic, domain), ("test-nic", 7))
+            streams["low"] = low.on_sample
+            yield
+            closed.append("low")
+
+        class Reader:
+            def __init__(self, topic, msg_type):
+                self.topic = topic
+
+            def Init(self, callback, capacity):
+                streams[self.topic] = callback
+
+            def Close(self):
+                closed.append(self.topic)
+
+        def record(seconds, w, h, fps, index, write, meta):
+            self.assertEqual((seconds, w, h, fps), (2., 640, 480, 60))
+            meta["intrinsics"] = {}
+            streams["low"](self.msg)
+            streams[sensor.TORSO](self.imu)
+            streams[sensor.ODOM](self.odom)
+            write(np.ones((480, 640), np.uint16), dict(frame_number=7, host_rx_monotonic_ns=300,
+                  device_timestamp_ms=12., device_timestamp_domain="hardware_clock"))
+
+        sdk = {"unitree_sdk2py.core.channel": NS(ChannelSubscriber=Reader),
+               "unitree_sdk2py.idl.unitree_hg.msg.dds_": NS(IMUState_=object),
+               "unitree_sdk2py.idl.unitree_go.msg.dds_": NS(SportModeState_=object)}
+        with patch.dict(sys.modules, sdk), patch.object(sensor, "subscribe", subscribe), \
+                patch.object(sensor.realsense, "record", record), patch.object(sensor.realsense, "_sdk"), \
+                patch.object(sensor, "depth_pixels", return_value=(slice(18), slice(32))), \
+                patch.object(sensor.time, "monotonic_ns", return_value=200):
+            meta, samples = sensor.capture("test-nic", 7)
+        self.assertEqual(closed, [sensor.ODOM, sensor.TORSO, "low"])
+        self.assertEqual(samples[0]["z16"].shape, (18, 32))
+        self.assertEqual(meta["received"], 1)
