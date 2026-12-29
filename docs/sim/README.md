@@ -170,6 +170,7 @@ Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-unitree-29/stairs.xml`**을 
 
 | 항목 | 확인한 버전·구성 |
 | --- | --- |
+| [평지 정지 후 수동 계단 전환](../../simulation/teleop/README.md#stopped-stairs) (2026-12-29) | 호스트 Ubuntu 22.04.5 x86_64, Docker 29.1.3. `jsj-g1-mujoco-official` 내부 Ubuntu 20.04.6, Python 3.8.10, MuJoCo 3.2.3, ONNX Runtime CPU 1.17.3, NumPy 1.24.4. 위 가이드에 재확인 방법과 시험 명령을 기록했다. |
 | [평지 보행 중 첫 단 0.5 m 앞에서 B0 전환](../experiments/2026-12-27-stairs/handoff_50cm_20261229.md) (2026-12-29) | Linux Sim PC의 기존 B0 컨테이너에서 Unitree 공개 29축 `velocity/v0`와 B0를 같은 200 Hz 물리 장면에서 실행했다. [명령과 환경 확인](../../simulation/teleop/README.md#b0-stairs) |
 | [B0 계단 키보드 보행과 버전 재확인](../../simulation/teleop/README.md#b0-stairs) (2026-12-29) | Linux Sim PC의 기존 `jsj-g1-mujoco-official` 컨테이너에서 Python 3.8.10, MuJoCo 3.2.3, ONNX Runtime CPU 1.17.3, NumPy 1.24.4. 그래픽 창 없이 U346 + F200을 실행한다. |
 | GPU 0 고정 4단 PPO (2026-12-15) | 호스트 RTX A6000의 PCI `00000000:19:00.0`, 드라이버 580.178.04, VRAM 49,140 MiB. GPU 0 컨테이너 내부에서 Isaac Sim 5.1.0-rc.19, Isaac Lab 소스 2.3.0(패키지 0.47.1), PyTorch 2.7.0+cu128, Unitree RL Lab 0.2.1, ONNX Runtime 1.23.2, argcomplete 3.8.0을 확인했다. [환경 재확인](../../simulation/isaaclab/README.md#gpu0-runtime) · [17 cm × 33 cm 4단 양방향 학습](../../simulation/isaaclab/README.md#sequential-stair-ppo) · [검증 기록](../experiments/2026-12-15-gpu0-17x33/README.md) |

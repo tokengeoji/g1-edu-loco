@@ -3,6 +3,7 @@
 from collections import Counter
 from statistics import median
 import json
+import math
 import sys
 
 
@@ -70,9 +71,73 @@ def report(rows, count=100):
     return output
 
 
+def stopped_report(rows, count=100):
+    """Count every start, including blocked handoffs, and check generated pairs."""
+    groups, starts, distinct = {}, {}, {}
+    for r in rows:
+        if r['variant'] not in ('settled','balanced') or r['direction'] not in ('UP','DOWN'):
+            raise ValueError('unexpected stopped trial')
+        spec = tuple(r[k] for k in ('variant','panel','speed','jitter','delay')) + (r.get('probe','none'),)
+        key = r['direction'], r['index']
+        group = groups.setdefault(spec,{})
+        if key in group:
+            raise ValueError('duplicate trial')
+        group[key] = r
+        start = r['initial_m'],r['y'],r['seed']
+        pair = (r['panel'],r['index'],r['direction'] if not r['panel'] else None)
+        if start != starts.setdefault(pair,start):
+            raise ValueError('unmatched initial states')
+        if r['panel'] and pair != distinct.setdefault(start[:2],pair):
+            raise ValueError('reused start')
+        if not (.72-1e-10 <= start[0] <= .86+1e-10 and abs(start[1]) <= .10):
+            raise ValueError('outside approach')
+        if 'switch_m' in r:
+            if not (r['continuous'] and r['stable_ticks'] >= r['dwell'] >= 180
+                    and .45 <= r['switch_m'] <= .55 and r['min_load'] >= .35
+                    and r['speed_norm'] <= .03 and r['omega_norm'] <= .08
+                    and r['event_tick'] <= r['hold_tick'] < r['switch_tick']):
+                raise ValueError('unsafe transfer')
+        if r['safe'] and not (r['ordinary'] and 'switch_m' in r and r['reason']=='safe'
+                              and r['verified_rest_ticks']==r['dwell'] and r['rest_load_min']>=.35
+                              and r['rest_speed_max']<=.03 and r['rest_spin_max']<=.08
+                              and r['rest_joint_speed_max']<=.30 and r['level']==r['strict_level']==10
+                              and len(r['sequence'])==10 and r['flat_ok'] and r['advance']>=1.):
+            raise ValueError('unverified safe result')
+    if not groups:
+        raise ValueError('no trials')
+    reports = []
+    for spec, group in sorted(groups.items()):
+        if len(group)!=2*count:
+            raise ValueError('missing episodes')
+        result = dict(zip(('variant','panel','speed','jitter','delay','probe'),spec))
+        for di in ('UP','DOWN'):
+            trials = [group[di,i] for i in range(1,count+1)]
+            successes = sum(r['safe'] for r in trials)
+            # Lower endpoint of the two-sided Wilson 95% interval.
+            p, z = successes/count, 1.96
+            lower = (p+z*z/(2*count)-z*math.sqrt((p*(1-p)+z*z/(4*count))/count))/(1+z*z/count)
+            m = dict(n=count, switches=sum('switch_m' in r for r in trials),
+                     ordinary=sum(r['ordinary'] for r in trials), safe=successes,
+                     lower95=round(lower,4), reasons=Counter(r['reason'] for r in trials),
+                     online_progress=[sum(r['level']>=i for r in trials) for i in range(1,11)],
+                     geometry_shortfall=Counter(r['strict_level'] for r in trials if r['ordinary'] and not r['safe']))
+            for field in ('event_m','switch_m','speed_norm','min_load','rest_motion_m',
+                          'foot_gap_m','jump_ratio','correction_cycles'):
+                m[field+'_min_median_max'] = stats(trials,field)
+            if result['probe']!='none':
+                field = 'pitch_deg' if result['probe']=='mount' else 'friction'
+                m[field] = {v:dict(n=sum(r[field]==v for r in trials),
+                                   safe=sum(r[field]==v and r['safe'] for r in trials))
+                            for v in sorted({r[field] for r in trials})}
+            result[di] = m
+        reports.append(result)
+    return reports
+
+
 if __name__ == '__main__':
     data = []
-    for filename in sys.argv[1:]:
+    stopped = sys.argv[1:2] == ['--stopped']
+    for filename in sys.argv[2 if stopped else 1:]:
         with open(filename) as f:
             data.extend(map(json.loads, f))
-    print(json.dumps(report(data),ensure_ascii=False,indent=2))
+    print(json.dumps((stopped_report if stopped else report)(data),ensure_ascii=False,indent=2,allow_nan=False))

@@ -24,7 +24,7 @@ def match(actual, expected, field):
                 np.allclose(actual, expected, rtol=0, atol=1e-8), field)
 
 
-def check_episode(z, r, totals, detail=None, *, landing_distance=1., approach=None):
+def check_episode(z, r, totals, detail=None, *, landing_distance=1., approach=None, approach_speed=.30):
     require(landing_distance >= 1. and np.isfinite(landing_distance), "minimum landing distance")
     require(json.loads(str(z.pop('record'))) == r, 'record')
     hz, depth, steps, n = (r[k] for k in ('hz', 'depth', 'steps', 'n'))
@@ -247,7 +247,8 @@ def check_episode(z, r, totals, detail=None, *, landing_distance=1., approach=No
     if approach is not None:
         stop, switch, start = approach
         require(50 < stop <= switch <= start <= len(cmd), 'approach timeline')
-        cmd[50:stop] = .30
+        require(approach_speed in (.10, .30), 'approach speed')
+        cmd[50:stop] = approach_speed
         cmd[stop:start] = 0.
     fid = np.maximum(ticks - round(hz * r['delay']), 0) * depth // hz
     match(u[:, :4], np.c_[np.arange(len(u)), cmd, fid, ((fid * hz + depth-1) // depth)/hz], 'control')

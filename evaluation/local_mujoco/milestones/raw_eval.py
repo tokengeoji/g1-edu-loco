@@ -17,8 +17,9 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
     ep = next(t for t in base if t['index']==index and t['direction']==di)
     entry=getattr(operator,'entry',None)
     if entry is not None:
-        assert profile==1 and model=='gpu1_physxfit_200' and not command_delay
-        ep=dict(ep,dist_to_first_step_m=entry.start_distance(ep))
+        assert profile==1 and model=='gpu1_physxfit_200'
+        assert not command_delay or getattr(entry, 'delay_test', False)
+        ep=entry.episode(ep)
     seed = ep['seed']
     random.seed(seed);np.random.seed(seed)
     hw=json.load(open(f'after{profile}/hardware.json'))
@@ -31,7 +32,8 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
     policy.delay_ticks=0
     policy.last_actor_input=policy.last_encoder_input=policy.last_frame_times_s=None
     sc.RISER_HEIGHT_M=rise;sc.GOING_M=go;sc.STEP_COUNT=n;sc.TOTAL_RISE_M=n*rise
-    r,boxes,js=e._build_robot(xml,di,policy.cfg,terrain_fix='thick_col',mu=1.,pelvis_x_m=1.-ep['dist_to_first_step_m'],initial_y_m=ep['initial_y_m'],initial_yaw_deg=0.,initial_knee_offset_rad=0.,camera_hz=depth,camera_delay_s=delay,camera_rng=np.random.default_rng(seed+1000003),landing_hold_s=1.,hw_profile='edu_aligned')
+    mu=getattr(entry,'friction',1.)
+    r,boxes,js=e._build_robot(xml,di,policy.cfg,terrain_fix='thick_col',mu=mu,pelvis_x_m=1.-ep['dist_to_first_step_m'],initial_y_m=ep['initial_y_m'],initial_yaw_deg=0.,initial_knee_offset_rad=0.,camera_hz=depth,camera_delay_s=delay,camera_rng=np.random.default_rng(seed+1000003),landing_hold_s=1.,hw_profile='edu_aligned')
     recipe=Path(model)/'residual.json'
     fingerprint=policy.model_info['export_json']['sha256']
     feedback_error=0.
@@ -213,16 +215,22 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
         if rate_test:
             commanded=r.limits.limit_position_commands(target,previous,.02)
             held_targets.append(commanded.copy())
-        lag_ticks=int(lag.integers(hz//50+1)) if command_delay else 0
+        # A handoff delay test concerns only the incoming stair controller.
+        # Keep the outgoing PD gains together with its target until the first
+        # new command arrives, including a full one-period delay.
+        lag_ticks=int(lag.integers(hz//50+1)) if command_delay and (entry is None or not entry.flat) else 0
         if command_delay:
             delays.append(lag_ticks)
+            if entry is not None and entry.flat:
+                old_kp,old_kd=kp,kd
         for sub in range(hz//50):
             if operator is not None:
                 mujoco.mj_getState(m,d,last_good,state_spec)
             applied=previous if sub<lag_ticks else commanded
             if entry is not None and entry.flat:
                 applied=entry.limit(r,applied)
-            d.ctrl[r.motor]=np.clip(kp*(applied-d.qpos[r.qidx])-kd*d.qvel[r.vidx],r.ctrl_lower,r.ctrl_upper)
+            pk,dk=(old_kp,old_kd) if entry is not None and t==entry.switch and sub<lag_ticks else (kp,kd)
+            d.ctrl[r.motor]=np.clip(pk*(applied-d.qpos[r.qidx])-dk*d.qvel[r.vidx],r.ctrl_lower,r.ctrl_upper)
             mujoco.mj_step(m,d);stepcount+=1;r.step_counter=stepcount
             root[stepcount-1]=np.r_[d.qpos[:7],d.qvel[:6]]
             q=d.qpos[r.qidx];qd=d.qvel[r.vidx];eff=d.qfrc_actuator[r.vidx]

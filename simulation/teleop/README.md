@@ -30,6 +30,38 @@
 docker --host unix:///var/run/docker.sock exec jsj-g1-mujoco-official python3 -c 'import platform,mujoco,onnxruntime,numpy;print(platform.python_version(),mujoco.__version__,onnxruntime.__version__,numpy.__version__)'
 ```
 
+<a id="stopped-stairs"></a>
+
+## 평지에서 정지한 뒤 계단 모드 선택
+
+**개발 PC의 MuJoCo 전용**이다. 상행·하행은 계단 장면만 바꾸고 같은 정책과 제어기를 사용한다. 아래 두 명령은 각각 별도 시행이다.
+
+```bash
+./simulation/teleop/stairs.sh up 1 --stopped
+./simulation/teleop/stairs.sh down 2 --stopped
+```
+
+1. 평지 전진 안내가 뜨면 `i` 또는 ↑를 누른다. 공개 29축 평지 정책에 0.10 m/s를 명령한다.
+2. 표시 거리가 약 62 cm일 때 전진 키를 놓고 `s`를 한 번 누른다. 제동 후 **골반에서 첫 단까지** 45~55 cm가 남아야 한다.
+3. 양발에 각각 체중의 35% 이상이 실리고 몸체 속도 0.03 m/s 이하, 각속도 0.08 rad/s 이하, 각 관절 속도 0.30 rad/s 이하가 0.90초 이상 이어져야 정지 확인이 뜬다. 확인 후 `Enter`로 계단 모드를 선택한다.
+4. 다시 `i` 또는 ↑를 눌러 0.50 m/s로 출발한다. 움직이는 동안 마지막 전진 입력에서 1초가 지나거나 제동 후 9초 안에 출발하지 못하면 시행을 끝낸다. `k`, Space, Ctrl+C는 시행을 중단한다. 조기 입력, 제동 중 입력, 지지를 잃은 상태의 입력으로 계단에 자동 진입하지 않는다.
+
+평지 정책은 내장 보행기의 대역이다. 제동과 자세 유지에는 시뮬레이터의 발 하중, 질량중심과 거리 정보를 쓴다. 실기체 전환과 기체 센서 오차는 검증하지 않았다.
+
+**개발 PC의 저장소 루트에서 무인 시험과 환경 확인**
+
+```bash
+uname -m && cat /etc/os-release
+docker --host unix:///var/run/docker.sock version --format '{{.Server.Version}}'
+docker --host unix:///var/run/docker.sock exec jsj-g1-mujoco-official cat /etc/os-release
+docker --host unix:///var/run/docker.sock exec jsj-g1-mujoco-official python3 -c 'import platform,mujoco,onnxruntime,numpy;print(platform.python_version(),mujoco.__version__,onnxruntime.__version__,numpy.__version__)'
+out=$(mktemp -d)
+./simulation/teleop/entry_test.sh 100 balanced settled > "$out/paired.jsonl" &&
+python3 simulation/teleop/entry_report.py --stopped "$out/paired.jsonl" > "$out/summary.json"
+```
+
+`balanced`는 정지 제어만 쓰고 `settled`는 추가로 계단 보행 중 관절각과 각속도에 따라 고관절 목표를 조절한다. 무인 시험은 정지가 확인된 첫 시점에 전환을 요청한다. `--panel N`으로 출발점 묶음을 바꾼다. 고정 조건 외의 시험에는 `--speed .45`, `--speed .55`, `--jitter`(제동 거리와 대기 시간), `--delay`(계단 명령 추가 지연 0~20 ms), `--probe mount`(카메라 피치 ±0.5도), `--probe traction`(지형 마찰계수 0.9 또는 1.1)을 각각 쓴다. [첫 정지 전환 시험](../../docs/experiments/2026-12-27-stairs/stop_switch_v1_20261229.md)
+
 ## 평지에서 B0로 전환하는 시험
 
 [0.5 m 전환 시험 결과와 한계](../../docs/experiments/2026-12-27-stairs/handoff_50cm_20261229.md)에서 고정 출발과 보행 중 전환 결과를 비교한다. 실제 조작자의 전환 시점을 재현하기 위해 첫 단까지의 골반 기준 수평 거리가 0.5 m 이하가 되는 첫 정책 주기에 입력 이벤트를 넣는다. 실기체 명령, 조작자 반응 지연과 USB 장착 오차는 시험에 포함하지 않는다.

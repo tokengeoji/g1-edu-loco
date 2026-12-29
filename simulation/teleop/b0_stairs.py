@@ -90,6 +90,78 @@ class Keyboard:
                 return
 
 
+class StopKeyboard(Keyboard):
+    """The hold remains in charge until confirmation and a new forward key."""
+
+    def __init__(self, fd, keys, entry):
+        super().__init__(fd, keys)
+        self.keys.commands += b"s"
+        self.entry = entry
+        self.entry.keys = self
+        self.brake = self.armed = self.go = self.prompted = False
+
+    def accept(self, key, now):
+        super().accept(None, now)
+        if key is None:
+            return
+        if self.go:
+            return super().accept(key, now)
+        if key == "s":
+            self.armed = self.prompted = False
+            if not self.brake:
+                print("[MuJoCo] 정지 요청 · 양발 지지와 속도 확인 중", flush=True)
+            self.brake = True
+            self.deadline = None
+            return
+        if self.brake and key in ("\r", "\n"):
+            if self.entry.ready and not self.armed:
+                self.armed = True
+                print("[MuJoCo] 계단 모드 선택 · 새 i 또는 ↑ 입력으로 출발", flush=True)
+            return
+        if key == "i" and self.brake:
+            if not self.armed or not self.entry.ready:
+                return
+            self.go = True
+        super().accept(key, now)
+
+    def wait(self, tick, level):
+        if self.go:
+            return super().wait(tick, level)
+        if self.exiting:
+            raise Stopped("종료 요청")
+        if tick < 50:
+            return
+        if tick == 50:
+            while select.select([self.fd], [], [], 0)[0]:
+                if self.exiting or self.keys.read_from(self.fd, "i") != "i":
+                    raise Stopped("준비 중 종료 요청")
+            print("[MuJoCo] i 또는 ↑로 평지 전진 · 약 62 cm에서 s로 제동 · k / Space / Ctrl+C 종료",
+                  flush=True)
+        cm = (1.-self.entry.r.data.qpos[0])*100
+        if self.brake:
+            if not self.entry.ready:
+                self.armed = self.prompted = False
+            elif not self.prompted:
+                self.prompted = True
+                print(f"[MuJoCo] 정지 확인 · 계단 {cm:.1f} cm 앞 · Enter로 계단 모드 선택", flush=True)
+        elif tick % 5 == 0:
+            print(f"[MuJoCo] 골반에서 첫 단까지 {cm:.1f} cm", flush=True)
+        while True:
+            now = time.monotonic()
+            self.accept(None, now)
+            delay = .05 if self.next_tick is None else max(0., self.next_tick-now)
+            if self.deadline is not None:
+                delay = min(delay, self.deadline-now)
+            if select.select([self.fd], [], [], delay)[0]:
+                key = self.keys.read_from(self.fd, "i", self.deadline)
+                self.accept(key, time.monotonic())
+            now = time.monotonic()
+            self.accept(None, now)
+            if (self.brake or self.deadline) and (self.next_tick is None or now >= self.next_tick):
+                self.next_tick = now+.02
+                return
+
+
 def run(direction, index, keys, terminal):
     if (os.environ.get("G1_TELEOP_TARGET") != "mujoco" or not __debug__
             or direction not in ("up", "down") or not 1 <= index <= 100):
@@ -106,7 +178,13 @@ def run(direction, index, keys, terminal):
     raw_eval.mode = MODEL
     output = root / "output" / MODEL
     output.mkdir(parents=True)
-    operator = Keyboard(sys.stdin.fileno(), keys)
+    stopped_entry = os.environ.get("G1_SIM_ENTRY", "") == "--stopped"
+    if stopped_entry:
+        from entry_trials import Settled
+        from stop_balance import APPROACH, verify_rest
+        operator = StopKeyboard(sys.stdin.fileno(), keys, Settled())
+    else:
+        operator = Keyboard(sys.stdin.fileno(), keys)
     name = "상행" if direction == "up" else "하행"
     print(f"[MuJoCo 전용 · 실기 연결 없음] U346 + F200 · {name} #{index} · 10단 · 0.50 m/s",
           flush=True)
@@ -123,7 +201,14 @@ def run(direction, index, keys, terminal):
     if hashlib.sha256(path.read_bytes()).hexdigest() != row.pop("sha256"):
         raise RuntimeError("시행 파일 손상")
     with np.load(path, allow_pickle=False) as z:
-        check_episode(dict(z), row, Counter())
+        if stopped_entry:
+            e = operator.entry
+            if e.switch is None:
+                raise RuntimeError("정지 전환 미완료")
+            check_episode(dict(z), row, Counter(), approach=(e.stop,e.switch,e.start), approach_speed=APPROACH)
+            verify_rest(z, e.switch, e.stop, e.dwell, row)
+        else:
+            check_episode(dict(z), row, Counter())
         stats = episode(z, row)
         geo = validate(z) if stats["safe"] else None
     safe = bool(geo and geo["geometry"] and geo["landing"] and not geo["contact"])
