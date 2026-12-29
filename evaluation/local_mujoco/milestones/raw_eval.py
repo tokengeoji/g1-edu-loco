@@ -204,7 +204,11 @@ def trial(args, *, theta=None, variant="", command_delay=False, operator=None):
         if entry is not None:
             cmd=entry.command(t,r)
             if entry.flat or entry.switch==t:
-                policy.prev=((previous*rollout.SIGNS-r.default)/r.action_scale).astype(np.float32)
+                # The built-in walker does not supply its position target in LowState.
+                # Change only this input for hardware-transfer diagnostics.
+                history=getattr(entry,'history_input',None)
+                prior=previous if history is None else history(d.qpos[r.qidx],d.qvel[r.vidx],d.qfrc_actuator[r.vidx])
+                policy.prev=((prior*rollout.SIGNS-r.default)/r.action_scale).astype(np.float32)
             if entry.switch==t:
                 initial_depth=None
         # Warm the stair network on the observed history without applying its

@@ -163,7 +163,7 @@ class Settled(Trial):
     landing_distance = 1.30
 
     def __init__(self, variant='settled', *, panel=0, speed=.50, jitter=False, delay=False,
-                 stamped=False, probe='none', keys=None):
+                 stamped=False, probe='none', keys=None, prior='target'):
         super().__init__('stop')
         self.variant = variant
         self.panel, self.speed = panel, speed
@@ -171,6 +171,9 @@ class Settled(Trial):
         self.stamped = stamped
         self.last_request = None
         self.probe = probe
+        if prior != 'target':
+            self.log['prior_goal'] = prior
+            self.history_input = self.measure_history
         self.friction, self.pitch = 1., 0.
         self.keys = keys
         self.mark, self.dwell = balance.STOP_AT, balance.READY_TICKS
@@ -181,6 +184,11 @@ class Settled(Trial):
         if variant in ('public_limit','u346_limit'):
             self.log.update(limited_cycles=0, max_projection_rad=0.)
         self.brake_ankles = balance.ankle_torque if variant in ('settled','ankle_only') else None
+
+    def measure_history(self, q, dq, tau):
+        if self.log['prior_goal'] == 'pose':
+            return q
+        return balance.equivalent_rest_target(q, dq, tau*self.log.get('load_scale', 1.))
 
     def episode(self, ep):
         # The same generated start is used for both directions of a new pair.
@@ -195,6 +203,9 @@ class Settled(Trial):
             self.dwell += int(rng.integers(0,301))
         # Diagnostic perturbations, never selected through the live keyboard.
         sign = 1 if i%2 else -1
+        if self.log.get('prior_goal') == 'load10':
+            # Sensitivity test only. These are not measured G1 torque errors.
+            self.log['load_scale'] = 1. + sign*.10
         if self.probe == 'mount':
             self.pitch = sign*.5
         elif self.probe == 'traction':
@@ -362,6 +373,8 @@ if __name__ == '__main__':
     parser.add_argument('--panel', type=int, default=0)
     parser.add_argument('--speed', type=float, choices=(.45,.50,.55), default=.50)
     parser.add_argument('--jitter', action='store_true')
+    parser.add_argument('--prior', choices=('target','pose','load','load10'), default='target',
+                        help='previous target, pose, load-equivalent history or 10 percent load stress')
     timing = parser.add_mutually_exclusive_group()
     timing.add_argument('--delay', action='store_true')
     timing.add_argument('--stamped-delay', action='store_true')
@@ -380,6 +393,10 @@ if __name__ == '__main__':
         parser.error('extra options require a stopped controller')
     if args.speed!=.50 and set(args.variants).intersection(('hip_only','ankle_only')):
         parser.error('isolate feedback at 0.50 m/s only')
+    if args.prior != 'target':
+        if args.variants != ['settled'] or args.probe != 'depth60' or args.speed != .5:
+            parser.error('use settled --probe depth60 at 0.50 m/s for the measured-prior diagnostic')
+        opts['prior'] = args.prior
     cases = [(v,d,i,opts) for i in range(1,args.count+1) for v in args.variants for d in ('UP','DOWN')]
     workers = 2 if references else 8
     with mp.Pool(min(workers,len(cases)),maxtasksperchild=20) as pool:

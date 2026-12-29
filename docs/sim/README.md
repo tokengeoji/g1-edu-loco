@@ -170,6 +170,7 @@ Ubuntu 편집기에서 **`~/g1-edu-loco-sim/runs/g1-unitree-29/stairs.xml`**을 
 
 | 항목 | 확인한 버전·구성 |
 | --- | --- |
+| [PC2 계단 입력 비교](../experiments/2026-12-27-stairs/pc2_stairs_20261229.md) (2026-12-29) | 아래의 정지 전환 Linux Sim PC에서 Python 3.8.10, NumPy 1.24.4, ONNX Runtime 1.17.3 CPU, MuJoCo 3.2.3을 사용했다. [재확인 및 실행 명령](../../simulation/teleop/README.md#pc2-inputs). ARM64 PC2는 미검증이다. |
 | [B0 동일 관측의 로컬 PPO 출력 비교](../experiments/2026-12-27-stairs/b7500_drift_20261229.md) (2026-12-29) | 아래 MuJoCo에서 수집한 입력을 Linux 호스트 Python 3.10.22, NumPy 2.2.6, PyTorch 2.5.1+cu121, ONNX Runtime 1.23.2의 CPU에서 재생했다. [버전 및 재실행 확인](../experiments/2026-12-27-stairs/b7500_drift_20261229.md#재현과-확인-범위) |
 | [고관절·발목 보정과 영상 주기](../experiments/2026-12-27-stairs/stop_timing_20261229.md) (2026-12-29) | 아래 정지 전환 3차와 같은 MuJoCo 3.2.3 환경에서 모의 촬영 50·60 Hz와 추가 명령 지연을 비교했다. [진단 방법](../../simulation/teleop/README.md#stair-timing) |
 | [공개 Stair·U346·F200 비교](../experiments/2026-12-27-stairs/stop_reference_20261229.md) (2026-12-29) | 정지 전환 3차와 같은 환경이다. [별도 진단 명령](../../simulation/teleop/README.md#stair-references)은 로컬 공개 모델 및 U346 사본을 추가로 검사한다. |

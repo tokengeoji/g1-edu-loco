@@ -11,11 +11,21 @@ from g1_teleop.__main__ import TerminalKeys
 from simulation.teleop.b0_stairs import StopKeyboard, Stopped
 from simulation.teleop.entry_report import stopped_report
 from simulation.teleop.stop_balance import (
-    ankle_torque, damp_retraction, pace_target, received_target, stopped, verify_effort, verify_rest,
+    ankle_torque, damp_retraction, equivalent_rest_target, pace_target, received_target, rest_gains,
+    stopped, verify_effort, verify_rest,
 )
 
 
 class ManualStop(unittest.TestCase):
+    def test_equivalent_rest_torque(self):
+        kp, kd = rest_gains()
+        q = np.linspace(-.52, .27, 29)
+        dq = np.linspace(.28, -.17, 29)
+        tau = np.sin(np.arange(29))*12.
+        target = equivalent_rest_target(q, dq, tau)
+        np.testing.assert_allclose(kp*(target-q)-kd*dq, tau, atol=1.e-12)
+        np.testing.assert_array_equal(equivalent_rest_target(q, dq*0, tau*0), q)
+
     def setUp(self):
         self.output = redirect_stdout(StringIO())
         self.output.__enter__()
@@ -179,6 +189,15 @@ class StopReport(unittest.TestCase):
                        dict(limited_cycles=0),dict(max_projection_rad=0.)):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 stopped_report([dict(pair[0],**change),pair[1]], count=1)
+
+    def test_history_probes_remain_separate(self):
+        pair = [dict(r, variant="settled", probe="depth60", depth_hz=60, image_age_ms={"20":2})
+                for r in (self.good, self.down)]
+        stress = [dict(r, prior_goal="load10", load_scale=1.1) for r in pair]
+        report = stopped_report(pair+stress, count=1)
+        self.assertEqual({r.get("prior_goal", "target") for r in report}, {"target", "load10"})
+        with self.assertRaises(ValueError):
+            stopped_report([stress[0],dict(stress[1],load_scale=.9)], count=1)
 
     def test_camera_ages_do_not_merge_with_nominal_depth(self):
         pair = [dict(r,probe="depth60",depth_hz=60,image_age_ms={"20":2,"25":1,"30":2})

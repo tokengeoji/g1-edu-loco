@@ -155,6 +155,25 @@ def _support_torque(r, d, weight):
     return tau
 
 
+def rest_gains():
+    """Gains of our stationary reference, independent of the built-in walker."""
+    kp, kd = np.full(29, 30.), np.full(29, 1.8)
+    kp[[2,5,8]], kd[[2,5,8]] = 200., 5.
+    for pair in (HIP, ROLL, YAW, KNEE):
+        kp[pair:pair+2], kd[pair:pair+2] = 260., 6.
+    kp[PITCH:], kd[PITCH:] = 145., 2.7
+    return kp, kd
+
+
+def equivalent_rest_target(q, dq, tau):
+    """Encode the measured load as the target of our virtual stationary PD loop.
+
+    This is a history input only. It does not recover the vendor controller's gains or goals.
+    """
+    kp, kd = rest_gains()
+    return q + (tau + kd*dq)/kp
+
+
 class Balance:
     """Generate bounded PD targets, with no forces on the base or pose resets."""
 
@@ -163,12 +182,8 @@ class Balance:
 
         self.tick = tick
         m, d = r.model, r.data
-        self.kp = kp = np.full(29, 30.)
-        self.kd = kd = np.full(29, 1.8)
-        kp[[2,5,8]], kd[[2,5,8]] = 200., 5.
-        for pair in (HIP, ROLL, YAW, KNEE):
-            kp[pair:pair+2], kd[pair:pair+2] = 260., 6.
-        kp[PITCH:], kd[PITCH:] = 145., 2.7
+        self.kp, self.kd = rest_gains()
+        kp = self.kp
         self.first = d.qpos[r.qidx] + _support_torque(r, d, weight)/kp
 
         # This separate kinematic reference is never installed in the simulation.

@@ -87,8 +87,16 @@ def stopped_report(rows, count=100):
             raise ValueError('unexpected stopped trial')
         if r.get('stamped') and not r['delay']:
             raise ValueError('delivery feedback without latency')
+        prior = r.get('prior_goal', 'target')
+        if prior == 'measured_pose_proxy':
+            prior = 'pose'
+        if prior not in ('target','pose','load','load10') or (prior != 'target' and
+                (r['variant'] != 'settled' or r.get('probe') != 'depth60' or r['speed'] != .50)):
+            raise ValueError('unexpected history diagnostic')
+        if r.get('load_scale') != ((1.1 if r['index']%2 else .9) if prior == 'load10' else None):
+            raise ValueError('incorrect torque perturbation')
         spec = tuple(r[k] for k in ('variant','panel','speed','jitter','delay')) + (
-            r.get('stamped',False),r.get('probe','none'))
+            r.get('stamped',False),prior,r.get('probe','none'))
         if r['variant'] in ('public_limit','u346_limit'):
             if (r['limited_cycles'] < 0 or not 0. <= r['max_projection_rad'] < math.inf
                     or bool(r['limited_cycles']) != bool(r['max_projection_rad'])):
@@ -136,7 +144,9 @@ def stopped_report(rows, count=100):
     for spec, group in sorted(groups.items()):
         if len(group)!=2*count:
             raise ValueError('missing episodes')
-        result = dict(zip(('variant','panel','speed','jitter','delay','stamped','probe'),spec))
+        result = dict(zip(('variant','panel','speed','jitter','delay','stamped','prior_goal','probe'),spec))
+        if result['prior_goal'] == 'target':
+            del result['prior_goal']
         if rows[0].get('evaluation_sha256'):
             result['evaluation_sha256'] = rows[0]['evaluation_sha256']
         for di in ('UP','DOWN'):

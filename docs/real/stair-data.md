@@ -1,6 +1,8 @@
 <!-- Author: Codex (IIC) -->
 # 실기체에서 계단을 볼 때 기록하는 데이터
 
+[PC2에서 동결한 계단 정책 점검하기](stair-policy.md)에서 기존 기록을 재생하거나 정지 중인 기체의 USB·DDS 입력으로 추론한다. 보행 제어권은 유지한다.
+
 <a id="teleop-inputs"></a>
 
 ## 기존 teleop에서 선택하는 2초 센서 점검

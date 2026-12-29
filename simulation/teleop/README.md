@@ -82,6 +82,22 @@ python3 simulation/teleop/entry_report.py --stopped "$out/timing.jsonl" > "$out/
 
 정책 50 Hz와 최소 영상 지연 20 ms를 유지하면서 모의 촬영 주기를 60 Hz로 바꾼다. 표준 50 Hz 촬영은 `--probe depth60`을 생략한다. 계단 명령에 0~20 ms 지연도 추가하려면 시험 명령의 출력 리디렉션 앞에 `--delay`를 붙인다. 각 조건을 독립적으로 집계한다. [측정값과 전이 한계](../../docs/experiments/2026-12-27-stairs/stop_timing_20261229.md)
 
+<a id="pc2-inputs"></a>
+## 정지 시점의 이전 행동 입력 비교
+
+**Linux Sim PC · 저장소 루트**에서 실행한다. 앞 절의 B0 평가 자료와 로컬 MuJoCo 컨테이너를 사용한다. `pose`는 측정각, `load`는 하중을 반영한 정지 목표각, `load10`은 추정 토크에 가정한 ±10% 오차를 적용한다. `--prior`를 생략하면 기존의 실제 모의 목표각을 쓴다. [평가 결과와 실기 한계](../../docs/experiments/2026-12-27-stairs/pc2_stairs_20261229.md)
+
+```bash
+docker --host unix:///var/run/docker.sock exec jsj-g1-mujoco-official python3 -B -c 'import sys,numpy,onnxruntime,mujoco; print(sys.version,numpy.__version__,onnxruntime.__version__,mujoco.__version__)'
+out=$(mktemp -d)
+for prior in pose load load10; do
+    ./simulation/teleop/entry_test.sh 100 settled --probe depth60 --prior "$prior" > "$out/$prior.jsonl" &&
+    python3 simulation/teleop/entry_report.py --stopped "$out/$prior.jsonl" > "$out/$prior.json"
+done
+./simulation/teleop/entry_test.sh 100 settled --probe depth60 --prior load --delay > "$out/delay.jsonl" &&
+python3 simulation/teleop/entry_report.py --stopped "$out/delay.jsonl" > "$out/delay.json"
+```
+
 <a id="stair-references"></a>
 
 ## 같은 정지 자세에서 정책과 목표각 제한을 분리하는 시험

@@ -1,0 +1,203 @@
+# Author: Codex (IIC)
+"""Offline only. Use deterministic clocks, sensor messages and policy outputs."""
+import contextlib
+import hashlib
+import io
+from pathlib import Path
+import sys
+import tempfile
+from types import SimpleNamespace as NS
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+
+from evaluation.hardware import pc2_fetch as fetcher, pc2_stairs as pc
+
+
+class Model:
+    def __init__(self):
+        self.sdk = np.arange(29)[::-1]
+        self.names = [str(i) for i in range(29)]
+        self.lower, self.upper = -np.ones(29), np.ones(29)
+        self.upper[27] = .2618
+        self.urdf = np.column_stack((self.lower, self.upper))
+        self.speed, self.effort = np.full(29, 10.), np.full(29, 30.)
+        self.kp, self.kd = np.full(29, 100.), np.ones(29)
+        self.calls = []
+        self.target = np.zeros(29)
+
+    def step(self, q, dq, quat, gyro, image, first, speed, age, previous_goal):
+        self.calls.append((speed, age, previous_goal is not None))
+        return self.target.copy()
+
+
+class Feed:
+    error = None
+
+    def __init__(self):
+        self.now = 1_000_000_000
+        self.joints = [NS(q=0., dq=0., tau_est=0., temperature=[25, 26]) for _ in range(35)]
+        self.state = NS(mode_pr=0, mode_machine=5, motor_state=self.joints, crc=112)
+        self.imu = NS(quaternion=[1., 0., 0., 0.], gyroscope=[0., 0., 0.])
+        self.crc = NS(Crc=lambda s: 112)
+        self.inertial = NS(snapshot=lambda: ((self.now, self.imu), 0))
+        self.image = np.full((18, 32), .4, dtype=np.float32)
+        self.extra = self.frame_delay = 0
+
+    def wait(self, seconds):
+        self.now += round(seconds*1.e9) + self.extra
+
+    def snapshot(self):
+        self.state.tick = self.now//pc.PERIOD_NS
+        return (self.now, self.state), 0
+
+    def image_at(self, t):
+        return t-pc.LAG_NS-self.frame_delay, self.image
+
+    def run(self, model):
+        return pc.monitor(model, self, self.inertial, self, self.crc, lambda: self.now, self.wait)
+
+
+class Diagnostics(unittest.TestCase):
+    def setUp(self):
+        self.f = Feed()
+        self.p = Model()
+
+    def test_model_clock_and_no_output(self):
+        report = self.f.run(self.p)
+        self.assertEqual(self.p.calls[:50], [(0., 0., True)]*50)
+        self.assertEqual(self.p.calls[50], (.5, 0., True))
+        self.assertEqual(self.p.calls[-1], (.5, .98, False))
+        self.assertEqual((report["policy_cycles"], report["ankle_samples"]), (100, 200))
+        self.assertEqual(report["motor_commands_sent"], 0)
+        self.assertTrue(report["diagnostic_only"])
+        self.assertFalse(report["transition_verified"] or report["support_verified"])
+
+    def test_damping_axis_and_torque_report(self):
+        q = np.zeros(29)
+        q[[23, 25, 26, 27]] = [.2, .15, -.67, .25]
+        v = np.zeros(29)
+        v[[11, 27]] = [4., 5.]
+        for j, i in enumerate(self.p.sdk):
+            self.f.joints[i].q, self.f.joints[i].dq = q[j], v[j]
+        self.p.target = q.copy()
+        self.p.target[0] = .4
+        report = self.f.run(self.p)
+        self.assertEqual(report["hip_cycles"], 50)
+        self.assertEqual(report["damped_samples"], 200)
+        self.assertEqual(report["peak_brake_nm"], 15.)
+        self.assertEqual(report["first_gap_joint"], "0")
+        self.assertEqual(report["unclipped_pd_over_samples"], 200)
+        self.assertEqual(report["motor_commands_sent"], 0)
+        self.assertAlmostEqual(pc.damp_retraction(q, q, v)[11], -.085)
+        self.assertEqual(pc.ankle_torque(q[25:], v[25:], self.p.lower[25:], self.p.upper[25:])[2], -15.)
+
+    def test_invalid_inputs(self):
+        for field, value in (("mode_pr", 1), ("mode_machine", 0), ("crc", 0), ("motor_state", [])):
+            with self.subTest(field=field), patch.object(self.f.state, field, value), self.assertRaises(ValueError):
+                self.f.run(self.p)
+        for field, value in (("temperature", [80, 21]), ("temperature", []),
+                             ("tau_est", 31.), ("q", 1.01), ("dq", -11.), ("q", np.nan)):
+            with self.subTest(field=field), patch.object(self.f.joints[0], field, value), self.assertRaises(ValueError):
+                self.f.run(self.p)
+        self.f.imu.quaternion = [0.]*4
+        with self.assertRaisesRegex(ValueError, "쿼터니언"):
+            self.f.run(self.p)
+        self.assertEqual(len(self.p.calls), 0)
+
+    def test_reordered_urdf_and_virtual_target(self):
+        self.p.urdf[28, 1] = .02
+        self.f.joints[0].q = .03
+        with self.assertRaisesRegex(ValueError, "URDF.*28"):
+            self.f.run(self.p)
+        self.f.joints[0].q = 0.
+        self.p.target[28] = .03
+        with self.assertRaisesRegex(ValueError, "가상 목표"):
+            self.f.run(self.p)
+
+    def test_history_only_load_in_sdk_order(self):
+        f = self.f
+        f.joints[28-11].tau_est = 13.
+        with patch.object(self.p, "step", wraps=self.p.step) as step:
+            report = pc.monitor(self.p, f, f.inertial, f, f.crc, lambda: f.now, f.wait, prior="load")
+        self.assertAlmostEqual(report["peak_history_offset_rad"], .05)
+        self.assertFalse(report["prior_goal_verified"])
+        self.assertAlmostEqual(step.call_args_list[50][1]["previous_goal"][17], .05)
+        self.assertIsNone(step.call_args_list[51][1]["previous_goal"])
+        self.assertEqual(report["motor_commands_sent"], 0)
+        f.joints[17].q = .97
+        with self.assertRaisesRegex(ValueError, "하중 환산"):
+            pc.monitor(self.p, f, f.inertial, f, f.crc, lambda: f.now, f.wait, prior="load")
+
+    def test_clock_faults(self):
+        f = self.f
+        for skew in [-1, 20_000_001]:
+            with patch.object(f, "frame_delay", skew), self.assertRaisesRegex(ValueError, "영상"):
+                f.run(self.p)
+        with patch.object(f, "extra", pc.LAG_NS), self.assertRaisesRegex(ValueError, "처리 지연"):
+            f.run(self.p)
+        with patch.object(f.inertial, "snapshot", lambda: ((f.now-pc.MAX_AGE-1, f.imu), 0)):
+            with self.assertRaisesRegex(ValueError, "수신 지연"):
+                f.run(self.p)
+        f.state.tick = 3
+        with patch.object(f, "snapshot", lambda: ((f.now, f.state), 0)):
+            with self.assertRaisesRegex(ValueError, "tick"):
+                f.run(self.p)
+        with patch.object(f, "snapshot", lambda: (None, 0)):
+            with self.assertRaisesRegex(ValueError, "동시 수신"):
+                f.run(self.p)
+
+    def test_camera_selection(self):
+        d = pc.Depth()
+        d.meta["depth_scale_m"] = .001
+        d.pixels = tuple(np.indices((18, 32)))
+        d.domain = "clock"
+        for n in (1, 2):
+            stamp = dict(host_rx_monotonic_ns=16_000_000*n, frame_number=n,
+                         device_timestamp_ms=16*n, device_timestamp_domain=d.domain)
+            d.receive(np.full((18, 32), 1000*n, np.uint16), stamp)
+        self.assertIsNone(d.image_at(35_999_999))
+        at, a = d.image_at(51_999_999)
+        self.assertEqual(at, 16_000_000)
+        np.testing.assert_allclose(a, .4)
+        with self.assertRaisesRegex(ValueError, "40 ms"):
+            d.image_at(72_000_001)
+        with self.assertRaisesRegex(ValueError, "시각"):
+            d.receive(np.ones((18, 32), np.uint16), stamp)
+        self.f.image.fill(0.)
+        with self.assertRaisesRegex(ValueError, "깊이"):
+            self.f.run(self.p)
+
+    def test_no_implicit_interface_or_command_mode(self):
+        for args in ([], ["--live"], ["--live", "--interface", "test", "--domain", "-1"], ["--arm"]):
+            with patch.object(sys, "argv", ["test", *args]), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit):
+                    pc.main()
+
+    def test_corrupted_bundle_and_private_fetch(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root)/"model.tar"
+            path.write_bytes(b"bad")
+            with patch.object(pc, "BUNDLE_BYTES", 3), self.assertRaisesRegex(ValueError, "해시"):
+                pc.bundle(path)
+            path.unlink()
+            data = b"verified"
+            with patch.object(fetcher, "BUNDLE_BYTES", len(data)), \
+                    patch.object(fetcher, "BUNDLE_SHA", hashlib.sha256(data).hexdigest()), \
+                    patch.object(sys.stdin, "isatty", return_value=True), \
+                    patch.object(fetcher.getpass, "getpass", return_value="mock"), \
+                    patch.object(fetcher.http.client, "HTTPSConnection") as conn:
+                response = conn.return_value.getresponse.return_value
+                for response.status, response.read.return_value in [(302, data), (200, b"invalid")]:
+                    with self.assertRaises(ValueError):
+                        fetcher.fetch("x"*20, path)
+                    self.assertFalse(path.exists())
+                response.read.return_value = data
+                with contextlib.redirect_stdout(io.StringIO()):
+                    fetcher.fetch("x"*20, path)
+                self.assertEqual(path.read_bytes(), data)
+                with self.assertRaisesRegex(ValueError, "보존"):
+                    fetcher.fetch("x"*20, path)
+                self.assertEqual(conn.call_count, 3)
+                self.assertEqual(conn.return_value.close.call_count, 3)

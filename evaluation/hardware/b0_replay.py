@@ -17,7 +17,7 @@ from g1stairs.monitoring.telemetry import JOINT_NAMES
 
 
 def checked(root, name):
-    data = (root / name).read_bytes()
+    data = root[name] if isinstance(root, dict) else (root / name).read_bytes()
     if hashlib.sha256(data).hexdigest() != HASHES[name]:
         raise ValueError(f"B0 구성 불일치 · {name}")
     return data
@@ -52,7 +52,11 @@ def frames(meta, batch):
     # a newer image than the latest complete row, even with a delayed IMU.
     delayed = np.searchsorted(t[:, 0], clock-20_000_000, side="right")-1
     depth = np.minimum(state, np.maximum(delayed, 0))
-    z = batch['z16'][depth].astype(float)*scale
+    return state, normalized(batch['z16'][depth], scale)
+
+
+def normalized(z16, scale):
+    z = z16.astype(float)*scale
     if (z == 0).all(axis=(1, 2)).any():
         raise ValueError("깊이 전체 결측")
     z[z == 0] = 2.5
@@ -62,55 +66,90 @@ def frames(meta, batch):
         pads = [(0, 0)]*3
         pads[axis] = (1, 1)
         z = np.lib.stride_tricks.sliding_window_view(np.pad(z, pads, mode="reflect"), 3, axis=axis) @ (kernel/kernel.sum())
-    return state, (z/2.5).astype(np.float32)
+    return (z/2.5).astype(np.float32)
+
+
+class B0:
+    """One frozen policy state, in training order. All external angles are in SDK order."""
+
+    def __init__(self, bundle):
+        import onnxruntime as ort
+
+        hw = json.loads(checked(bundle, "after1/hardware.json"))
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads = opts.inter_op_num_threads = 1
+
+        def graph(path):
+            return ort.InferenceSession(checked(bundle, MODEL+"/"+path), opts,
+                                        providers=["CPUExecutionProvider"])
+
+        self.encoder = graph("exported/0-depth_encoder.onnx")
+        self.actor = graph("exported/actor.onnx")
+        self.feedback = graph("feedback.onnx")
+        order = np.argsort(hw["actor_indices"])
+        self.names = [hw["order_physx"][i] for i in order]
+        self.sdk = np.array([JOINT_NAMES.index(n[:-6]) for n in self.names])
+        if sorted(self.sdk) != list(range(29)):
+            raise ValueError("29축 순서 불일치")
+
+        def axis(key):
+            return np.asarray(hw[key])[order]
+
+        self.sign = axis("actor_to_physx_sign")
+        self.neutral = axis("q_default_rad") * self.sign
+        self.scale = axis("action_scale_rad")
+        self.lower = axis("position_lower_rad")
+        self.upper = axis("position_upper_rad")
+        self.urdf = axis("position_trip_urdf_bounds_rad")
+        self.speed = axis("max_speed_rad_s")
+        self.effort = axis("max_motor_torque_nm")
+        self.kp = axis("kp_nm_per_rad")
+        self.kd = axis("kd_nm_per_rad_s")
+        self.prev = np.zeros(29, dtype=np.float32)
+        self.history = [deque(maxlen=8) for _ in range(6)]
+        self.images = deque(maxlen=36)
+
+    def infer(self, body, depth, joint, context):
+        latent = self.encoder.run(None, {self.encoder.get_inputs()[0].name: depth[None]})[0]
+        obs = np.concatenate([body, latent.ravel()])[None]
+        mean = self.actor.run(None, {self.actor.get_inputs()[0].name: obs})[0]
+        return self.feedback.run(None, dict(mean=mean, joint=joint[None], context=context[None]))[0][0]
+
+    def step(self, q, dq, quat, gyro, image, first_mean, speed, age, previous_goal=None):
+        w, x, y, z = quat / np.linalg.norm(quat)
+        gravity = [2*(w*y-x*z), -2*(y*z+w*x), 2*(x*x+y*y)-1]
+        joint = q[self.sdk] * self.sign
+        if previous_goal is not None:
+            self.prev = ((previous_goal[self.sdk]*self.sign-self.neutral)/self.scale).astype(np.float32)
+        values = (gyro*.25, gravity, [speed, 0., 0.], joint-self.neutral,
+                  dq[self.sdk]*self.sign*.05, self.prev)
+        for hist, value in zip(self.history, values):
+            hist.extend([np.asarray(value, np.float32)] * (1 if hist else 8))
+        self.images.extend([image] * (1 if self.images else 36))
+        depth = np.stack([self.images[j] for j in range(0, 36, 5)])
+        body = np.concatenate([np.asarray(h).ravel() for h in self.history])
+        context = np.array([image.mean(), first_mean, speed, age], dtype=np.float64)
+        self.prev = self.infer(body, depth, joint, context)
+        target = (self.neutral + self.scale*self.prev)*self.sign
+        if target.shape != (29,) or not np.isfinite(target).all():
+            raise ValueError("비정상 목표각")
+        return target
 
 
 def analyze(bundle, meta, batch):
-    import onnxruntime as ort
-
     states, images = frames(meta, batch)
-    hw = json.loads(checked(bundle, "after1/hardware.json"))
-    opts = ort.SessionOptions()
-    opts.intra_op_num_threads = opts.inter_op_num_threads = 1
-
-    def graph(path):
-        return ort.InferenceSession(checked(bundle, MODEL+"/"+path), opts, providers=["CPUExecutionProvider"])
-
-    encoder, actor, feedback = map(graph, ["exported/0-depth_encoder.onnx", "exported/actor.onnx", "feedback.onnx"])
-    order = np.argsort(hw["actor_indices"])
-    names = [hw["order_physx"][i] for i in order]
-    sdk = [JOINT_NAMES.index(n[:-6]) for n in names]
-    def axis(key):
-        return np.asarray(hw[key])[order]
-    sign = axis("actor_to_physx_sign")
-    neutral = axis("q_default_rad")*sign
-    prev = np.zeros(29, dtype=np.float32)
-    history = [deque(maxlen=8) for _ in range(6)]
+    policy = B0(bundle)
     deltas, violations = [], []
     for step, i in enumerate(states):
-        w, x, y, z = batch["wxyz"][i] / np.linalg.norm(batch["wxyz"][i])
-        gravity = [2*(w*y-x*z), -2*(y*z+w*x), 2*(x*x+y*y)-1]
-        joint = batch["q"][i, sdk]*sign
-        dq = batch["dq"][i, sdk]*sign
-        # Open-loop comparison only. The hypothetical request is never sent anywhere.
-        speed = .5 if step >= 50 else 0.
-        values = (batch["gyro"][i]*.25, gravity, [speed, 0., 0.], joint-neutral, dq*.05, prev)
-        for hist, value in zip(history, values):
-            hist.extend([np.asarray(value, np.float32)] * (1 if hist else 8))
-        depth = images[np.maximum(step+np.arange(-35, 1, 5), 0)][None]
-        latent = encoder.run(None, {encoder.get_inputs()[0].name: depth})[0]
-        obs = np.concatenate([*(np.asarray(h).ravel() for h in history), latent.ravel()])[None]
-        mean = actor.run(None, {actor.get_inputs()[0].name: obs})[0]
-        context = np.array([[images[step].mean(), images[0].mean(), speed, max(0., step*.02-1)]])
-        prev = feedback.run(None, dict(mean=mean, joint=joint[None], context=context))[0][0]
-        target = (neutral + axis("action_scale_rad")*prev)*sign
-        if not np.isfinite(target).all():
-            raise ValueError("비정상 목표각")
-        violations.append(((target < axis("position_lower_rad")) | (target > axis("position_upper_rad"))).any())
-        deltas.append(abs(target-batch["q"][i, sdk]))
+        # Preserve the original open-loop standing-start convention.
+        target = policy.step(batch["q"][i], batch["dq"][i], batch["wxyz"][i], batch["gyro"][i],
+                             images[step], images[0].mean(), .5 if step >= 50 else 0.,
+                             max(0., step*.02-1))
+        violations.append(((target < policy.lower) | (target > policy.upper)).any())
+        deltas.append(abs(target-batch["q"][i, policy.sdk]))
     peak = np.unravel_index(np.argmax(deltas), np.shape(deltas))
     return dict(decisions=len(states), max_target_error_rad=float(deltas[peak[0]][peak[1]]),
-                joint=names[peak[1]], outside_target_ticks=int(sum(violations)), motor_commands_sent=0)
+                joint=policy.names[peak[1]], outside_target_ticks=int(sum(violations)), motor_commands_sent=0)
 
 
 if __name__ == "__main__":
