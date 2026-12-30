@@ -9,6 +9,13 @@ FOOT_NAMES = ("left_ankle_roll_link", "right_ankle_roll_link")
 MIN_TOP_NORMAL_Z = .95
 
 
+def enable_cpu_contact_reports(sim):
+    # These environments use PhysX tensor views directly. Isaac Lab normally
+    # enables CPU reporting in ContactSensor, which we never instantiate.
+    if str(sim.device).split(":")[0] == "cpu":
+        sim.carb_settings.set_bool("/physics/disableContactProcessing", False)
+
+
 def terrain_collision_inventory(stage, robot_path, body_names=None):
     """Map each collision-bearing rigid link to its enabled USD collider paths."""
     from pxr import Usd, UsdPhysics

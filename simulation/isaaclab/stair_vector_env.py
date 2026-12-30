@@ -15,7 +15,8 @@ from unitree_rl_lab.assets.robots.unitree import UNITREE_G1_29DOF_CFG
 
 from simulation.isaaclab.stair_contact_motion import ContactMotion, configured_estimator
 from simulation.isaaclab.stair_contacts import (
-    FOOT_NAMES, MIN_TOP_NORMAL_Z, check_contact_buffer, check_contact_view, peak_body_contact,
+    FOOT_NAMES, MIN_TOP_NORMAL_Z, check_contact_buffer, check_contact_view, enable_cpu_contact_reports,
+    peak_body_contact,
     terrain_collision_inventory, terrain_contact_links, torso_forward_projection, upward_normal_load,
 )
 from simulation.isaaclab.stair_course import Contact, CourseTracker
@@ -70,6 +71,7 @@ class StairVectorEnv:
             render=sim_utils.RenderCfg(antialiasing_mode="Off"),
         )
         self.sim = sim_utils.SimulationContext(sim_cfg)
+        enable_cpu_contact_reports(self.sim)
         from omni.usd import get_context
 
         stage = get_context().get_stage()

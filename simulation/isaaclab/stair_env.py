@@ -13,7 +13,8 @@ from unitree_rl_lab.assets.robots.unitree import UNITREE_G1_29DOF_CFG
 
 from simulation.isaaclab.stair_contact_motion import ContactMotion, configured_estimator
 from simulation.isaaclab.stair_contacts import (
-    FOOT_NAMES, MIN_TOP_NORMAL_Z, check_contact_buffer, check_contact_view, peak_body_contact,
+    FOOT_NAMES, MIN_TOP_NORMAL_Z, check_contact_buffer, check_contact_view, enable_cpu_contact_reports,
+    peak_body_contact,
     terrain_collision_inventory, terrain_contact_links, torso_forward_projection, upward_normal_load,
 )
 from simulation.isaaclab.stair_course import Contact, CourseTracker
@@ -187,6 +188,7 @@ class StairEnv:
             dt=DT, device=device, render_interval=POLICY_TICKS,
             render=sim_utils.RenderCfg(antialiasing_mode="Off"),
         ))
+        enable_cpu_contact_reports(self.sim)
         self.layouts = [spawn_course(i, course) for i, course in enumerate(courses)]
         cfg = UNITREE_G1_29DOF_CFG.replace(prim_path=ROBOT_PATH)
         cfg.spawn = cfg.spawn.replace(usd_path=str(usd), activate_contact_sensors=True)

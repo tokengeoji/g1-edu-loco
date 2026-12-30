@@ -1,15 +1,24 @@
 import math
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import numpy as np
 
 from simulation.isaaclab.stair_contact_motion import LEGACY, MATERIAL, POST, RULE_IDS, ContactMotion
+from simulation.isaaclab.stair_contacts import enable_cpu_contact_reports
 from simulation.isaaclab.stair_slip import DT, LoadedFootSlip, slip_criteria
 from simulation.isaaclab.stair_slip_replay import replay_loads
 
 
 class ContactMotionTests(unittest.TestCase):
+    def test_direct_tensor_views_enable_cpu_reports_only(self):
+        cpu = Mock(device="cpu")
+        enable_cpu_contact_reports(cpu)
+        cpu.carb_settings.set_bool.assert_called_once_with("/physics/disableContactProcessing", False)
+        gpu = Mock(device="cuda:0")
+        enable_cpu_contact_reports(gpu)
+        gpu.carb_settings.set_bool.assert_not_called()
+
     def test_rolling_about_a_fixed_sole_point_and_symmetric_translation(self):
         angle = .018
         fixed = np.array([[.08, 53.64, .05]])
