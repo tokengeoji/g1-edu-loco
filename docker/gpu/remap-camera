@@ -61,6 +61,5 @@ docker exec $new bash $helper verify "\$(docker exec $old bash $helper digest)" 
 docker exec $old tar -C /workspace/runs -cf - . | docker exec -i $new tar -C /workspace/runs --no-same-owner -xkf - && \\
 docker exec $new python3 -B $root/docker/gpu/verify-runs.py --expect "\$(docker exec $old python3 -B $root/docker/gpu/verify-runs.py)" && \\
 docker exec $new g1-stair --check --backend cuda && \\
-docker update --restart unless-stopped $new && \\
 docker exec $new g1 camera status --wait 20
 EOF

@@ -44,7 +44,6 @@ done
 cat <<'EOF'
 docker exec jsj-g1-gpu codex --version && \
 docker exec jsj-g1-gpu g1-stair --check --backend cuda && \
-docker update --restart unless-stopped jsj-g1-gpu && \
 docker exec jsj-g1-gpu g1 camera status --wait 20 && \
 docker exec jsj-g1-gpu g1 teleop --status
 EOF
