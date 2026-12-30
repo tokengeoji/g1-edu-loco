@@ -39,6 +39,25 @@ def residuals(policy, values, indices):
     return demand[:, :, :15] - values["tau_est"][now, :15]
 
 
+def brake_alignment(policy, values, indices):
+    """Follow each active ankle term for four samples after the same write."""
+    # Seven consecutive writes, with two before the command and four after it.
+    # Include only active axes. Do not select a different sample set for each lag.
+    ids = policy.sdk[25:]
+    send = indices[:, 4, None]
+    q, dq = values["q"], values["dq"]
+    ff = pc.ankle_torque(q[send, ids], dq[send, ids], policy.lower[25:], policy.upper[25:])
+    row, col = np.nonzero(abs(ff) > 1.e-8)
+    start, axis = send[row], ids[col, None]
+    at = start + np.arange(5)
+    velocity = dq[at, axis]
+    pd = (policy.kp[25:][col, None]*(values["target"][start, axis]-q[at, axis])
+          - policy.kd[25:][col, None]*velocity)
+    error = pd - values["tau_est"][at, axis]
+    term = ff[row, col, None]
+    return np.stack((term*velocity, error, error+term), axis=2)
+
+
 def stationary_entry(rows, values):
     """First 200 writes only. Never assume old traces without command fields are stationary."""
     j = np.flatnonzero(values["written"])[:200]
@@ -54,7 +73,7 @@ def stationary_entry(rows, values):
 
 
 def summary(records, policy):
-    errors, heights, timing = [], [], []
+    errors, heights, timing, brakes = [], [], [], []
     best = Counter()
     for data in records:
         rows, values = data["samples"], samples(data)
@@ -66,6 +85,7 @@ def summary(records, policy):
         if not len(err):
             continue
         errors.append(err)
+        brakes.append(brake_alignment(policy, values, indices))
         best[int(np.mean(err**2, axis=(0, 2)).argmin())] += 1
         # First appearance of a new decision in two adjacent writes, paired with
         # the LowState two snapshots later. This is an alignment test, not an ACK.
@@ -82,6 +102,13 @@ def summary(records, policy):
         e = np.concatenate(errors)
         result.update(windows=len(e), rmse_nm=np.sqrt(np.mean(e**2, axis=(0, 2))).round(4).tolist(),
                       best_ticks_sdk_0_14=np.mean(e**2, axis=0).argmin(axis=0).tolist())
+        b = np.concatenate(brakes)
+        if len(b):
+            rmse = np.sqrt(np.mean(b[:, :, 1:]**2, axis=0)).round(4)
+            result["ankle"] = dict(active_axis_samples=len(b), offsets=[0, 1, 2, 3, 4],
+                                   same_direction=(b[:, :, 0] > 0.).sum(axis=0).tolist(),
+                                   pd_rmse_nm=rmse[:, 0].tolist(),
+                                   pd_plus_feedforward_rmse_nm=rmse[:, 1].tolist())
     if timing:
         quantiles = np.percentile(np.array(timing)*1.e-6, [5, 50, 95], axis=0).round(3)
         result.update(input_to_write_ms=quantiles[:, 0].tolist(), input_to_lowstate_ms=quantiles[:, 1].tolist())

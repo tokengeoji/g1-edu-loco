@@ -36,6 +36,20 @@ class TransferTiming(unittest.TestCase):
         self.assertEqual(result["windows"], 194-6-7)
         self.assertEqual(result["zero_speed_entries"], 0)
 
+    def test_same_ankle_write_before_and_after_reversal(self):
+        values = timing.samples(self.data)
+        sdk = self.policy.sdk[-1]
+        values["q"][[10, 12], sdk] = 2.99
+        values["dq"][10:13, sdk] = [2., 1., -2.]
+        values["target"][10, sdk] = 2.99
+        values["tau_est"][12, sdk] = 2.*self.policy.kd[-1] - 12.
+        b = timing.brake_alignment(self.policy, values, timing.consecutive(values))
+        self.assertEqual(b.shape, (1, 5, 3))
+        np.testing.assert_allclose(b[0, :, 0], [-24., -12., 24., 0., 0.])
+        np.testing.assert_allclose(b[0, 2, 1:], [12., 0.])
+        values["written"][11] = False
+        self.assertEqual(len(timing.brake_alignment(self.policy, values, timing.consecutive(values))), 0)
+
     def test_unknown_intent_and_inconsistent_saved_pd(self):
         row = self.data["samples"][12]
         row.pop("speed_m_s")
