@@ -637,7 +637,8 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=Non
         now = clock()
         require(now >= max(due, t, u), "처리 또는 센서 시각 역전")
         if not diagnostic:
-            require(now-due < LAG_NS, "실시간 처리 지연 20 ms 이상")
+            if link.owned:
+                require(now-due < LAG_NS, "실시간 처리 지연 20 ms 이상")
             require(now-t <= MAX_AGE and now-u <= MAX_AGE, "관절 또는 IMU 수신 지연")
         # Distinct CRC-checked samples can share a firmware tick. Never refresh
         # its age until tick advances, or accept a replay with a new timestamp.
@@ -680,15 +681,20 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=Non
         end = clock()
         costs.append((end-started)/1.e6)
         late += int(end > due+PERIOD_NS)
+        overruns += int(end-due >= LAG_NS)
         if diagnostic:
-            overruns += int(end-due >= LAG_NS)
             max_elapsed = max(max_elapsed, end-due)
             max_wake = max(max_wake, started-due)
             max_state = max(max_state, now-started + before_policy-after_depth)
             max_depth = max(max_depth, after_depth-now)
             max_policy = max(max_policy, end-before_policy)
         if link is not None:
-            require(end-due < LAG_NS, "단일 주기 처리 지연 20 ms 이상")
+            if link.owned:
+                require(end-due < LAG_NS, "단일 주기 처리 지연 20 ms 이상")
+            elif end-due >= LAG_NS:
+                # No motor output before ownership. Resume on the next tick
+                # instead of replaying missed preparation cycles in a burst.
+                origin += end-due
             require(depth.error is None, depth.error)
             if candidate is not None:
                 def check_time():
@@ -704,7 +710,8 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=Non
                     link.ready()
                     ready = True
                 if end >= progress_due:
-                    link.progress(command, shadow.decisions, shadow.peak_pd)
+                    phase = f"{command} · 준비 중 20 ms 이상 지연 {overruns}회" if overruns else command
+                    link.progress(phase, shadow.decisions, shadow.peak_pd)
                     progress_due = end + 1_000_000_000
     require(depth.error is None, depth.error)
     stale_depth = sum(age > MAX_AGE/1.e6 for age in ages)

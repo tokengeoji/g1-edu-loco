@@ -663,11 +663,46 @@ class StairLoop(unittest.TestCase):
         self.f.frame_delay = pc.MAX_AGE
         with self.assertRaisesRegex(ValueError, "영상"):
             self.run_loop()
-        self.f.frame_delay = 0
-        self.f.extra = pc.LAG_NS
-        with self.assertRaisesRegex(ValueError, "처리 지연"):
-            self.run_loop()
         self.link.ready.assert_not_called()
+
+    def test_preparation_tolerates_late_wake_and_slow_inference_without_output(self):
+        original = self.p.step
+        def slow_first(*args, **kwargs):
+            if not self.p.calls:
+                self.f.now += 30_000_000
+            return original(*args, **kwargs)
+
+        def wait_for_owner():
+            if self.link.ready.called:
+                return "stop"
+            self.f.extra = pc.LAG_NS if not self.p.calls else 0
+            return "hold"
+
+        self.link.command = wait_for_owner
+        with patch.object(self.p, "step", side_effect=slow_first):
+            self.assertIsNotNone(self.run_loop())
+        self.link.ready.assert_called_once()
+        self.assertFalse(self.link.owned)
+        self.assertEqual(len(self.p.calls), 51)
+        self.assertIn("지연 2회", self.link.progress.call_args.args[0])
+
+    def test_late_wake_after_ownership_still_stops_before_stage(self):
+        self.link.ready.side_effect = lambda: setattr(self.f, "extra", pc.LAG_NS)
+        with self.assertRaisesRegex(ValueError, "실시간 처리 지연"):
+            self.run_loop()
+        self.assertTrue(self.link.owned)
+        self.assertEqual(self.link.stage.call_count, 1)  # Only the pre-handoff candidate.
+
+    def test_slow_inference_after_ownership_still_stops_before_stage(self):
+        original = self.p.step
+        def slow_owned(*args, **kwargs):
+            if self.link.owned:
+                self.f.now += pc.LAG_NS
+            return original(*args, **kwargs)
+        with patch.object(self.p, "step", side_effect=slow_owned):
+            with self.assertRaisesRegex(ValueError, "단일 주기 처리 지연"):
+                self.run_loop()
+        self.assertEqual(self.link.stage.call_count, 4)
 
     def test_continuous_depth_never_accepts_unexpected_return(self):
         depth = pc.Depth()
