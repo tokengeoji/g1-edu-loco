@@ -547,8 +547,8 @@ class Controller:
         job.hold()
         self._last_stop_at = self.clock()
         if stop:
-            return "B0 전진 중단 · 관절 위치 유지 요청"
-        return "B0는 전진만 지원 · 관절 위치 유지 요청 · b 또는 8 → Enter로 내장 보행 복귀"
+            return "B0 속도 0 요청 · 실제 정지 미확인"
+        return "B0는 전진만 지원 · 속도 0 요청 · b 또는 8 → Enter로 내장 보행 복귀"
 
     def handle(self, key, *, received_at=None, cancel_requested=None):
         """Dispatch a single operator event. Never renew a command from an expired input."""

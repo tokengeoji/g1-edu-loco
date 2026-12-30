@@ -1,5 +1,5 @@
 # Author: Codex (IIC)
-"""PC2 diagnostic for the frozen stopped-entry controller. No command transport."""
+"""B0 policy controller shared by the PC2 worker and transport-free diagnostics."""
 import argparse
 from collections import deque
 from contextlib import contextmanager, redirect_stdout
@@ -35,6 +35,7 @@ BUNDLE_BYTES = 5335040
 PERIOD_NS = 5_000_000
 LAG_NS = 20_000_000
 MAX_AGE = 40_000_000
+HISTORY_CYCLES = 51  # Samples at t=0 through t=1s inclusive, at 50 Hz.
 # Legacy 501 measurements remain useful for offline comparisons.
 DIAGNOSTIC_FSMS = (501, B0_ENTRY_FSM)
 
@@ -333,12 +334,12 @@ def replay_entry(policy, data, states, images):
     ctrl = StairController(policy)
     report = dict(forward_mps=MAX_STRAIGHT_SPEED, motor_commands_sent=0)
     # Fill one second of history, then emulate ownership and a fresh i.
-    for tick, (i, image) in enumerate(zip(states[:53], images)):
-        stage = "prepare" if tick <= 50 else "hold" if tick == 51 else "forward"
+    for tick, (i, image) in enumerate(zip(states[:HISTORY_CYCLES+2], images)):
+        stage = "prepare" if tick < HISTORY_CYCLES else "hold" if tick == HISTORY_CYCLES else "forward"
         sample = [data[k][i] for k in ("q", "dq", "tau_est", "wxyz", "gyro")]
         try:
-            frame = ctrl.observe(*sample, image, "forward" if tick == 52 else "hold",
-                                 owned=tick >= 51, speed=MAX_STRAIGHT_SPEED)
+            frame = ctrl.observe(*sample, image, "forward" if stage == "forward" else "hold",
+                                 owned=stage != "prepare", speed=MAX_STRAIGHT_SPEED)
         except ValueError as error:
             return dict(report, stopped_at=stage, reason=str(error))
         if stage == "prepare" and ctrl.prepared:
@@ -346,6 +347,7 @@ def replay_entry(policy, data, states, images):
         if ctrl.rejected_forward:
             return dict(report, stopped_at=stage, reason=ctrl.rejected_forward)
         if frame is not None:
+            ctrl.accept(frame, stage, decision=True)
             gap = np.abs(frame.q-sample[0])[policy.sdk]
             j = int(gap.argmax())
             report[stage] = dict(max_gap_rad=float(gap[j]), sdk_index=int(policy.sdk[j]),
@@ -354,7 +356,7 @@ def replay_entry(policy, data, states, images):
 
 
 def replay_standing(policy, path):
-    """Compare the first HOLD with zero-speed B0 on identical recorded states.
+    """Compare the legacy measured-angle hold with zero-speed B0.
 
     No live inputs, command transport or simulated state updates. The frozen
     depth condition is an offline sensitivity test, never a motor fallback.
@@ -365,16 +367,11 @@ def replay_standing(policy, path):
     states, images = frames(meta, data, policy.normalize)
     samples = [tuple(data[k][i] for k in ("q", "dq", "tau_est", "wxyz", "gyro"))
                for i in states[:100]]
-    # Reproduce the controller's one-second pre-transfer history and first hold.
-    controller = StairController(policy)
-    for t, sample in enumerate(samples):
-        if controller.prepared:
-            hold = controller.observe(*sample, images[t], "hold", owned=True, speed=0.)
-            start = t
-            break
-        controller.observe(*sample, images[t], "hold", owned=False, speed=0.)
-    else:
-        raise ValueError("정지 이력 이후 표본 부족")
+    check_mapping(policy)
+    start = HISTORY_CYCLES
+    require(len(samples) > start, "정지 이력 이후 표본 부족")
+    # This historical baseline is deliberately independent of the live controller.
+    legacy_hold = samples[start][0].copy()
 
     def predict(frozen):
         policy.reset()
@@ -398,13 +395,13 @@ def replay_standing(policy, path):
     fresh, frozen = predict(False), predict(True)
     sdk = policy.sdk
     legs = sdk < 12
-    first_gap = abs(fresh[0] - hold.q[sdk])
+    first_gap = abs(fresh[0] - legacy_hold[sdk])
     diff = abs(fresh - frozen)
     return dict(source="recorded_zero_speed", motor_commands_sent=0, transfer_allowed=False,
                 balance_verified=False, entry_fsm_id=meta.get("entry_fsm_id"),
                 end_fsm_id=meta.get("end_fsm_id"), history_cycles=start,
                 compared_cycles=len(fresh), policy_hz=50,
-                hold_measured_max_rad=float(abs(hold.q-samples[start][0]).max()),
+                hold_measured_max_rad=float(abs(legacy_hold-samples[start][0]).max()),
                 first_policy_hold_max_rad=float(first_gap.max()),
                 first_policy_hold_leg_max_rad=float(first_gap[legs].max()),
                 first_policy_hold_max_travel_ratio=float((first_gap/(.02*policy.speed)).max()),
@@ -421,7 +418,7 @@ class Depth:
         self.queue = deque(maxlen=8)
         self.lock = threading.Lock()
         self.pixels = self.domain = None
-        self.last = None
+        self.received = self.last = None
         self.error = None
         self.stop = threading.Event()
 
@@ -433,12 +430,17 @@ class Depth:
             self.domain = stamp["device_timestamp_domain"]
         now = (stamp["host_rx_monotonic_ns"], stamp["frame_number"], stamp["device_timestamp_ms"])
         require(now[2] is not None and np.isfinite(now[2]) and self.domain == stamp["device_timestamp_domain"]
-                and (self.last is None or all(i > j for i, j in zip(now, self.last))), "USB 영상 시각 오류")
-        self.last = now
+                and (self.received is None or all(i > j for i, j in zip(now, self.received))), "USB 영상 시각 오류")
+        self.received = now
         z = image[self.pixels]
-        require(z.shape == (18, 32) and z.dtype == np.uint16 and z.any(), "깊이 결측")
+        require(z.shape == (18, 32) and z.dtype == np.uint16, "깊이 형식 오류")
+        # A missing crop cannot refresh the valid depth stream. An earlier
+        # real frame is eligible only within the original lag and age limits.
+        if not z.any():
+            return
         with self.lock:
             self.queue.append((now[0], z))
+            self.last = now
 
     def image_at(self, now, *, diagnostic=False):
         require(self.error is None, self.error)
@@ -568,7 +570,7 @@ class TargetLimit(ValueError):
 
 
 class StairController:
-    """Warm the policy without output, then hold the measured pose until a fresh i."""
+    """One B0 history for zero-speed and forward commands, at 50 Hz."""
 
     def __init__(self, policy):
         check_mapping(policy)
@@ -579,15 +581,14 @@ class StairController:
         self.first = self.goal = None
         self.peak_pd = 0.
         self.order = np.argsort(policy.sdk)
-        self.held = None
+        self.preview = None
         self.rejected_forward = None
         self.stationary = 0
         self.can_return = False
 
     @property
     def prepared(self):
-        # Samples at t=0 through t=1s inclusive on the 50 Hz policy clock.
-        return self.decisions >= 51
+        return self.preview is not None
 
     def limit(self, ratio, label, error=TargetLimit):
         j = int(np.argmax(ratio))
@@ -600,51 +601,58 @@ class StairController:
         measured(p, q, dq, tau, quat, gyro)
         x, v = q[p.sdk], dq[p.sdk]
         forward = command == "forward"
-        require(not forward or (owned and self.prepared and self.goal is not None),
-                "관절 위치 유지 전 이동 입력")
-        # The supported stop latches actual joint positions. Feeding a zero
-        # speed through a locomotion actor is not a brake.
+        require(not owned or self.prepared, "정지 정책 준비 전 인계")
+        require(not forward or (owned and self.goal is not None), "B0 첫 정지 목표 송신 전 이동 입력")
         stationary = abs(v).max() <= .30 and np.linalg.norm(gyro) <= .08
         if not owned or (forward and not self.forward_steps):
             self.limit(abs(v)/.30, "정지 중 관절 속도 초과", ValueError)
             if not stationary:
                 raise ValueError("정지 중 몸통 각속도 초과")
-        self.stationary = self.stationary + 1 if stationary and not forward else 0
+        self.stationary = self.stationary + 1 if owned and stationary and not forward else 0
         self.can_return = self.stationary >= READY_TICKS
-        if not forward:
-            self.forward_steps = 0
-        if image is not None:
-            check_depth(image)
-            if not self.forward_steps:
-                self.first = image.mean()
-            previous = None if self.forward_steps else load_history(p, x, v, tau)
-            target = p.step(q, dq, quat, gyro, image, self.first, speed if forward else 0.,
-                            self.forward_steps*.02, previous_goal=previous)
-            self.decisions += 1
-        # The stationary inference warms history only. Never seed the first
-        # owned command or its rate check with an unsent network prediction.
-        if not owned or not self.prepared:
+        if image is None:
+            if not owned:
+                return None
+            require(forward or not self.forward_steps, "전진 종료 시 속도 0 추론 필요")
+            # A lease can arrive between policy ticks. Revalidate the most
+            # recent zero-speed prediction against the current joint sample.
+            return self._frame(x, v, self.preview if self.goal is None else self.goal)
+
+        check_depth(image)
+        if not forward or not self.forward_steps:
+            self.first = image.mean()
+        # Before the first write only the measured load is known. Thereafter
+        # feed back the accepted SDK target, including any forward correction.
+        previous = load_history(p, x, v, tau) if self.goal is None else self.goal[self.order]
+        target = p.step(q, dq, quat, gyro, image, self.first, speed if forward else 0.,
+                        self.forward_steps*.02 if forward else 0., previous_goal=previous)
+        self.decisions += 1
+        if not owned:
+            if self.decisions >= HISTORY_CYCLES:
+                self._validate(x, v, target)
+                self.preview = target.copy()
             return None
         if not forward:
-            if self.held is None:
-                self.held = x.copy()
-            return self._frame(x, v, self.held)
-        if image is None:
-            return self._frame(x, v, self.goal)
+            return self._frame(x, v, target)
         try:
-            frame = self._frame(x, v, damp_retraction(target, x, v), first_step=not self.forward_steps)
+            return self._frame(x, v, damp_retraction(target, x, v), first_step=not self.forward_steps)
         except TargetLimit as error:
-            # Reject only an unstarted step. Recheck the existing hold against
-            # this sample. Any hold fault or subsequent step fault propagates.
-            if self.held is None:
+            # Only an unstarted step can reuse the preceding zero-speed
+            # policy target for this interval. Its PD check still applies.
+            if self.forward_steps:
                 raise
             self.rejected_forward = str(error)
-            return self._frame(x, v, self.held)
-        self.held = None
-        self.forward_steps += 1
-        return frame
+            return self._frame(x, v, self.goal)
 
-    def _frame(self, x, v, goal, *, first_step=False):
+    def accept(self, frame, command, *, decision):
+        """Commit only a written target, or the equivalent step in replay."""
+        self.goal = frame.q[self.p.sdk]
+        if command != "forward":
+            self.forward_steps = 0
+        elif decision:
+            self.forward_steps += 1
+
+    def _validate(self, x, v, goal, *, first_step=False):
         p = self.p
         bad = (~np.isfinite(goal) | (goal < p.lower) | (goal > p.upper)
                | (goal < p.urdf[:, 0]) | (goal > p.urdf[:, 1]))
@@ -657,7 +665,11 @@ class StairController:
         extra, ratio = virtual_pd(p, x, v, goal)
         self.limit(ratio, "가상 PD 토크 상한 초과")
         self.peak_pd = max(self.peak_pd, float(ratio.max()))
-        self.goal = goal
+        return extra
+
+    def _frame(self, x, v, goal, *, first_step=False):
+        p = self.p
+        extra = self._validate(x, v, goal, first_step=first_step)
         ff = np.zeros(29)
         ff[p.sdk[25:]] = extra
         return JointFrame(goal[self.order], np.zeros(29), p.kp[self.order], p.kd[self.order], ff)
@@ -700,6 +712,8 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=Non
     overruns = 0
     max_elapsed = max_depth = max_policy = max_state = max_wake = 0
     progress_due = origin + 1_000_000_000
+    next_decision = 0
+    last_decision_at = None
     for tick in (range(400) if link is None else count()):
         due = origin + tick*PERIOD_NS
         delta = due-clock()
@@ -746,7 +760,16 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=Non
         repeated_imu += int(previous_imu == u)
         previous, previous_imu = current, u
         image = None
-        if tick % 4 == 0:
+        # Stop / expiry must never relabel a forward target as zero speed.
+        # Restart the 50 Hz clock on an off-cycle stop. A delayed preview
+        # cannot be used as the first owned target either.
+        refresh = (not diagnostic and link.owned and
+                   ((command == "hold" and shadow.forward_steps) or
+                    (shadow.goal is None and
+                     (last_decision_at is None or now-last_decision_at >= LAG_NS))))
+        if tick >= next_decision or refresh:
+            next_decision = tick + 4
+            last_decision_at = now
             # Sample the diagnostic history on the same 50 Hz clock as replay.
             sample_at = due if diagnostic else now
             frame = depth.image_at(sample_at, diagnostic=diagnostic)
@@ -796,13 +819,20 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=Non
                     require(finished-min(tick_start, u) <= MAX_AGE, "송신 전 센서 수신 지연")
                     depth.check_stream(finished)
 
-                link.stage(candidate, msg, command, shadow, check_time)
-                last = candidate
+                if link.stage(candidate, msg, command, shadow, check_time):
+                    shadow.accept(candidate, command, decision=image is not None)
+                    last = candidate
+                else:
+                    # An input can change during inference or HG packing.
+                    # Do not feed an unwritten target back into the policy.
+                    next_decision = tick + 1
             if shadow.prepared and not ready:
                 link.ready()
                 ready = True
             if ready and end >= progress_due:
-                phase = command if link.owned else "정책 선택 · 모터 송신 없음"
+                phase = "정책 선택 · 모터 송신 없음"
+                if link.owned:
+                    phase = "전진" if command == "forward" else "속도 0"
                 if overruns:
                     phase += f" · 준비 중 20 ms 이상 지연 {overruns}회"
                 link.progress(phase, shadow.decisions, shadow.peak_pd)
@@ -860,7 +890,7 @@ def main():
     group.add_argument("--live", action="store_true", help="PC2 USB·DDS 약 2초 진단")
     group.add_argument("--state", type=Path, help="저장된 계단 센서 기록 폴더")
     group.add_argument("--standing-state", type=Path,
-                       help="저장 기록으로 정지 중 B0 출력과 관절 위치 유지, 깊이 갱신 중단을 비교")
+                       help="저장 기록으로 정지 중 B0 출력과 구버전의 측정각 고정, 깊이 갱신 중단을 비교")
     group.add_argument("--check", action="store_true", help="모델과 ONNX 로딩만 확인")
     parser.add_argument("--bundle", type=Path, default=BUNDLE)
     parser.add_argument("--backend", choices=("cpu", "cuda"), default=os.getenv("G1_B0_BACKEND", "cpu"),

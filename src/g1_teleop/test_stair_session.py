@@ -25,7 +25,7 @@ class StairSessionTest(unittest.TestCase):
     def start(self):
         def spawn(args, **kwargs):
             fd, = kwargs["pass_fds"]
-            self.assertEqual(args[-3:], [str(fd), "test-nic", "7"])
+            self.assertEqual(args[-4:], ["--b0-policy", str(fd), "test-nic", "7"])
             self.assertIn("/opt/unitree_sdk2_python", kwargs["env"]["PYTHONPATH"])
             self.child = socket.fromfd(fd, socket.AF_UNIX, socket.SOCK_SEQPACKET)
             self.child.settimeout(.1)
@@ -100,7 +100,7 @@ class StairSessionTest(unittest.TestCase):
         self.enter()
         self.ctrl.handle("i")
         self.assertTrue(self.child.recv(64).startswith(b"i "))
-        self.child.send("status blocked 첫 전진 거부 · 관절 위치 유지".encode())
+        self.child.send("status blocked 첫 전진 거부 · B0 속도 0 유지".encode())
         # Operator stopped and retried before the rejection reached the UI.
         self.ctrl.handle("k")
         self.assertEqual(self.child.recv(64), b"k")
@@ -111,7 +111,7 @@ class StairSessionTest(unittest.TestCase):
         self.assertIsNone(self.ctrl.moving_key)
         self.assertIn("첫 전진 거부", self.ctrl.handle("f"))
         self.assertTrue(self.child.recv(64).startswith(b"owner "))
-        self.assertIn("관절 위치 유지", self.ctrl.handle("i"))
+        self.assertIn("B0 속도 0", self.ctrl.handle("i"))
         self.ctrl.handle("k")
         self.assertEqual(self.child.recv(64), b"k")
         self.ctrl.handle("i")

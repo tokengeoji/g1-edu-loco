@@ -416,6 +416,31 @@ class Diagnostics(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "깊이"):
             self.f.run(self.p)
 
+    def test_missing_crop_does_not_replace_valid_depth_or_refresh_its_age(self):
+        depth = pc.Depth()
+        depth.meta["depth_scale_m"] = .001
+        depth.pixels = tuple(np.indices((18, 32)))
+        depth.domain = "clock"
+        def receive(ms, raw):
+            depth.receive(np.full((18, 32), raw, np.uint16),
+                          dict(host_rx_monotonic_ns=ms*1_000_000, frame_number=ms,
+                               device_timestamp_ms=ms, device_timestamp_domain=depth.domain))
+        receive(1, 0)
+        self.assertIsNone(depth.image_at(21_000_000))
+        receive(17, 1000)
+        receive(34, 0)
+        at, image = depth.image_at(55_000_000)
+        self.assertEqual(at, 17_000_000)
+        np.testing.assert_allclose(image, .4)
+        with self.assertRaisesRegex(ValueError, "40 ms"):
+            depth.image_at(57_000_001)
+        with self.assertRaisesRegex(ValueError, "깊이 수신 중단"):
+            depth.check_stream(57_000_001)
+        with self.assertRaisesRegex(ValueError, "시각"):
+            receive(33, 1000)
+        receive(67, 1200)
+        self.assertEqual(depth.image_at(87_000_000)[0], 67_000_000)
+
     def test_no_implicit_interface_or_command_mode(self):
         for args in ([], ["--live"], ["--capture"], ["--capture", "--live"], ["--live", "--interface", "test", "--domain", "-1"], ["--arm"]):
             with patch.object(sys, "argv", ["test", *args]), contextlib.redirect_stderr(io.StringIO()):
@@ -491,6 +516,20 @@ class StandaloneCapture(unittest.TestCase):
                 else:
                     save.assert_not_called()
 
+    def test_only_updated_terminal_can_request_the_policy_worker(self):
+        with patch.object(stair_worker, "run") as run:
+            parent, worker = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+            with parent:
+                self.assertEqual(stair_worker.main([str(worker.detach()), "test-nic", "7"]), 1)
+                self.assertIn("인계 없음", parent.recv(256).decode())
+                run.assert_not_called()
+            parent, worker = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+            with parent:
+                self.assertEqual(stair_worker.main(["--b0-policy", str(worker.detach()), "test-nic", "7"]), 0)
+                run.assert_called_once()
+                self.assertIsInstance(run.call_args.args[0], Link)
+                self.assertEqual(run.call_args.args[1:], ("test-nic", 7))
+
     def test_worker_only_accepts_static_802_before_opening_sensors(self):
         with patch.dict(sys.modules, {"pc2_stairs": pc}), patch.object(pc, "B0"), \
                 patch.object(pc, "bundle"), patch.object(pc, "check_sdk"), \
@@ -534,6 +573,8 @@ class StairLoop(unittest.TestCase):
     def stage(self, frame, state, command, controller, check_time):
         if self.link.owned:
             check_time()
+            return True
+        return False
 
     def command(self):
         tick = (self.f.now-self.origin)//pc.PERIOD_NS
@@ -602,7 +643,7 @@ class StairLoop(unittest.TestCase):
             trial = result["teleop"]
             self.assertEqual(self.p.calls[-53:], [(0., 0., True)]*52+[(.30, 0., True)])
             self.assertEqual(trial["prepare"], dict(policy_cycles=51, motor_target=False))
-            self.assertEqual([trial[k]["max_gap_rad"] for k in ("hold", "forward")], [0., .1])
+            self.assertEqual([trial[k]["max_gap_rad"] for k in ("hold", "forward")], [.1, .1])
             self.assertEqual(trial["forward"]["sdk_index"], 23)
             self.assertEqual(trial["forward"]["joint"], self.p.names[4])
             self.assertAlmostEqual(trial["forward"]["max_travel_ratio"], .5)
@@ -618,7 +659,7 @@ class StairLoop(unittest.TestCase):
             self.assertEqual(current["teleop"], trial)
             self.p.target[4] = .3
             failed = pc.recorded(self.p, path, "load")["teleop"]
-            self.assertEqual(failed["stopped_at"], "forward")
+            self.assertEqual(failed["stopped_at"], "prepare")
             self.assertIn("1.500", failed["reason"])
             self.assertNotIn("forward", failed)
             self.p.target[4] = .1
@@ -628,7 +669,7 @@ class StairLoop(unittest.TestCase):
             (path/"manifest.json").write_text(json.dumps(dict(meta, end_fsm_mode=1)))
             self.assertIn("skipped", pc.recorded(self.p, path, "load")["teleop"])
 
-    def test_sdk_ordered_forward_and_measured_position_hold(self):
+    def test_sdk_ordered_zero_speed_and_forward_policy(self):
         self.p.target[4] = .1
         self.p.kp[4], self.p.kd[4] = 20., 1.2
         frame = self.run_loop()
@@ -638,26 +679,100 @@ class StairLoop(unittest.TestCase):
         self.assertEqual(self.link.progress.call_count, 2)
         self.assertEqual(self.p.calls[:60], [(0., 0., True)]*60)
         self.assertEqual(self.p.calls[60], (.30, 0., True))
-        self.assertEqual(self.p.calls[61], (.30, .02, False))
+        self.assertEqual(self.p.calls[61], (.30, .02, True))
         self.assertEqual(self.p.calls[85:], [(0., 0., True)]*30)
         frames = [call.args[0] for call in self.link.stage.call_args_list]
-        self.assertEqual(frames[0].q[23], 0.)
+        self.assertEqual(frames[0].q[23], .1)
         self.assertEqual((frames[39].q[23], frames[39].kp[23], frames[39].kd[23]), (.1, 20., 1.2))
-        self.assertEqual(frame.q[23], 0.)
+        self.assertEqual(frame.q[23], .1)
         self.assertFalse(np.any(frame.dq) or np.any(frame.tau))
 
-    def test_stop_latches_position_and_requires_stationary_samples_before_return(self):
+    def test_stop_updates_policy_and_requires_stationary_samples_before_return(self):
         def change_position():
             tick = (self.f.now-self.origin)//pc.PERIOD_NS
             if tick >= 340:
                 self.f.joints[23].q = .04 if tick == 340 else .05
+                self.p.target[4] = .06 if tick == 340 else .07
             return self.command()
         self.link.command = change_position
         self.stop_at = 340 + pc.READY_TICKS
         can_return = []
-        self.link.stage.side_effect = lambda frame, state, cmd, ctrl, check: can_return.append(ctrl.can_return)
-        self.assertEqual(self.run_loop().q[23], .04)
+        def stage(frame, state, command, controller, check_time):
+            can_return.append(controller.can_return)
+            return self.stage(frame, state, command, controller, check_time)
+        self.link.stage.side_effect = stage
+        self.assertEqual(self.run_loop().q[23], .07)
         self.assertEqual(can_return[-2:], [False, True])
+
+    def test_zero_speed_feedback_survives_forward_and_off_cycle_stop(self):
+        # Track one SDK knee through a changing stationary prediction, the
+        # first step and a stop 5 ms later, between regular 50 Hz samples.
+        knee = pc.ACTOR_TO_SDK.index(3)
+        self.stop_at = 246
+        previous = []
+        original = self.p.step
+
+        def step(*args, **kwargs):
+            previous.append(kwargs["previous_goal"][3])
+            goal = original(*args, **kwargs)
+            goal[knee] = previous[-1] + (.05 if args[6] else .005)
+            return goal
+
+        def request():
+            command = self.command()
+            if self.f.now-self.origin >= 241*pc.PERIOD_NS and command == "forward":
+                return "hold"
+            return command
+
+        self.link.command = request
+        with patch.object(self.p, "step", side_effect=step):
+            self.run_loop()
+        sent = [c.args[0].q[3] for c in self.link.stage.call_args_list]
+        np.testing.assert_allclose(sent[:7], [.005]*3+[.010]*4)
+        np.testing.assert_allclose(sent[-7:], [.05, .10]+[.105]*4+[.11])
+        np.testing.assert_allclose(previous[-3:], [.05, .10, .105])
+        self.assertEqual([call[0] for call in self.p.calls[-3:]], [.30, 0., 0.])
+        self.p.reset.assert_called_once()
+
+    def test_cancelled_write_is_not_previous_action(self):
+        self.stop_at = 244
+        self.p.target[4] = .035
+        self.first_forward_target(.14)
+        self.link.stage.side_effect = lambda *args: args[2] == "hold"
+        def cancel():
+            command = self.command()
+            if command == "forward" and self.f.now-self.origin > 240*pc.PERIOD_NS:
+                return "hold"
+            return command
+        self.link.command = cancel
+        frame = self.run_loop()
+        self.assertEqual(self.p.calls[-1], (0., 0., True))
+        self.assertEqual(self.p.history[-1][-1][4], .035)
+        self.assertEqual(frame.q[23], .035)
+
+    def test_first_preview_is_rechecked_at_ownership(self):
+        def drift():
+            command = self.command()
+            if self.link.owned:
+                self.f.joints[23].q = -.15
+            return command
+        self.link.command = drift
+        self.p.target[4] = .1
+        with self.assertRaisesRegex(pc.TargetLimit, "첫 자세.*1.250"):
+            self.run_loop()
+        self.link.ready.assert_called_once()
+        self.link.stage.assert_not_called()
+
+    def test_stationary_targets_also_obey_change_limit(self):
+        def drift():
+            if self.f.now-self.origin >= 204*pc.PERIOD_NS:
+                self.p.target[4] = -.15
+            return self.command()
+        self.link.command = drift
+        self.p.target[4] = .15
+        with self.assertRaisesRegex(pc.TargetLimit, "목표 변화.*1.500"):
+            self.run_loop()
+        self.assertEqual(self.link.stage.call_count, 3)
 
     def test_stage_checks_stream_age_separately_from_delayed_policy_input(self):
         self.f.frame_delay = pc.MAX_AGE-pc.LAG_NS
@@ -687,27 +802,29 @@ class StairLoop(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "준비 전"):
             self.run_loop()
 
-    def test_unsent_elbow_prediction_cannot_seed_first_owned_hold(self):
+    def test_zero_speed_elbow_violation_preempts_ownership(self):
         elbow = pc.ACTOR_TO_SDK.index(18)
         self.p.names[elbow] = "left_elbow_joint"
         self.p.target[elbow] = 1.297*.02*self.p.speed[elbow]
         self.stop_at = 211
 
-        def take_over():
-            command = self.command()
-            if self.link.owned:
-                # First owned sample arrives between 50 Hz decisions.
-                self.f.joints[18].q = -.04 if self.f.now-self.origin == 201*pc.PERIOD_NS else -.05
-            return command
-
-        self.link.command = take_over
-        self.assertEqual(self.run_loop().q[18], -.04)
-        self.link.ready.assert_called_once()
+        with self.assertRaisesRegex(pc.TargetLimit, "첫 자세.*left_elbow_joint.*1.297"):
+            self.run_loop()
+        self.link.ready.assert_not_called()
         self.link.reject_forward.assert_not_called()
-        self.assertEqual([c.args[0].q[18] for c in self.link.stage.call_args_list], [-.04]*10)
+        self.link.stage.assert_not_called()
+
+    def first_forward_target(self, value):
+        step = self.p.step
+        def choose(*args, **kwargs):
+            target = step(*args, **kwargs)
+            if args[6]:
+                target[4] = value
+            return target
+        self.p.step = choose
 
     def test_first_forward_rate_violation_preserves_hold(self):
-        self.p.target[4] = .3
+        self.first_forward_target(.3)
         self.assertEqual(self.run_loop().q[23], 0.)
         self.link.ready.assert_called_once()
         self.link.reject_forward.assert_called_once()
@@ -717,7 +834,7 @@ class StairLoop(unittest.TestCase):
                             for c in self.link.stage.call_args_list))
 
     def test_first_forward_torque_violation_preserves_hold(self):
-        self.p.target[4] = .15
+        self.first_forward_target(.15)
         self.p.effort[4] = 10.
         self.assertEqual(self.run_loop().q[23], 0.)
         self.link.reject_forward.assert_called_once()
@@ -730,7 +847,7 @@ class StairLoop(unittest.TestCase):
             return self.command()
 
         self.link.command = drift
-        self.p.target[4] = .60
+        self.first_forward_target(.60)
         with self.assertRaisesRegex(ValueError, "PD.*4.*1.167"):
             self.run_loop()
         self.link.reject_forward.assert_not_called()
@@ -899,6 +1016,51 @@ class LocalLink(unittest.TestCase):
         self.assertNotEqual(CRC().Crc(msg), msg.crc)
         self.link.output.close()
         self.writer.Close.assert_called_once_with()
+
+    def test_policy_targets_reach_hg_before_forward_and_on_expiry(self):
+        f, p = Feed(), Model()
+        p.sdk = np.array(pc.ACTOR_TO_SDK)
+        p.sign[[2, 5, 8]] = -1
+        p.reset = Mock()
+        start = f.now
+        step = p.step
+        sent = {}
+
+        def predict(*args, **kwargs):
+            target = step(*args, **kwargs)
+            target[4] = .1 if args[6] else .02 + .001*len(p.calls)
+            return target
+
+        def wait(seconds):
+            f.wait(seconds)
+            tick = (f.now-start)//pc.PERIOD_NS
+            self.now = 3. + (tick-200)*.005
+            if tick == 201:
+                self.assertEqual(self.parent.recv(64), b"ready")
+                self.parent.send(b"owner 4")
+            if tick == 213:
+                self.parent.send(f"i {self.now+1.} 0.30".encode("ascii"))
+            if tick == 355:
+                self.parent.send(f"owner {self.now+1.}".encode("ascii"))
+            if tick == 420:
+                self.parent.send(b"revoke")
+
+        def capture(message, timeout):
+            self.assertEqual(self.link.output.crc.Crc(message), message.crc)
+            sent[(f.now-start)//pc.PERIOD_NS] = message.motor_cmd[23].q
+            return True
+
+        self.writer.Write.side_effect = capture
+        p.step = predict
+        pc.run_stairs(p, f, f.inertial, f, f.crc, self.link, lambda: f.now, wait)
+        self.assertEqual(list(sent), list(range(201, 420)))
+        self.assertAlmostEqual(sent[201], .071)
+        self.assertAlmostEqual(sent[204], .072)
+        self.assertAlmostEqual(sent[216], .1)
+        self.assertAlmostEqual(sent[412], .1)
+        self.assertAlmostEqual(sent[413], .125)
+        self.assertAlmostEqual(sent[417], .126)
+        self.assertFalse(self.link.owned)
 
     def test_failed_first_write_never_acknowledges_active(self):
         self.authorize()

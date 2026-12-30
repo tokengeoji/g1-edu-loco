@@ -1,7 +1,7 @@
 <!-- Author: Codex (IIC) -->
 # Real · G1 EDU 실기체 사용 가이드
 
-**B0 실기 인계 후 송신 중단과 낙상이 보고됐다.** 정지 중 관절 위치 유지만으로 자립 균형을 보장할 수 없다. [제어 경로와 오프라인 출력 비교](stair-policy.md#standing-output)를 참고한다.
+**이전 B0 실기 인계 후 송신 중단과 낙상이 보고됐다.** [정지 중에도 정책이 관절 목표를 갱신하는 변경](stair-policy.md#zero-speed)은 모의 송신까지 확인했다. 실기 자립 균형과 [송신 중단 문제](stair-policy.md#standing-output)의 해결은 미확인이다.
 
 **GPU 텔레옵 시작 안내에 ‘WalkRun FSM 802에서 s’가 표시되는 버전에만 아래 전환 절차가 적용된다.** 평지에서는 내장 보행기를 사용한다. D435i는 텔레옵과 독립적으로 계속 실행된다. 모델과 센서를 확인하는 [별도 진단](stair-policy.md#diagnostics)은 모터 명령을 보내지 않는다.
 

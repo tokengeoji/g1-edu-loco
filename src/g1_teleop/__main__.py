@@ -354,11 +354,11 @@ def interact(controller, *, live=False):
     extra_help = EXTRA_HELP
     if not controller.mujoco:
         if b0:
-            help_text += ("\nB0 거치대 지지 시험용 · 자립 보행 미검증 · 물리 조종기 필수"
+            help_text += ("\nB0 거치대 지지 시험용 · 이전 인계 직후 낙상 보고 · 자립 보행 미검증 · 물리 조종기 필수"
                           f"\nWalkRun FSM {B0_ENTRY_FSM}에서 s · 내장 보행 정지 요청 후 B0 정책 선택 · 모터 인계 없음"
                           "\n준비 안내가 나오면 이동 키를 놓고 표준 직립 확인 후 Enter로 모터 제어권 인계"
-                          "\n인계 확인 후 새 i/↑ 입력으로만 전진 · 다른 방향 미지원 · 자동 출발 없음"
-                          f"\nB0에서 k/Space 전진 정지·관절 위치 유지 · f 상태 · 정지 후 b 또는 8 → Enter로 FSM {B0_ENTRY_FSM} 복귀 요청"
+                          "\n인계 후 B0 속도 0으로 관절 목표 갱신 · 새 i/↑ 전진 · 다른 방향 미지원"
+                          f"\nB0에서 k/Space 속도 0 요청 · 정지 보장 없음 · f 상태 · 정지 후 b 또는 8 → Enter로 FSM {B0_ENTRY_FSM} 복귀 요청"
                           "\nB0 종료 후 이미 내장 보행 정적 상태이면 b로 내장 보행 입력 복귀"
                           "\nB0에서 Ctrl+C는 관절 목표 전송을 종료합니다. 균형은 자동 복구되지 않습니다.")
         else:

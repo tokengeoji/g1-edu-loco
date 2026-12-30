@@ -71,7 +71,7 @@ class Link:
     def reject_forward(self, reason):
         self.deadline = 0.
         self.blocked = True
-        self.send(f"status blocked 첫 전진 거부 · {reason} · 관절 위치 유지 · 키 반복 입력 취소")
+        self.send(f"status blocked 첫 전진 거부 · {reason} · B0 속도 0 유지 · 키 반복 입력 취소")
 
     def command(self):
         if self.released:
@@ -126,11 +126,11 @@ class Link:
 
     def stage(self, frame, state, command, controller, check_time):
         if not self.owned:
-            return
+            return False
         self.output.prepare(frame, state)
         # Check cancellation after GPU inference, HG packing and CRC, too.
         if self.command() != command:
-            return
+            return False
         check_time()
         if self.releasing and not self.closing:
             self.releasing = False
@@ -138,7 +138,7 @@ class Link:
                 self.owned = self.started = self.enabled = False
                 self.released = True
                 self.send("released")
-                return
+                return False
             self.send("unstable")
         self.output.write()
         self.writes += 1
@@ -147,6 +147,7 @@ class Link:
         elif not self.started:
             self.started = True
             self.send("active")
+        return True
 
 
 def run(link, interface, domain):
@@ -167,14 +168,27 @@ def run(link, interface, domain):
             link.output.close()
 
 
-if __name__ == "__main__":
-    with socket.socket(fileno=int(sys.argv[1])) as channel:
+def main(args):
+    # An already-open terminal treats "ready" as permission for UserCtrl.
+    # Never let that protocol start a new worker after an in-place update.
+    if len(args) == 3:
+        with socket.socket(fileno=int(args[0])) as channel:
+            channel.send("error 구버전 텔레옵은 B0 속도 0 제어와 호환되지 않음 · 인계 없음".encode())
+        return 1
+    if len(args) != 4 or args[0] != "--b0-policy":
+        return 2
+    with socket.socket(fileno=int(args[1])) as channel:
         link = Link(channel)
         try:
-            run(link, sys.argv[2], int(sys.argv[3]))
+            run(link, args[2], int(args[3]))
         except Exception as exc:
             try:
                 link.send("error " + str(exc)[:400])
             except OSError:
                 pass
-            sys.exit(1)
+            return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

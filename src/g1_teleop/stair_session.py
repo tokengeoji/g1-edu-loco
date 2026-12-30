@@ -25,7 +25,7 @@ class StairSession:
         try:
             with child:
                 self.process = subprocess.Popen(
-                    [sys.executable, "-B", str(worker), str(child.fileno()), interface, str(domain)],
+                    [sys.executable, "-B", str(worker), "--b0-policy", str(child.fileno()), interface, str(domain)],
                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, env=env,
                     pass_fds=(child.fileno(),), start_new_session=True)
         except BaseException:
@@ -115,11 +115,11 @@ class StairSession:
                 raise RuntimeError(state[6:])
             if state == "ready" and self.phase == "preparing":
                 self.phase = "ready"
-                note = ("B0 준비 완료 · 정책 선택됨 · 모터 송신 없음 · 거치대 지지, 표준 직립, 온도·배터리와 물리 조종기 확인 후 "
+                note = ("B0 준비 완료 · 속도 0 목표 검사 통과 · 모터 송신 없음 · 거치대 지지, 표준 직립, 온도·배터리와 물리 조종기 확인 후 "
                         "Enter로 실제 모터 제어권 인계 · Esc 취소")
             elif state == "active" and self.phase == "starting":
                 self.phase = "active"
-                note = "B0 모터 목표 송신 시작 · FSM=1000 · 새 i/↑ 전진 · k/Space 관절 위치 유지"
+                note = "B0 모터 목표 송신 시작 · FSM=1000 · B0 속도 0 · 새 i/↑ 전진 · k/Space 속도 0 요청"
             elif state == "released" and self.phase == "releasing":
                 self.phase = "released"
                 return None
@@ -142,5 +142,5 @@ class StairSession:
             raise RuntimeError("B0 응답 중단")
         if self.deadline and now >= self.deadline:
             self.hold()
-            note = "전진 입력 만료 · B0 관절 위치 유지 요청"
+            note = "전진 입력 만료 · B0 속도 0 요청 · 실제 정지 미확인"
         return note
