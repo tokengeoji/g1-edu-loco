@@ -143,6 +143,16 @@ PyObject* stop_move(PyObject* self, PyObject*) {
     return sdk_call([&] { return client(self).loco.StopMove(); }, PyLong_FromLong);
 }
 
+PyObject* switch_to_user_ctrl(PyObject* self, PyObject*) {
+    return sdk_call([&] { return client(self).loco.SwitchToUserCtrl(); }, PyLong_FromLong);
+}
+
+PyObject* switch_to_internal_ctrl_last(PyObject* self, PyObject*) {
+    return sdk_call([&] {
+        return client(self).loco.SwitchToInternalCtrl(unitree::robot::g1::InternalFsmMode::LAST);
+    }, PyLong_FromLong);
+}
+
 PyObject* get_server_api_version(PyObject* self, PyObject*) {
     return sdk_call([&] { return client(self).loco.GetServerApiVersion(); }, [](const std::string& version) {
         return PyUnicode_FromStringAndSize(version.data(), version.size());
@@ -208,6 +218,8 @@ PyMethodDef client_methods[] = {
     {"Move", move, METH_VARARGS, nullptr},
     {"SetVelocity", set_velocity, METH_VARARGS, nullptr},
     {"StopMove", stop_move, METH_NOARGS, nullptr},
+    {"SwitchToUserCtrl", switch_to_user_ctrl, METH_NOARGS, nullptr},
+    {"SwitchToInternalCtrlLast", switch_to_internal_ctrl_last, METH_NOARGS, nullptr},
     {nullptr, nullptr, 0, nullptr}
 };
 

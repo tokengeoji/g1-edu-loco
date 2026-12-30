@@ -14,128 +14,220 @@ import numpy as np
 
 from . import stair_sensors as sensor
 from . import __main__ as cli
-from .__main__ import TerminalKeys
-from .control import Controller, CONFIRM_SECONDS
-from .test_control import NativeClient
+from .control import Controller, VELOCITY
+from .test_control import NativeClient, ZERO
 
 
 class ManualHold(unittest.TestCase):
     def setUp(self):
         self.client = NativeClient()
-        self.client.GetFsmMode = Mock(return_value=(0, 0))
         self.client.state = 501
+        self.client.GetFsmMode = Mock(return_value=(0, 0))
+        self.client.SwitchToUserCtrl = Mock(return_value=0)
+        self.client.SwitchToInternalCtrlLast = Mock(return_value=0)
+        self.job = Mock(phase="preparing", deadline=0., status="센서 확인 중")
+        self.job.poll.return_value = None
+        self.factory = Mock(return_value=self.job)
         self.now = 100.
-        self.c = Controller(self.client, clock=lambda: self.now)
+        self.c = Controller(self.client, stair_factory=self.factory, clock=lambda: self.now)
 
-    def test_lock_zeroes_and_interrupts_all_modes(self):
-        self.c.handle("i")
-        self.c.handle("s")
-        self.assertEqual(self.client.wrapper_calls[-1], ("StopMove",))
-        self.assertIsNone(self.c.moving_key)
-        self.client.calls.clear()
-        for key in "i8\r2v4@+j":
-            self.c.handle(key)
-        self.c.tick()
-        self.assertTrue(self.c.stair_hold)
-        self.assertEqual(self.client.calls, [])
+    def tearDown(self):
+        # These tests cover entry and cancellation before any transfer.
+        self.client.SwitchToUserCtrl.assert_not_called()
+        self.client.SwitchToInternalCtrlLast.assert_not_called()
 
-    def test_enter_after_stop_never_starts_recording_or_inference(self):
-        for gait in (501, 802):
-            self.client.state = gait
-            self.assertNotIn("기록", self.c.handle("s"))
-            self.client.calls.clear()
-            for key in "\r\ni":
-                self.assertIn("잠금 유지", self.c.handle(key))
-            self.assertIsNone(self.c.tick())
-            self.assertTrue(self.c.stair_hold)
-            self.assertEqual(self.client.calls, [])
-            self.client.GetFsmMode.assert_not_called()
-            self.c.handle("b")
-            self.c.handle("\r")
-            self.assertFalse(self.c.stair_hold)
-        self.assertEqual(self.client.wrapper_calls, [("StopMove",)] * 2)
-
-    def test_delayed_501_requires_fresh_stop(self):
+    def test_ordinary_8_keeps_builtin_gait_and_all_movement_keys(self):
         self.client.state = 4
         self.c.handle("8")
+        self.assertEqual(self.client.calls, [])
         self.assertIn("501 진입 미확인", self.c.handle("\r"))
-        self.assertIn("속도 명령 전송 없음", self.c.handle("s"))
+        self.assertIn(("fsm", 501), self.client.calls)
         self.client.state = 501
-        self.c.handle("b")
+        for key, velocity in VELOCITY.items():
+            with self.subTest(key=key):
+                self.c.handle(key)
+                self.assertEqual(self.client.wrapper_calls[-1], ("Move", *velocity))
+        self.factory.assert_not_called()
+        self.assertFalse(self.c.in_s_mode)
+
+    def test_non_gpu_s_stops_without_starting_policy_or_changing_gait(self):
+        for state in (501, 802):
+            with self.subTest(state=state):
+                self.client.state = state
+                self.client.wrapper_calls.clear()
+                controller = Controller(self.client)
+                controller.handle("i")
+                self.assertIn("GPU", controller.handle("s"))
+                self.assertFalse(controller.stair_hold)
+                self.assertIsNone(controller.moving_key)
+                controller.handle("j")
+                self.assertEqual(self.client.wrapper_calls, [
+                    ("Move", .3, 0., 0.), ("StopMove",), ("Move", 0., 0., .3)])
+        self.client.GetFsmMode.assert_not_called()
+
+    def test_uppercase_s_never_selects_or_locks_a_mode(self):
+        self.c.handle("8")
+        self.c.handle("S")
         self.c.handle("\r")
+        self.assertEqual(self.client.calls, [])
+        self.c.handle("i")
+        self.c.handle("S")
+        self.assertEqual(self.client.wrapper_calls, [("Move", .3, 0., 0.), ("StopMove",)])
+        self.assertFalse(self.c.stair_hold)
+        self.factory.assert_not_called()
+
+    def test_mujoco_does_not_use_physical_stair_factory(self):
+        controller = Controller(self.client, mujoco=True, stair_factory=self.factory)
+        for key in "sS\r":
+            controller.handle(key)
+        self.assertEqual(self.client.calls, [])
+        self.factory.assert_not_called()
+        self.assertFalse(controller.stair_hold)
+
+    def test_s_does_not_take_over_external_user_control(self):
+        self.client.state = 1000
+        for key in "s\ri":
+            self.c.handle(key)
         self.assertTrue(self.c.stair_hold)
-        self.assertIn("FSM=501", self.c.handle("s"))
+        self.c.close(force_stop=True)
+        self.assertEqual(self.client.calls, [("read",)])
+        self.client.GetFsmMode.assert_not_called()
+        self.factory.assert_not_called()
+
+    def test_delayed_501_requires_a_fresh_s(self):
+        self.client.state = 4
+        self.c.handle("8")
+        self.c.handle("\r")
+        self.c.handle("s")
+        self.assertEqual(self.client.wrapper_calls, [])
+        self.client.state = 501
+        self.c.handle("f")
+        self.c.handle("\r")
+        self.factory.assert_not_called()
+        self.c.handle("s")
+        self.factory.assert_called_once_with()
+        self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
+
+    def test_s_cannot_transfer_a_move_from_another_gait(self):
+        self.client.state = 802
+        self.c.handle("i")
+        self.client.state = 501
+        self.c.handle("s")
+        self.assertIsNone(self.c.moving_key)
+        self.assertEqual(self.client.wrapper_calls, [("Move", .3, 0., 0.), ("StopMove",)])
+        self.factory.assert_not_called()
+
+    def test_s_rechecks_501_after_stop_and_checks_for_queued_cancel(self):
+        states = iter([501, 802])
+        self.client.on_read = lambda: setattr(self.client, "state", next(states))
+        self.c.handle("s")
+        self.client.on_read = lambda: None
+        self.client.state = 501
+        self.assertIn("취소", self.c.handle("s", cancel_requested=lambda: True))
+        self.assertEqual(self.client.wrapper_calls, [("StopMove",)] * 2)
+        self.factory.assert_not_called()
+
+    def test_s_stops_owned_motion_before_a_failed_fsm_read(self):
+        self.c.handle("i")
+        self.client.calls.clear()
+        self.client.read_code = 3104
+        self.assertIn("3104", self.c.handle("s"))
+        self.assertEqual(self.client.calls, [ZERO, ("read",)])
+        self.assertIsNone(self.c.moving_key)
+        self.assertTrue(self.c.stair_hold)
+        self.factory.assert_not_called()
+
+    def test_lost_stop_reply_blocks_renewal_and_policy_start(self):
+        for timed in (False, True):
+            with self.subTest(timed=timed):
+                self.client.velocity_code = 0
+                controller = Controller(self.client, stair_factory=self.factory,
+                                        timed_velocity=timed, clock=lambda: self.now)
+                controller.handle("i")
+                self.client.velocity_code = 4201
+                self.assertIn("4201", controller.handle("s"))
+                self.assertEqual(self.client.calls[-1], ZERO)
+                self.assertTrue(controller.stair_hold)
+                self.assertIsNone(controller.active_input_deadline)
+                self.now += .2
+                self.client.calls.clear()
+                controller.tick()
+                controller.handle("i")
+                self.assertEqual(self.client.calls, [])
+                self.factory.assert_not_called()
+
+    def test_missing_binding_or_unavailable_worker_never_falls_back_to_move(self):
+        with patch.object(self.client, "SwitchToUserCtrl", None):
+            self.assertIn("SDK", self.c.handle("s"))
+        self.factory.assert_not_called()
+        self.factory.side_effect = RuntimeError("worker unavailable")
+        self.assertIn("worker unavailable", self.c.handle("s"))
+        self.c.handle("i")
+        self.assertEqual(self.client.wrapper_calls, [("StopMove",)] * 2)
+        self.assertFalse(self.c.in_s_mode)
+        self.assertTrue(self.c.stair_hold)
+
+    def test_preparation_is_idle_and_cancellable_without_an_automatic_move(self):
+        for key in ("k", " ", "\x1b", "b", "8"):
+            with self.subTest(key=key):
+                self.c.handle("s")
+                self.assertTrue(self.c.in_s_mode)
+                for pending in "s\rii,j":
+                    self.c.handle(pending)
+                self.assertIsNone(self.c.moving_key)
+                self.assertIn("취소", self.c.handle(key))
+                self.assertFalse(self.c.in_s_mode)
+                self.assertFalse(self.c.stair_hold)
+                self.assertIsNone(self.c.handle("\r"))
+                self.job.forward.assert_not_called()
+                self.job.close.assert_called_once_with()
+                self.job.reset_mock()
+        self.assertEqual(self.client.wrapper_calls, [("StopMove",)] * 5)
+
+    def test_failed_preparation_keeps_movement_blocked(self):
+        self.c.handle("s")
+        self.job.poll.side_effect = RuntimeError("sensor offline")
+        self.assertIn("sensor offline", self.c.tick())
+        self.job.close.assert_called_once_with()
+        self.c.handle("i")
+        self.assertFalse(self.c.in_s_mode)
         self.assertTrue(self.c.stair_hold)
         self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
 
-    def test_live_keyboard_starts_only_the_b0_loop_without_recording(self):
-        def keyboard(controller, *, live):
-            self.assertTrue(live)
-            controller.handle("s")
-            controller.handle("\r")
-            self.assertTrue(controller.stair_hold)
+    def test_ready_needs_static_state_and_fresh_confirmation(self):
+        self.c.handle("s")
+        self.job.phase = "ready"
+        self.assertIn("인계 취소", self.c.handle("\r", cancel_requested=lambda: True))
+        self.client.GetFsmMode.return_value = (0, 1)
+        self.assertIn("정적 상태 이탈", self.c.handle("\r"))
+        self.assertFalse(self.c.in_s_mode)
+        self.job.close.assert_called_once_with()
+        self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
 
+    def test_live_terminal_stops_move_and_prepares_only_on_s(self):
+        def ready(readers, _writers, _errors, timeout):
+            return (readers if timeout else [], [], [])
+
+        events = [b"S", b"i", b"s", b"f", b"i", b"k", b"\x04"]
         with patch.object(cli, "connect", return_value=(self.client, "sport", 501)), \
                 patch.object(cli, "live_session_lock", return_value=nullcontext()), \
-                patch.object(cli, "interact", keyboard), patch("subprocess.Popen") as start, \
-                patch("g1_teleop.stair_session.StairSession") as worker, \
-                patch.object(sys, "stdin"), patch.object(sys, "stdout"), \
+                patch.object(cli, "keyboard_terminal", return_value=nullcontext()), \
+                patch.object(cli.select, "select", side_effect=ready), \
+                patch.object(cli.os, "read", side_effect=events), \
+                patch("g1stairs.camera.keepalive.status", return_value={"error": "offline"}) as status, \
+                patch(__package__ + ".stair_session.StairSession", self.factory), patch("subprocess.Popen") as start, \
+                patch.object(sys, "stdin"), redirect_stdout(StringIO()) as output, \
+                patch.object(output, "isatty", return_value=True), \
                 patch.dict(cli.os.environ, {"G1_B0_BACKEND": "cuda"}):
             self.assertEqual(cli.main(["--interface", "test-nic", "--domain", "7"]), 0)
-            worker.assert_called_once_with("test-nic", 7)
-            start.assert_not_called()
-
-    def test_repeat_b_does_not_extend_unlock_deadline(self):
-        self.c.handle("s")
-        self.c.handle("b")
-        self.now += CONFIRM_SECONDS
-        self.c.handle("b")
-        self.c.handle("\r")
-        self.assertTrue(self.c.stair_hold)
-
-    def test_aborted_stale_and_changed_fsm(self):
-        self.c.handle("s")
-        self.now += CONFIRM_SECONDS
-        self.c.handle("s")
-        self.c.handle("\r")
-        self.c.handle("b")
-        self.c.handle("\r", cancel_requested=lambda: True)
-        self.assertTrue(self.c.stair_hold)
-        self.c.handle("b")
-        self.client.state = 1000
-        self.c.handle("\r")
-        self.assertTrue(self.c.stair_hold)
-
-    def test_lost_stop_reply_never_renews_velocity_or_starts_capture(self):
-        self.c.handle("i")
-        self.client.velocity_code = 1
-        self.assertIn("미확인", self.c.handle("s"))
-        self.client.calls.clear()
-        for key in "\rib\r":
-            self.c.handle(key)
-        self.c.tick()
-        self.assertEqual(self.client.calls, [])
-        self.assertTrue(self.c.stair_hold)
-
-    def test_paste_and_key_bursts_cannot_release(self):
-        keys = TerminalKeys()
-        keys.commands += b"sb"
-        self.assertEqual(keys.read(b"isib\r"), "s")
-        self.assertEqual(keys.read(b"b\r"), "\x1b")
-        self.assertEqual(keys.read(b"\x1b[200~b\r\x1b[201~"), "\x1b")
-
-    def test_sim_never_takes_ownership(self):
-        c = Controller(self.client, mujoco=True)
-        c.handle("s")
-        c.handle("\r")
-        self.assertFalse(c.stair_hold)
-
-    def test_no_stop_or_probe_when_user_control_owns_the_robot(self):
-        self.client.state = 1000
-        self.c.handle("s")
-        self.c.handle("\r")
-        self.assertEqual(self.client.calls, [("read",)])
-        self.assertTrue(self.c.stair_hold)
+        self.factory.assert_called_once_with("test-nic", 7)
+        start.assert_not_called()
+        self.job.close.assert_called_once_with()
+        self.job.forward.assert_not_called()
+        self.assertEqual(status.call_count, 2)
+        self.assertIn("B0 preparing", output.getvalue())
+        self.assertEqual(self.client.wrapper_calls, [
+            ("Move", .3, 0., 0.), ("StopMove",), ("StopMove",)])
 
 
 class HardwareInputs(unittest.TestCase):

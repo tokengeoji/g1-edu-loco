@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import socket
 import sys
 import tempfile
 from types import SimpleNamespace as NS
@@ -15,6 +16,7 @@ import numpy as np
 
 from evaluation.hardware import pc2_fetch as fetcher, pc2_stairs as pc, stair_status
 from evaluation.hardware.b0_replay import cuda_graph
+from evaluation.hardware.stair_worker import Link, UserOutput
 
 
 class CudaWarmup(unittest.TestCase):
@@ -92,6 +94,7 @@ class Feed:
         self.inertial = NS(snapshot=lambda: ((self.now, self.imu), 0))
         self.image = np.full((18, 32), .4, dtype=np.float32)
         self.extra = self.frame_delay = 0
+        self.last = None
 
     def wait(self, seconds):
         self.now += round(seconds*1.e9) + self.extra
@@ -100,8 +103,12 @@ class Feed:
         self.state.tick = self.now//pc.PERIOD_NS
         return (self.now, self.state), 0
 
-    def image_at(self, t):
+    def image_at(self, t, *, diagnostic=False):
+        self.last = (t-self.frame_delay, 0, 0.)
         return t-pc.LAG_NS-self.frame_delay, self.image
+
+    def check_stream(self, now):
+        pc.Depth.check_stream(self, now)
 
     def run(self, model):
         return pc.monitor(model, self, self.inertial, self, self.crc, lambda: self.now, self.wait)
@@ -255,15 +262,75 @@ class Diagnostics(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "하중 환산"):
             pc.monitor(self.p, f, f.inertial, f, f.crc, lambda: f.now, f.wait, prior="load")
 
+    def test_live_diagnostic_keeps_running_with_old_frames(self):
+        self.f.frame_delay = pc.MAX_AGE - pc.LAG_NS + 1
+        report = self.f.run(self.p)
+        self.assertGreater(report["peak_frame_age_ms"], 40.)
+        self.assertEqual(report["depth_over_40ms"], 100)
+        self.assertEqual(report["policy_cycles"], 100)
+        self.assertEqual(report["motor_commands_sent"], 0)
+
+    def test_live_diagnostic_keeps_running_after_slow_inference(self):
+        f = self.f
+        original = self.p.step
+        def slow_first(*args, **kwargs):
+            if not self.p.calls:
+                f.now += 30_000_000
+            return original(*args, **kwargs)
+        with patch.object(self.p, "step", side_effect=slow_first):
+            report = f.run(self.p)
+        self.assertEqual(report["policy_cycles"], 100)
+        self.assertEqual(report["motor_commands_sent"], 0)
+        self.assertEqual(report["max_cycle_ms"], 30.)
+        self.assertEqual(report["max_policy_processing_ms"], 30.)
+        self.assertEqual(report["max_due_to_finish_ms"], 30.)
+        self.assertEqual(report["cycles_at_least_20ms"], 3)
+
+    def test_read_only_sdk_snapshot_layout(self):
+        packed = np.arange(94, dtype=np.float32)
+        unpacked = pc.unpack_observation(packed.tobytes())
+        self.assertEqual([len(a) for a in unpacked], [29, 29, 29, 4, 3])
+        np.testing.assert_array_equal(np.concatenate(unpacked), packed)
+        with self.assertRaises(ValueError):
+            pc.unpack_observation(packed[:-1].tobytes())
+
+    def test_native_and_python_diagnostics_match(self):
+        f = self.f
+        raw = np.zeros(94, dtype=np.float32)
+        raw[87] = 1.
+        def pair():
+            return f.now, f.now, f.now//pc.PERIOD_NS, 112, raw.tobytes()
+        report = pc._loop(pc.Shadow(self.p), None, None, f, None, lambda: f.now, f.wait,
+                          read_pair=pair)
+        self.assertEqual(report["motor_commands_sent"], 0)
+        self.assertEqual(report["cycles_at_least_20ms"], 0)
+        self.assertEqual(report["state_over_40ms"], 0)
+        self.assertEqual(report["policy_cycles"], 100)
+        self.assertEqual(self.p.calls, [(0., 0., True)]*50 +
+                         [(.5, i*.02, i == 0) for i in range(50)])
+        with self.assertRaisesRegex(ValueError, "진단 전용"):
+            pc._loop(pc.Shadow(self.p), None, None, f, None, lambda: f.now, f.wait,
+                     link=Mock(), read_pair=pair)
+
+    def test_native_reader_failure_is_not_replaced_by_fallback(self):
+        error = RuntimeError("LowState CRC 불일치")
+        observer = NS(subscribe=Mock(return_value=object()), snapshot=Mock(side_effect=error))
+        with patch.dict(sys.modules, {"_g1_observe": observer}), patch.object(pc.realsense, "_sdk"), \
+                patch.object(pc, "depth_stream", return_value=contextlib.nullcontext(self.f)), \
+                patch.object(pc, "sensors") as fallback:
+            with self.assertRaisesRegex(RuntimeError, "CRC"):
+                pc.live_monitor(self.p, "fake", 0, "load")
+            fallback.assert_not_called()
+
     def test_clock_faults(self):
         f = self.f
-        for skew in [-1, 20_000_001]:
+        for skew in [-1, -pc.LAG_NS-1]:
             with patch.object(f, "frame_delay", skew), self.assertRaisesRegex(ValueError, "영상"):
                 f.run(self.p)
-        with patch.object(f, "extra", pc.LAG_NS), self.assertRaisesRegex(ValueError, "처리 지연"):
-            f.run(self.p)
         with patch.object(f.inertial, "snapshot", lambda: ((f.now-pc.MAX_AGE-1, f.imu), 0)):
-            with self.assertRaisesRegex(ValueError, "수신 지연"):
+            self.assertGreater(f.run(self.p)["max_torso_imu_age_ms"], 40.)
+        with patch.object(f.inertial, "snapshot", lambda: ((f.now+1, f.imu), 0)):
+            with self.assertRaisesRegex(ValueError, "시각 역전"):
                 f.run(self.p)
         f.state.tick = 3
         with patch.object(f, "snapshot", lambda: ((f.now, f.state), 0)):
@@ -284,8 +351,21 @@ class Diagnostics(unittest.TestCase):
             interval = pc.PERIOD_NS * 2
             self.assertEqual(f.run(self.p)["same_tick_new_payload"], 200)
             interval = 10**12
-            with self.assertRaisesRegex(ValueError, "tick 갱신 지연"):
-                f.run(self.p)
+            self.assertGreater(f.run(self.p)["max_lowstate_age_ms"], 40.)
+
+    def test_diagnostic_depth_matches_training_start_and_sixty_hz_replay(self):
+        d = pc.Depth()
+        d.meta["depth_scale_m"] = .001
+        self.assertIsNone(d.image_at(0, diagnostic=True))
+        # 60 Hz exposures rounded up to 5 ms ticks as in raw_eval.py.
+        received = [0, 20, 35, 50, 70, 85, 100]
+        selected = []
+        for ms in range(0, 121, 20):
+            while received and received[0] <= ms:
+                d.queue.append((received.pop(0)*1_000_000, np.ones((18, 32), np.uint16)))
+            selected.append(d.image_at(ms*1_000_000, diagnostic=True)[0]//1_000_000)
+        self.assertEqual(selected, [0, 0, 20, 35, 50, 70, 100])
+        self.assertEqual(d.image_at(145_000_000, diagnostic=True)[0], 100_000_000)
 
     def test_camera_selection(self):
         d = pc.Depth()
@@ -302,6 +382,9 @@ class Diagnostics(unittest.TestCase):
         np.testing.assert_allclose(a, .4)
         with self.assertRaisesRegex(ValueError, "40 ms"):
             d.image_at(72_000_001)
+        d.check_stream(72_000_000)
+        with self.assertRaisesRegex(ValueError, "깊이 수신 중단"):
+            d.check_stream(72_000_001)
         with self.assertRaisesRegex(ValueError, "시각"):
             d.receive(np.ones((18, 32), np.uint16), stamp)
         self.f.image.fill(0.)
@@ -401,10 +484,16 @@ class StairLoop(unittest.TestCase):
         self.p.reset = Mock()
         self.origin = self.f.now
         self.stop_at = 460
-        self.link = NS(command=self.command, ready=Mock(), progress=Mock(), stage=Mock())
+        self.link = NS(command=self.command, ready=Mock(), progress=Mock(), stage=Mock(side_effect=self.stage),
+                       owned=False, speed=.30)
+
+    def stage(self, frame, state, command, controller, check_time):
+        if self.link.owned:
+            check_time()
 
     def command(self):
         tick = (self.f.now-self.origin)//pc.PERIOD_NS
+        self.link.owned = self.link.ready.called and tick > 200
         if tick >= self.stop_at:
             return "stop"
         return "forward" if 240 <= tick < 340 else "hold"
@@ -413,7 +502,7 @@ class StairLoop(unittest.TestCase):
         f = self.f
         return pc.run_stairs(self.p, f, f.inertial, f, f.crc, self.link, lambda: f.now, f.wait)
 
-    def test_waits_for_forward_and_returns_an_sdk_ordered_candidate(self):
+    def test_sdk_ordered_forward_and_measured_position_hold(self):
         self.p.target[4] = .1
         self.p.kp[4], self.p.kd[4] = 20., 1.2
         frame = self.run_loop()
@@ -422,11 +511,42 @@ class StairLoop(unittest.TestCase):
         self.assertEqual(self.link.stage.call_count, self.stop_at-200)
         self.assertEqual(self.link.progress.call_count, 2)
         self.assertEqual(self.p.calls[:60], [(0., 0., True)]*60)
-        self.assertEqual(self.p.calls[60], (.5, 0., True))
-        self.assertEqual(self.p.calls[61], (.5, .02, False))
+        self.assertEqual(self.p.calls[60], (.30, 0., True))
+        self.assertEqual(self.p.calls[61], (.30, .02, False))
         self.assertEqual(self.p.calls[85:], [(0., 0., True)]*30)
-        self.assertEqual((frame.q[23], frame.kp[23], frame.kd[23]), (.1, 20., 1.2))
+        frames = [call.args[0] for call in self.link.stage.call_args_list]
+        self.assertEqual(frames[1].q[23], 0.)
+        self.assertEqual((frames[40].q[23], frames[40].kp[23], frames[40].kd[23]), (.1, 20., 1.2))
+        self.assertEqual(frame.q[23], 0.)
         self.assertFalse(np.any(frame.dq) or np.any(frame.tau))
+
+    def test_stop_latches_position_and_requires_stationary_samples_before_return(self):
+        def change_position():
+            tick = (self.f.now-self.origin)//pc.PERIOD_NS
+            if tick >= 340:
+                self.f.joints[23].q = .04 if tick == 340 else .05
+            return self.command()
+        self.link.command = change_position
+        self.stop_at = 340 + pc.READY_TICKS
+        can_return = []
+        self.link.stage.side_effect = lambda frame, state, cmd, ctrl, check: can_return.append(ctrl.can_return)
+        self.assertEqual(self.run_loop().q[23], .04)
+        self.assertEqual(can_return[-2:], [False, True])
+
+    def test_stage_checks_stream_age_separately_from_delayed_policy_input(self):
+        self.f.frame_delay = pc.MAX_AGE-pc.LAG_NS
+        self.stop_at = 204
+        self.assertIsNotNone(self.run_loop())
+
+        def stale_stream(frame, state, command, controller, check_time):
+            if self.link.owned:
+                self.f.last = (self.f.now-pc.MAX_AGE-1, 0, 0.)
+                check_time()
+
+        self.f.now = self.origin
+        self.link.stage.side_effect = stale_stream
+        with self.assertRaisesRegex(ValueError, "깊이 수신 중단"):
+            self.run_loop()
 
     def test_no_automatic_forward_and_early_stop(self):
         self.link.command = lambda: "stop" if self.f.now-self.origin >= 9_000_000_000 else "hold"
@@ -454,7 +574,7 @@ class StairLoop(unittest.TestCase):
 
     def test_second_target_and_repeated_pd_are_checked(self):
         def change():
-            if self.f.now - self.origin >= 204*pc.PERIOD_NS:
+            if self.f.now - self.origin >= 244*pc.PERIOD_NS:
                 self.p.target[4] = -.15
             return self.command()
         self.link.command = change
@@ -463,7 +583,7 @@ class StairLoop(unittest.TestCase):
             self.run_loop()
 
         def overload():
-            if self.f.now - self.origin >= 201*pc.PERIOD_NS:
+            if self.f.now - self.origin >= 202*pc.PERIOD_NS:
                 self.f.joints[23].q = .5
             return self.command()
         self.f.now = self.origin
@@ -501,23 +621,169 @@ class StairLoop(unittest.TestCase):
 
 
 class LocalLink(unittest.TestCase):
-    def test_worker_input_expiry_and_parent_disconnect(self):
-        import socket
-        from evaluation.hardware.stair_worker import Link
-        a, b = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
-        with a, b:
-            link = Link(b, lambda: now)
-            now = 3.
-            self.assertEqual(link.command(), "hold")
-            a.send(b"i 4")
-            with self.assertRaisesRegex(RuntimeError, "준비 전"):
-                link.command()
-            link.ready()
-            self.assertEqual(a.recv(64), b"ready")
-            a.send(b"i 4")
-            self.assertEqual(link.command(), "forward")
-            now = 4.
-            with self.assertRaisesRegex(RuntimeError, "만료"):
-                link.command()
-            a.close()
-            self.assertEqual(Link(b).command(), "stop")
+    """Use the SDK's IDL and CRC in memory. No DDS participant or writer."""
+
+    def setUp(self):
+        publisher = patch("unitree_sdk2py.core.channel.ChannelPublisher", autospec=True)
+        self.factory = publisher.start()
+        self.addCleanup(publisher.stop)
+        self.writer = self.factory.return_value
+        self.writer.Write.return_value = True
+        self.parent, worker = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+        self.addCleanup(self.parent.close)
+        self.addCleanup(worker.close)
+        self.parent.setblocking(False)
+        self.now = 3.
+        self.link = Link(worker, lambda: self.now)
+        self.link.output = UserOutput()
+        self.state = NS(mode_pr=0, mode_machine=5)
+        self.frame = pc.JointFrame(*(np.arange(1, 30)/128. + i for i in range(5)))
+        self.controller = NS(can_return=False)
+        self.check_time = Mock()
+
+    def stage(self, command):
+        self.link.stage(self.frame, self.state, command, self.controller, self.check_time)
+
+    def authorize(self):
+        self.link.ready()
+        self.assertEqual(self.parent.recv(64), b"ready")
+        self.parent.send(b"owner 4")
+        self.assertEqual(self.link.command(), "hold")
+
+    def start(self):
+        self.authorize()
+        self.stage("hold")
+        self.assertEqual(self.parent.recv(64), b"active")
+        self.assertEqual(self.link.writes, 1)
+        self.writer.Write.reset_mock()
+        self.check_time.reset_mock()
+
+    def forward(self):
+        self.parent.send(b"i 3.5 0.30")
+        self.assertEqual(self.link.command(), "forward")
+        self.assertEqual(self.link.speed, .30)
+
+    def test_no_output_during_warmup_or_while_still_in_501(self):
+        self.parent.send(b"owner 4")
+        with self.assertRaisesRegex(RuntimeError, "준비 전"):
+            self.link.command()
+        self.stage("hold")
+        self.link.ready()
+        self.stage("hold")
+        self.parent.send(b"i 4 0.3")
+        with self.assertRaisesRegex(RuntimeError, "준비 전"):
+            self.link.command()
+        self.assertFalse(self.link.owned)
+        self.writer.Write.assert_not_called()
+        self.parent.close()
+        self.assertEqual(self.link.command(), "stop")
+
+    def test_user_output_sdk_order_slots_and_crc_roundtrip(self):
+        from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowCmd_
+        from unitree_sdk2py.utils.crc import CRC
+        self.factory.assert_called_once_with("rt/user_lowcmd", LowCmd_)
+        self.writer.Init.assert_called_once_with()
+        self.authorize()
+        self.stage("hold")
+        self.check_time.assert_called_once_with()
+        self.writer.Write.assert_called_once_with(self.link.output.msg, timeout=.001)
+        msg = LowCmd_.deserialize(self.writer.Write.call_args.args[0].serialize())
+        self.assertEqual((msg.mode_pr, msg.mode_machine), (0, 5))
+        self.assertEqual(len(msg.motor_cmd), 35)
+        self.assertEqual(CRC().Crc(msg), msg.crc)
+        for j, motor in enumerate(msg.motor_cmd):
+            self.assertEqual(motor.mode, 0)
+            expected = tuple(field[j] for field in self.frame) if j < 29 else (0.,)*5
+            self.assertEqual((motor.q, motor.dq, motor.kp, motor.kd, motor.tau), expected)
+        msg.motor_cmd[28].q += .1
+        self.assertNotEqual(CRC().Crc(msg), msg.crc)
+        self.link.output.close()
+        self.writer.Close.assert_called_once_with()
+
+    def test_failed_first_write_never_acknowledges_active(self):
+        self.authorize()
+        self.writer.Write.return_value = False
+        with self.assertRaisesRegex(RuntimeError, "전송 미확인"):
+            self.stage("hold")
+        self.assertEqual(self.link.writes, 0)
+        self.assertFalse(self.link.started)
+        with self.assertRaises(BlockingIOError):
+            self.parent.recv(64)
+
+    def test_rechecks_forward_expiry_and_queued_stop_after_inference(self):
+        self.start()
+        self.forward()
+        self.parent.send(b"k")
+        self.stage("forward")
+        self.assertEqual(self.link.command(), "hold")
+        self.forward()
+        self.now = 3.5
+        self.stage("forward")
+        self.assertEqual(self.link.command(), "hold")
+        self.writer.Write.assert_not_called()
+        self.stage("hold")
+        self.writer.Write.assert_called_once()
+
+    def test_rechecks_owner_expiry_and_sensor_age_before_writing(self):
+        self.start()
+        self.forward()
+        self.check_time.side_effect = ValueError("stale")
+        with self.assertRaisesRegex(ValueError, "stale"):
+            self.stage("forward")
+        self.now = 4.
+        with self.assertRaisesRegex(RuntimeError, "FSM 1000 확인 만료"):
+            self.stage("forward")
+        self.writer.Write.assert_not_called()
+
+    def test_stop_wins_over_forward_in_same_input_batch(self):
+        self.start()
+        self.forward()
+        self.parent.send(b"k")
+        self.parent.send(b"i 3.7 0.3")
+        self.stage("forward")
+        self.writer.Write.assert_not_called()
+        self.assertEqual(self.link.command(), "hold")
+
+    def test_invalid_speed_and_deadline_never_authorize_forward(self):
+        self.start()
+        for packet in (b"i 4 0", b"i 4 .31", b"i 4 nan", b"i 3 .3", b"i 4.1 .3"):
+            self.parent.send(packet)
+            with self.subTest(packet=packet), self.assertRaisesRegex(RuntimeError, "기한 또는 속도"):
+                self.link.command()
+            self.assertEqual(self.link.command(), "hold")
+        self.writer.Write.assert_not_called()
+
+    def test_release_requires_stable_hold_then_blocks_further_writes(self):
+        self.start()
+        self.parent.send(b"return")
+        self.stage("hold")
+        self.assertEqual(self.parent.recv(64), b"unstable")
+        self.assertTrue(self.link.owned)
+        self.controller.can_return = True
+        self.parent.send(b"return")
+        self.stage("hold")
+        self.assertEqual(self.parent.recv(64), b"released")
+        self.assertFalse(self.link.owned)
+        self.stage("hold")
+        self.writer.Write.assert_called_once()
+
+    def test_revocation_drops_in_flight_command_and_all_future_output(self):
+        self.start()
+        self.forward()
+        self.parent.send(b"revoke")
+        self.stage("forward")
+        self.assertEqual(self.link.command(), "stop")
+        self.stage("hold")
+        self.writer.Write.assert_not_called()
+
+    def test_disconnect_cancels_forward_and_allows_only_final_hold(self):
+        self.start()
+        self.forward()
+        self.parent.close()
+        self.stage("forward")
+        self.writer.Write.assert_not_called()
+        self.assertEqual(self.link.command(), "hold")
+        self.stage("hold")
+        self.assertEqual(self.link.command(), "stop")
+        self.stage("hold")
+        self.writer.Write.assert_called_once()

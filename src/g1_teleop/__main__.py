@@ -195,9 +195,7 @@ class TerminalKeys:
             # blocked. Never replay movement or mode changes from that buffer.
             if any(byte in (3, 4) for byte in data):
                 return self.exit_key
-            if b"s" in data:
-                return "s"  # Treat the whole burst as a stop and lock, never a release.
-            if any(byte in b"kK " for byte in data):
+            if any(byte in b"kK s" for byte in data):
                 return " "
             if repeat_key and data == repeat_key.encode("ascii") * len(data):
                 return repeat_key
@@ -265,7 +263,7 @@ class TerminalKeys:
                 return self.exit_key if byte in (3, 4) else chr(byte)
             elif byte in (3, 4):
                 return self.exit_key
-            elif byte in b"kK ":
+            elif byte in b"kK " or (len(data) > 1 and b"s" in self.commands and byte in b"sS"):
                 stop = True
         if stop:
             return " "
@@ -303,16 +301,13 @@ def poll_queued(fd, keys, repeat_key, pending=None, motion_deadline=None):
         pending = "\x1b"
     while select.select([fd], [], [], 0)[0]:
         # Once a stop is queued, only consume bytes that are already available.
-        deadline = time.monotonic() if pending in (" ", "s") else motion_deadline
+        deadline = time.monotonic() if pending == " " else motion_deadline
         key = keys.read_from(fd, repeat_key, deadline)
         if key == keys.exit_key:
             return key
         keys.clean_arrow = False  # A queued arrow prefix must stay stale.
-        if key == "s":
-            pending = "s"
-        elif pending == "s":
-            continue
-        elif key in ("k", "K", " "):
+        # A queued s can stop the current gait but cannot request a handoff.
+        if key in ("k", "K", " ", "s"):
             pending = " "
         elif pending != " ":
             if key != repeat_key:
@@ -330,8 +325,9 @@ def show(message, prefix=""):
 def interact(controller, *, live=False):
     fd = sys.stdin.fileno()
     keys = TerminalKeys()
+    b0 = live and not controller.mujoco and controller.stair_factory is not None
     if not controller.mujoco:
-        keys.commands += b"sb"
+        keys.commands += b"sb" if b0 else b"s"
     prefix = "[모의] "
     if live:
         prefix = "[MuJoCo] " if controller.mujoco else "[실기체] "
@@ -343,7 +339,9 @@ def interact(controller, *, live=False):
     def cancel_requested():
         nonlocal pending
         # A repeat during GetFsmId may renew this direction. A stop takes priority.
-        pending = poll_queued(fd, keys, key, pending, controller.active_input_deadline)
+        # Neither a held mode key nor a second Enter may cross a handoff.
+        repeat = key if not b0 or key in VELOCITY else None
+        pending = poll_queued(fd, keys, repeat, pending, controller.active_input_deadline)
         return pending is not None and pending != key
 
     def request_exit(_signum, _frame):
@@ -354,10 +352,15 @@ def interact(controller, *, live=False):
     help_text = mode_menu(controller.modes, controller.mujoco) + KEY_HELP
     extra_help = EXTRA_HELP
     if not controller.mujoco:
-        help_text += "\ns 계단 앞 정지·이동 입력 잠금 (B0 구동 없음) · b → Enter 평지 입력 복귀"
-        if controller.stair_factory:
-            help_text += ("\n501에서 s · B0 실시간 계단 모드 (무기록·모터 출력 없음) · 내장 보행기 유지"
-                          "\n정지 목표 검사 후 Enter → 새 i/↑ 가상 전진 · k/Space 계산 중단 · f 상태")
+        if b0:
+            help_text += ("\nB0 거치대 지지 시험용 · 자립 보행 미검증 · 물리 조종기 필수"
+                          "\nFSM 501에서 s · 내장 보행 정지 후 B0 전환 요청"
+                          "\n준비 안내가 나오면 이동 키를 놓고 표준 직립 확인 후 Enter로 모터 제어권 인계"
+                          "\n인계 확인 후 새 i/↑ 입력으로만 전진 · 다른 방향 미지원 · 자동 출발 없음"
+                          "\nB0에서 k/Space 전진 정지·관절 위치 유지 · f 상태 · 정지 후 b 또는 8 → Enter로 FSM 501 복귀 요청"
+                          "\nB0에서 Ctrl+C는 관절 목표 전송을 종료합니다. 균형은 자동 복구되지 않습니다.")
+        else:
+            help_text += "\ns 정지"
         help_text += "\n속도 요청 수락은 보행 서비스의 응답입니다. 실제 발걸음과 회전은 현장에서 확인하세요."
         extra_help += "\n!/@/#/$ Run(801/802) 속도 상한 0/1/2/3"
     if controller.timed_velocity:
@@ -398,6 +401,9 @@ def interact(controller, *, live=False):
                                             cancel_requested=cancel_requested)
                 if controller.exit_requested:
                     break
+                if b0 and controller.in_s_mode and controller.moving_key is None and key in ("s", "f"):
+                    from g1stairs.camera import keepalive
+                    message = "\n".join(filter(None, (message, keepalive.describe(keepalive.status()))))
                 pending = poll_queued(fd, keys, controller.moving_key, pending, controller.active_input_deadline)
                 received_at = started  # An input waiting after the RPC may be this old.
                 show(message, prefix)
@@ -446,7 +452,7 @@ def main(argv=None):
     # Dispatch before the live session lock, DDS discovery or any SDK client.
     if args.operation in ("up", "down"):
         if not mujoco:
-            parser.error("B0 보행은 실기체에서 차단됩니다. GPU 텔레옵의 s 키는 501에서 정지·잠금 후 B0 목표만 계산합니다.")
+            parser.error("--stairs는 로컬 MuJoCo 전용입니다.")
         if (args.run_fsm is not None or args.straight_speed is not None or args.timed_velocity
                 or args.waist_3dof or args.interface != "lo" or args.domain or args.service != "auto"):
             parser.error("계단 모드는 --stair-start만 함께 사용할 수 있습니다.")

@@ -1,5 +1,5 @@
 # Author: Codex (IIC)
-"""One local, non-publishing B0 process per confirmed 501 stop. No DDS imports."""
+"""One worker per operator request. Keep C++ and Python DDS in separate processes."""
 import os
 from pathlib import Path
 import signal
@@ -29,29 +29,48 @@ class StairSession:
         except BaseException:
             self.sock.close()
             raise
-        self.ready = self.armed = False
+        self.phase = "preparing"
         self.deadline = 0.
-        self.status = "CUDA 초기화 · D435i 및 FSM 501 정적 상태 확인 중"
+        self.status = "CUDA · D435i · 관절 · 몸통 IMU 확인 중"
         self.timeout = time.monotonic() + 35.
         self.closing = None
 
-    def forward(self, received_at):
+    def owner(self, now):
+        if self.phase not in ("entering", "starting", "active"):
+            raise RuntimeError("B0 제어권 확인 순서 오류")
+        self.sock.send(f"owner {now+1.}".encode("ascii"))
+        if self.phase == "entering":
+            self.phase = "starting"
+
+    def forward(self, received_at, speed):
         now = time.monotonic()
-        if not self.armed or self.closing is not None:
+        if self.phase != "active" or not 0 <= now-received_at < 1.:
+            raise RuntimeError("전진 입력 만료 또는 인계 미확인")
+        if self.deadline and received_at+1. <= self.deadline:
             return
-        if not 0 <= now-received_at < 1. or (self.deadline and now >= self.deadline):
-            raise RuntimeError("전진 입력 만료")
         self.deadline = received_at + 1.
-        self.sock.send(f"i {self.deadline}".encode("ascii"))
+        self.sock.send(f"i {self.deadline} {speed}".encode("ascii"))
+
+    def hold(self):
+        self.deadline = 0.
+        self.sock.send(b"k")
+
+    def release(self):
+        self.deadline = 0.
+        self.sock.send(b"return")
+        self.phase = "releasing"
+
+    def revoke(self):
+        try:
+            self.sock.send(b"revoke")
+        except OSError:
+            pass
 
     def stop(self):
-        # Closing this endpoint cancels the worker even on terminal loss.
         if self.closing is None:
             self.closing = time.monotonic()
-            self.ready = self.armed = False
             self.deadline = 0.
             self.sock.close()
-            self.status = "종료 중"
 
     def _kill(self):
         # The worker owns a new session, including any in-flight CUDA compiler.
@@ -70,12 +89,10 @@ class StairSession:
             self.process.wait(timeout=2.)
 
     def poll(self):
-        """Return (finished, new operator message). Never wait on camera or GPU."""
+        """Consume worker acknowledgements without waiting on the camera or GPU."""
+        if self.phase == "returning":
+            return None  # The release acknowledgement was the last worker event.
         now = time.monotonic()
-        if self.closing is not None:
-            if now-self.closing > 2.:
-                self._kill()
-            return self.process.poll() is not None, None
         note = None
         while True:
             try:
@@ -87,10 +104,19 @@ class StairSession:
             state = packet.decode("utf8")
             if state.startswith("error "):
                 raise RuntimeError(state[6:])
-            if state == "ready" and not self.ready:
-                self.ready = True
-                self.status = "정지 목표 계산 중"
-                note = "B0 정지 목표 검사 통과 · Enter 후 새 i/↑로 가상 전진 · 기체 제어는 내장 501"
+            if state == "ready" and self.phase == "preparing":
+                self.phase = "ready"
+                note = ("B0 준비 완료 · 거치대 지지, 표준 직립, 온도·배터리와 물리 조종기 확인 후 "
+                        "Enter로 실제 모터 제어권 인계 · Esc 취소")
+            elif state == "active" and self.phase == "starting":
+                self.phase = "active"
+                note = "B0 모터 목표 송신 시작 · FSM=1000 · 새 i/↑ 전진 · k/Space 관절 위치 유지"
+            elif state == "released" and self.phase == "releasing":
+                self.phase = "released"
+                return None
+            elif state == "unstable" and self.phase == "releasing":
+                self.phase = "active"
+                note = "기체 정지 미확인 · B0 유지 · 복귀하려면 표준 직립에서 b → Enter"
             elif state.startswith("status "):
                 self.status = state[7:]
             else:
@@ -99,5 +125,6 @@ class StairSession:
         if self.process.poll() is not None or now >= self.timeout:
             raise RuntimeError("B0 응답 중단")
         if self.deadline and now >= self.deadline:
-            raise RuntimeError("전진 입력 1초 만료")
-        return False, note
+            self.hold()
+            note = "전진 입력 만료 · B0 관절 위치 유지 요청"
+        return note

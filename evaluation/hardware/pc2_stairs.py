@@ -26,7 +26,7 @@ from g1_teleop import stair_sensors
 from g1_teleop.stair_sensors import TORSO, depth_pixels
 from g1stairs.camera import realsense
 from g1stairs.monitoring.telemetry import Receiver, subscribe
-from stop_balance import ankle_torque, damp_retraction, equivalent_rest_target
+from stop_balance import READY_TICKS, ankle_torque, damp_retraction, equivalent_rest_target
 
 BUNDLE = Path("/workspace/runs/gpu1_u346_f200_settled_20261229.tar")
 BUNDLE_SHA = "6e2f727f29c0f4e382c78951b035391d698283329cbc1b9bcf3fce03aa0bd48c"
@@ -337,15 +337,24 @@ class Depth:
         with self.lock:
             self.queue.append((now[0], z))
 
-    def image_at(self, now):
+    def image_at(self, now, *, diagnostic=False):
         require(self.error is None, self.error)
         with self.lock:
             frame = next((x for x in reversed(self.queue) if x[0] <= now-LAG_NS), None)
+            # Match b0_replay.frames at startup, before a full policy period exists.
+            if diagnostic and frame is None and self.queue and self.queue[0][0] <= now:
+                frame = self.queue[0]
         if frame is None:
             return None
         at, z = frame
-        require(now-at <= MAX_AGE, "USB 깊이 40 ms 초과")
+        if not diagnostic:
+            require(now-at <= MAX_AGE, "USB 깊이 40 ms 초과")
         return at, self.normalize(z[None], self.meta["depth_scale_m"])[0]
+
+    def check_stream(self, now):
+        # Policy input is deliberately delayed by 20 ms and held over four
+        # 5 ms PD ticks. Check the age of the stream independently of that lag.
+        require(self.last is not None and now-self.last[0] <= MAX_AGE, "USB 깊이 수신 중단")
 
     def collect(self, continuous=False):
         try:
@@ -361,26 +370,66 @@ class Depth:
 
 
 @contextmanager
+def depth_stream(normalize, continuous):
+    depth = Depth(normalize)
+    worker = threading.Thread(target=depth.collect, args=(continuous,), daemon=True)
+    worker.start()
+    try:
+        yield depth
+    finally:
+        depth.stop.set()
+        worker.join(timeout=1.5)
+        require(not worker.is_alive(), "USB 종료 미확인")
+
+
+@contextmanager
 def sensors(interface, domain, normalize=normalized, *, continuous=False):
     from unitree_sdk2py.core.channel import ChannelSubscriber
     from unitree_sdk2py.idl.unitree_hg.msg.dds_ import IMUState_
     from unitree_sdk2py.utils.crc import CRC
 
+    # The first SDK import can exceed the 40 ms depth age limit. Load it
+    # before subscribing, including when another process owns the camera.
+    realsense._sdk()
     crc = CRC()
-    low, imu, depth = Receiver(0), Receiver(0), Depth(normalize)
+    low, imu = Receiver(0), Receiver(0)
     with subscribe(interface, domain, low):
         reader = ChannelSubscriber(TORSO, IMUState_)
         reader.Init(imu.on_sample, 0)
-        worker = threading.Thread(target=depth.collect, args=(continuous,), daemon=True)
         try:
-            worker.start()
-            yield low, imu, depth, crc
+            with depth_stream(normalize, continuous) as depth:
+                yield low, imu, depth, crc
         finally:
-            depth.stop.set()
             reader.Close()
-            if worker.is_alive():
-                worker.join(timeout=1.5)
-            require(not worker.is_alive(), "USB 종료 미확인")
+
+
+def live_monitor(policy, interface, domain, prior):
+    """Keep high-frequency DDS callbacks off the diagnostic inference thread."""
+    try:
+        import _g1_observe as observer
+    except ModuleNotFoundError as error:
+        if error.name != "_g1_observe":
+            raise
+        with sensors(interface, domain, policy.normalize) as sources:
+            report = monitor(policy, *sources, prior=prior)
+        return dict(report, state_reader="sdk2_python")
+    realsense._sdk()
+    handle = observer.subscribe(domain, interface)
+    try:
+        with depth_stream(policy.normalize, False) as depth:
+            report = _loop(Shadow(policy, prior), None, None, depth, None, time.monotonic_ns,
+                           time.sleep, read_pair=lambda: observer.snapshot(handle))
+        return dict(report, state_reader="sdk2_cpp")
+    finally:
+        del handle
+
+
+def unpack_observation(payload):
+    """The native reader has checked HG CRC, mode, temperatures and finite values."""
+    data = np.frombuffer(payload, dtype=np.float32)
+    require(data.size == 94, "SDK2 관절·IMU 배열 크기 오류")
+    data = data.astype(float)
+    return data[:29], data[29:58], data[58:87], data[87:91], data[91:]
 
 
 def values(state, imu, crc):
@@ -416,49 +465,62 @@ class StairController:
         self.first = self.goal = None
         self.peak_pd = 0.
         self.order = np.argsort(policy.sdk)
+        self.held = None
+        self.stationary = 0
+        self.can_return = False
 
     def limit(self, ratio, label):
         j = int(np.argmax(ratio))
         if not np.isfinite(ratio[j]) or ratio[j] > 1.:
             raise ValueError(f"{label} · {self.p.names[j]} · {ratio[j]:.3f}배")
 
-    def observe(self, q, dq, tau, quat, gyro, image, command):
+    def observe(self, q, dq, tau, quat, gyro, image, command, *, owned, speed):
         p = self.p
         measured(p, q, dq, tau, quat, gyro)
         x, v = q[p.sdk], dq[p.sdk]
-        # During the hold and up to the first forward decision these are the
-        # existing simulation rest references. Neither establishes foot contact.
-        if command == "hold" or not self.forward_steps:
+        forward = command == "forward"
+        # The supported stop latches actual joint positions. Feeding a zero
+        # speed through a locomotion actor is not a brake.
+        stationary = abs(v).max() <= .30 and np.linalg.norm(gyro) <= .08
+        if not owned or (forward and not self.forward_steps):
             self.limit(abs(v)/.30, "정지 중 관절 속도 초과")
-            spin = np.linalg.norm(gyro)
-            if spin > .08:
-                raise ValueError(f"정지 중 몸통 각속도 초과 · {spin/.08:.3f}배")
+            if not stationary:
+                raise ValueError("정지 중 몸통 각속도 초과")
+        self.stationary = self.stationary + 1 if stationary and not forward else 0
+        self.can_return = self.stationary >= READY_TICKS
+        if owned and not forward and self.held is None:
+            self.held = x.copy()
+            self.forward_steps = 0
+        elif forward:
+            self.held = None
         goal = self.goal
         if image is not None:
             check_depth(image)
-            forward = command == "forward"
             if not forward:
                 self.forward_steps = 0
             if not self.forward_steps:
                 self.first = image.mean()
             previous = None if self.forward_steps else load_history(p, x, v, tau)
-            target = p.step(q, dq, quat, gyro, image, self.first, .5 if forward else 0.,
+            target = p.step(q, dq, quat, gyro, image, self.first, speed if forward else 0.,
                             self.forward_steps*.02, previous_goal=previous)
             self.decisions += 1
             self.forward_steps += int(forward)
             if self.decisions <= 50:
                 return None
-            goal = damp_retraction(target, x, v)
-            bad = (~np.isfinite(goal) | (goal < p.lower) | (goal > p.upper)
-                   | (goal < p.urdf[:, 0]) | (goal > p.urdf[:, 1]))
-            if bad.any():
-                raise ValueError(f"가상 목표각 범위 이탈 · {p.names[int(bad.argmax())]}")
-            if self.goal is None or self.forward_steps == 1:
-                self.limit(abs(goal-x)/(.02*p.speed), "첫 자세 차이 20 ms 이동각 초과")
-            if self.goal is not None:
-                self.limit(abs(goal-self.goal)/(.02*p.speed), "목표 변화 20 ms 이동각 초과")
+            if self.held is None:
+                goal = damp_retraction(target, x, v)
+        if self.held is not None:
+            goal = self.held
         if goal is None:
             return None
+        bad = (~np.isfinite(goal) | (goal < p.lower) | (goal > p.upper)
+               | (goal < p.urdf[:, 0]) | (goal > p.urdf[:, 1]))
+        if bad.any():
+            raise ValueError(f"목표각 범위 이탈 · {p.names[int(bad.argmax())]}")
+        if self.goal is None or (image is not None and self.forward_steps == 1):
+            self.limit(abs(goal-x)/(.02*p.speed), "첫 자세 차이 20 ms 이동각 초과")
+        if self.goal is not None:
+            self.limit(abs(goal-self.goal)/(.02*p.speed), "목표 변화 20 ms 이동각 초과")
         extra, ratio = virtual_pd(p, x, v, goal)
         self.limit(ratio, "가상 PD 토크 상한 초과")
         self.peak_pd = max(self.peak_pd, float(ratio.max()))
@@ -477,8 +539,10 @@ def monitor(policy, low, imu, depth, crc, clock=time.monotonic_ns, wait=time.sle
     return _loop(Shadow(policy, prior), low, imu, depth, crc, clock, wait)
 
 
-def _loop(shadow, low, imu, depth, crc, clock, wait, link=None):
+def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=None):
     ready, last = False, None
+    diagnostic = link is None
+    require(diagnostic or read_pair is None, "진단 전용 수신기는 모터 제어에 사용할 수 없음")
     start = clock()
     while True:
         if link is not None:
@@ -487,7 +551,9 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None):
                 return None
             require(command == "hold", "준비 전 이동 입력")
         require(depth.error is None, depth.error)
-        if low.snapshot()[0] and imu.snapshot()[0] and depth.image_at(clock()) is not None:
+        received = (read_pair() is not None if read_pair is not None
+                    else low.snapshot()[0] and imu.snapshot()[0])
+        if received and depth.image_at(clock(), diagnostic=diagnostic) is not None:
             break
         require(clock()-start < 5_000_000_000, "USB·LowState·몸통 IMU 동시 수신 실패")
         wait(.005)
@@ -498,6 +564,8 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None):
     repeated_imu = repeated_frame = 0
     ages, costs, state_ages = (deque(maxlen=400) for _ in range(3))
     late = repeats = 0
+    overruns = 0
+    max_elapsed = max_depth = max_policy = max_state = max_wake = 0
     progress_due = origin + 1_000_000_000
     for tick in (range(400) if link is None else count()):
         due = origin + tick*PERIOD_NS
@@ -510,24 +578,34 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None):
                 return last
             require(command == "hold" or (ready and command == "forward"), "준비 전 또는 잘못된 이동 입력")
         require(depth.error is None, depth.error)
-        low_item, imu_item = low.snapshot()[0], imu.snapshot()[0]
-        require(low_item is not None and imu_item is not None, "관절 또는 IMU 누락")
+        started = clock()
+        if read_pair is None:
+            low_item, imu_item = low.snapshot()[0], imu.snapshot()[0]
+            require(low_item is not None and imu_item is not None, "관절 또는 IMU 누락")
+            t, msg = low_item
+            u, torso = imu_item
+            current = (t, msg.tick, msg.crc)
+        else:
+            pair = read_pair()
+            require(pair is not None, "관절 또는 IMU 누락")
+            t, u, seq, checksum, payload = pair
+            current = (t, seq, checksum)
         now = clock()
-        require(0 <= now-due < LAG_NS, "실시간 처리 지연 20 ms 이상")
-        t, msg = low_item
-        u, torso = imu_item
-        require(0 <= now-t <= MAX_AGE and 0 <= now-u <= MAX_AGE, "관절 또는 IMU 수신 지연")
+        require(now >= max(due, t, u), "처리 또는 센서 시각 역전")
+        if not diagnostic:
+            require(now-due < LAG_NS, "실시간 처리 지연 20 ms 이상")
+            require(now-t <= MAX_AGE and now-u <= MAX_AGE, "관절 또는 IMU 수신 지연")
         # Distinct CRC-checked samples can share a firmware tick. Never refresh
         # its age until tick advances, or accept a replay with a new timestamp.
-        current = (t, msg.tick, msg.crc)
-        if previous is None or msg.tick > previous[1]:
+        if previous is None or current[1] > previous[1]:
             require(previous is None or t > previous[0], "LowState 시각 역전")
             tick_start = t
         elif current != previous:
-            require(t > previous[0] and msg.tick == previous[1] and msg.crc != previous[2],
+            require(t > previous[0] and current[1] == previous[1] and current[2] != previous[2],
                     "LowState 시각 또는 tick 역전·중복")
             shared_ticks += 1
-        require(now-tick_start <= MAX_AGE, "LowState tick 갱신 지연")
+        if not diagnostic:
+            require(now-tick_start <= MAX_AGE, "LowState tick 갱신 지연")
         state_ages.append(((now-tick_start)/1.e6, (now-u)/1.e6))
         require(previous_imu is None or u >= previous_imu, "IMU 수신 시각 역전")
         repeats += int(previous == current)
@@ -535,28 +613,48 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None):
         previous, previous_imu = current, u
         image = None
         if tick % 4 == 0:
-            frame = depth.image_at(now)
+            # Sample the diagnostic history on the same 50 Hz clock as replay.
+            sample_at = due if diagnostic else now
+            frame = depth.image_at(sample_at, diagnostic=diagnostic)
             require(frame is not None, "지연된 깊이 프레임 없음")
             at, image = frame
-            require(LAG_NS <= now-at <= MAX_AGE and (previous_frame is None or at >= previous_frame),
-                    "영상 시각 또는 지연 오류")
+            min_age = 0 if diagnostic and tick == 0 else LAG_NS
+            require(sample_at-at >= min_age and (previous_frame is None or at >= previous_frame),
+                    "영상 시각 오류")
+            if not diagnostic:
+                require(now-at <= MAX_AGE, "영상 수신 지연")
             repeated_frame += int(previous_frame == at)
             previous_frame = at
             ages.append((now-at)/1.e6)
-        sample = values(msg, torso, crc)
+        after_depth = clock()
+        sample = unpack_observation(payload) if read_pair is not None else values(msg, torso, crc)
+        before_policy = clock()
         if link is None:
             shadow.observe(*sample, image)
         else:
-            candidate = shadow.observe(*sample, image, command)
-            if candidate is not None:
-                link.stage(candidate)
+            candidate = shadow.observe(*sample, image, command, owned=link.owned, speed=link.speed)
         end = clock()
-        costs.append((end-now)/1.e6)
+        costs.append((end-started)/1.e6)
         late += int(end > due+PERIOD_NS)
-        require(end-due < LAG_NS, "단일 주기 처리 지연 20 ms 이상")
+        if diagnostic:
+            overruns += int(end-due >= LAG_NS)
+            max_elapsed = max(max_elapsed, end-due)
+            max_wake = max(max_wake, started-due)
+            max_state = max(max_state, now-started + before_policy-after_depth)
+            max_depth = max(max_depth, after_depth-now)
+            max_policy = max(max_policy, end-before_policy)
         if link is not None:
+            require(end-due < LAG_NS, "단일 주기 처리 지연 20 ms 이상")
             require(depth.error is None, depth.error)
             if candidate is not None:
+                def check_time():
+                    finished = clock()
+                    require(depth.error is None, depth.error)
+                    require(finished-due < LAG_NS, "송신 전 주기 지연 20 ms 이상")
+                    require(finished-min(tick_start, u) <= MAX_AGE, "송신 전 센서 수신 지연")
+                    depth.check_stream(finished)
+
+                link.stage(candidate, msg, command, shadow, check_time)
                 last = candidate
                 if not ready:
                     link.ready()
@@ -565,7 +663,13 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None):
                     link.progress(command, shadow.decisions, shadow.peak_pd)
                     progress_due = end + 1_000_000_000
     require(depth.error is None, depth.error)
+    stale_depth = sum(age > MAX_AGE/1.e6 for age in ages)
+    stale_state = sum(max(pair) > MAX_AGE/1.e6 for pair in state_ages)
     return dict(shadow.summary(), source="PC2_USB_DDS", effort_sampling_hz=200,
+                cycles_at_least_20ms=overruns, depth_over_40ms=stale_depth,
+                state_over_40ms=stale_state, max_due_to_finish_ms=max_elapsed/1.e6,
+                max_wake_delay_ms=max_wake/1.e6, max_state_processing_ms=max_state/1.e6,
+                max_depth_processing_ms=max_depth/1.e6, max_policy_processing_ms=max_policy/1.e6,
                 peak_frame_age_ms=max(ages), min_frame_age_ms=min(ages),
                 max_lowstate_age_ms=max(a for a, b in state_ages),
                 max_torso_imu_age_ms=max(b for a, b in state_ages),
@@ -629,8 +733,7 @@ def main():
             policy = B0(bundle(args.bundle), args.backend)
             check_mapping(policy)
             if args.live:
-                with sensors(args.interface, args.domain, policy.normalize) as args_live:
-                    report = monitor(policy, *args_live, prior=args.prior)
+                report = live_monitor(policy, args.interface, args.domain, args.prior)
             elif args.state:
                 report = recorded(policy, args.state, args.prior)
             else:

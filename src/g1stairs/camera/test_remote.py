@@ -18,6 +18,21 @@ def image(width, height, encoding, data, step, big=False):
 
 
 class RemoteTests(unittest.TestCase):
+    def test_relay_uses_the_active_color_source_without_mixing_calibration(self):
+        with patch(__package__ + ".keepalive.status", return_value={"color_source": "videohub"}):
+            args = SimpleNamespace(color_topic=None, color_info_topic=None)
+            remote._select_color(args)
+            self.assertEqual(args.color_topic, "/g1/unitree_front/color/image_raw")
+            self.assertEqual(args.color_info_topic, "/g1/unitree_front/color/camera_info")
+            custom = SimpleNamespace(color_topic="/a", color_info_topic="/b")
+            remote._select_color(custom)
+            self.assertEqual((custom.color_topic, custom.color_info_topic), ("/a", "/b"))
+        with patch(__package__ + ".keepalive.status", return_value={}):
+            args = SimpleNamespace(color_topic=None, color_info_topic=None)
+            remote._select_color(args)
+            self.assertEqual(args.color_topic, remote.CHANNELS[1].default_topic)
+            self.assertEqual(args.color_info_topic, remote.CHANNELS[3].default_topic)
+
     def test_tty_shows_bgr_pixels_with_padded_rows(self):
         msg = image(2, 1, "bgr8", bytes([255, 0, 0, 0, 0, 255, 84, 19]), 8)
         self.assertEqual(remote.render_image(msg, 2, 1), ".-")

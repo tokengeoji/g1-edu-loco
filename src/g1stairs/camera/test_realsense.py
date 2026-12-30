@@ -46,6 +46,12 @@ def _sdk(*devices):
 
 
 class G1HeadCameraTest(unittest.TestCase):
+    def setUp(self):
+        # Exercise the SDK fixtures even inside a container running the camera owner.
+        direct = patch(__package__ + ".shared_depth.record_if_available", return_value=False)
+        direct.start()
+        self.addCleanup(direct.stop)
+
     def test_probe_distinguishes_model_from_format_and_reports_guide_profile(self):
         guide = _profile(640, 480, 60)
         other = _profile(848, 480, 30)

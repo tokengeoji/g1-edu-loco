@@ -1,5 +1,5 @@
 # Author: Codex (IIC)
-"""Keyboard commands for a G1 high-level LocoClient. All durations are in seconds."""
+"""Operator-selected G1 locomotion and B0 UserCtrl. All durations are in seconds."""
 
 import math
 import time
@@ -118,17 +118,25 @@ class Controller:
         self._blocked_motion = None
         self._blocked_motion_deadline = 0.0
         self.stair_hold = False
-        self._held_gait = None
+        self._handoff = False
         self.stair_factory = None if mujoco else stair_factory
         self.stairs = None
-        self._next_check = 0.
+        self._next_check = self._switch_timeout = 0.
 
     @property
     def moving_key(self):
+        if self.stairs is not None:
+            return "i" if self.stairs.deadline else None
         return self._moving_key
 
     @property
+    def in_s_mode(self):
+        return self.stairs is not None
+
+    @property
     def active_input_deadline(self):
+        if self.stairs is not None:
+            return self.stairs.deadline or None
         return self._motion_deadline if self._moving_key is not None else None
 
     @staticmethod
@@ -170,6 +178,8 @@ class Controller:
             self._moving_key = None
             self._input_count = self._accepted_count = 0
             return f"RPC 오류: {error}. 속도 0 응답도 확인하지 못했습니다: {stop_error}. 조종기를 확인하세요."
+        if self.stair_hold:
+            return f"RPC 오류: {error} · 입력 잠금 유지 · f 상태 확인 후 k 정지 재요청"
         return f"RPC 오류: {error}. 직전 명령을 중단했습니다. 다음 입력에서 기체 상태를 다시 확인합니다."
 
     @property
@@ -187,10 +197,8 @@ class Controller:
 
     def _status(self, current):
         text = f"현재 FSM={display_fsm(current)} · {self.speed_summary()}"
-        if self.stair_hold:
-            text += " · 평지 입력 잠금 · B0 모터 출력 없음"
-            if self.stairs is not None:
-                text += " · " + self.stairs.status
+        if self.stairs is not None:
+            text += f" · B0 {self.stairs.phase} · {self.stairs.status}"
         if self._awaiting_fsm is not None:
             text += f" · 요청한 FSM {self._awaiting_fsm} 진입 미확인"
         return text
@@ -346,99 +354,178 @@ class Controller:
         if type(mode) is not int or mode != 0 or self._fsm() != 501:
             raise RuntimeError("FSM 501 정적 상태 이탈")
 
-    def _abort_stairs(self, reason):
+    def _finish_stairs(self, *, revoke=False):
+        job, self.stairs = self.stairs, None
         self._pending = None
-        if self.stairs is not None:
-            self.stairs.stop()
-        return f"B0 계산 중단 · {reason} · 입력 잠금 유지 · 모터 출력 없음"
+        if job is not None:
+            if revoke:
+                job.revoke()
+            job.close()
+        self._last_stop_at = self.clock()
+
+    def _abort_stairs(self, reason):
+        self._finish_stairs(revoke=True)
+        if self._handoff:
+            return f"B0 송신 중단 · {reason} · 제어권·정지 미확인 · 물리 조종기 확인"
+        return f"B0 전환 실패 · {reason} · 제어권 전환 없음 · s 재시도 또는 b → Enter로 내장 보행 확인"
+
+    def _request_stairs(self, cancel_requested):
+        self._pending = self._blocked_motion = None
+        previous = self._motion_fsm if self._moving_key else None
+        self._moving_key = self._motion_fsm = None
+        self._motion_deadline = 0.
+        self.stair_hold = True
+        if previous is not None:
+            self._stop(force=True)
+        current = self._fsm()
+        if current not in GAIT_IDS:
+            self._handoff = self.stair_hold = current == 1000
+            return f"현재 FSM={current} · 8번 FSM 501에서 s 선택 가능 · 속도 명령 전송 없음"
+        if previous is None:
+            self._stop(force=True)
+        if self.stair_factory is None:
+            self.stair_hold = False
+            return "속도 0 요청 수락 · B0는 GPU 실기 텔레옵에서만 지원"
+        if (current != 501 or previous not in (None, 501) or self._fsm() != 501
+                or self._awaiting_fsm is not None):
+            self.stair_hold = False
+            return "속도 0 요청 수락 · 8번 FSM 501 진입 확인 후 s를 누르세요."
+        if self.exit_requested or (cancel_requested and cancel_requested()):
+            self.stair_hold = False
+            return "B0 선택 취소 · 속도 0 요청 수락"
+        if not all(callable(getattr(self.client, name, None))
+                   for name in ("SwitchToUserCtrl", "SwitchToInternalCtrlLast")):
+            raise RuntimeError("설치된 SDK 바인딩에 사용자 제어 전환 함수 없음")
+        self.stairs = self.stair_factory()
+        return f"s · FSM 501 정지 요청 수락 · B0 {self.stairs.status}"
+
+    def _sync_stairs(self, current, now):
+        job = self.stairs
+        if job.phase in ("preparing", "ready"):
+            if current != 501:
+                raise RuntimeError(f"준비 중 FSM={current}로 변경")
+        elif job.phase == "returning":
+            if current == 501:
+                self._handoff = self.stair_hold = False
+                self._finish_stairs()
+                return "FSM 501 복귀 확인 · 내장 보행 · 새 이동 키 대기"
+            if current != 1000 or now >= self._switch_timeout:
+                raise RuntimeError(f"복귀 미확인 · FSM={current}")
+        elif job.phase == "entering" and current == 501 and now < self._switch_timeout:
+            pass  # RPC acceptance can precede the change in GetFsmId.
+        elif current != 1000:
+            raise RuntimeError(f"사용자 제어 미확인 · FSM={current}")
+        elif job.phase == "released":
+            job.phase = "returning"
+            self._check("SwitchToInternalCtrl(LAST)", self.client.SwitchToInternalCtrlLast())
+            self._switch_timeout = self.clock() + CONFIRM_SECONDS
+            self._next_check = 0.
+            return "내장 보행 복귀 요청 수락 · FSM 501 확인 중"
+        elif job.phase != "releasing":
+            job.owner(now)
+        self._next_check = now + REPEAT_INTERVAL
+
+    def _stair_tick(self):
+        job = self.stairs
+        phase = job.phase
+        note = job.poll()
+        if phase != "active" and job.phase == "active":
+            self._last_stop_at = self.clock()
+        if self.clock() >= self._next_check or job.phase == "released":
+            current = self._fsm()
+            message = self._sync_stairs(current, self.clock())
+            if message:
+                return message
+        return note
 
     def _stair_key(self, key, cancel_requested, received_at):
-        """Manual approach interlock. Never change firmware mode or release control."""
         selected, self._pending = self._pending, None
         self._blocked_motion = None
-        if key in ("s", "k", "K", " "):
-            if self.stairs is not None:
-                self.stairs.stop()
-            # Lock before the RPC. An ambiguous stop must not let tick() renew motion.
-            self.stair_hold = True
-            self._held_gait = None
-            was_moving = self._moving_key is not None
-            self._moving_key = self._motion_fsm = None
-            self._motion_deadline = 0.
-            try:
-                # Never delay cancellation of our own outgoing velocity. When idle,
-                # check ownership before sending anything to the walking service.
-                if not was_moving and self._fsm() not in GAIT_IDS:
-                    return "계단 앞 입력 잠금 · 내장 보행 FSM 미확인 · 속도 명령 전송 없음"
-                self._stop(force=True)
-                current = self._fsm()
-            except Exception as error:
-                return f"계단 앞 입력 잠금 · 정지 또는 FSM 응답 미확인 ({error}) · 물리 조종기 확인 · k 재요청"
-            if current in GAIT_IDS and self._awaiting_fsm is None:
-                self._held_gait = current
-            inspect = ""
-            if self._held_gait is None:
-                inspect = "보행 모드 전환 미확인 · f로 FSM 확인 후 s를 다시 누르세요.\n"
-            elif (key == "s" and current == 501 and self.stair_factory and self.stairs is None
-                  and not self.exit_requested and not (cancel_requested and cancel_requested())):
-                try:
-                    self.stairs = self.stair_factory()
-                    inspect = f"B0 계단 모드 · {self.stairs.status} · 내장 보행기 제어 유지\n"
-                except Exception as exc:
-                    inspect = f"B0 시작 실패 · {exc} · 입력 잠금 유지\n"
-            elif self.stairs is not None:
-                inspect = "B0 계산 중단 · 입력 잠금 유지\n"
-            return (f"계단 앞 입력 잠금 · FSM={current} · 속도 0 요청 수락 · 실제 정지는 별도 확인\n"
-                    f"{inspect}B0 구동 없음 · f 상태 조회 · k 정지 재요청 · b → Enter로 평지 입력 복귀")
+        job = self.stairs
+        stop = key in ("k", "K", " ", "\x1b")
+        enter = key in ("\r", "\n")
         if key == "f":
-            if not hasattr(self.client, "GetFsmMode"):
-                return self._status(self._fsm())
-            from .status import status_details
             current = self._fsm()
-            if self.stairs is not None and current != 501:
-                self.stairs.stop()
-            return self._status(current) + "\n" + status_details(self.client)
-        if self.stairs is not None and key not in ("b", "\r", "\n"):
-            if key == "i" and self.stairs.armed:
+            if job is not None:
+                note = self._sync_stairs(current, self.clock())
+                if note:
+                    return note
+            return self._status(current)
+        if job is None:
+            if not self._handoff and (key == "s" or stop):
+                if key == "s":
+                    return self._request_stairs(cancel_requested)
+                current = self._fsm()
+                if current in GAIT_IDS:
+                    self._stop(force=True)
+                    self.stair_hold = False
+                    return "속도 0 요청 수락 · 내장 보행"
+            if key in ("b", "8"):
+                self._pending = "b"
+                self._confirm_deadline = self.clock() + CONFIRM_SECONDS
+                return "내장 보행 확인 · 4초 안에 Enter"
+            if enter and selected == "b" and self.clock() < self._confirm_deadline:
+                self._static_501()
+                self._handoff = self.stair_hold = False
+                self._last_stop_at = self.clock()
+                return "FSM 501 확인 · 내장 보행 · 새 이동 키 대기"
+            return "B0 미동작 · f 상태 확인 · 내장 보행 복귀 후 b → Enter"
+        if job.phase in ("preparing", "ready"):
+            if stop or key in ("8", "b"):
+                self._finish_stairs()
+                self.stair_hold = False
+                return "B0 선택 취소 · 제어권 전환 없음"
+            if enter and job.phase == "ready":
+                self._static_501()
+                job.poll()
                 if self.exit_requested or (cancel_requested and cancel_requested()):
-                    return self._abort_stairs("전진 입력 취소")
-                first = not self.stairs.deadline
-                self.stairs.forward(self.clock() if received_at is None else received_at)
-                return "B0 가상 전진 · 모터 출력 없음" if first else None
-            if key == "\x1b" or self.stairs.deadline:
-                return self._abort_stairs("다른 키 입력")
-        if key == "b":
-            if self.stairs is not None:
-                self.stairs.stop()
+                    return "인계 취소 · 정지 상태에서 Enter로 다시 요청"
+                self._handoff = True
+                job.phase = "entering"
+                self._check("SwitchToUserCtrl", self.client.SwitchToUserCtrl())
+                self._switch_timeout = self.clock() + CONFIRM_SECONDS
+                self._next_check = 0.
+                return "B0 인계 요청 수락 · FSM 1000 확인 중"
+            return "B0 준비 중 · 준비 완료 후 Enter" if job.phase == "preparing" else "B0 준비 완료 · Enter로 인계"
+        if job.phase != "active":
+            return "B0 제어권 전환 확인 중 · 이동 요청 없음"
+        if key in ("b", "8"):
+            job.hold()
             if selected != "b":
                 self._confirm_deadline = self.clock() + CONFIRM_SECONDS
             self._pending = "b"
-            return "계단 앞 입력 잠금 해제 · 평지 확보 후 4초 안에 Enter · 이동 명령 없음"
-        if key in ("\r", "\n") and self.stairs is not None:
-            job = self.stairs
-            if selected == "b":
-                if not job.poll()[0]:
-                    return "B0 종료 중 · 입력 잠금 유지 · 종료 후 b → Enter"
-                self.stairs = None
-            elif not job.ready or job.armed:
-                return "B0 상태는 f로 확인 · 평지 입력 잠금 유지"
-            else:
-                self._static_501()
+            return "표준 직립·정지 확인 후 4초 안에 Enter로 내장 보행 복귀"
+        if selected == "b" and enter:
+            if (self.clock() >= self._confirm_deadline or (cancel_requested and cancel_requested())
+                    or self.exit_requested):
+                return "복귀 취소 · B0 유지"
+            job.release()
+            return "B0 정지 상태 확인 중"
+        if key == "i" and selected is None:
+            received = self.clock() if received_at is None else received_at
+            if self._last_stop_at is not None and received < self._last_stop_at:
+                return "전진 입력 만료 · 인계 또는 정지 후 새 키 대기"
+            if self.exit_requested or (cancel_requested and cancel_requested()):
+                job.hold()
+                return "전진 취소"
+            first = not job.deadline
+            if self.clock() >= self._next_check:
+                self._sync_stairs(self._fsm(), self.clock())
                 if self.exit_requested or (cancel_requested and cancel_requested()):
-                    return self._abort_stairs("입력 취소")
-                job.armed = True
-                return "B0 가상 전진 선택 · 새 i/↑ 대기 · 모터 출력 없음"
-        if key in ("\r", "\n") and selected == "b":
-            if (self._held_gait is None or self.clock() >= self._confirm_deadline
-                    or self._fsm() != self._held_gait or self._awaiting_fsm is not None
-                    or (cancel_requested is not None and cancel_requested())
-                    or self.clock() >= self._confirm_deadline):
-                return "요청 취소 · 잠금 유지 · f 상태 확인 후 k 정지 재요청"
-            self.stair_hold = False
-            self._held_gait = None
-            self._last_stop_at = self.clock()
-            return "평지 입력 복귀 · 자동 이동 없음 · 새 이동 키 대기"
-        return "계단 앞 입력 잠금 유지 · B0 구동 없음 · b → Enter로 평지 입력 복귀"
+                    job.hold()
+                    return "전진 취소"
+            if not 0 <= self.clock()-received < PULSE_SECONDS:
+                job.hold()
+                return "전진 입력 만료"
+            job.forward(received, self.effective_straight_speed)
+            return f"B0 전진 입력 {self.effective_straight_speed:.3f} m/s" if first else None
+        if key in SPEED_FACTORS or key in ("+", "-", "="):
+            return self._adjust_speed(key)
+        job.hold()
+        self._last_stop_at = self.clock()
+        if stop:
+            return "B0 전진 중단 · 관절 위치 유지 요청"
+        return "B0는 전진만 지원 · 관절 위치 유지 요청 · b 또는 8 → Enter로 내장 보행 복귀"
 
     def handle(self, key, *, received_at=None, cancel_requested=None):
         """Dispatch a single operator event. Never renew a command from an expired input."""
@@ -461,7 +548,8 @@ class Controller:
             if key in (" ", "k", "K"):
                 return "속도 0 요청 수락." + self._stop(force=True)
             if key == "f":
-                return self._status(self._fsm())
+                current = self._fsm()
+                return self._status(current)
             if self.mujoco and ((key in MODES and key not in self.modes) or key in SPEED_LIMITS):
                 self._stop()
                 if key in MODES:
@@ -503,13 +591,7 @@ class Controller:
         now = self.clock()
         if self.stairs is not None:
             try:
-                done, note = self.stairs.poll()
-                if done:
-                    self.stairs = None
-                    return "B0 종료 · 입력 잠금 유지 · b → Enter 평지 복귀"
-                if self.stairs.ready and now >= self._next_check and not input_waiting():
-                    self._static_501()
-                    self._next_check = self.clock() + .5
+                note = self._stair_tick()
                 if note:
                     return note
             except Exception as exc:
@@ -517,7 +599,7 @@ class Controller:
         if self._pending is not None and now >= self._confirm_deadline:
             self._pending = None
             if self.stair_hold:
-                return "확인 시간 만료 · 잠금 유지 · b → Enter 평지 복귀"
+                return "복귀 확인 시간 만료 · b → Enter로 다시 요청"
             return "모드 선택 시간이 지났습니다."
         if self.exit_requested or not self._moving_key:
             return None
@@ -532,14 +614,11 @@ class Controller:
         return None
 
     def close(self, *, force_stop=False):
-        job, self.stairs = self.stairs, None
-        if job is not None:
-            job.stop()
-        try:
-            return self._close_motion(force_stop)
-        finally:
-            if job is not None:
-                job.close()
+        if self.stairs is not None:
+            self._finish_stairs()
+        if self._handoff:
+            return "B0 송신 종료 · 내장 제어 복귀·정지 미확인 · 물리 조종기 확인"
+        return self._close_motion(force_stop)
 
     def _close_motion(self, force_stop):
         self._pending = self._awaiting_fsm = None

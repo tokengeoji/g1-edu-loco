@@ -69,6 +69,7 @@ def capture(interface, domain, crc):
     from unitree_sdk2py.idl.unitree_hg.msg.dds_ import IMUState_
     from unitree_sdk2py.idl.unitree_go.msg.dds_ import SportModeState_
 
+    rs = realsense._sdk()
     low, torso, odom = (Receiver(capacity=0) for _ in range(3))
     meta = dict(source="G1 USB D435i + DDS", joint_order=list(JOINT_NAMES), imu=TORSO)
     samples, pixels = [], None
@@ -79,7 +80,7 @@ def capture(interface, domain, crc):
         meta["received"] += 1
         states = [stream.snapshot()[0] for stream in (low, torso, odom)]
         if pixels is None:
-            pixels = depth_pixels(meta["intrinsics"], realsense._sdk())
+            pixels = depth_pixels(meta["intrinsics"], rs)
         if any(s is None for s in states):
             return
         check_entry_state(states[0][1], crc)

@@ -59,6 +59,73 @@ class KeyboardInputTests(unittest.TestCase):
         self.assertEqual(keys.read(b"\x1b[A" * 3, repeat_key="i"), "i")
         self.assertEqual(keys.read(b"\x1b[A" * 3, repeat_key=","), "\x1b")
 
+    def test_only_a_single_fresh_lowercase_s_can_request_b0(self):
+        keys = cli.TerminalKeys()
+        keys.commands += b"sb"
+        self.assertEqual(keys.read(b"s"), "s")
+        self.assertEqual(keys.read(b"S"), "\x1b")
+        for data in (b"is", b"si", b"ss", b"iSi", b"s\r", b"s\x1b[A", b"\x1b[As"):
+            self.assertEqual(keys.read(data, "i"), " ", data)
+        self.assertEqual(keys.read(b"i\x04s", "i"), keys.exit_key)
+        self.assertEqual(keys.read(b"\x1b[200~s\r\x1b[201~"), "\x1b")
+        with patch.object(cli.select, "select", side_effect=[([91], [], [])] * 3 + [([], [], [])]), \
+                patch.object(cli.os, "read", side_effect=[b"i", b"s", b"ii"]):
+            self.assertEqual(cli.poll_queued(91, keys, "i"), " ")
+
+    def test_gpu_handoff_discards_motion_during_startup_and_transfer(self):
+        controller = Mock(modes=cli.MODES, mujoco=False, stair_factory=Mock(), timed_velocity=False,
+                          exit_requested=False, moving_key=None, active_input_deadline=None, in_s_mode=False)
+        controller.speed_summary.return_value = ""
+        controller.close.return_value = ""
+        fresh = iter([b"S", b"i", b"s", b"\r", b"\r", b"\x1b[A", b"f", b"k", b"f", b"b", b"\x04"])
+        queued = []
+        transferring = False
+        handled = []
+
+        def handle(key, *, received_at, cancel_requested):
+            nonlocal transferring
+            handled.append(key)
+            if key == "s":
+                controller.in_s_mode = True
+                controller.moving_key = None
+                queued.extend([b"i", b"ii"])
+            elif key == "\r":
+                if handled.count("\r") == 1:
+                    queued.append(b"\r")  # A repeated Enter cannot confirm a second phase.
+                    self.assertTrue(cancel_requested())
+                else:
+                    transferring = True
+            elif key == "i":
+                controller.moving_key = "i"
+            elif key == "k":
+                controller.moving_key = None
+
+        def tick(_input_waiting):
+            nonlocal transferring
+            if transferring:
+                transferring = False
+                queued.extend([b"i", b"\x1b[A", b"\r"])
+                return "인계 확인"
+
+        def select_ready(readers, _writers, _errors, timeout):
+            return (readers if timeout or queued else [], [], [])
+
+        controller.handle.side_effect = handle
+        controller.tick.side_effect = tick
+        with patch.object(cli.sys, "stdin"), contextlib.redirect_stdout(io.StringIO()) as output, \
+                patch.object(cli, "keyboard_terminal", return_value=contextlib.nullcontext()), \
+                patch.object(cli.select, "select", side_effect=select_ready), \
+                patch.object(cli.os, "read", side_effect=lambda *_: queued.pop(0) if queued else next(fresh)), \
+                patch("g1stairs.camera.keepalive.status", return_value={"error": "offline"}) as status:
+            cli.interact(controller, live=True)
+        self.assertEqual(handled, ["\x1b", "i", "s", "\x1b", "\r", "\x1b", "\r", "\x1b",
+                                   "i", "f", "k", "f", "b"])
+        self.assertEqual(status.call_count, 2)  # Entry and idle status only.
+        self.assertIn("거치대 지지 시험용", output.getvalue())
+        self.assertIn("FSM 501에서 s", output.getvalue())
+        self.assertIn("i/↑", output.getvalue())
+        self.assertNotIn("Shift+S", output.getvalue())
+
     def test_queued_repeats_coalesce_and_never_override_stops(self):
         def drain(events):
             read_ready = [([91], [], [])] * len(events) + [([], [], [])]
@@ -104,6 +171,16 @@ class KeyboardInputTests(unittest.TestCase):
 
 
 class DiscoveryTests(unittest.TestCase):
+    def test_stairs_flag_is_simulator_only_even_in_gpu_image(self):
+        with patch.dict(os.environ, G1_TELEOP_TARGET="real", G1_B0_BACKEND="cuda"), \
+                contextlib.redirect_stderr(io.StringIO()) as errors, \
+                patch.object(cli, "connect") as connect, patch.object(cli, "live_session_lock") as lock:
+            with self.assertRaises(SystemExit):
+                cli.main(["--stairs", "up"])
+        self.assertIn("--stairs는 로컬 MuJoCo 전용", errors.getvalue())
+        connect.assert_not_called()
+        lock.assert_not_called()
+
     @patch.object(cli.time, "sleep")
     def test_auto_uses_only_fsm_reads_and_binds_one_service(self, _sleep):
         sport = Mock()
@@ -377,20 +454,20 @@ raise SystemExit(cli.main(["--dry-run"]))
         os.write(self.master, b"\x04")
         self.assert_restored()
 
-    def test_keyboard_stair_lock_only_resumes_after_fresh_input(self):
-        self.start()
+    def test_offline_s_only_stops_and_does_not_change_regular_gait(self):
+        startup = self.start().decode()
+        self.assertNotIn("B0", startup)
+        self.assertNotIn("Shift+S", startup)
         os.write(self.master, b"i")
-        self.await_output("[모의] Move(0.3, 0.0, 0.0)")
+        self.await_output("Move(7105) 수락")
         os.write(self.master, b"s")
-        self.assertIn(b"StopMove()", self.await_output("B0 구동 없음"))
-        os.write(self.master, b"i")
-        self.assertNotIn(b"Move(", self.await_output("잠금 유지"))
-        os.write(self.master, b"b")
-        self.await_output("평지 확보")
-        os.write(self.master, b"\r")
-        self.assertNotIn(b"Move(", self.await_output("새 이동 키 대기"))
-        os.write(self.master, b"i")
-        self.await_output("[모의] Move(0.3, 0.0, 0.0)")
+        self.assertIn(b"StopMove()", self.await_output("속도 0 요청 수락"))
+        os.write(self.master, b"\x1b[A")
+        self.assertIn(b"Move(0.3, 0.0, 0.0)", self.await_output("Move(7105) 수락"))
+        os.write(self.master, b" ")
+        self.await_output("속도 0 요청 수락.")
+        os.write(self.master, b"\x1b[D")
+        self.assertIn(b"Move(0.0, 0.0, 0.3)", self.await_output("Move(7105) 수락"))
         os.write(self.master, b"\x04")
         self.assert_restored()
 

@@ -3,7 +3,7 @@
 
 **현재 실기체에서는 속도 명령으로 계단에 진입하지 않는다.** [Unitree SDK2의 `Move`](https://github.com/unitreerobotics/unitree_sdk2/blob/main/include/unitree/robot/g1/loco/g1_loco_client.hpp#L217-L221)는 내장 보행기에 전후·좌우 속도와 회전 속도를 보낸다. 이 경로에서 학습한 B0의 관절 목표는 전달되지 않는다. 연구실 SDK 가이드는 현재 보행 모드에서 계단 등반을 피하도록 안내한다. [MuJoCo 계단 보행 연습](../../simulation/teleop/README.md#b0-stairs)은 별도 Linux 시뮬레이터 PC 전용이며 `--stairs`를 실기 대상으로 요청하면 SDK 연결 전에 거부한다.
 
-**G1 PC2의 `jsj-g1-gpu` 컨테이너에서 `g1 teleop`을 실행하면 실기체의 내장 보행기에 연결한다.** 기본 네트워크는 연구실 PC2의 유선 `eth0`, DDS 도메인 0이다. PC에서 공개 정책을 학습·재생하는 절차는 [Unitree Isaac Gym 실행 가이드](../../simulation/isaacgym/README.md)를 따른다.
+**G1 PC2의 `jsj-g1-gpu-d435i` 컨테이너에서 `g1 teleop`을 실행하면 실기체의 내장 보행기에 연결한다.** 기본 네트워크는 연구실 PC2의 유선 `eth0`, DDS 도메인 0이다. PC에서 공개 정책을 학습·재생하는 절차는 [Unitree Isaac Gym 실행 가이드](../../simulation/isaacgym/README.md)를 따른다.
 
 Unitree의 모드 표에는 Walk Motion이 FSM 500, 허리 3자유도 보행이 501, Run이 801로 기재되어 있다. 같은 표는 29자유도 기체에서 `ai_sport` 8.6.x.x 이후 Run ID가 802로 바뀌었다고 설명한다. 연구실 기체에서 실제로 관측한 Run ID는 802다. 12월 7일 이 기체에서 키보드 전후진이 된 모드는 **501**이다. `8 → Enter` 후 전후진을 확인했고 `k`로 정지했다. `2 → Enter`로 실제 802에 진입했을 때는 전후진하지 않았고, `v → Enter`의 500 요청 후에는 이전 FSM이 계속 회신됐다. [실기체 관찰과 FSM 확인 범위](../../docs/teleop-802-501-comparison.md) [Unitree 고수준 보행 서비스](https://support.unitree.com/home/en/G1_developer/sport_services_interface) · 연구실 지정 SDK 가이드
 
@@ -11,31 +11,30 @@ Unitree의 모드 표에는 Walk Motion이 FSM 500, 허리 3자유도 보행이 
 
 기존 PC2에서 인자 없는 `g1 teleop`이 `[모의]`로 시작하면 이전 버전이다. [컨테이너 내부 업데이트 절차](../../docs/quickstart-ko.md#update-tools)를 적용하면 새 기본 명령을 사용할 수 있다. 첫 운용 전 상태를 확인하는 순서는 [보행 전 점검 가이드](../../docs/teleop-preflight.md)에 있다.
 
-## 실기체용 계단 앞 정지와 입력 잠금
+<a id="b0-control"></a>
 
-**B0 계단 모드는 실시간으로 가상 목표만 계산한다. 기체의 균형은 내장 보행기가 유지하며 B0는 관절 명령을 발행하지 않는다.** 계단에서 떨어진 평지에서 점검한다. D435i를 쓰는 발행기와 별도 진단을 먼저 종료한다. 입력 잠금은 이 터미널에만 적용된다.
+## 개발 중인 GPU 실기 텔레옵의 `s` 모드
 
-| 키 | 동작 |
+**GPU 텔레옵 시작 안내에 ‘B0 거치대 지지 시험용’이 표시되는 버전에만 아래 전환 절차가 적용된다.** 평지에서 내장 보행기를 조종할 때는 아래 일반 이동 키를 쓴다. 개발본의 `s`는 B0 정책을 선택한다. 실제 관절 명령을 보낼 수 있어 거치대와 하네스로 기체를 매단 시험에 한정한다. B0의 실제 평지·계단 보행은 시험하지 않았다.
+
+| 단계 | 개발본의 동작 |
 |---|---|
-| `s` | 속도 0을 요청하고 평지 이동·회전·모드 변경 입력을 잠근다. 통합 GPU 컨테이너에서 정지 응답과 FSM 501을 확인하면 실시간 B0 계산을 시작한다. 센서 파일은 저장하지 않는다. |
-| 정지 목표 검사 통과 후 `Enter` | 실제 정지를 현장에서 확인한 뒤 누른다. FSM 501과 정적 상태를 다시 확인하고 가상 전진 입력을 기다린다. |
-| 새 `i` 또는 `↑` | 가상 전진 0.50 m/s를 정책에 입력한다. 마지막 전진 입력 후 1초가 지나면 계산을 중단하고 잠금을 유지한다. |
-| `f` | 현재 FSM과 보행 서비스, 실행 중인 B0 상태를 확인한다. |
-| `k`, Space 또는 계산 중 `s` | B0 계산을 중단하고 정지를 재요청한다. 입력 잠금은 유지한다. |
-| `b` 후 4초 안에 `Enter` | 평지 확보 후 복귀한다. B0 프로세스 종료와 정지 요청 수락, 동일 FSM을 확인해야 잠금을 해제한다. 종료 중이면 종료 후 다시 `b → Enter`를 누른다. |
+| FSM 501에서 `s` | 내장 보행기에 정지를 요청하고 기존 이동 입력을 지운다. D435i 깊이, LowState, 몸통 IMU와 CUDA B0의 50 Hz 추론을 검사한다. |
+| 준비 완료 후 `Enter` | 숙련자 입회, 하네스 지지, 온도·배터리 감시, 통신, 물리 조종기 확보와 정지한 표준 직립 자세를 현장 조작자가 확인한다. 이 확인으로 `SwitchToUserCtrl()`을 요청한다. FSM 1000을 다시 읽어 확인하기 전에는 `rt/user_lowcmd`에 발행하지 않는다. |
+| 인계 후 새 `i` 또는 `↑` | 현재 직진 속도 설정을 정책에 입력한다. 기본값은 0.30 m/s다. 후진·옆걸음·회전·대각선은 지원하지 않는다. |
+| `k`, Space 또는 마지막 전진 입력 후 1초 경과 | 전진을 종료하고 거치대에서 측정한 관절 위치를 유지하도록 요청한다. 기체의 균형 유지나 제동은 검증되지 않았다. |
+| `b` 또는 `8` 선택 후 `Enter` | 현장에서 정지와 표준 직립을 다시 확인한 뒤 `SwitchToInternalCtrl(LAST)`로 복귀를 요청한다. 실제 FSM 501을 확인해야 내장 보행기 이동 입력을 다시 받는다. |
 
-**복귀 후 새 이동 키는 실제 평지 보행 명령이다.** 정지 응답이나 가상 목표 검사만으로 실제 정지와 양발 지지를 판정할 수 없다. 응답이 불분명하면 물리 조종기로 상태를 확인한다. Ctrl+C는 기존 종료 정지 절차를 따른다.
-
-[입력 검사와 차단 기준](../../docs/real/stair-policy.md)을 확인한다. 별도 센서 기록이나 실시간 진단을 하려면 B0 계산이 끝난 뒤 같은 컨테이너의 다른 셸을 사용한다. 별도 작업이 끝날 때까지 이동 입력 잠금을 유지한다.
+통신 단절·프로세스 종료 시 자세 유지나 제어권 복귀는 보장되지 않는다. 물리 조종기와 기체 지지를 계속 확보해야 한다. [모의시험의 제동 한계와 제어권 전환 조건](../../docs/real/stair-policy.md#b0-control) · [모터 전송 없는 별도 진단](../../docs/real/stair-policy.md#diagnostics)
 
 ## 실행
 
-`jsj-g1-gpu`가 실행 중인 G1-EDU PC2에서 SSH 터미널 두 개를 사용한다. [운영 이름 전환](../../docker/gpu/README.md)을 마쳤다면 같은 GPU 컨테이너의 새 이름을 사용한다. 첫 번째 터미널은 온도·배터리 모니터용, 두 번째 터미널은 키보드 조작용이다. 두 터미널 모두 같은 컨테이너에 접속한다.
+G1-EDU PC2에서 SSH 터미널 두 개를 사용한다. [운영 이름 전환](../../docker/gpu/README.md)을 마쳤다면 같은 GPU 컨테이너의 새 이름을 사용한다. 첫 번째 터미널은 온도·배터리 모니터용, 두 번째 터미널은 키보드 조작용이다. 두 터미널 모두 같은 컨테이너에 접속한다.
 
 **G1 호스트 · 터미널 1**
 
 ```bash
-docker exec -it jsj-g1-gpu bash
+docker exec -it jsj-g1-gpu-d435i bash
 ```
 
 **컨테이너 내부 · 터미널 1**
@@ -50,10 +49,10 @@ g1 health eth0
 **G1 호스트 · 터미널 2**
 
 ```bash
-docker exec -it jsj-g1-gpu bash
+docker exec -it jsj-g1-gpu-d435i bash
 ```
 
-### 실제 기체 조작
+### 내장 보행기 조작
 
 첫 실기체 동작은 숙련자 입회하에 기체 지지, 물리 조종기, 모터·배터리 상태를 확인하고 진행한다. FSM 802에서는 내장 보행기가 팔을 흔들 수 있다. 팔 고정이 필요한 실험은 아래 실기체 조작을 시작하기 전에 이 제약을 확인한다. 같은 컨테이너에서 실기체 텔레옵은 한 세션만 실행한다.
 
@@ -93,7 +92,7 @@ g1 teleop --preview
 **컨테이너 내부 · 자동 검사를 다시 실행할 때**
 
 ```bash
-python3 -m unittest g1_teleop.test_control g1_teleop.test_terminal g1_teleop.test_preview g1_teleop.test_status g1_teleop.test_feedback g1_teleop.test_services
+python3 -m unittest discover -s /opt/g1-stair/src/g1_teleop -t /opt/g1-stair/src -q
 ```
 
 ## 실기체에서 호출하는 공식 함수
@@ -108,12 +107,13 @@ python3 -m unittest g1_teleop.test_control g1_teleop.test_terminal g1_teleop.tes
 | 명시적으로 `--timed-velocity` 선택 | `SetVelocity(vx, vy, yaw, duration)`로 유효시간 지정. 정지도 속도 0으로 같은 함수 호출 |
 | 500/501에서 `4` 또는 `5` → `Enter` | `SetBalanceMode(0)` 또는 `SetBalanceMode(1)` |
 | Run에서 `!`, `@`, `#`, `$` | `SetSpeedMode(level)`에 단계 0/1/2/3 전달 |
+| 개발본의 B0 인계 및 복귀 확인 | `SwitchToUserCtrl()` / `SwitchToInternalCtrl(InternalFsmMode::LAST)` |
 
-SDK 기본 설정에서 세 인자의 `Move`는 유효시간 1초로 `SetVelocity`를 호출한다. `StopMove`는 같은 함수에 세 축 속도 0을 전달한다. 두 경우 모두 SDK가 API 7105의 처리 결과를 반환한다. 전진 키 `i`는 기본 배율에서 전방 속도만 요청한다. 몸통 각도·관절 목표·첫발 순서는 텔레옵이 지정하지 않으며, 이 브랜치에서 SDK 함수를 재정의하지 않는다. [공식 Move·StopMove 구현](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/include/unitree/robot/g1/loco/g1_loco_client.hpp#L226-L236) · [공식 SetVelocity 구현](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/include/unitree/robot/g1/loco/g1_loco_client.hpp#L164-L173)
+SDK 기본 설정에서 세 인자의 `Move`는 유효시간 1초로 `SetVelocity`를 호출한다. `StopMove`는 같은 함수에 세 축 속도 0을 전달한다. 두 경우 모두 SDK가 API 7105의 처리 결과를 반환한다. 전진 키 `i`는 기본 배율에서 전방 속도만 요청한다. 내장 보행기 조종 시 몸통 각도·관절 목표·첫발 순서는 텔레옵이 지정하지 않으며, 이 브랜치에서 SDK 함수를 재정의하지 않는다. [공식 Move·StopMove 구현](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/include/unitree/robot/g1/loco/g1_loco_client.hpp#L226-L236) · [공식 SetVelocity 구현](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/include/unitree/robot/g1/loco/g1_loco_client.hpp#L164-L173)
 
 ## 이동과 속도
 
-기본 조작은 ROS 2 `teleop_twist_keyboard`의 평면 키 배치다. [ROS 2 키 배치](https://github.com/ros2/teleop_twist_keyboard)
+아래 두 표는 내장 보행기 조종에 적용한다. [개발본 B0의 전진과 정지](#b0-control)는 별도로 처리한다. 기본 조작은 ROS 2 `teleop_twist_keyboard`의 평면 키 배치다. [ROS 2 키 배치](https://github.com/ros2/teleop_twist_keyboard)
 
 | 키 | 기체 기준 요청 |
 | --- | --- |
@@ -153,7 +153,7 @@ SDK 기본 설정에서 세 인자의 `Move`는 유효시간 1초로 `SetVelocit
 | `0` | 댐핑(1). 기체가 자세를 유지하지 못하므로 지지 확인 |
 | `4` / `5` | 500/501에서 조작자가 `Enter`로 확인하면 `SetBalanceMode(0/1)`을 요청한다. 안정 시 제자리걸음 해제 / 속도 0에서도 계속 제자리걸음. 802의 첫걸음에는 적용하지 않는다. |
 
-**802에서의 팔 동작.** 텔레옵은 팔 관절, 제스처, 저수준 명령을 보내지 않는다. 내장 보행기가 팔을 흔들 수 있으며 802에서 양팔을 고정하는 공식 기능은 확인되지 않았다. Unitree의 XR 상체 제어 예제는 보행과 병행할 수 있는 모드를 Regular로 명시한다. [Unitree XR 지원 모드](https://github.com/unitreerobotics/xr_teleoperate#32-parameter-description)
+**802에서의 팔 동작.** 이 모드에서 텔레옵은 팔 관절, 제스처, 저수준 명령을 보내지 않는다. 내장 보행기가 팔을 흔들 수 있으며 802에서 양팔을 고정하는 공식 기능은 확인되지 않았다. Unitree의 XR 상체 제어 예제는 보행과 병행할 수 있는 모드를 Regular로 명시한다. [Unitree XR 지원 모드](https://github.com/unitreerobotics/xr_teleoperate#32-parameter-description)
 
 <a id="no-motion"></a>
 
@@ -207,7 +207,7 @@ g1 teleop --dry-run
 **G1 호스트 · 오도메트리를 읽을 세 번째 SSH 터미널 열기**
 
 ```bash
-docker exec -it jsj-g1-gpu bash
+docker exec -it jsj-g1-gpu-d435i bash
 ```
 
 **컨테이너 내부 · 터미널 3 · 정지 상태에서 각 방향 시험 전에 실행**

@@ -58,4 +58,4 @@ RUN set -eu; cmake -S src/g1_teleop/native -B /tmp/g1-gpu-build -DCMAKE_BUILD_TY
     g1-stair --help >/dev/null; g1 camera start --help >/dev/null
 ENV G1_B0_BACKEND=cuda G1_CAMERA_COLOR_BACKEND=cuda G1_STAIR_PROJECTION_BACKEND=cuda
 WORKDIR /workspace
-CMD ["sleep", "infinity"]
+CMD ["g1", "camera", "keep-alive"]

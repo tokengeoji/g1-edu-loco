@@ -121,13 +121,41 @@ class PreviewTests(unittest.TestCase):
         self.assertIn("종료 정지 · 속도 0 요청 수락", text)
         self.robot.GetFsmId.assert_called_once_with()
 
-    def test_stair_inspection_never_starts_sensors_in_preview_or_dry_run(self):
+    def test_s_only_stops_in_preview_and_dry_run_even_in_gpu_image(self):
         self.robot.GetFsmId.return_value = (0, 501)
-        with patch("subprocess.Popen") as start:
+        keys = [b"i", b"s", b"\x1b[A", b"j", b"L", b"k", b"\x04"]
+        with patch.dict(cli.os.environ, {"G1_B0_BACKEND": "cuda"}), patch("subprocess.Popen") as start:
             for args in (self.args, ["--dry-run"]):
-                self.assertEqual(self.keyboard(args, [b"s", b"\r", b"i", b"\x04"]), 0)
+                with self.subTest(args=args):
+                    offset = self.output.tell()
+                    self.assertEqual(self.keyboard(args, keys), 0)
+                    text = self.output.getvalue()[offset:]
+                    self.assertIn("B0는 GPU 실기 텔레옵에서만 지원", text)
+                    self.assertNotIn("s 모드", text)
+                    lines = text.splitlines()
+                    commands = [line for line in lines if line.startswith(("[모의] Move(", "[모의] StopMove("))
+                                and line.endswith(")")]
+                    self.assertEqual(commands, [
+                        "[모의] Move(0.3, 0.0, 0.0)",
+                        "[모의] StopMove()",
+                        "[모의] Move(0.3, 0.0, 0.0)",
+                        "[모의] Move(0.0, 0.0, 0.3)",
+                        "[모의] Move(0.0, -0.1, 0.0)",
+                        "[모의] StopMove()",
+                    ])
             start.assert_not_called()
-        self.assertNotIn("[모의] Move(", self.output.getvalue())
+        self.connect.assert_not_called()
+
+    def test_uppercase_s_is_unbound_in_preview_and_dry_run(self):
+        self.robot.GetFsmId.return_value = (0, 501)
+        with patch.dict(cli.os.environ, {"G1_B0_BACKEND": "cuda"}), patch("subprocess.Popen") as start:
+            for args in (self.args, ["--dry-run"]):
+                self.assertEqual(self.keyboard(args, [b"1", b"S", b"\r", b"i", b"\x04"]), 0)
+            start.assert_not_called()
+        text = self.output.getvalue()
+        self.assertNotIn("[모의] SetFsmId(", text)
+        self.assertEqual(text.count("[모의] Move(0.3, 0.0, 0.0)"), 2)
+        self.assertEqual(text.count("[모의] StopMove()"), 2)  # Only final stops.
 
     def test_invalid_straight_speed_is_rejected_before_contacting_robot(self):
         for value in ["0", "-0.2", "0.31", "nan", "inf"]:

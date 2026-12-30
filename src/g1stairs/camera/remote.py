@@ -100,7 +100,18 @@ def send_samples(ros, node, peer, args, types):
             node.destroy_subscription(subscription)
 
 
+def _select_color(args):
+    # Never pair videohub pixels with the USB camera's calibration.
+    if args.color_topic is None:
+        from . import keepalive, publish
+        front = keepalive.status().get("color_source") == "videohub"
+        args.color_topic = publish.FRONT_TOPIC if front else CHANNELS[1].default_topic
+    if args.color_info_topic is None:
+        args.color_info_topic = args.color_topic.rsplit("/", 1)[0] + "/camera_info"
+
+
 def serve(ros, node, args):
+    _select_color(args)
     types = message_types()
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
         listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -263,7 +274,8 @@ def main(argv=None):
     for cmd in (server, client):
         cmd.add_argument("--port", type=int, default=PORT, help="loopback TCP port (default 8766)")
     for ch in CHANNELS.values():
-        server.add_argument("--" + ch.option.replace("_", "-"), default=ch.default_topic, help=ch.default_topic)
+        default = None if ch.option in ("color_topic", "color_info_topic") else ch.default_topic
+        server.add_argument("--" + ch.option.replace("_", "-"), default=default, help=ch.default_topic)
     server.add_argument("--hz", type=float, default=5.0, help="maximum rate per image and state channel (default 5 Hz)")
     terminal.add_argument("--topic", default=CHANNELS[1].local_topic)
     terminal.add_argument("--columns", type=int, default=72)

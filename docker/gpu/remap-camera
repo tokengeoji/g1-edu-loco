@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Author: Codex (IIC)
+# Print PC2 Docker commands. Only the fresh container receives files.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+source docker/tools/pc2.sh
+old=jsj-g1-gpu
+new=jsj-g1-gpu-d435i
+root=/opt/g1-stair
+helper=$root/docker/gpu/remap-camera
+files=(AGENTS.md native/{_g1_loco,_g1_observe}.so src/g1_teleop/native/{CMakeLists.txt,loco_client.cpp,observe.cpp}
+       src/g1_teleop/*.py src/g1_teleop/README.md src/g1stairs/camera/*.py
+       evaluation/hardware/*.py evaluation/hardware/*.cu evaluation/hardware/_stair_depth.so
+       docker/gpu/*.py docker/gpu/remap-camera docker/gpu/requirements.txt
+       docker/gpu/README.md docker/tools/g1 docker/tools/g1-stair docs/real/*.md
+       wheels/onnx wheels/onnx-*.dist-info wheels/google wheels/protobuf-*.dist-info)
+
+fail() { echo "$1" >&2; exit 1; }
+# Transfer the in-container ONNX/protobuf upgrade, excluding interpreter caches.
+manifest() {
+  find "${files[@]}" -name '.*' -prune -o -name __pycache__ -prune -o \
+    -type f ! -name '*.pyc' -print0 | LC_ALL=C sort -z
+}
+digest() { manifest | xargs -0 -r sha256sum | sha256sum; }
+case ${1-} in
+  archive) manifest | tar -cf - --null -T -; exit 0 ;;
+  digest) digest; exit 0 ;;
+  verify)
+    [[ -n ${2-} && $2 == "$(digest)" ]] || fail '운영 코드 검산 실패'
+    exit 0 ;;
+  check|'') ;;
+  *) exit 2 ;;
+esac
+# Keep the SDK device allowlist and runtime flags from the common PC2 helper.
+create=$(print_create_command /sys gpu)
+prefix="docker create --name $old "
+suffix="g1-jsj:gpu && docker start $old"
+[[ $create == "$prefix"*'--device /dev/video'*"$suffix" ]] || fail 'D435i 영상 장치 또는 생성 형식 확인 실패'
+options=${create#"$prefix"}
+options=${options%"$suffix"}
+if [[ ${1-} == check ]]; then
+  [[ $# == 4 && $2/arm64 == "$3" && $3 =~ ^sha256:[a-f0-9]{64}/operator-gpu/arm64$ ]] ||
+    fail '기존 GPU 이미지 ID, 역할 또는 ARM64 확인 실패'
+  [[ $4 == "$options" ]] || fail 'D435i 장치 구성이 바뀌었습니다. 명령을 다시 출력하세요.'
+  manifest >/dev/null
+  flock -n /run/g1-tools/teleop.lock true || fail '기존 텔레옵을 먼저 종료하세요.'
+  exit 0
+fi
+
+# Preserve the historical run symlinks with tar inside the destination.
+# A name collision fails at create. Never resume a partial copy into an old target.
+cat <<EOF
+docker exec $old bash $helper check \\
+  "\$(docker inspect --type container $old --format '{{.Image}}/{{index .Config.Labels "org.iic.g1.role"}}')" \\
+  "\$(docker image inspect g1-jsj:gpu --format '{{.Id}}/{{index .Config.Labels "org.iic.g1.role"}}/{{.Architecture}}')" \\
+  '$options' && \\
+docker create --name $new ${options}"\$(docker inspect --type container $old --format '{{.Image}}')" g1 camera keep-alive && \\
+docker exec $old bash $helper archive | docker cp - $new:$root && \\
+docker start $new && \\
+docker exec $new bash $helper verify "\$(docker exec $old bash $helper digest)" && \\
+docker exec $old tar -C /workspace/runs -cf - . | docker exec -i $new tar -C /workspace/runs --no-same-owner -xkf - && \\
+docker exec $new python3 -B $root/docker/gpu/verify-runs.py --expect "\$(docker exec $old python3 -B $root/docker/gpu/verify-runs.py)" && \\
+docker exec $new g1-stair --check --backend cuda && \\
+docker update --restart unless-stopped $new && \\
+docker exec $new g1 camera status --wait 20
+EOF

@@ -11,7 +11,7 @@ import numpy as np
 
 from g1stairs.session import create_part, dump_line, read_json, read_jsonl, run_path, write_json
 
-from . import inspection, publish, realsense, ros_depth
+from . import inspection, keepalive, publish, realsense, ros_depth
 
 
 def _metadata(source, clock):
@@ -156,6 +156,11 @@ def main(argv=None, *, simulated_ros=False):
     parser = argparse.ArgumentParser(prog="g1 camera", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("remote", help="stream ROS camera images over an SSH tunnel or view them on a development PC")
+    commands.add_parser("keep-alive", help="keep the D435i open and retry after stream interruptions")
+    commands.add_parser("setup", help="start the D435i once, or check the running camera")
+    status = commands.add_parser("status", help="check fresh color and depth from the container camera service")
+    status.add_argument("--wait", type=_positive, default=0, metavar="SECONDS",
+                        help="wait for at least 30 valid frames from each stream")
     start = commands.add_parser("start", help="start the stock USB D435i and publish live ROS images and CameraInfo")
     start.add_argument("--stream", choices=("both", "color", "depth"), default="both")
     start.add_argument("--color-backend", choices=("cpu", "cuda"),
@@ -211,6 +216,13 @@ def main(argv=None, *, simulated_ros=False):
     args = parser.parse_args(argv)
     args.simulated_ros = simulated_ros
     try:
+        if args.command == "setup":
+            return keepalive.setup()
+        if args.command == "keep-alive":
+            keepalive.run()
+            return 0
+        if args.command == "status" or (args.command == "start" and keepalive.active()):
+            return keepalive.check(getattr(args, "wait", 0))
         result = args.action(args)
         if result is not None:
             print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))

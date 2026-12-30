@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from g1stairs.camera import publish, realsense
+from g1stairs.camera import keepalive, publish, realsense
 
 
 def check(backend):
@@ -44,6 +44,8 @@ def check(backend):
 
 
 if __name__ == "__main__":
+    if keepalive.active():
+        raise SystemExit(keepalive.check(20))
     if os.environ.get("G1_CAMERA_COLOR_BACKEND") != "cuda":
         raise SystemExit("통합 이미지의 기본 색 변환 설정이 cuda가 아닙니다.")
     check("cuda")

@@ -90,7 +90,7 @@ def probe():
 def _classify(exc, fallback):
     message = str(exc)
     normalized = message.lower()
-    if "busy" in normalized or "already streaming" in normalized:
+    if "busy" in normalized or "already streaming" in normalized or re.search(r"\berrno=16\b", normalized):
         status = "DEVICE_BUSY"
     elif any(term in normalized for term in ("permission denied", "access denied", "insufficient permissions")):
         status = "DEVICE_ACCESS_BLOCKED"
@@ -124,15 +124,60 @@ def _select_device(rs, context, config, device_index):
     return device, model
 
 
+def depth_metadata(model, profile, requested_profile=G1_DEPTH_PROFILE):
+    """Read calibration from the active SDK depth stream."""
+    intr = profile.get_intrinsics()
+    actual_profile = (intr.width, intr.height, profile.fps())
+    if actual_profile != requested_profile or _enum_name(profile.format()) != "z16":
+        raise CameraError("DEPTH_PROFILE_MISMATCH: active depth profile differs from the request")
+    return dict(
+        model=model, guide_camera_model=G1_HEAD_MODEL, fps=actual_profile[2],
+        requested_depth_profile=_describe_profile(requested_profile),
+        depth_scale_source="librealsense.depth_frame.get_units",
+        intrinsics_source="librealsense.video_stream_profile.get_intrinsics",
+        intrinsics={
+            "width": intr.width, "height": intr.height, "fx": intr.fx, "fy": intr.fy,
+            "cx": intr.ppx, "cy": intr.ppy, "distortion": _enum_name(intr.model),
+            "coefficients": [float(value) for value in intr.coeffs],
+        },
+    )
+
+
+def frame_sample(frame, host_rx_ns, metadata):
+    """Keep native Z16 units and both SDK and host timestamps before ROS conversion."""
+    intr = metadata["intrinsics"]
+    image = np.asanyarray(frame.get_data())
+    if image.dtype != np.uint16 or image.shape != (intr["height"], intr["width"]):
+        raise CameraError("DEPTH_FORMAT_MISMATCH: expected native uint16 Z16 at the selected profile")
+    scale = float(frame.get_units())
+    if not math.isfinite(scale) or scale <= 0:
+        raise CameraError("INVALID_DEPTH_SCALE: camera returned an invalid unit conversion")
+    if "depth_scale_m" not in metadata:
+        metadata["depth_scale_m"] = scale
+    elif not math.isclose(scale, metadata["depth_scale_m"], rel_tol=1e-9):
+        raise CameraError("DEPTH_SCALE_CHANGED: one recording requires a consistent conversion")
+    timestamp_ms = float(frame.get_timestamp())
+    return image, {
+        "frame_number": int(frame.get_frame_number()),
+        "host_rx_monotonic_ns": host_rx_ns,
+        "device_timestamp_ms": timestamp_ms if math.isfinite(timestamp_ms) else None,
+        "device_timestamp_domain": _enum_name(frame.get_frame_timestamp_domain()),
+    }
+
+
 def record(seconds, width, height, fps, device_index, write_frame, metadata):
     """Stream D435i Z16 to a callback. With seconds=None the callback ends the stream."""
+    from . import shared_depth
+
+    requested_profile = (width, height, fps)
+    if shared_depth.record_if_available(seconds, requested_profile, device_index, write_frame, metadata):
+        return
     rs = _sdk()
     active = False
     try:
         context = rs.context()
         config = rs.config()
         device, model = _select_device(rs, context, config, device_index)
-        requested_profile = (width, height, fps)
         if requested_profile not in _depth_profiles(rs, device):
             raise CameraError(
                 f"DEPTH_PROFILE_UNSUPPORTED: {model} does not report {width}x{height} at {fps} Hz Z16; "
@@ -144,22 +189,8 @@ def record(seconds, width, height, fps, device_index, write_frame, metadata):
         pipeline_profile = pipeline.start(config)
         active = True
         profile = pipeline_profile.get_stream(rs.stream.depth).as_video_stream_profile()
-        intr = profile.get_intrinsics()
-        actual_profile = (intr.width, intr.height, profile.fps())
-        if actual_profile != requested_profile or profile.format() != rs.format.z16:
-            raise CameraError("DEPTH_PROFILE_MISMATCH: active depth profile differs from the request")
-        metadata.update(
-            model=model, guide_camera_model=G1_HEAD_MODEL, fps=actual_profile[2],
-            requested_depth_profile=_describe_profile(requested_profile),
-            depth_scale_source="librealsense.depth_frame.get_units",
-            intrinsics_source="librealsense.video_stream_profile.get_intrinsics",
-            intrinsics={
-                "width": intr.width, "height": intr.height, "fx": intr.fx, "fy": intr.fy,
-                "cx": intr.ppx, "cy": intr.ppy, "distortion": _enum_name(intr.model),
-                "coefficients": [float(value) for value in intr.coeffs],
-            },
-        )
-        depth_scale = None
+        calibration = depth_metadata(model, profile, requested_profile)
+        metadata.update(calibration)
         count = 0
         timeouts = 0
         deadline = None if seconds is None else time.monotonic() + seconds
@@ -173,28 +204,13 @@ def record(seconds, width, height, fps, device_index, write_frame, metadata):
                     raise CameraError("NO_DEPTH_FRAMES: continuous Z16 stream interrupted")
                 timeouts += 1
                 continue
-            image = np.asanyarray(frame.get_data())
-            if image.dtype != np.uint16 or image.shape != (intr.height, intr.width):
-                raise CameraError("DEPTH_FORMAT_MISMATCH: expected native uint16 Z16 at the selected profile")
-            scale = float(frame.get_units())
-            if not math.isfinite(scale) or scale <= 0:
-                raise CameraError("INVALID_DEPTH_SCALE: camera returned an invalid unit conversion")
-            if depth_scale is None:
-                depth_scale = scale
-                metadata["depth_scale_m"] = scale
-            elif not math.isclose(scale, depth_scale, rel_tol=1e-9):
-                raise CameraError("DEPTH_SCALE_CHANGED: one recording requires a consistent conversion")
-            timestamp_ms = float(frame.get_timestamp())
-            write_frame(image, {
-                "frame_number": int(frame.get_frame_number()),
-                "host_rx_monotonic_ns": host_rx_ns,
-                "device_timestamp_ms": timestamp_ms if math.isfinite(timestamp_ms) else None,
-                "device_timestamp_domain": _enum_name(frame.get_frame_timestamp_domain()),
-            })
+            image, sample = frame_sample(frame, host_rx_ns, calibration)
+            metadata["depth_scale_m"] = calibration["depth_scale_m"]
+            write_frame(image, sample)
             count += 1
         if not count:
             raise CameraError("NO_DEPTH_FRAMES: no valid Z16 frame arrived within the recording window")
-        metadata.update(depth_scale_m=depth_scale, empty_polls=timeouts, requested_seconds=seconds)
+        metadata.update(empty_polls=timeouts, requested_seconds=seconds)
     except CameraError:
         raise
     except RuntimeError as exc:

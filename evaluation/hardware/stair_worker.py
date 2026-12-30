@@ -1,23 +1,32 @@
 # Author: Codex (IIC)
-"""B0 policy loop for a local teleop session. No recorder or motor transport."""
+"""Isolated CUDA and SDK2 worker for a supported G1 UserCtrl trial."""
 import socket
 import sys
 import time
 
+from g1_teleop.control import MAX_STRAIGHT_SPEED, PULSE_SECONDS
 
-class InactiveOutput:
-    """Use the verified HG layout in memory only. No channel, enable bit or writer."""
+
+class UserOutput:
+    """SDK2 G1 expert interface, never the service-disabling rt/lowcmd path."""
 
     def __init__(self):
+        from unitree_sdk2py.core.channel import ChannelPublisher
         from unitree_sdk2py.idl.default import unitree_hg_msg_dds__LowCmd_ as Message
+        from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowCmd_
         from unitree_sdk2py.utils.crc import CRC
 
         self.msg, self.crc = Message(), CRC()
-        self.msg.mode_pr, self.msg.mode_machine = 0, 5
         if len(self.msg.motor_cmd) != 35 or any(m.mode for m in self.msg.motor_cmd):
-            raise RuntimeError("비활성 HG 메시지 초기화 실패")
+            raise RuntimeError("G1 HG 메시지 초기화 실패")
+        # UserCtrl consumes q/dq/kp/kd/tau as in g1_userctrl_dds_example.
+        # Do not enable raw motor modes or populate the six unused slots.
+        self.publisher = ChannelPublisher("rt/user_lowcmd", LowCmd_)
+        self.publisher.Init()
 
-    def stage(self, frame):
+    def prepare(self, frame, state):
+        self.msg.mode_pr = state.mode_pr
+        self.msg.mode_machine = state.mode_machine
         for j in range(29):
             motor = self.msg.motor_cmd[j]
             motor.q = float(frame.q[j])
@@ -27,13 +36,26 @@ class InactiveOutput:
             motor.tau = float(frame.tau[j])
         self.msg.crc = self.crc.Crc(self.msg)
 
+    def write(self):
+        # A positive timeout requires a matched reader in the pinned SDK.
+        # Less than its 100 ms retry interval prevents retrying a stale frame.
+        if not self.publisher.Write(self.msg, timeout=.001):
+            raise RuntimeError("rt/user_lowcmd 구독자 또는 전송 미확인")
+
+    def close(self):
+        self.publisher.Close()
+
 
 class Link:
     def __init__(self, sock, clock=time.monotonic):
         self.sock, self.clock = sock, clock
         self.sock.setblocking(False)
-        self.enabled = False
-        self.deadline = 0.
+        self.enabled = self.owned = self.started = False
+        self.releasing = self.closing = False
+        self.released = False
+        self.deadline = self.owner_until = 0.
+        self.speed = MAX_STRAIGHT_SPEED
+        self.writes = 0
 
     def send(self, message):
         self.sock.send(message.encode("utf8"))
@@ -43,26 +65,81 @@ class Link:
         self.enabled = True
 
     def progress(self, phase, decisions, peak_pd):
-        self.send(f"status {phase} · B0 {decisions}회 · 최대 가상 토크 {peak_pd:.3f}배")
+        self.send(f"status {phase} · B0 {decisions}회 · PD 요구 최대 {peak_pd:.3f}배 · 송신 {self.writes}회")
 
     def command(self):
+        if self.released:
+            return "stop"
         now = self.clock()
-        if self.deadline and now >= self.deadline:
-            raise RuntimeError("전진 입력 1초 만료")
-        while True:
+        if self.owned and now >= self.owner_until:
+            raise RuntimeError("FSM 1000 확인 만료")
+        if now >= self.deadline:
+            self.deadline = 0.
+        stopped = False
+        while not self.closing:
             try:
-                packet = self.sock.recv(64)
+                packet = self.sock.recv(128)
             except BlockingIOError:
                 break
+            except ConnectionResetError:
+                packet = b""
             if not packet:
-                return "stop"
-            if not self.enabled or not packet.startswith(b"i "):
+                self.closing = True
+                self.deadline = 0.
+                break
+            fields = packet.split()
+            if packet == b"revoke":
+                self.owned = False
+                self.closing = True
+                self.deadline = 0.
+            elif packet == b"k":
+                self.deadline = 0.
+                stopped = True
+            elif self.enabled and len(fields) == 2 and fields[0] == b"owner":
+                until = float(fields[1])
+                if not now < until <= self.clock()+PULSE_SECONDS or until < self.owner_until:
+                    raise RuntimeError("제어권 확인 만료 또는 역순")
+                self.owner_until, self.owned = until, True
+            elif self.started and not self.releasing and len(fields) == 3 and fields[0] == b"i":
+                if stopped:
+                    continue
+                until, speed = map(float, fields[1:])
+                if not (now < until <= self.clock()+PULSE_SECONDS and until >= self.deadline
+                        and 0 < speed <= MAX_STRAIGHT_SPEED):
+                    raise RuntimeError("전진 입력 기한 또는 속도 오류")
+                self.deadline, self.speed = until, speed
+            elif self.started and packet == b"return":
+                self.deadline = 0.
+                self.releasing = True
+            else:
                 raise RuntimeError("준비 전 또는 잘못된 입력")
-            until = float(packet[2:])
-            if not now < until <= self.clock()+1. or until < self.deadline:
-                raise RuntimeError("전진 입력 만료 또는 역순")
-            self.deadline = until
+        if self.closing and not self.owned:
+            return "stop"
         return "forward" if self.deadline else "hold"
+
+    def stage(self, frame, state, command, controller, check_time):
+        if not self.owned:
+            return
+        self.output.prepare(frame, state)
+        # Check cancellation after GPU inference, HG packing and CRC, too.
+        if self.command() != command:
+            return
+        check_time()
+        if self.releasing and not self.closing:
+            self.releasing = False
+            if controller.can_return:
+                self.owned = self.started = self.enabled = False
+                self.released = True
+                self.send("released")
+                return
+            self.send("unstable")
+        self.output.write()
+        self.writes += 1
+        if self.closing:
+            self.owned = False
+        elif not self.started:
+            self.started = True
+            self.send("active")
 
 
 def run(link, interface, domain):
@@ -70,14 +147,17 @@ def run(link, interface, domain):
 
     policy = pc.B0(pc.bundle(pc.BUNDLE), "cuda")
     pc.check_sdk(policy)
-    link.stage = InactiveOutput().stage
     if link.command() == "stop":
         return
     pc.static_snapshot(interface, domain)
     if link.command() == "stop":
         return
     with pc.sensors(interface, domain, policy.normalize, continuous=True) as sources:
-        pc.run_stairs(policy, *sources, link)
+        link.output = UserOutput()
+        try:
+            pc.run_stairs(policy, *sources, link)
+        finally:
+            link.output.close()
 
 
 if __name__ == "__main__":

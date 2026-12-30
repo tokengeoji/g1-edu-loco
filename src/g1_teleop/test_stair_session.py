@@ -15,6 +15,8 @@ class StairSessionTest(unittest.TestCase):
         self.client = NativeClient()
         self.client.state = 501
         self.client.GetFsmMode = Mock(return_value=(0, 0))
+        self.client.SwitchToUserCtrl = Mock(return_value=0)
+        self.client.SwitchToInternalCtrlLast = Mock(return_value=0)
         self.proc = Mock()
         self.proc.poll.return_value = None
         self.factory = Mock(side_effect=self.start)
@@ -35,84 +37,147 @@ class StairSessionTest(unittest.TestCase):
         return job
 
     def ready(self):
-        self.assertIn("B0 계단 모드", self.ctrl.handle("s"))
+        self.assertIn("B0", self.ctrl.handle("s"))
         self.child.send(b"ready")
-        self.assertIn("정지 목표 검사", self.ctrl.tick())
+        self.assertIn("Enter", self.ctrl.tick())
 
-    def test_only_confirmed_stopped_501_starts_worker(self):
-        self.client.state = 802
-        self.ctrl.handle("s")
-        self.factory.assert_not_called()
-        self.client.state = 501
-        self.client.velocity_code = 4
-        self.ctrl.handle("s")
-        self.factory.assert_not_called()
-        self.client.velocity_code = 0
-        self.ctrl.handle("s", cancel_requested=lambda: True)
-        self.factory.assert_not_called()
-        self.assertTrue(self.ctrl.stair_hold)
+    def enter(self):
+        self.ready()
+        self.assertIn("요청 수락", self.ctrl.handle("\r"))
+        self.client.SwitchToUserCtrl.assert_called_once_with()
+        self.client.state = 1000
+        self.ctrl.tick()
+        self.assertTrue(self.child.recv(64).startswith(b"owner "))
+        self.child.send(b"active")
+        self.assertIn("송신 시작", self.ctrl.tick())
 
-    def test_requires_ready_confirmation_and_new_forward_key(self):
+    def test_only_manual_selection_can_take_ownership(self):
+        self.ctrl.handle("S")
+        self.factory.assert_not_called()
+        self.ctrl.handle("i")
         self.ctrl.handle("s")
         self.ctrl.handle("\r")
         self.ctrl.handle("i")
         self.child.send(b"ready")
         self.ctrl.tick()
         self.ctrl.handle("i")
+        self.ctrl.handle("\r", cancel_requested=lambda: True)
+        self.client.SwitchToUserCtrl.assert_not_called()
+        self.ctrl.handle("\r")
+        self.ctrl.tick()
+        self.ctrl.handle("i")
+        # An accepted RPC alone never supplies an owner lease.
         with self.assertRaises(socket.timeout):
             self.child.recv(64)
-        self.ctrl.handle("\r")
-        self.assertIn("가상 전진", self.ctrl.handle("i"))
-        self.assertTrue(self.child.recv(64).startswith(b"i "))
-        self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
-        self.ctrl.handle("k")
-        self.assertEqual(self.child.recv(64), b"")
-        self.assertTrue(self.ctrl.stair_hold)
-        self.assertEqual(self.client.wrapper_calls, [("StopMove",)]*2)
-
-    def test_release_requires_worker_exit_and_fresh_501(self):
-        self.ready()
-        self.ctrl.handle("b")
-        self.ctrl.handle("\r")
-        self.assertTrue(self.ctrl.stair_hold)
-        self.proc.poll.return_value = 0
+        self.assertEqual(self.client.wrapper_calls, [("Move", .3, 0., 0.), ("StopMove",)])
+        self.client.state = 1000
+        self.ctrl._next_check = 0.
         self.ctrl.tick()
-        self.ctrl.handle("b")
-        self.client.state = 1
-        self.ctrl.handle("\r")
-        self.assertTrue(self.ctrl.stair_hold)
-        self.client.state = 501
-        self.ctrl.handle("b")
-        self.ctrl.handle("\r")
-        self.assertFalse(self.ctrl.stair_hold)
+        self.assertTrue(self.child.recv(64).startswith(b"owner "))
+        self.ctrl.handle("i")
+        self.assertIsNone(self.ctrl.moving_key)
+        self.child.send(b"active")
+        self.ctrl.tick()
+        self.assertIsNone(self.ctrl.moving_key)
+
+    def test_forward_stop_and_new_forward_without_changing_mode(self):
+        self.enter()
+        self.assertIn("B0 전진", self.ctrl.handle("i"))
+        self.assertEqual(self.ctrl.moving_key, "i")
+        cmd, deadline, speed = self.child.recv(64).split()
+        self.assertEqual((cmd, float(speed)), (b"i", .3))
+        self.assertAlmostEqual(self.ctrl.active_input_deadline, float(deadline))
+        self.ctrl.handle("k")
+        self.assertIsNone(self.ctrl.active_input_deadline)
+        self.assertEqual(self.child.recv(64), b"k")
+        self.ctrl.handle("z")
+        self.ctrl.handle("i")
+        self.assertAlmostEqual(float(self.child.recv(64).split()[-1]), .27)
+        for key in (" ", "j", "L", ","):
+            self.ctrl.handle(key)
+            self.assertEqual(self.child.recv(64), b"k")
+        self.assertTrue(self.ctrl.in_s_mode)
         self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
 
-    def test_error_disarms_and_remains_locked(self):
+    def test_return_waits_for_publisher_and_501_readback(self):
+        self.enter()
+        self.ctrl.handle("i")
+        self.child.recv(64)
+        for key in ("b", "8"):
+            self.ctrl.handle(key)
+            self.assertEqual(self.child.recv(64), b"k")
+            self.ctrl.handle("\r")
+            self.assertEqual(self.child.recv(64), b"return")
+            self.client.SwitchToInternalCtrlLast.assert_not_called()
+            if key == "b":
+                self.child.send(b"unstable")
+                self.assertIn("정지 미확인", self.ctrl.tick())
+        self.child.send(b"released")
+        self.assertIn("복귀 요청", self.ctrl.tick())
+        self.client.SwitchToInternalCtrlLast.assert_called_once_with()
+        self.ctrl.handle("i")
+        self.ctrl.tick()
+        self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
+        self.client.state = 501
+        self.ctrl._next_check = 0.
+        self.assertIn("복귀 확인", self.ctrl.tick())
+        self.assertFalse(self.ctrl.in_s_mode)
+        self.assertEqual(self.child.recv(64), b"")
+        self.assertIn("Move", self.ctrl.handle("i"))
+
+    def test_failing_preflight_never_repurposes_i_for_internal_walk(self):
         self.ready()
         self.child.send(b"error unsafe target")
         self.assertIn("unsafe target", self.ctrl.tick())
         self.ctrl.handle("i")
-        self.assertEqual(self.child.recv(64), b"")
-        self.assertTrue(self.ctrl.stair_hold)
+        self.client.SwitchToUserCtrl.assert_not_called()
         self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
+        self.ctrl.handle("b")
+        self.assertIn("501", self.ctrl.handle("\r"))
 
-    def test_mode_change_or_late_input_disarms(self):
+    def test_motion_or_failed_reads_cancel_entry(self):
         self.ready()
         self.client.GetFsmMode.return_value = (0, 1)
         self.assertIn("정적 상태 이탈", self.ctrl.handle("\r"))
-        self.assertEqual(self.child.recv(64), b"")
-        self.assertTrue(self.ctrl.stair_hold)
+        self.client.SwitchToUserCtrl.assert_not_called()
 
-    def test_expired_key_does_not_rearm(self):
+    def test_rpc_failure_disallows_move_and_exit_rpc(self):
         self.ready()
-        self.ctrl.handle("\r")
+        self.client.SwitchToUserCtrl.return_value = 7
+        self.assertIn("code=7", self.ctrl.handle("\r"))
+        self.ctrl.handle("i")
+        self.assertIn("미확인", self.ctrl.close(force_stop=True))
+        self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
+        self.client.SwitchToInternalCtrlLast.assert_not_called()
+
+    def test_external_fsm_change_revokes_ownership(self):
+        self.enter()
+        self.client.state = 1
+        self.ctrl._next_check = 0.
+        self.assertIn("FSM=1", self.ctrl.tick())
+        self.assertEqual(self.child.recv(64), b"revoke")
+        self.ctrl.handle("k")
+        self.ctrl.handle("i")
+        self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
+
+    def test_expired_inputs_request_hold_and_keep_session(self):
+        stale = time.monotonic()
+        self.enter()
+        self.assertIn("만료", self.ctrl.handle("i", received_at=stale))
+        self.assertIsNone(self.ctrl.moving_key)
+        self.ctrl._last_stop_at = None
         self.assertIn("만료", self.ctrl.handle("i", received_at=time.monotonic()-1.1))
-        self.assertEqual(self.child.recv(64), b"")
+        self.assertEqual(self.child.recv(64), b"k")
+        self.ctrl.stairs.deadline = time.monotonic()-.1
+        self.assertIn("만료", self.ctrl.tick())
+        self.assertEqual(self.child.recv(64), b"k")
+        self.assertTrue(self.ctrl.in_s_mode)
 
     def test_worker_timeout_and_terminal_shutdown(self):
-        self.ready()
+        self.enter()
         self.ctrl.stairs.timeout = 0.
         self.assertIn("응답 중단", self.ctrl.tick())
         self.ctrl.close(force_stop=True)
         self.proc.wait.assert_called_once()
-        self.assertEqual(self.client.wrapper_calls, [("StopMove",)]*2)
+        self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
+        self.client.SwitchToInternalCtrlLast.assert_not_called()
