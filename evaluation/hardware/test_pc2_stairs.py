@@ -546,6 +546,44 @@ class StairLoop(unittest.TestCase):
         f = self.f
         return pc.run_stairs(self.p, f, f.inertial, f, f.crc, self.link, lambda: f.now, f.wait)
 
+    def test_standing_replay_compares_policy_to_hold_and_frozen_depth_without_dds(self):
+        n = 60
+        inputs = dict(q=np.zeros((n, 29)), dq=np.zeros((n, 29)), tau_est=np.zeros((n, 29)),
+                      wxyz=np.tile(self.f.imu.quaternion, (n, 1)), gyro=np.zeros((n, 3)))
+        images = np.full((n, 18, 32), .125, dtype=np.float32)
+        images[51:] = .25
+        original = self.p.step
+
+        def with_depth(*args, **kwargs):
+            target = original(*args, **kwargs)
+            target[pc.ACTOR_TO_SDK.index(3)] = args[4].mean()
+            return target
+
+        with tempfile.TemporaryDirectory() as root, patch.object(self.p, "step", side_effect=with_depth), \
+                patch.object(pc, "frames", return_value=(np.arange(n), images)), \
+                patch.object(pc, "sensors") as sensors, patch.object(pc, "static_snapshot") as snapshot, \
+                patch.object(stair_worker, "UserOutput") as publisher:
+            path = Path(root)
+            (path/"manifest.json").write_text("{}")
+            np.savez(path/"inputs.npz", **inputs)
+            report = pc.replay_standing(self.p, path)
+            self.assertEqual(report["history_cycles"], 51)
+            self.assertEqual(report["compared_cycles"], 9)
+            self.assertEqual(report["hold_measured_max_rad"], 0.)
+            self.assertEqual(report["first_policy_hold_leg_max_rad"], .25)
+            self.assertAlmostEqual(report["first_policy_hold_max_travel_ratio"], 1.25)
+            self.assertEqual(report["frozen_depth_leg_max_rad"], .125)
+            self.assertFalse(report["transfer_allowed"] or report["balance_verified"])
+            self.assertEqual(report["motor_commands_sent"], 0)
+            self.assertEqual(self.p.calls[-120:], ([(0., 0., True)]*52 + [(0., 0., False)]*8)*2)
+            inputs["dq"][58, 3] = .31
+            np.savez(path/"inputs.npz", **inputs)
+            with self.assertRaisesRegex(ValueError, "정지 기록 범위"):
+                pc.replay_standing(self.p, path)
+            sensors.assert_not_called()
+            snapshot.assert_not_called()
+            publisher.assert_not_called()
+
     def test_static_recordings_replay_real_prepare_hold_and_first_forward(self):
         n = 60
         inputs = dict(q=np.zeros((n, 29)), dq=np.zeros((n, 29)), tau_est=np.zeros((n, 29)),

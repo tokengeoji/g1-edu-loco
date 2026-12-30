@@ -353,6 +353,65 @@ def replay_entry(policy, data, states, images):
     return report
 
 
+def replay_standing(policy, path):
+    """Compare the first HOLD with zero-speed B0 on identical recorded states.
+
+    No live inputs, command transport or simulated state updates. The frozen
+    depth condition is an offline sensitivity test, never a motor fallback.
+    """
+    meta = json.loads((path/"manifest.json").read_text())
+    with np.load(path/"inputs.npz", allow_pickle=False) as saved:
+        data = dict(saved)
+    states, images = frames(meta, data, policy.normalize)
+    samples = [tuple(data[k][i] for k in ("q", "dq", "tau_est", "wxyz", "gyro"))
+               for i in states[:100]]
+    # Reproduce the controller's one-second pre-transfer history and first hold.
+    controller = StairController(policy)
+    for t, sample in enumerate(samples):
+        if controller.prepared:
+            hold = controller.observe(*sample, images[t], "hold", owned=True, speed=0.)
+            start = t
+            break
+        controller.observe(*sample, images[t], "hold", owned=False, speed=0.)
+    else:
+        raise ValueError("정지 이력 이후 표본 부족")
+
+    def predict(frozen):
+        policy.reset()
+        outputs = []
+        for tick, (q, dq, tau, quat, gyro) in enumerate(samples):
+            measured(policy, q, dq, tau, quat, gyro)
+            require(abs(dq).max() <= .30 and np.linalg.norm(gyro) <= .08, "정지 기록 범위 이탈")
+            image = images[start-1] if frozen and tick >= start else images[tick]
+            check_depth(image)
+            if tick <= start:
+                prior = load_history(policy, q[policy.sdk], dq[policy.sdk], tau)
+                first = image.mean()
+            else:
+                # After the hypothetical handoff feed B0 its own last action.
+                prior = None
+            target = policy.step(q, dq, quat, gyro, image, first, 0., 0., previous_goal=prior)
+            if tick >= start:
+                outputs.append(target.copy())
+        return np.asarray(outputs)
+
+    fresh, frozen = predict(False), predict(True)
+    sdk = policy.sdk
+    legs = sdk < 12
+    first_gap = abs(fresh[0] - hold.q[sdk])
+    diff = abs(fresh - frozen)
+    return dict(source="recorded_zero_speed", motor_commands_sent=0, transfer_allowed=False,
+                balance_verified=False, entry_fsm_id=meta.get("entry_fsm_id"),
+                end_fsm_id=meta.get("end_fsm_id"), history_cycles=start,
+                compared_cycles=len(fresh), policy_hz=50,
+                hold_measured_max_rad=float(abs(hold.q-samples[start][0]).max()),
+                first_policy_hold_max_rad=float(first_gap.max()),
+                first_policy_hold_leg_max_rad=float(first_gap[legs].max()),
+                first_policy_hold_max_travel_ratio=float((first_gap/(.02*policy.speed)).max()),
+                frozen_depth_max_rad=float(diff.max()),
+                frozen_depth_leg_max_rad=float(diff[:, legs].max()))
+
+
 class Depth:
     """Retain only the last few cropped USB frames and their host receipt times."""
 
@@ -800,6 +859,8 @@ def main():
                        help=f"정지한 FSM 501 또는 {B0_ENTRY_FSM}에서 센서 2초 기록만 수행")
     group.add_argument("--live", action="store_true", help="PC2 USB·DDS 약 2초 진단")
     group.add_argument("--state", type=Path, help="저장된 계단 센서 기록 폴더")
+    group.add_argument("--standing-state", type=Path,
+                       help="저장 기록으로 정지 중 B0 출력과 관절 위치 유지, 깊이 갱신 중단을 비교")
     group.add_argument("--check", action="store_true", help="모델과 ONNX 로딩만 확인")
     parser.add_argument("--bundle", type=Path, default=BUNDLE)
     parser.add_argument("--backend", choices=("cpu", "cuda"), default=os.getenv("G1_B0_BACKEND", "cpu"),
@@ -811,6 +872,8 @@ def main():
     parser.add_argument("--prior", choices=("pose", "load"),
                         help="정지 이력을 측정각 또는 하중을 반영한 가상 목표각으로 구성")
     args = parser.parse_args()
+    if args.standing_state and args.prior:
+        parser.error("--standing-state는 실기 텔레옵의 하중 이력을 사용합니다.")
     if (args.live or args.capture) and (not args.interface or not 0 <= args.domain <= 232):
         parser.error("--live 또는 --capture에는 실제 --interface와 유효한 DDS domain이 필요합니다.")
     try:
@@ -826,6 +889,8 @@ def main():
                 report = live_monitor(policy, args.interface, args.domain, args.prior or "load", args.reader)
             elif args.state:
                 report = recorded(policy, args.state, args.prior or "pose")
+            elif args.standing_state:
+                report = replay_standing(policy, args.standing_state)
             else:
                 report = dict(artifact=BUNDLE_SHA, policy=MODEL, joints=len(policy.sdk),
                               sdk_layout=check_sdk(policy), motor_commands_sent=0)

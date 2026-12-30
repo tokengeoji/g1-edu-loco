@@ -218,6 +218,30 @@ class StairSessionTest(unittest.TestCase):
         self.assertNotIn("송신 시작 전", note)
         self.assertEqual(self.child.recv(64), b"revoke")
 
+    def test_worker_timing_fault_does_not_request_802_or_imply_balance_recovery(self):
+        for active, fault in ((False, "송신 전 주기 지연 20 ms 이상"),
+                              (True, "단일 주기 처리 지연 20 ms 이상")):
+            with self.subTest(active=active):
+                self.ready()
+                self.ctrl.handle("\r")
+                self.client.state = 1000
+                self.ctrl.tick()
+                self.assertTrue(self.child.recv(64).startswith(b"owner "))
+                if active:
+                    self.child.send(b"active")
+                    self.assertIn("송신 시작", self.ctrl.tick())
+                self.child.send(("error " + fault).encode())
+                note = self.ctrl.tick()
+                self.assertIn(fault, note)
+                self.assertIn("제어권·정지 미확인", note)
+                self.assertEqual(self.child.recv(64), b"revoke")
+                self.assertIn("FSM=1000", self.ctrl.handle("f"))
+                self.client.state = 802  # A later read observes an external change.
+                self.assertIn("FSM=802", self.ctrl.handle("f"))
+                self.assertIn("802 확인", self.ctrl.handle("b"))
+                self.client.SwitchToInternalCtrlLast.assert_not_called()
+                self.assertFalse(any(call[0] == "fsm" for call in self.client.calls))
+
     def test_failed_handoff_only_unlocks_in_static_builtin_gait(self):
         self.ready()
         self.ctrl.handle("\r")
