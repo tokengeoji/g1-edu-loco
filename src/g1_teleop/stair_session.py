@@ -155,7 +155,8 @@ class StairSession:
             elif (state == "active" or state.startswith("active ")) and self.phase == "starting":
                 self.phase = "active"
                 movement = ("i/↑ 연속 전진 · " if self.continuous else "") + self.step_status
-                note = f"B0 모터 목표 송신 시작 · FSM=1000 · B0 속도 0 · {movement} · k/Space 속도 0 요청"
+                note = (f"B0 모터 목표 송신 시작 · FSM=1000 · 속도 0 요청 중에도 발이 움직일 수 있음"
+                        f" · {movement} · k/Space 속도 0 요청")
                 if state.startswith("active "):
                     self.status = state[7:]
                     note += " · " + self.status

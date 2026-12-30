@@ -26,6 +26,13 @@ class HandoffTrace:
         self.max_gap = self.count = 0
         self.times = None
         self.source = None
+        # Preserve the depth history needed at takeover, the first second
+        # and the last minute of inference. No colour frames or full USB data.
+        self.history = deque(maxlen=36)
+        self.entry = []
+        self.decisions = deque(maxlen=3000)
+        self.pending = self.proposal = self.active = None
+        self.submissions = 0
 
     def request(self, requested):
         at = round(requested*1e9)
@@ -47,8 +54,41 @@ class HandoffTrace:
         else:
             self.tail.append(self.current)
 
+    def submitted(self, depth_ns, inputs, z16, scale):
+        # Depth.receive uses advanced indexing to make a new crop. The
+        # observation arrays and previous goal also belong to this sample.
+        q, dq, quat, gyro, previous, speed, age = inputs
+        row = self.current
+        self.pending = dict(sequence=self.submissions, sample_ns=row["sample_ns"],
+                            low_ns=row["low_ns"], imu_ns=row["imu_ns"],
+                            depth_ns=depth_ns, q=q, dq=dq, wxyz=quat, gyro=gyro, previous=previous,
+                            speed_m_s=speed, age_s=age, z16=z16, scale_m=scale, reply_ns=-1,
+                            eligible=False, target=None, first_write_ns=-1, writes=0)
+        self.submissions += 1
+        if self.times is None:
+            self.history.append(self.pending)
+        elif len(self.entry) < 50:
+            self.entry.append(self.pending)
+        else:
+            self.decisions.append(self.pending)
+
+    def replied(self, now, sdk_target, eligible):
+        # Even a discarded response advanced the inference process's history.
+        self.pending.update(reply_ns=now, target=sdk_target, eligible=eligible)
+        if eligible:
+            self.proposal = self.pending
+        self.pending = None
+
     def written(self, now, frame, source):
         self.current.update(write_ns=now, policy_sample_ns=source, frame=frame)
+        if self.proposal is not None and self.proposal["sample_ns"] == source:
+            self.active = self.proposal
+        if self.active is not None and self.active["sample_ns"] == source:
+            if not self.active["writes"]:
+                self.active["first_write_ns"] = now
+            self.active["writes"] += 1
+            self.current.update(policy_speed_m_s=self.active["speed_m_s"],
+                                depth_ns=self.active["depth_ns"])
         if self.first is None:
             self.first = now
         else:
@@ -71,9 +111,10 @@ class HandoffTrace:
     def record(row):
         q, dq, tau, quat, gyro = row["sample"]
         result = {k: v for k, v in row.items()
-                  if k.endswith("_ns") or k in ("tick", "command", "step_phase")}
-        if "speed_m_s" in row:
-            result["speed_m_s"] = float(row["speed_m_s"])
+                  if k.endswith("_ns") or k in ("tick", "command", "step_phase", "rejected_forward")}
+        for key in ("speed_m_s", "policy_speed_m_s"):
+            if key in row:
+                result[key] = float(row[key])
         result.update(q=q.tolist(), dq=dq.tolist(), tau_est=tau.tolist(), wxyz=quat.tolist(),
                       gyro=gyro.tolist(), motor_mode=list(row["modes"]),
                       motorstate=np.frombuffer(row["motorstate"], np.uint32).tolist())
@@ -97,7 +138,49 @@ class HandoffTrace:
                            writes=self.count, max_gap_ns=self.max_gap, end=reason,
                            samples=[self.record(row) for row in rows]),
                       stream, ensure_ascii=False, allow_nan=False)
+        decisions = [*self.history, *self.entry, *self.decisions]
+        if decisions:
+            # All joint arrays use SDK order. A missing reply is not a zero goal.
+            empty = np.full(29, np.nan)
+            columns = {key: np.asarray([r[key] if r[key] is not None else empty for r in decisions])
+                       for key in decisions[0]}
+            np.savez(path/"policy.npz", submissions=self.submissions, **columns)
         return path
+
+
+def replay_policy(model, path):
+    """Recompute B0 outputs in submission order, including superseded replies."""
+    with np.load(path, allow_pickle=False) as data:
+        p = dict(data)
+    seq = p["sequence"]
+    lag = p["sample_ns"] - p["depth_ns"]
+    if (not len(seq) or (np.diff(seq) <= 0).any() or (np.diff(p["sample_ns"]) <= 0).any()
+            or (lag < 20_000_000).any() or (lag > 40_000_000).any()
+            or p["z16"].shape != (len(seq), 18, 32) or p["z16"].dtype != np.uint16):
+        raise ValueError("정책 추론 순서 또는 깊이 기록 오류")
+    errors = []
+    for i, index in enumerate(seq):
+        if i == 0 or index != seq[i-1]+1:
+            model.reset()
+            first = None
+            # The original worker pads only its very first observation.
+            complete = i if index == 0 else i+35
+        image = model.normalize(p["z16"][i:i+1], p["scale_m"][i])[0]
+        age = p["age_s"][i]
+        if age == 0:
+            first = image.mean()
+        # An unknown initial depth after a gap cannot be reconstructed.
+        # The explicit previous goal makes the next history independent of this output.
+        y = model.step(p["q"][i], p["dq"][i], p["wxyz"][i], p["gyro"][i], image,
+                       image.mean() if first is None else first, p["speed_m_s"][i], age,
+                       previous_goal=p["previous"][i])
+        if i >= complete and first is not None and p["reply_ns"][i] >= 0:
+            error = abs(y-p["target"][i, model.sdk])
+            if not np.isfinite(error).all():
+                raise ValueError("정책 응답 형식 오류")
+            errors.append(float(error.max()))
+    return dict(submissions=int(p["submissions"]), retained=len(seq), compared=len(errors),
+                max_target_error_rad=max(errors, default=None), motor_commands_sent=0)
 
 
 def inspect_handoff(folder, root=Path("/workspace/runs")):
@@ -115,6 +198,14 @@ def inspect_handoff(folder, root=Path("/workspace/runs")):
         raise ValueError("인계 기록 시간 또는 관절 순서 오류")
     lines = [f'{path.parent.name} · 종료 사유 {data["end"]}',
              f'DDS 쓰기 {data["writes"]}회 · 최대 간격 {data["max_gap_ns"]/1e6:.2f} ms']
+    if rows:
+        last = rows[-1]
+        fields = [f"{label} {last[key]}" for key, label in
+                  (("command", "입력"), ("step_phase", "단계"), ("speed_m_s", "요청 m/s"),
+                   ("policy_speed_m_s", "송신 목표의 정책 입력 m/s")) if key in last]
+        if fields:
+            fields.append("쓰기 기록 있음" if "write_ns" in last else "쓰기 기록 없음")
+            lines.append("마지막 표본 · " + " · ".join(fields))
     if "clock_anchor" in data:
         anchor = data["clock_anchor"]
         request_ns = anchor["unix_ns"] + (t["request_ns"] - anchor["monotonic_ns"])

@@ -749,8 +749,9 @@ class StairController:
 class PolicyClock:
     """Sample at 50 Hz without making the 200 Hz loop wait on inference."""
 
-    def __init__(self, predictor):
+    def __init__(self, predictor, trace=None):
         self.predictor = predictor
+        self.trace = trace
         self.due = 0
         self.pending = None
         self.last_depth = None
@@ -776,7 +777,10 @@ class PolicyClock:
                 return None, None
             _, valid = self.pending
             self.pending = None
-            if valid is not None and now-requested < MAX_AGE:
+            eligible = valid is not None and now-requested < MAX_AGE
+            if self.trace is not None:
+                self.trace.replied(now, target[ctrl.order], eligible)
+            if eligible:
                 return target, requested
             self.due = 0
             self.skipped += 1
@@ -800,7 +804,11 @@ class PolicyClock:
         if self.predictor is None:
             # Synchronous replay for deterministic input/output comparisons.
             return ctrl.predict(sample, image, forward, speed), now
-        self.predictor.submit(*ctrl.inputs(sample, forward, speed), image, depth.meta["depth_scale_m"])
+        inputs = ctrl.inputs(sample, forward, speed)
+        scale = depth.meta["depth_scale_m"]
+        self.predictor.submit(*inputs, image, scale)
+        if self.trace is not None:
+            self.trace.submitted(stamp, inputs, image, scale)
         self.pending = now, intent
         return None, None
 
@@ -813,7 +821,7 @@ def run_stairs(policy, low, imu, depth, crc, link, clock=time.monotonic_ns, wait
                *, predictor=None, read_motor=None, trace=None):
     """Run the motor loop. Only production uses the native paired reader and CUDA child."""
     ctrl = StairController(policy)
-    schedule = PolicyClock(predictor)
+    schedule = PolicyClock(predictor, trace)
     return _loop(ctrl, low, imu, depth, crc, clock, wait, link, schedule=schedule,
                  read_motor=read_motor, trace=trace)
 
@@ -953,8 +961,12 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=Non
                 # zero-speed result without relabelling the last walking goal.
                 candidate = None
             else:
+                if trace is not None and link.owned:
+                    trace.current["candidate_ns"] = target_at if target_at is not None else schedule.goal_at
                 candidate = shadow.render(x, v, forward, link.owned, target, dt)
             if shadow.rejected_forward:
+                if trace is not None:
+                    trace.current["rejected_forward"] = shadow.rejected_forward
                 link.reject_forward(shadow.rejected_forward)
                 command, target_at = "hold", None
                 schedule.due = 0
@@ -1080,7 +1092,7 @@ def main():
     group.add_argument("--capture", action="store_true",
                        help=f"정지한 FSM 501 또는 {B0_ENTRY_FSM}에서 센서 2초 기록만 수행")
     group.add_argument("--live", action="store_true", help="PC2 USB·DDS 약 2초 진단")
-    group.add_argument("--state", type=Path, help="저장된 계단 센서 기록 폴더")
+    group.add_argument("--state", type=Path, help="저장된 계단 센서 기록 폴더 또는 인계 기록 policy.npz")
     group.add_argument("--handoff", nargs="?", const="latest", metavar="DIR",
                        help="가장 최근 또는 지정 폴더의 B0 인계 시각과 무릎·발목 토크 기록 조회")
     group.add_argument("--standing-state", type=Path,
@@ -1096,6 +1108,8 @@ def main():
     parser.add_argument("--prior", choices=("pose", "load"),
                         help="정지 이력을 측정각 또는 하중을 반영한 가상 목표각으로 구성")
     args = parser.parse_args()
+    if args.state and args.state.name == "policy.npz" and args.prior:
+        parser.error("policy.npz는 저장된 직전 목표를 사용합니다.")
     if args.standing_state and args.prior:
         parser.error("--standing-state는 실기 텔레옵의 하중 이력을 사용합니다.")
     if (args.live or args.capture) and (not args.interface or not 0 <= args.domain <= 232):
@@ -1118,6 +1132,12 @@ def main():
             check_mapping(policy)
             if args.live:
                 report = live_monitor(policy, args.interface, args.domain, args.prior or "load", args.reader)
+            elif args.state and args.state.name == "policy.npz":
+                if __package__:
+                    from .handoff_trace import replay_policy
+                else:
+                    from handoff_trace import replay_policy
+                report = replay_policy(policy, args.state)
             elif args.state:
                 report = recorded(policy, args.state, args.prior or "pose")
             elif args.standing_state:

@@ -274,6 +274,49 @@ class SplitLoop(unittest.TestCase):
         self.assertEqual(self.predict.requests[54][1:3], (0., 0.))
         self.assertEqual(self.predict.requests[55][1:3], (.3, 0.))
         self.assertLess(self.frames[211-202][1][0, 3], self.frames[209-202][1][0, 3])
+        with tempfile.TemporaryDirectory() as root:
+            path = self.link.trace.save("test", root)
+            rows = json.loads((path/"handoff.json").read_text())["samples"]
+            with np.load(path/"policy.npz", allow_pickle=False) as p:
+                ns = p["sample_ns"]
+                self.assertTrue((p["z16"] == 2000).all())
+                self.assertEqual(p["z16"].dtype, np.uint16)
+                np.testing.assert_array_equal(ns-p["depth_ns"], pc.LAG_NS)
+                requests = dict((r[0], r[1:]) for r in self.predict.requests)
+                self.assertEqual(p["submissions"], len(requests))
+                for j, at in enumerate(ns):
+                    speed, age, prev = requests[at]
+                    self.assertEqual((p["speed_m_s"][j], p["age_s"][j]), (speed, age))
+                    np.testing.assert_array_equal(p["previous"][j], prev)
+                dropped = (p["speed_m_s"] > 0) & ~p["eligible"] & (p["reply_ns"] >= 0)
+                self.assertTrue(dropped.any())
+                self.assertTrue((p["target"][dropped, 3] == .08).all())
+                self.assertTrue((p["first_write_ns"][dropped] == -1).all())
+                self.assertEqual(p["writes"].sum(), len(self.frames))
+                sent = [r for r in rows if "write_ns" in r]
+                self.assertTrue(any(r["speed_m_s"] == .3 and r["policy_speed_m_s"] == 0.
+                                    for r in sent))
+                for r in sent:
+                    j = np.searchsorted(ns, r["policy_sample_ns"])
+                    self.assertTrue(p["eligible"][j])
+                    self.assertEqual(r["policy_speed_m_s"], p["speed_m_s"][j])
+                    self.assertEqual(r["depth_ns"], p["depth_ns"][j])
+
+    def test_rejected_policy_target_is_not_a_motor_write(self):
+        def reject(tick):
+            if tick == 205:
+                self.predict.target[23] = 100.
+        self.event = reject
+        with self.assertRaises(pc.TargetLimit):
+            self.exercise()
+        with tempfile.TemporaryDirectory() as root:
+            path = self.link.trace.save("test", root)
+            last = json.loads((path/"handoff.json").read_text())["samples"][-1]
+            with np.load(path/"policy.npz", allow_pickle=False) as p:
+                self.assertEqual(p["sample_ns"][-1], last["candidate_ns"])
+                self.assertEqual(p["target"][-1, 3], 100.)
+                self.assertEqual(p["writes"][-1], 0)
+                self.assertNotIn("write_ns", last)
 
     def test_external_return_records_observation_and_stops_writes(self):
         self.event = lambda t: self.parent.send(b"revoke 802 2.1") if t == 220 else None

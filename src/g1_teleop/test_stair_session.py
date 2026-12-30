@@ -56,7 +56,9 @@ class StairSessionTest(unittest.TestCase):
         self.ctrl.tick()
         self.assertTrue(self.child.recv(64).startswith(b"owner "))
         self.child.send(b"active")
-        self.assertIn("송신 시작", self.ctrl.tick())
+        note = self.ctrl.tick()
+        self.assertIn("송신 시작", note)
+        self.assertIn("속도 0 요청 중에도 발이 움직일 수 있음", note)
 
     def test_same_policy_continuous_and_one_step_without_options(self):
         self.ctrl.handle("z")  # Built-in scales stay with that controller.
