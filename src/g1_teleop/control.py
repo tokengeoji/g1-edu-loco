@@ -13,6 +13,8 @@ HANDOFF_POLL_SECONDS = 0.01
 CONFIRM_SECONDS = 4.0
 # Unitree's example forward speed is also the operator's pure-x limit.
 MAX_STRAIGHT_SPEED = 0.30
+# U346 trained at 0.45–0.55 m/s. Match the U346 + F200 reference input.
+B0_FORWARD_SPEED = 0.50
 # ROS 2 teleop_twist_keyboard's planar keys. Axes: forward (m/s), left (m/s),
 # left turn (rad/s).
 VELOCITY = {
@@ -93,6 +95,7 @@ class Controller:
     def __init__(self, client, *, waist_3dof=False, run_fsm=LAB_RUN_FSM, straight_speed=None,
                  timed_velocity=False, clock=time.monotonic, mujoco=False, stair_factory=None, rise_cm=None):
         self.rise_cm = rise_cm
+        self.b0_scale = 1.
         if type(run_fsm) is not int or run_fsm not in RUN_IDS:
             raise ValueError(f"지원하지 않는 Run FSM: {run_fsm}")
         if straight_speed is not None and not 0 < straight_speed <= MAX_STRAIGHT_SPEED:
@@ -130,7 +133,7 @@ class Controller:
     @property
     def moving_key(self):
         if self.stairs is not None:
-            return "i" if self.stairs.deadline and self.rise_cm is None else None
+            return "i" if self.stairs.deadline and not self.stairs.step_busy else None
         return self._moving_key
 
     @property
@@ -194,8 +197,16 @@ class Controller:
             return self.straight_speed
         return min(VELOCITY["i"][0] * self.linear_scale, MAX_STRAIGHT_SPEED)
 
+    @property
+    def b0_speed(self):
+        if self.straight_speed is not None:
+            return self.straight_speed
+        return B0_FORWARD_SPEED * self.b0_scale
+
     def speed_summary(self):
         scales = f"선속도 {self.linear_scale:g}배 · 회전 {self.turn_scale:g}배"
+        if self.stairs is not None:
+            return f"B0 전진 설정 {self.b0_speed:.3f} m/s · 상한 {B0_FORWARD_SPEED:.2f} m/s"
         if self.straight_speed is not None:
             return f"{scales} · 직진·후진 고정 속도 ±{self.effective_straight_speed:.3f} m/s"
         return (f"{scales} · 직진·후진 ±{self.effective_straight_speed:.3f} m/s "
@@ -206,8 +217,7 @@ class Controller:
         if self.stairs is not None:
             status = self.stairs.blocked or self.stairs.status
             text += f" · B0 {self.stairs.phase} · {status}"
-            if self.rise_cm is not None:
-                text += f" · 한 단 {self.rise_cm:g} cm · {self.stairs.step_status}"
+            text += f" · {self.stairs.step_status}"
         if self._awaiting_fsm is not None:
             text += f" · 요청한 FSM {self._awaiting_fsm} 진입 미확인"
         return text
@@ -416,8 +426,9 @@ class Controller:
         if not all(callable(getattr(self.client, name, None))
                    for name in ("SwitchToUserCtrl", "SwitchToInternalCtrlLast")):
             raise RuntimeError("설치된 SDK 바인딩에 사용자 제어 전환 함수 없음")
+        self.b0_scale = 1.
         self.stairs = self.stair_factory()
-        return f"s · FSM {current} 정지 요청 수락 · B0 정책 선택 · {self.stairs.status}"
+        return f"s · FSM {current} 정지 요청 수락 · B0 정책 선택 · 전진 설정 {self.b0_speed:.2f} m/s · {self.stairs.status}"
 
     def _sync_stairs(self, current, now):
         job = self.stairs
@@ -530,17 +541,21 @@ class Controller:
                 return "복귀 취소 · B0 유지"
             job.release()
             return "B0 정지 상태 확인 중"
-        single = self.rise_cm is not None
-        if single and key == "n":
+        if key == "n":
+            if job.deadline and not job.step_busy:
+                job.hold()
+                self._last_stop_at = self.clock()
+                return "연속 전진 중단 · 정지 확인 후 새 n → Enter · 예약 없음"
             if not job.step_ready or job.deadline:
                 return "한 단 입력 대기 불가 · 정지 조건 미충족 · 예약 없음"
             if selected != "n":
                 self._confirm_deadline = self.clock() + CONFIRM_SECONDS
             self._pending = "n"
             return "양발 지지와 정지 확인 후 4초 안에 Enter로 한 단 요청"
-        if single and enter and selected != "n":
+        if enter and selected != "n" and (not job.deadline or job.step_busy):
             return "한 단 예약 없음 · 정지 확인 후 새 n → Enter"
-        if (single and enter) or (not single and key == "i" and selected is None):
+        single = enter and selected == "n"
+        if single or (self.rise_cm is None and key == "i" and selected is None):
             if single and (not job.step_ready or self.clock() >= self._confirm_deadline):
                 return "한 단 확인 만료 · 정지 확인 후 새 n → Enter"
             received = self.clock() if received_at is None else received_at
@@ -558,19 +573,23 @@ class Controller:
             if not 0 <= self.clock()-received < PULSE_SECONDS:
                 job.hold()
                 return "전진 입력 만료"
-            rejected = job.forward(received, self.effective_straight_speed)
+            rejected = job.forward(received, self.b0_speed, single=single)
             if rejected:
                 return rejected
             if single:
-                return f"한 단 요청 · {self.effective_straight_speed:.3f} m/s · 자동 연장 없음"
-            return f"B0 전진 입력 {self.effective_straight_speed:.3f} m/s" if first else None
+                return f"한 단 요청 · {self.b0_speed:.3f} m/s · 자동 연장 없음"
+            return f"B0 전진 입력 {self.b0_speed:.3f} m/s" if first else None
         if key in SPEED_FACTORS or key in ("+", "-", "="):
-            return self._adjust_speed(key)
+            if self.straight_speed is None:
+                scale = (self.b0_scale * SPEED_FACTORS[key][0] if key in SPEED_FACTORS else
+                         self.b0_scale + (-.25 if key == "-" else .25))
+                self.b0_scale = min(1., max(.5, scale))
+            return self.speed_summary() + " · 다음 이동 입력부터 적용합니다."
         job.hold()
         self._last_stop_at = self.clock()
         if stop:
             return "B0 속도 0 요청 · 실제 정지 미확인"
-        if single:
+        if self.rise_cm is not None:
             return "한 단 모드 · 속도 0 요청 · 정지 확인 후 n → Enter"
         return "B0는 전진만 지원 · 속도 0 요청 · b 또는 8 → Enter로 내장 보행 복귀"
 

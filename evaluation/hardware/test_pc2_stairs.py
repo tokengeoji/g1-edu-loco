@@ -344,7 +344,7 @@ class Diagnostics(unittest.TestCase):
         self.assertEqual(b.pop("state_reader"), "sdk2_python")
         self.assertEqual(a, b)
         self.assertEqual((a["depth_source"], a["depth_scale_m"]), ("shared_z16", .00025))
-        self.assertEqual(a["virtual_speed_mps"], .30)
+        self.assertEqual(a["virtual_speed_mps"], .50)
         self.assertEqual(a["motor_commands_sent"], 0)
 
     def test_clock_faults(self):
@@ -535,6 +535,16 @@ class StandaloneCapture(unittest.TestCase):
                 self.assertIsInstance(run.call_args.args[0], Link)
                 self.assertEqual(run.call_args.args[1:], ("test-nic", 7))
 
+    def test_default_teleop_worker_enables_both_commands(self):
+        with patch.object(stair_worker, "run") as run:
+            parent, worker = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+            with parent:
+                self.assertEqual(stair_worker.main(["--b0-steps", str(worker.detach()), "test-nic", "7"]), 0)
+                link = run.call_args.args[0]
+                self.assertTrue(link.integrated)
+                self.assertIsNone(link.step.reference)
+                self.assertEqual(link.speed, .50)
+
     def test_worker_only_accepts_static_802_before_opening_sensors(self):
         native = Mock()
         with contextlib.ExitStack() as stack:
@@ -653,7 +663,7 @@ class StairLoop(unittest.TestCase):
             self.assertFalse(result["transfer_allowed"])
             self.assertEqual(result["virtual_speed_mps"], .50)
             trial = result["teleop"]
-            self.assertEqual(self.p.calls[-53:], [(0., 0., True)]*52+[(.30, 0., True)])
+            self.assertEqual(self.p.calls[-53:], [(0., 0., True)]*52+[(.50, 0., True)])
             self.assertEqual(trial["prepare"], dict(policy_cycles=51, motor_target=False))
             np.testing.assert_allclose([trial[k]["max_gap_rad"] for k in ("hold", "forward")], [.01, .02])
             self.assertEqual(trial["forward"]["sdk_index"], 23)
@@ -1178,7 +1188,7 @@ class LocalLink(unittest.TestCase):
 
     def test_invalid_speed_and_deadline_never_authorize_forward(self):
         self.start()
-        for packet in (b"i 4 0", b"i 4 .31", b"i 4 nan", b"i 3 .3", b"i 4.1 .3"):
+        for packet in (b"i 4 0", b"i 4 .51", b"i 4 nan", b"i 3 .3", b"i 4.1 .3"):
             self.parent.send(packet)
             with self.subTest(packet=packet), self.assertRaisesRegex(RuntimeError, "기한 또는 속도"):
                 self.link.command()

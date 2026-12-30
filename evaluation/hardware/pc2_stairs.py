@@ -24,7 +24,7 @@ if __package__:
 else:
     from b0_replay import B0, JointLayout, MODEL, frames, normalized
 from g1_teleop import stair_sensors
-from g1_teleop.control import B0_ENTRY_FSM, MAX_STRAIGHT_SPEED
+from g1_teleop.control import B0_ENTRY_FSM, B0_FORWARD_SPEED
 from g1_teleop.stair_sensors import TORSO, depth_pixels
 from g1stairs.camera import realsense
 from g1stairs.monitoring.telemetry import Receiver, subscribe
@@ -355,7 +355,7 @@ def replay_recording(shadow, path, *, teleop=False):
 def replay_entry(policy, data, states, images):
     """Run the real controller on recorded input only. No DDS, transfer or output."""
     ctrl = StairController(policy)
-    report = dict(forward_mps=MAX_STRAIGHT_SPEED, motor_commands_sent=0)
+    report = dict(forward_mps=B0_FORWARD_SPEED, motor_commands_sent=0)
     # Fill one second of history, then emulate ownership and a fresh i.
     # Between 50 Hz samples reuse the recorded state, not an invented response.
     for tick, (i, image) in enumerate(zip(states[:HISTORY_CYCLES+2], images)):
@@ -365,7 +365,7 @@ def replay_entry(policy, data, states, images):
         for sub in range(1 if stage == "prepare" else 4):
             try:
                 frame = ctrl.observe(*sample, image if sub == 0 else None, command,
-                                     owned=stage != "prepare", speed=MAX_STRAIGHT_SPEED)
+                                     owned=stage != "prepare", speed=B0_FORWARD_SPEED)
             except ValueError as error:
                 return dict(report, stopped_at=stage, reason=str(error))
             if stage == "prepare" and ctrl.prepared:
@@ -551,7 +551,7 @@ def live_monitor(policy, interface, domain, prior, reader="auto"):
         except ModuleNotFoundError as error:
             if error.name != "_g1_observe":
                 raise
-    shadow = Shadow(policy, prior, speed=MAX_STRAIGHT_SPEED)
+    shadow = Shadow(policy, prior, speed=B0_FORWARD_SPEED)
     if observer is None:
         with sensors(interface, domain, policy.normalize) as sources:
             depth = sources[2]

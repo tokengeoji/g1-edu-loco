@@ -112,6 +112,41 @@ class SplitLoop(unittest.TestCase):
                              lambda: self.f.now, self.advance, predictor=self.predict,
                              read_motor=self.pair, trace=self.link.trace)
 
+    def test_combined_keys_use_same_predictor_and_zero_after_landing(self):
+        self.link.integrated = True
+        self.link.step = stair_worker.SingleStep()
+        self.end = 685
+
+        def event(t):
+            if t in (350, 510, 670):
+                self.parent.send(f"owner {self.f.now/1e9+.95}".encode())
+            if t in (210, 220, 442, 460, 660):
+                self.parent.send(f"i {self.f.now/1e9+1} .5".encode())
+            if t == 235:
+                self.parent.send(b"k")
+            if t in (430, 441, 461):
+                self.parent.send(f"step {self.f.now/1e9+1} .5".encode())
+        self.event = event
+
+        def feet(*args):
+            tick = (self.f.now-self.origin)//pc.PERIOD_NS
+            if 435 <= tick < 440:
+                return (.17, -.53), (-.1, -.75)
+            if 440 <= tick < 470:
+                return (.17, -.60), (-.1, -.75)
+            return (0., -.75), (0., -.75)
+
+        with patch("g1_teleop.single_step.soles", side_effect=feet):
+            self.exercise()
+        requests = [((ns-self.origin)//pc.PERIOD_NS, speed) for ns, speed, *_ in self.predict.requests]
+        self.assertEqual({v for _, v in requests}, {0., .5})
+        pulses = [(210,235), (430,450), (660,685)]
+        for start, end in pulses:
+            self.assertTrue(any(start <= tick < end and speed == .5 for tick, speed in requests))
+        self.assertTrue(all(any(a <= tick < b for a, b in pulses) for tick, v in requests if v))
+        self.assertTrue(any(r["step_phase"] == "settle" and r["speed_m_s"] == 0.
+                            for r in self.link.trace.tail))
+
     def test_one_riser_zeros_intent_before_expiry_and_waits_for_fresh_key(self):
         self.link.step = stair_worker.SingleStep(18)
         self.end = 650

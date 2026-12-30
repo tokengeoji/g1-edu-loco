@@ -28,7 +28,7 @@ class StairSessionTest(unittest.TestCase):
             if self.ctrl.rise_cm is not None:
                 self.assertEqual(args[-2:], ["--single-step", "18"])
                 args = args[:-2]
-            self.assertEqual(args[-4:], ["--b0-split", str(fd), "test-nic", "7"])
+            self.assertEqual(args[-4:], ["--b0-steps", str(fd), "test-nic", "7"])
             self.assertIn("/opt/unitree_sdk2_python", kwargs["env"]["PYTHONPATH"])
             self.child = socket.fromfd(fd, socket.AF_UNIX, socket.SOCK_SEQPACKET)
             self.child.settimeout(.1)
@@ -57,6 +57,51 @@ class StairSessionTest(unittest.TestCase):
         self.assertTrue(self.child.recv(64).startswith(b"owner "))
         self.child.send(b"active")
         self.assertIn("송신 시작", self.ctrl.tick())
+
+    def test_same_policy_continuous_and_one_step_without_options(self):
+        self.ctrl.handle("z")  # Built-in scales stay with that controller.
+        self.enter()
+        self.assertIn("0.500", self.ctrl.handle("i"))
+        self.assertEqual(self.child.recv(128).split()[::2], [b"i", b"0.5"])
+        self.child.send(b"step ready stale")
+        self.ctrl.tick()
+        self.assertEqual(self.ctrl.moving_key, "i")
+        self.assertIn("예약 없음", self.ctrl.handle("n"))
+        self.assertEqual(self.child.recv(128), b"k")
+        self.assertIn("예약 없음", self.ctrl.handle("\r"))
+        self.child.send(b"step ready ready")
+        self.ctrl.tick()
+        self.assertIn("Enter", self.ctrl.handle("n"))
+        self.assertIn("0.500", self.ctrl.handle("\r"))
+        self.assertEqual(self.child.recv(128).split()[::2], [b"step", b"0.5"])
+        self.assertIsNone(self.ctrl.moving_key)
+        until = self.ctrl.active_input_deadline
+        self.assertIn("예약 없음", self.ctrl.handle("i"))
+        self.assertEqual(self.ctrl.active_input_deadline, until)
+        self.child.send(b"step settle stopping")
+        self.ctrl.tick()
+        self.assertIsNone(self.ctrl.active_input_deadline)
+        self.assertIn("예약 없음", self.ctrl.handle("n"))
+        self.child.send(b"step ready ready")
+        self.ctrl.tick()
+        self.assertIn("예약 없음", self.ctrl.handle("i"))
+        self.ctrl.stairs.repeat_until = 0.
+        self.assertIn("0.500", self.ctrl.handle("i"))
+        self.assertEqual(self.child.recv(128).split()[::2], [b"i", b"0.5"])
+        self.factory.assert_called_once()
+        self.client.SwitchToUserCtrl.assert_called_once()
+        self.client.SwitchToInternalCtrlLast.assert_not_called()
+
+    def test_b0_speed_does_not_change_native_speed(self):
+        self.enter()
+        self.ctrl.handle("z")
+        self.assertAlmostEqual(self.ctrl.b0_speed, .45)
+        self.assertAlmostEqual(self.ctrl.effective_straight_speed, .30)
+        self.ctrl.handle("+")
+        self.ctrl.handle("+")
+        self.assertAlmostEqual(self.ctrl.b0_speed, .50)
+        self.assertAlmostEqual(self.ctrl.effective_straight_speed, .30)
+        self.assertIn("0.500 m/s", self.ctrl.handle("f"))
 
     def test_one_step_needs_fresh_selection_after_stopping(self):
         self.ctrl.rise_cm = 18
@@ -176,14 +221,14 @@ class StairSessionTest(unittest.TestCase):
         self.assertIn("B0 전진", self.ctrl.handle("i"))
         self.assertEqual(self.ctrl.moving_key, "i")
         cmd, deadline, speed = self.child.recv(64).split()
-        self.assertEqual((cmd, float(speed)), (b"i", .3))
+        self.assertEqual((cmd, float(speed)), (b"i", .5))
         self.assertAlmostEqual(self.ctrl.active_input_deadline, float(deadline))
         self.ctrl.handle("k")
         self.assertIsNone(self.ctrl.active_input_deadline)
         self.assertEqual(self.child.recv(64), b"k")
         self.ctrl.handle("z")
         self.ctrl.handle("i")
-        self.assertAlmostEqual(float(self.child.recv(64).split()[-1]), .27)
+        self.assertAlmostEqual(float(self.child.recv(64).split()[-1]), .45)
         for key in (" ", "j", "L", ","):
             self.ctrl.handle(key)
             self.assertEqual(self.child.recv(64), b"k")

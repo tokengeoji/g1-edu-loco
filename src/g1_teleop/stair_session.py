@@ -14,9 +14,10 @@ from .control import PULSE_SECONDS
 class StairSession:
     def __init__(self, interface, domain, rise_cm=None):
         self.observed_exit = None
-        self.single_step = rise_cm is not None
+        self.step_busy = False
         self.step_ready = False
-        self.step_status = "" if rise_cm is None else f"한 단 {rise_cm:g} cm · 정지 확인 중"
+        self.step_status = "n → Enter 한 단 · 정지 확인 중" if rise_cm is None else f"한 단 {rise_cm:g} cm · 정지 확인 중"
+        self.continuous = rise_cm is None
         options = [] if rise_cm is None else ["--single-step", str(rise_cm)]
         root = Path(__file__).resolve().parents[2]
         worker = root / "evaluation/hardware/stair_worker.py"
@@ -30,7 +31,7 @@ class StairSession:
         try:
             with child:
                 self.process = subprocess.Popen(
-                    [sys.executable, "-B", str(worker), "--b0-split", str(child.fileno()), interface, str(domain), *options],
+                    [sys.executable, "-B", str(worker), "--b0-steps", str(child.fileno()), interface, str(domain), *options],
                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, env=env,
                     pass_fds=(child.fileno(),), start_new_session=True)
         except BaseException:
@@ -62,26 +63,34 @@ class StairSession:
         if self.phase == "entering":
             self.phase = "starting"
 
-    def forward(self, received_at, speed):
+    def forward(self, received_at, speed, *, single=False):
         now = time.monotonic()
         if self.phase != "active" or not 0 <= now-received_at < PULSE_SECONDS:
             raise RuntimeError("전진 입력 만료 또는 인계 미확인")
-        if self.blocked and received_at < self.repeat_until:
+        if self.step_busy:
+            # Held i during a step must not become continuous motion at landing.
+            self.repeat_until = received_at + PULSE_SECONDS
+            self.blocked = "한 단 진행 중 · 연속 전진 예약 없음 · i를 놓고 정지 후 다시 입력"
+            return self.blocked
+        if not single and self.blocked and received_at < self.repeat_until:
             self.repeat_until = max(self.repeat_until, received_at + PULSE_SECONDS)
             return self.blocked
         self.blocked = None
         if self.deadline and received_at + PULSE_SECONDS <= self.deadline:
             return
         self.deadline = received_at + PULSE_SECONDS
-        key = "i"
-        if self.single_step:
-            key = "step"
-            self.step_ready = False
+        self.step_busy = single
+        self.step_ready = False
+        key = "step" if single else "i"
+        self.step_status = "한 단 요청 중" if single else "연속 전진 · 한 단 요청은 정지 후 가능"
         self.sock.send(f"{key} {self.deadline} {speed}".encode("ascii"))
 
     def hold(self):
         self.deadline = 0.
         self.blocked = None
+        self.step_busy = False
+        if not self.step_ready:
+            self.step_status = "속도 0 요청 · 정지 확인 중"
         self.sock.send(b"k")
 
     def release(self):
@@ -145,7 +154,7 @@ class StairSession:
                         "Enter로 실제 모터 제어권 인계 · Esc 취소")
             elif (state == "active" or state.startswith("active ")) and self.phase == "starting":
                 self.phase = "active"
-                movement = self.step_status or "새 i/↑ 전진"
+                movement = ("i/↑ 연속 전진 · " if self.continuous else "") + self.step_status
                 note = f"B0 모터 목표 송신 시작 · FSM=1000 · B0 속도 0 · {movement} · k/Space 속도 0 요청"
                 if state.startswith("active "):
                     self.status = state[7:]
@@ -156,9 +165,13 @@ class StairSession:
             elif state == "unstable" and self.phase == "releasing":
                 self.phase = "active"
                 note = "기체 정지 미확인 · B0 유지 · 복귀하려면 표준 직립에서 b → Enter"
-            elif self.single_step and state.startswith("step "):
+            elif state.startswith("step "):
+                if self.deadline and not self.step_busy:
+                    # A readiness notice in flight cannot cancel continuous i.
+                    continue
                 _, phase, self.step_status = state.split(" ", 2)
                 self.step_ready = phase == "ready"
+                self.step_busy = phase in ("climb", "settle")
                 if phase != "climb":
                     self.deadline = 0.
                 if self.phase == "active":

@@ -77,7 +77,7 @@ class KeyboardInputTests(unittest.TestCase):
                           exit_requested=False, moving_key=None, active_input_deadline=None, in_s_mode=False)
         controller.speed_summary.return_value = ""
         controller.close.return_value = ""
-        fresh = iter([b"S", b"i", b"s", b"\r", b"\r", b"\x1b[A", b"f", b"k", b"f", b"b", b"\x04"])
+        fresh = iter([b"S", b"i", b"s", b"\r", b"\r", b"\x1b[A", b"f", b"k", b"n", b"f", b"b", b"\x04"])
         queued = []
         transferring = False
         handled = []
@@ -121,7 +121,7 @@ class KeyboardInputTests(unittest.TestCase):
                 patch("g1stairs.camera.keepalive.status", side_effect=OSError("offline")) as status:
             cli.interact(controller, live=True)
         self.assertEqual(handled, ["\x1b", "i", "s", "\x1b", "\r", "\x1b", "\r", "\x1b",
-                                   "i", "f", "k", "f", "b"])
+                                   "i", "f", "k", "n", "f", "b"])
         status.assert_called_once_with()  # No camera status socket access during motor control.
         self.assertIn("카메라 상태 표시 실패", output.getvalue())
         self.assertIn("거치대 지지 시험용", output.getvalue())

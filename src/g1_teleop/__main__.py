@@ -14,7 +14,7 @@ from contextlib import contextmanager, nullcontext
 from functools import partial
 
 from .control import (B0_ENTRY_FSM, CONFIRM_SECONDS, HANDOFF_POLL_SECONDS, LAB_RUN_FSM,
-                      MAX_STRAIGHT_SPEED, MODES, RUN_IDS,
+                      B0_FORWARD_SPEED, MAX_STRAIGHT_SPEED, MODES, RUN_IDS,
                       VELOCITY, WAIST_CONFIGURATION, Controller, EndSession, display_fsm)
 
 
@@ -328,9 +328,7 @@ def interact(controller, *, live=False):
     keys = TerminalKeys()
     b0 = live and not controller.mujoco and controller.stair_factory is not None
     if not controller.mujoco:
-        keys.commands += b"sb" if b0 else b"s"
-        if b0 and controller.rise_cm is not None:
-            keys.commands += b"n"
+        keys.commands += b"sbn" if b0 else b"s"
     prefix = "[모의] "
     if live:
         prefix = "[MuJoCo] " if controller.mujoco else "[실기체] "
@@ -356,12 +354,13 @@ def interact(controller, *, live=False):
     extra_help = EXTRA_HELP
     if not controller.mujoco:
         if b0:
-            action = ("새 i/↑ 전진 · 다른 방향 미지원" if controller.rise_cm is None else
+            action = ("i/↑ 연속 전진 · 정지 후 n → Enter 한 단 시도 · 단차 자동 추정" if controller.rise_cm is None else
                       f"한 단 실험 {controller.rise_cm:g} cm · 정지 확인 후 매번 n → Enter · i/↑ 중단 · 접지 미확인")
             help_text += ("\nB0 거치대 지지 시험용 · 이전 인계 직후 낙상 보고 · 자립 보행 미검증 · 물리 조종기 필수"
                           f"\nWalkRun FSM {B0_ENTRY_FSM}에서 s · 내장 보행 정지 요청 후 B0 정책 선택 · 모터 인계 없음"
                           "\n준비 안내가 나오면 이동 키를 놓고 표준 직립 확인 후 Enter로 모터 제어권 인계"
                           f"\n인계 후 B0 속도 0으로 관절 목표 갱신 · 추론 50 Hz / 송신 200 Hz 분리 · {action}"
+                          f"\nB0 전진 기본 입력 {B0_FORWARD_SPEED:.2f} m/s · 양발 접지 직접 확인 필요"
                           f"\nB0에서 k/Space 속도 0 요청 · 정지 보장 없음 · f 상태 · 정지 후 b 또는 8 → Enter로 FSM {B0_ENTRY_FSM} 복귀 요청"
                           "\nB0 종료 후 이미 내장 보행 정적 상태이면 b로 내장 보행 입력 복귀"
                           "\nB0에서 Ctrl+C는 관절 목표 전송을 종료합니다. 균형은 자동 복구되지 않습니다.")
@@ -451,7 +450,7 @@ def main(argv=None):
     mode.add_argument("--stairs", dest="operation", choices=("up", "down"),
                       help="B0 계단 상행·하행 연습 (로컬 MuJoCo 전용, 실기 차단)")
     parser.add_argument("--single-step", type=float, metavar="CM",
-                        help="GPU 실기 B0 한 단 상행 시험 · 실측 단높이(cm) · 거치대 지지 전용")
+                        help="선택 사항 · GPU B0를 실측 단높이(cm) 한 단 전용으로 제한. 기본 s에서 i 연속 / n → Enter 한 단")
     parser.add_argument("--stair-start", type=int, metavar="1..100",
                         help="계단 모드의 고정 출발 조건 번호 (기본 1)")
     parser.add_argument("--interface", default=interface, metavar="NIC", help=f"G1 연결 인터페이스 (기본 {interface})")

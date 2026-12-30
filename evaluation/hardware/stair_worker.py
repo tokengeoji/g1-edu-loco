@@ -15,7 +15,7 @@ else:
     from handoff_trace import HandoffTrace
 
 from g1_teleop.single_step import SingleStep
-from g1_teleop.control import B0_ENTRY_FSM, MAX_STRAIGHT_SPEED, PULSE_SECONDS
+from g1_teleop.control import B0_ENTRY_FSM, B0_FORWARD_SPEED, PULSE_SECONDS
 
 
 class UserOutput:
@@ -43,8 +43,9 @@ class UserOutput:
 
 
 class Link:
-    def __init__(self, sock, clock=time.monotonic, rise_cm=None):
-        self.step = SingleStep(rise_cm) if rise_cm is not None else None
+    def __init__(self, sock, clock=time.monotonic, rise_cm=None, integrated=False):
+        self.integrated = integrated
+        self.step = SingleStep(rise_cm) if integrated or rise_cm is not None else None
         self.sock, self.clock = sock, clock
         self.sock.setblocking(False)
         self.enabled = self.owned = self.started = False
@@ -52,7 +53,7 @@ class Link:
         self.released = False
         self.blocked = False
         self.deadline = self.owner_until = 0.
-        self.speed = MAX_STRAIGHT_SPEED
+        self.speed = B0_FORWARD_SPEED
         self.writes = 0
         self.trace = HandoffTrace()
         self.zero_required = self.sent_forward = self.failed = False
@@ -98,6 +99,8 @@ class Link:
     def observe_step(self, stamp, sample, stationary):
         step = self.step
         phase = step.phase
+        if self.deadline and phase != "climb":
+            return True  # Continuous i uses the original policy and expiry.
         step.observe(stamp, sample[0], sample[3], stationary)
         if step.phase != phase:
             self.step_status()
@@ -107,9 +110,9 @@ class Link:
         return step.phase == "climb"
 
     def reject_forward(self, reason):
+        self.blocked = self.step is None or self.step.phase != "climb"
         self.stop_step(reason)
         self.deadline = 0.
-        self.blocked = self.step is None
         self.send(f"status blocked 첫 전진 거부 · {reason} · B0 속도 0 유지 · 키 반복 입력 취소")
 
     def command(self):
@@ -166,19 +169,25 @@ class Link:
             elif self.started and not self.releasing and len(fields) == 3 and fields[0] in (b"i", b"step"):
                 if stopped or self.blocked:
                     continue
-                if self.step is not None:
-                    # Never accept a continuous pulse or renew a one-shot command.
-                    if fields[0] != b"step" or not self.step.start():
+                single = fields[0] == b"step"
+                if single:
+                    if self.step is None:
+                        raise RuntimeError("한 단 모드 미선택")
+                    if self.deadline or self.zero_required or not self.step.start():
                         self.step_status()
                         continue
-                elif fields[0] != b"i":
-                    raise RuntimeError("한 단 모드 미선택")
+                elif self.step is not None:
+                    if not self.integrated or self.step.phase in ("climb", "settle"):
+                        self.step_status()
+                        continue
+                    if not self.deadline:
+                        self.step.continuous()
                 until, speed = map(float, fields[1:])
                 if not (now < until <= self.clock()+PULSE_SECONDS and until >= self.deadline
-                        and 0 < speed <= MAX_STRAIGHT_SPEED):
+                        and 0 < speed <= B0_FORWARD_SPEED):
                     raise RuntimeError("전진 입력 기한 또는 속도 오류")
                 self.deadline, self.speed = until, speed
-                if self.step is not None:
+                if single:
                     self.step_status()
             elif self.started and packet == b"return":
                 self.deadline = 0.
@@ -263,10 +272,10 @@ def main(args):
     if len(args) == 6 and args[4] == "--single-step":
         rise_cm = float(args[5])
         args = args[:4]
-    if len(args) != 4 or args[0] != "--b0-split":
+    if len(args) != 4 or args[0] not in ("--b0-split", "--b0-steps"):
         return 2
     with socket.socket(fileno=int(args[1])) as channel:
-        link = Link(channel, rise_cm=rise_cm)
+        link = Link(channel, rise_cm=rise_cm, integrated=args[0] == "--b0-steps" and rise_cm is None)
         reason = "closed"
         try:
             run(link, args[2], int(args[3]))
