@@ -12,7 +12,7 @@ from evaluation.hardware.test_analyze_handoffs import fixture
 class TransferTiming(unittest.TestCase):
     def setUp(self):
         sdk = np.array(timing.pc.ACTOR_TO_SDK)
-        self.policy = SimpleNamespace(sdk=sdk, kp=1.+sdk, kd=.1+sdk,
+        self.policy = SimpleNamespace(sdk=sdk, kp=1.+sdk, kd=.1+sdk, speed=1.+sdk,
                                       lower=np.full(29, -3.), upper=np.full(29, 3.))
         self.data = fixture(202)
         for i, row in enumerate(self.data["samples"]):
@@ -35,6 +35,23 @@ class TransferTiming(unittest.TestCase):
         result = timing.summary([self.data], self.policy)
         self.assertEqual(result["windows"], 194-6-7)
         self.assertEqual(result["zero_speed_entries"], 0)
+        self.assertEqual(result["slew"]["pairs"], 199-1-2)
+
+    def test_slew_bound_is_distinct_from_write_period(self):
+        for r in self.data["samples"]:
+            if "write_ns" in r:
+                r["write_ns"] = r["sample_ns"] + 1_250_000
+        row = self.data["samples"][10]
+        row.update(command="forward", slew_ns=3_720_000)
+        stats = timing.summary([self.data], self.policy)["slew"]
+        self.assertEqual(stats["write_median_ms"], 5.)
+        self.assertEqual(stats["upper_median_ms"], 3.75)
+        self.assertEqual(stats["forward_lower_median_ms"], 1.)
+        self.assertEqual(stats["recorded_median_ms"], 3.72)
+        self.assertEqual(stats["recorded"], 1)
+        self.assertEqual(stats["inconsistent"], 0)
+        row["slew_ns"] = 4_000_000
+        self.assertEqual(timing.summary([self.data], self.policy)["slew"]["inconsistent"], 1)
 
     def test_same_ankle_write_before_and_after_reversal(self):
         values = timing.samples(self.data)

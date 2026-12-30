@@ -963,6 +963,7 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=Non
             else:
                 if trace is not None and link.owned:
                     trace.current["candidate_ns"] = target_at if target_at is not None else schedule.goal_at
+                    trace.current["slew_ns"] = round(dt * 1.e9)
                 candidate = shadow.render(x, v, forward, link.owned, target, dt)
             if shadow.rejected_forward:
                 if trace is not None:

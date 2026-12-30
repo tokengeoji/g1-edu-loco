@@ -72,11 +72,48 @@ def stationary_entry(rows, values):
     return max(heights)
 
 
+def slew_windows(rows, values, policy):
+    """Bound each leg and waist slew interval from adjacent accepted writes."""
+    sent = values["written"]
+    dt = np.diff(values["time"])
+    rate = policy.speed[np.argsort(policy.sdk)[:15]]
+    for j in np.flatnonzero(sent[1:] & sent[:-1] & (abs(dt - pc.PERIOD_NS) < 2_000_000)) + 1:
+        prev, row = rows[j-1], rows[j]
+        # The worker records write_ns just before it sets last_accepted_at.
+        upper = min(pc.PERIOD_NS, row["sample_ns"] - prev["write_ns"])
+        delta = abs(values["target"][j, :15] - values["target"][j-1, :15])
+        lower = np.max(delta / rate) * 1.e9
+        forward = (row.get("command") == "forward" and
+                   row["policy_sample_ns"] != prev["policy_sample_ns"])
+        yield row["write_ns"] - prev["write_ns"], lower, upper, row.get("slew_ns", np.nan), forward
+
+
+def slew_stats(windows):
+    period, lower, upper, actual, forward = np.asarray(windows).T
+    f = forward.astype(bool)
+    known = np.isfinite(actual)
+    error = (lower > upper+1) | (known & ((lower > actual+1) | (actual > upper+1)))
+
+    def median_ms(x):
+        return round(float(np.median(x))*1.e-6, 4)
+
+    limits = dict(pairs=len(period), write_median_ms=median_ms(period), upper_median_ms=median_ms(upper),
+                  recorded=int(known.sum()), inconsistent=int(error.sum()))
+    if known.any():
+        limits["recorded_median_ms"] = median_ms(actual[known])
+    if f.any():
+        limits.update(forward_changes=int(f.sum()),
+                      forward_near_upper=int(np.sum(f & ~error & (upper-lower <= 100_000))),
+                      forward_lower_median_ms=median_ms(lower[f]), forward_upper_median_ms=median_ms(upper[f]))
+    return limits
+
+
 def summary(records, policy):
-    errors, heights, timing, brakes = [], [], [], []
+    errors, heights, timing, brakes, slew = [], [], [], [], []
     best = Counter()
     for data in records:
         rows, values = data["samples"], samples(data)
+        slew.extend(slew_windows(rows, values, policy))
         peak = stationary_entry(rows, values)
         if peak is not None:
             heights.append(peak)
@@ -98,6 +135,8 @@ def summary(records, policy):
     result = dict(sessions=len(records), zero_speed_entries=len(heights),
                   over_5cm=sum(h > .05 for h in heights), over_15cm=sum(h > .15 for h in heights),
                   timing_pairs=len(timing), best_tick_count=dict(best))
+    if slew:
+        result["slew"] = slew_stats(slew)
     if errors:
         e = np.concatenate(errors)
         result.update(windows=len(e), rmse_nm=np.sqrt(np.mean(e**2, axis=(0, 2))).round(4).tolist(),

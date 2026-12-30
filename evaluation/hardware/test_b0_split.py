@@ -220,9 +220,26 @@ class SplitLoop(unittest.TestCase):
         self.assertEqual(data["times"]["confirmed_ns"], 2010000000)
         first = next(s for s in data["samples"] if "write_ns" in s)
         self.assertEqual(first["write_ns"], 2010000000)
+        self.assertEqual(first["slew_ns"], pc.PERIOD_NS)
+        self.assertTrue(all(0 <= s["slew_ns"] <= pc.PERIOD_NS
+                            for s in data["samples"] if "write_ns" in s))
         self.assertAlmostEqual(first["demand_nm"][3], 1.)
         self.assertEqual(first["tau_est"][3], 0.)
         self.assertEqual(data["max_gap_ns"], pc.PERIOD_NS)
+
+    def test_write_period_and_slew_budget_are_distinct(self):
+        def delayed_write(handle):
+            self.f.now += 1_280_000
+            return self.write(handle)
+
+        self.native.write.side_effect = delayed_write
+        self.exercise()
+        written = [r for r in self.link.trace.after if "write_ns" in r]
+        self.assertGreater(len(written), 3)
+        self.assertEqual(written[0]["slew_ns"], pc.PERIOD_NS)
+        for a, b in zip(written, written[1:]):
+            self.assertEqual(b["write_ns"] - a["write_ns"], pc.PERIOD_NS)
+            self.assertEqual(b["slew_ns"], 3_720_000)
 
     def test_first_delayed_pack_is_rebuilt(self):
         self.delay_before = 0
