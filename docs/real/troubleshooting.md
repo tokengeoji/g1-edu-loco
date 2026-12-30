@@ -1,7 +1,7 @@
 <!-- Author: Codex (IIC) -->
 # G1 EDU 실기체 트러블슈팅
 
-[운영 가이드](README.md) · [텔레옵 키 안내](../../src/g1_teleop/README.md#b0-control) · [B0 시험 결과와 검증 한계](stair-policy.md)
+[운영 가이드](README.md) · [텔레옵 키 안내](../../src/g1_teleop/README.md#b0-control) · [B0 시험 결과와 검증 한계](stair-policy.md) · [실기 인계 집계와 영상 대조](../experiments/2026-12-30-pc2/README.md)
 
 **인계 직후 힘이 빠졌다면 실기체에서 같은 동작을 반복하지 않는다.** 기체가 지지된 상태에서 기존 터미널 출력과 저장된 기록부터 확인한다. 이 문서의 진단 명령은 모터 명령을 보내지 않는다.
 
