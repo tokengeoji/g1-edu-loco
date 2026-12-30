@@ -13,7 +13,7 @@ from .test_control import NativeClient
 class StairSessionTest(unittest.TestCase):
     def setUp(self):
         self.client = NativeClient()
-        self.client.state = 501
+        self.client.state = 802
         self.client.GetFsmMode = Mock(return_value=(0, 0))
         self.client.SwitchToUserCtrl = Mock(return_value=0)
         self.client.SwitchToInternalCtrlLast = Mock(return_value=0)
@@ -50,6 +50,20 @@ class StairSessionTest(unittest.TestCase):
         self.assertTrue(self.child.recv(64).startswith(b"owner "))
         self.child.send(b"active")
         self.assertIn("송신 시작", self.ctrl.tick())
+
+    def test_walk_to_run_request_is_separate_from_user_control(self):
+        self.client.state = 501
+        self.ctrl.handle("2")
+        note = self.ctrl.handle("\r")
+        self.assertIn("FSM 802 요청 수락", note)
+        self.assertIn("현재 FSM=501", note)
+        self.assertIn("인계 요청 없음", self.ctrl.handle("s"))
+        self.client.state = 802
+        self.assertIn("현재 FSM=802", self.ctrl.handle("f"))
+        self.factory.assert_not_called()
+        self.client.SwitchToUserCtrl.assert_not_called()
+        self.enter()
+        self.assertEqual([call for call in self.client.calls if call[0] == "fsm"], [("fsm", 802)])
 
     def test_only_manual_selection_can_take_ownership(self):
         self.ctrl.handle("S")
@@ -99,7 +113,7 @@ class StairSessionTest(unittest.TestCase):
         self.assertTrue(self.ctrl.in_s_mode)
         self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
 
-    def test_return_waits_for_publisher_and_501_readback(self):
+    def test_return_waits_for_publisher_and_802_readback(self):
         self.enter()
         self.ctrl.handle("i")
         self.child.recv(64)
@@ -118,7 +132,7 @@ class StairSessionTest(unittest.TestCase):
         self.ctrl.handle("i")
         self.ctrl.tick()
         self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
-        self.client.state = 501
+        self.client.state = 802
         self.ctrl._next_check = 0.
         self.assertIn("복귀 확인", self.ctrl.tick())
         self.assertFalse(self.ctrl.in_s_mode)
@@ -132,10 +146,10 @@ class StairSessionTest(unittest.TestCase):
         self.ctrl.handle("i")
         self.client.SwitchToUserCtrl.assert_not_called()
         self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
-        self.assertIn("501", self.ctrl.handle("b"))
+        self.assertIn("802", self.ctrl.handle("b"))
         self.assertIsNone(self.ctrl.handle("\r"))
 
-    def test_501_timeout_and_read_only_builtin_acknowledgement(self):
+    def test_802_timeout_and_read_only_builtin_acknowledgement(self):
         self.ready()
         self.ctrl.handle("\r")
         self.ctrl.clock = lambda: self.ctrl._switch_timeout - .1
@@ -161,19 +175,19 @@ class StairSessionTest(unittest.TestCase):
         self.client.state = 1000
         self.ctrl.tick()
         self.assertTrue(self.child.recv(64).startswith(b"owner "))
-        self.client.state = 501
+        self.client.state = 802
         note = self.ctrl.handle("f")
         self.assertIn("FSM 1000 확인 이후", note)
-        self.assertIn("사용자 제어 이탈 · FSM=501", note)
+        self.assertIn("사용자 제어 이탈 · FSM=802", note)
         self.assertNotIn("송신 시작 전", note)
         self.assertEqual(self.child.recv(64), b"revoke")
 
-    def test_failed_handoff_only_unlocks_in_static_501(self):
+    def test_failed_handoff_only_unlocks_in_static_builtin_gait(self):
         self.ready()
         self.ctrl.handle("\r")
         self.ctrl._switch_timeout = 0.
         self.ctrl.tick()
-        for state, mode in [(1000, 0), (501, 1), (1, 0)]:
+        for state, mode in [(1000, 0), (802, 1), (501, 1), (1, 0)]:
             self.client.state = state
             self.client.GetFsmMode.return_value = (0, mode)
             self.assertIn("확인 실패", self.ctrl.handle("b"))
@@ -181,6 +195,37 @@ class StairSessionTest(unittest.TestCase):
             self.assertTrue(self.ctrl.stair_hold)
         self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
         self.client.SwitchToInternalCtrlLast.assert_not_called()
+
+        self.client.state = 501
+        self.assertIn("FSM 501 확인", self.ctrl.handle("b"))
+
+    def test_prompt_readback_during_switch_does_not_retry_userctrl(self):
+        self.ready()
+        self.ctrl.clock = lambda: 10.
+        self.ctrl.handle("\r")
+        self.ctrl.tick()
+        self.assertAlmostEqual(self.ctrl._next_check, 10.01)
+        self.assertEqual(self.ctrl.stairs.phase, "entering")
+        self.client.state = 1000
+        self.ctrl.clock = lambda: 10.011
+        self.ctrl.tick()
+        self.assertTrue(self.child.recv(64).startswith(b"owner "))
+        self.assertAlmostEqual(self.ctrl._next_check, 10.111)
+        self.client.SwitchToUserCtrl.assert_called_once_with()
+
+    def test_return_does_not_confuse_walk_with_walkrun(self):
+        self.enter()
+        self.ctrl.handle("b")
+        self.child.recv(64)
+        self.ctrl.handle("\r")
+        self.child.recv(64)
+        self.child.send(b"released")
+        self.assertIn("FSM 802 확인 중", self.ctrl.tick())
+        self.client.state = 501
+        self.assertIn("복귀 미확인", self.ctrl.tick())
+        self.assertTrue(self.ctrl.stair_hold)
+        self.assertIn("FSM 501 확인", self.ctrl.handle("b"))
+        self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
 
     def test_motion_or_failed_reads_cancel_entry(self):
         self.ready()

@@ -14,7 +14,7 @@ from unittest.mock import Mock, patch
 
 import numpy as np
 
-from evaluation.hardware import pc2_fetch as fetcher, pc2_stairs as pc, stair_status
+from evaluation.hardware import pc2_fetch as fetcher, pc2_stairs as pc, stair_status, stair_worker
 from evaluation.hardware.b0_replay import cuda_graph
 from evaluation.hardware.stair_worker import Link, UserOutput
 
@@ -185,12 +185,12 @@ class Diagnostics(unittest.TestCase):
             self.assertIsNone(old["entry_fsm_id"])
             self.assertIn("skipped", old["teleop"])
             self.assertIn("fsm_mode_unknown", old["entry_blockers"])
-            self.assertIn("fsm_id_not_501", replay(entry_fsm_id=1)["entry_blockers"])
-            self.assertIn("fsm_mode_not_static", replay(entry_fsm_id=501, entry_fsm_mode=1)["entry_blockers"])
+            self.assertIn("fsm_id_not_802", replay(entry_fsm_id=1)["entry_blockers"])
+            self.assertIn("fsm_mode_not_static", replay(entry_fsm_id=802, entry_fsm_mode=1)["entry_blockers"])
             inputs["speed"][51] = .5
-            static = replay(entry_fsm_id=501, entry_fsm_mode=0)
+            static = replay(entry_fsm_id=802, entry_fsm_mode=0)
             self.assertIn("skipped", static["teleop"])
-            self.assertEqual((static["entry_fsm_id"], static["entry_fsm_mode"]), (501, 0))
+            self.assertEqual((static["entry_fsm_id"], static["entry_fsm_mode"]), (802, 0))
             self.assertEqual(static["observed_warmup_peak_horizontal_m_s"], 0.)
             self.assertFalse(static["transfer_allowed"])
             self.assertFalse(static["transition_verified"])
@@ -467,8 +467,9 @@ class StandaloneCapture(unittest.TestCase):
     def test_capture_needs_two_static_snapshots_and_never_loads_b0(self):
         argv = ["test", "--capture", "--interface", "test-nic", "--domain", "7"]
         crc = object()
-        for start, end in (([501, 0], [501, 0]), ([1, 0], None), ([501, 1], None),
-                           ([501, False], None), ([501, 0], [501, 1])):
+        for start, end in (([501, 0], [501, 0]), ([802, 0], [802, 0]), ([1, 0], None),
+                           ([501, 1], None), ([802, 1], None), ([501, False], None),
+                           ([501, 0], [501, 1]), ([501, 0], [802, 0]), ([802, 0], [501, 0])):
             replies = [NS(returncode=0, stdout=json.dumps(x)) for x in (start, end)]
             with patch.object(sys, "argv", argv), patch.object(pc, "B0") as policy, \
                     patch.object(pc, "bundle") as bundle, contextlib.redirect_stderr(io.StringIO()), \
@@ -476,19 +477,36 @@ class StandaloneCapture(unittest.TestCase):
                     patch.object(pc.subprocess, "run", side_effect=replies), \
                     patch.object(pc.stair_sensors, "capture", return_value=({}, [])) as capture, \
                     patch.object(pc.stair_sensors, "save") as save:
-                self.assertEqual(pc.main(), 0 if end == [501, 0] else 1)
+                self.assertEqual(pc.main(), 0 if end == start else 1)
                 policy.assert_not_called()
                 bundle.assert_not_called()
                 if end is None:
                     capture.assert_not_called()
                 else:
                     capture.assert_called_once_with("test-nic", 7, crc)
-                if end == [501, 0]:
-                    save.assert_called_once_with(dict(entry_fsm_id=501, entry_fsm_mode=0,
-                                                      end_fsm_id=501, end_fsm_mode=0),
+                if end == start:
+                    save.assert_called_once_with(dict(entry_fsm_id=start[0], entry_fsm_mode=0,
+                                                      end_fsm_id=end[0], end_fsm_mode=0),
                                                  [], Path("/workspace/runs"))
                 else:
                     save.assert_not_called()
+
+    def test_worker_only_accepts_static_802_before_opening_sensors(self):
+        with patch.dict(sys.modules, {"pc2_stairs": pc}), patch.object(pc, "B0"), \
+                patch.object(pc, "bundle"), patch.object(pc, "check_sdk"), \
+                patch.object(pc.subprocess, "run") as read, patch.object(pc, "sensors") as sensors, \
+                patch.object(stair_worker, "UserOutput") as output, patch.object(pc, "run_stairs") as run:
+            for state in ([501, 0], [802, 1], [802, False], [802], [1000, 0]):
+                read.return_value = NS(returncode=0, stdout=json.dumps(state))
+                with self.assertRaisesRegex(ValueError, "FSM 802"):
+                    stair_worker.run(NS(command=lambda: "hold"), "test-nic", 7)
+            sensors.assert_not_called()
+            output.assert_not_called()
+            read.return_value = NS(returncode=0, stdout="[802, 0]")
+            stair_worker.run(NS(command=lambda: "hold"), "test-nic", 7)
+            sensors.assert_called_once()
+            run.assert_called_once()
+            output.return_value.close.assert_called_once_with()
 
     def test_missing_crc_aborts_before_device_access(self):
         module = NS(CRC=Mock(side_effect=OSError("crc_aarch64.so")))
@@ -527,7 +545,7 @@ class StairLoop(unittest.TestCase):
         f = self.f
         return pc.run_stairs(self.p, f, f.inertial, f, f.crc, self.link, lambda: f.now, f.wait)
 
-    def test_fsm501_recording_replays_real_prepare_hold_and_first_forward(self):
+    def test_static_recordings_replay_real_prepare_hold_and_first_forward(self):
         n = 60
         inputs = dict(q=np.zeros((n, 29)), dq=np.zeros((n, 29)), tau_est=np.zeros((n, 29)),
                       wxyz=np.tile(self.f.imu.quaternion, (n, 1)), gyro=np.zeros((n, 3)))
@@ -539,6 +557,8 @@ class StairLoop(unittest.TestCase):
             np.savez(path/"inputs.npz", **inputs)
             self.p.target[4] = .1
             result = pc.recorded(self.p, path, "load")
+            self.assertIn("fsm_id_not_802", result["entry_blockers"])
+            self.assertFalse(result["transfer_allowed"])
             self.assertEqual(result["virtual_speed_mps"], .50)
             trial = result["teleop"]
             self.assertEqual(self.p.calls[-53:], [(0., 0., True)]*52+[(.30, 0., True)])
@@ -547,6 +567,15 @@ class StairLoop(unittest.TestCase):
             self.assertEqual(trial["forward"]["joint"], self.p.names[4])
             self.assertAlmostEqual(trial["forward"]["max_travel_ratio"], .5)
             self.assertEqual(trial["motor_commands_sent"], 0)
+            for entry, end in ((501, 802), (802, 501), (1, 1)):
+                (path/"manifest.json").write_text(json.dumps(dict(meta, entry_fsm_id=entry, end_fsm_id=end)))
+                self.assertIn("skipped", pc.recorded(self.p, path, "load")["teleop"])
+            meta.update(entry_fsm_id=802, end_fsm_id=802)
+            (path/"manifest.json").write_text(json.dumps(meta))
+            current = pc.recorded(self.p, path, "load")
+            self.assertNotIn("fsm_id_not_802", current["entry_blockers"])
+            self.assertFalse(current["transfer_allowed"])
+            self.assertEqual(current["teleop"], trial)
             self.p.target[4] = .3
             failed = pc.recorded(self.p, path, "load")["teleop"]
             self.assertEqual(failed["stopped_at"], "prepare")
@@ -755,7 +784,7 @@ class LocalLink(unittest.TestCase):
         self.assertEqual(self.link.command(), "forward")
         self.assertEqual(self.link.speed, .30)
 
-    def test_no_output_during_warmup_or_while_still_in_501(self):
+    def test_no_output_during_warmup_or_while_still_in_802(self):
         self.parent.send(b"owner 4")
         with self.assertRaisesRegex(RuntimeError, "준비 전"):
             self.link.command()

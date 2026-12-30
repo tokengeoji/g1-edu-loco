@@ -13,7 +13,8 @@ import tty
 from contextlib import contextmanager, nullcontext
 from functools import partial
 
-from .control import (CONFIRM_SECONDS, LAB_RUN_FSM, MAX_STRAIGHT_SPEED, MODES, RUN_IDS,
+from .control import (B0_ENTRY_FSM, CONFIRM_SECONDS, HANDOFF_POLL_SECONDS, LAB_RUN_FSM,
+                      MAX_STRAIGHT_SPEED, MODES, RUN_IDS,
                       VELOCITY, WAIST_CONFIGURATION, Controller, EndSession, display_fsm)
 
 
@@ -354,11 +355,11 @@ def interact(controller, *, live=False):
     if not controller.mujoco:
         if b0:
             help_text += ("\nB0 거치대 지지 시험용 · 자립 보행 미검증 · 물리 조종기 필수"
-                          "\nFSM 501에서 s · 내장 보행 정지 후 B0 전환 요청"
+                          f"\nWalkRun FSM {B0_ENTRY_FSM}에서 s · 내장 보행 정지 후 B0 준비"
                           "\n준비 안내가 나오면 이동 키를 놓고 표준 직립 확인 후 Enter로 모터 제어권 인계"
                           "\n인계 확인 후 새 i/↑ 입력으로만 전진 · 다른 방향 미지원 · 자동 출발 없음"
-                          "\nB0에서 k/Space 전진 정지·관절 위치 유지 · f 상태 · 정지 후 b 또는 8 → Enter로 FSM 501 복귀 요청"
-                          "\nB0 종료 후 이미 FSM 501 정적 상태이면 b로 내장 보행 입력 복귀"
+                          f"\nB0에서 k/Space 전진 정지·관절 위치 유지 · f 상태 · 정지 후 b 또는 8 → Enter로 FSM {B0_ENTRY_FSM} 복귀 요청"
+                          "\nB0 종료 후 이미 내장 보행 정적 상태이면 b로 내장 보행 입력 복귀"
                           "\nB0에서 Ctrl+C는 관절 목표 전송을 종료합니다. 균형은 자동 복구되지 않습니다.")
         else:
             help_text += "\ns 정지"
@@ -387,6 +388,8 @@ def interact(controller, *, live=False):
                         show(message, prefix)
                 if pending is None:
                     wait = 0.05
+                    if b0 and controller.in_s_mode and controller.stairs.phase == "entering":
+                        wait = HANDOFF_POLL_SECONDS
                     deadline = controller.active_input_deadline
                     if deadline is not None:
                         wait = max(0.0, min(wait, deadline - time.monotonic()))

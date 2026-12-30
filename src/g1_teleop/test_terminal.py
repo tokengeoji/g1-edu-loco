@@ -125,7 +125,7 @@ class KeyboardInputTests(unittest.TestCase):
         status.assert_called_once_with()  # No camera status socket access during motor control.
         self.assertIn("카메라 상태 표시 실패", output.getvalue())
         self.assertIn("거치대 지지 시험용", output.getvalue())
-        self.assertIn("FSM 501에서 s", output.getvalue())
+        self.assertIn("WalkRun FSM 802에서 s", output.getvalue())
         self.assertIn("i/↑", output.getvalue())
         self.assertNotIn("Shift+S", output.getvalue())
 

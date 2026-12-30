@@ -21,7 +21,7 @@ from .test_control import NativeClient, ZERO
 class ManualHold(unittest.TestCase):
     def setUp(self):
         self.client = NativeClient()
-        self.client.state = 501
+        self.client.state = 802
         self.client.GetFsmMode = Mock(return_value=(0, 0))
         self.client.SwitchToUserCtrl = Mock(return_value=0)
         self.client.SwitchToInternalCtrlLast = Mock(return_value=0)
@@ -94,13 +94,32 @@ class ManualHold(unittest.TestCase):
         self.client.GetFsmMode.assert_not_called()
         self.factory.assert_not_called()
 
-    def test_delayed_501_requires_a_fresh_s(self):
+    def test_501_is_still_builtin_and_s_never_inserts_a_run_request(self):
+        self.client.state = 501
+        message = self.c.handle("s")
+        self.assertIn("현재 FSM=501", message)
+        self.assertIn("WalkRun(FSM 802)", message)
+        self.assertIn("인계 요청 없음", message)
+        self.assertIsNone(self.c.handle("\r"))
+        self.assertFalse(self.c.in_s_mode)
+        self.factory.assert_not_called()
+        self.assertNotIn(("fsm", 802), self.client.calls)
+        self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
+
+    def test_501_after_802_preparation_cancels_before_userctrl(self):
+        self.c.handle("s")
+        self.job.phase = "ready"
+        self.client.state = 501
+        self.assertIn("FSM=501", self.c.handle("\r"))
+        self.assertFalse(self.c.in_s_mode)
+
+    def test_delayed_802_requires_a_fresh_s(self):
         self.client.state = 4
-        self.c.handle("8")
+        self.c.handle("2")
         self.c.handle("\r")
         self.c.handle("s")
         self.assertEqual(self.client.wrapper_calls, [])
-        self.client.state = 501
+        self.client.state = 802
         self.c.handle("f")
         self.c.handle("\r")
         self.factory.assert_not_called()
@@ -109,20 +128,20 @@ class ManualHold(unittest.TestCase):
         self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
 
     def test_s_cannot_transfer_a_move_from_another_gait(self):
-        self.client.state = 802
-        self.c.handle("i")
         self.client.state = 501
+        self.c.handle("i")
+        self.client.state = 802
         self.c.handle("s")
         self.assertIsNone(self.c.moving_key)
         self.assertEqual(self.client.wrapper_calls, [("Move", .3, 0., 0.), ("StopMove",)])
         self.factory.assert_not_called()
 
-    def test_s_rechecks_501_after_stop_and_checks_for_queued_cancel(self):
-        states = iter([501, 802])
+    def test_s_rechecks_802_after_stop_and_checks_for_queued_cancel(self):
+        states = iter([802, 501])
         self.client.on_read = lambda: setattr(self.client, "state", next(states))
         self.c.handle("s")
         self.client.on_read = lambda: None
-        self.client.state = 501
+        self.client.state = 802
         self.assertIn("취소", self.c.handle("s", cancel_requested=lambda: True))
         self.assertEqual(self.client.wrapper_calls, [("StopMove",)] * 2)
         self.factory.assert_not_called()
@@ -209,7 +228,7 @@ class ManualHold(unittest.TestCase):
             return (readers if timeout else [], [], [])
 
         events = [b"S", b"i", b"s", b"f", b"i", b"k", b"\x04"]
-        with patch.object(cli, "connect", return_value=(self.client, "sport", 501)), \
+        with patch.object(cli, "connect", return_value=(self.client, "sport", 802)), \
                 patch.object(cli, "live_session_lock", return_value=nullcontext()), \
                 patch.object(cli, "keyboard_terminal", return_value=nullcontext()), \
                 patch.object(cli.select, "select", side_effect=ready), \

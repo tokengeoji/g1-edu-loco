@@ -4,7 +4,7 @@ import socket
 import sys
 import time
 
-from g1_teleop.control import MAX_STRAIGHT_SPEED, PULSE_SECONDS
+from g1_teleop.control import B0_ENTRY_FSM, MAX_STRAIGHT_SPEED, PULSE_SECONDS
 
 
 class UserOutput:
@@ -149,7 +149,7 @@ def run(link, interface, domain):
     pc.check_sdk(policy)
     if link.command() == "stop":
         return
-    pc.static_snapshot(interface, domain)
+    pc.static_snapshot(interface, domain, allowed_fsms=(B0_ENTRY_FSM,))
     if link.command() == "stop":
         return
     with pc.sensors(interface, domain, policy.normalize, continuous=True) as sources:

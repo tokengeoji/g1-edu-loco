@@ -23,7 +23,7 @@ if __package__:
 else:
     from b0_replay import B0, MODEL, frames, normalized
 from g1_teleop import stair_sensors
-from g1_teleop.control import MAX_STRAIGHT_SPEED
+from g1_teleop.control import B0_ENTRY_FSM, MAX_STRAIGHT_SPEED
 from g1_teleop.stair_sensors import TORSO, depth_pixels
 from g1stairs.camera import realsense
 from g1stairs.monitoring.telemetry import Receiver, subscribe
@@ -35,6 +35,8 @@ BUNDLE_BYTES = 5335040
 PERIOD_NS = 5_000_000
 LAG_NS = 20_000_000
 MAX_AGE = 40_000_000
+# Legacy 501 measurements remain useful for offline comparisons.
+DIAGNOSTIC_FSMS = (501, B0_ENTRY_FSM)
 
 # Independent of telemetry.JOINT_NAMES. Match simulation/policy/rollout.py JOINTS
 # to the SDK2 G1JointIndex (example/g1/low_level/g1_ankle_swing_example.cpp, PR).
@@ -242,8 +244,8 @@ class Shadow:
         # user control. These physical prerequisites are never inferred here.
         blockers = ["support_unverified", "prior_goal_unverified", "standard_upright_unverified",
                     "return_unverified", "failsafe_unverified", "control_transfer_unverified"]
-        if entry_fsm_id != 501:
-            blockers.append("fsm_id_unknown" if entry_fsm_id is None else "fsm_id_not_501")
+        if entry_fsm_id != B0_ENTRY_FSM:
+            blockers.append("fsm_id_unknown" if entry_fsm_id is None else f"fsm_id_not_{B0_ENTRY_FSM}")
         if entry_fsm_mode != 0:
             blockers.append("fsm_mode_unknown" if entry_fsm_mode is None else "fsm_mode_not_static")
         if self.first_ratio > 1.:
@@ -305,7 +307,8 @@ def replay_recording(shadow, path, *, teleop=False):
                 "기록의 수평 속력 오류")
         horizontal = float(speed[states[:51]].max())
     fsm = tuple(meta.get(k) for k in ("entry_fsm_id", "entry_fsm_mode", "end_fsm_id", "end_fsm_mode"))
-    replay = teleop and all(type(v) is int for v in fsm) and fsm == (501, 0, 501, 0)
+    replay = (teleop and all(type(v) is int for v in fsm) and fsm[:2] == fsm[2:]
+              and fsm[0] in DIAGNOSTIC_FSMS and fsm[1] == 0)
     try:
         for i, image in zip(states[:100], images):
             shadow.observe(*(data[k][i] for k in ("q", "dq", "tau_est", "wxyz", "gyro")), image)
@@ -321,7 +324,7 @@ def replay_recording(shadow, path, *, teleop=False):
         if replay:
             summary["teleop"] = replay_entry(policy, data, states, images)
         else:
-            summary["teleop"] = {"skipped": "기록 전후 FSM 501 정지 확인 없음"}
+            summary["teleop"] = {"skipped": f"기록 전후 동일 FSM(501 또는 {B0_ENTRY_FSM}) 정지 확인 없음"}
     return dict(summary, source="teleop_recording", effort_sampling_hz=50)
 
 
@@ -728,7 +731,7 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=Non
                 repeated_depth=repeated_frame, missed_5ms=late, max_cycle_ms=max(costs))
 
 
-def static_snapshot(interface, domain):
+def static_snapshot(interface, domain, *, allowed_fsms):
     # Isolate the native C++ DDS client from the Python sensor subscribers.
     helper = Path(__file__).with_name("stair_status.py")
     try:
@@ -738,8 +741,9 @@ def static_snapshot(interface, domain):
         raise RuntimeError("정지 상태 FSM 조회 시간 초과") from exc
     require(result.returncode == 0, "정지 상태 FSM 조회 실패")
     state = json.loads(result.stdout)
-    require(isinstance(state, list) and all(type(v) is int for v in state)
-            and state == [501, 0], f"FSM 501 정적 상태 미확인 {state}")
+    require(isinstance(state, list) and len(state) == 2 and all(type(v) is int for v in state)
+            and state[0] in allowed_fsms and state[1] == 0,
+            f"FSM {' 또는 '.join(map(str, allowed_fsms))} 정적 상태 미확인 {state}")
     return state
 
 
@@ -748,9 +752,9 @@ def capture_only(interface, domain):
 
     # Load the native CRC library before opening any DDS or USB device.
     crc = CRC()
-    start = static_snapshot(interface, domain)
+    start = static_snapshot(interface, domain, allowed_fsms=DIAGNOSTIC_FSMS)
     meta, samples = stair_sensors.capture(interface, domain, crc)
-    end = static_snapshot(interface, domain)
+    end = static_snapshot(interface, domain, allowed_fsms=(start[0],))
     meta.update(entry_fsm_id=start[0], entry_fsm_mode=start[1],
                 end_fsm_id=end[0], end_fsm_mode=end[1])
     return stair_sensors.save(meta, samples, Path("/workspace/runs"))
@@ -760,7 +764,8 @@ def main():
     parser = argparse.ArgumentParser(description="G1 EDU · 정지 후 계단 정책 관측 전용 · 모터 발행 없음",
                                      epilog="저장 기록 성능 비교 · g1-stair --profile --state PATH")
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--capture", action="store_true", help="정지한 FSM 501에서 센서 2초 기록만 수행")
+    group.add_argument("--capture", action="store_true",
+                       help=f"정지한 FSM 501 또는 {B0_ENTRY_FSM}에서 센서 2초 기록만 수행")
     group.add_argument("--live", action="store_true", help="PC2 USB·DDS 약 2초 진단")
     group.add_argument("--state", type=Path, help="저장된 계단 센서 기록 폴더")
     group.add_argument("--check", action="store_true", help="모델과 ONNX 로딩만 확인")
