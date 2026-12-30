@@ -528,6 +528,7 @@ class StairLoop(unittest.TestCase):
         self.origin = self.f.now
         self.stop_at = 460
         self.link = NS(command=self.command, ready=Mock(), progress=Mock(), stage=Mock(side_effect=self.stage),
+                       reject_forward=Mock(),
                        owned=False, speed=.30)
 
     def stage(self, frame, state, command, controller, check_time):
@@ -539,7 +540,7 @@ class StairLoop(unittest.TestCase):
         self.link.owned = self.link.ready.called and tick > 200
         if tick >= self.stop_at:
             return "stop"
-        return "forward" if 240 <= tick < 340 else "hold"
+        return "forward" if 240 <= tick < 340 and not self.link.reject_forward.called else "hold"
 
     def run_loop(self):
         f = self.f
@@ -562,7 +563,8 @@ class StairLoop(unittest.TestCase):
             self.assertEqual(result["virtual_speed_mps"], .50)
             trial = result["teleop"]
             self.assertEqual(self.p.calls[-53:], [(0., 0., True)]*52+[(.30, 0., True)])
-            self.assertEqual([trial[k]["max_gap_rad"] for k in ("prepare", "hold", "forward")], [.1, 0., .1])
+            self.assertEqual(trial["prepare"], dict(policy_cycles=51, motor_target=False))
+            self.assertEqual([trial[k]["max_gap_rad"] for k in ("hold", "forward")], [0., .1])
             self.assertEqual(trial["forward"]["sdk_index"], 23)
             self.assertEqual(trial["forward"]["joint"], self.p.names[4])
             self.assertAlmostEqual(trial["forward"]["max_travel_ratio"], .5)
@@ -578,7 +580,7 @@ class StairLoop(unittest.TestCase):
             self.assertEqual(current["teleop"], trial)
             self.p.target[4] = .3
             failed = pc.recorded(self.p, path, "load")["teleop"]
-            self.assertEqual(failed["stopped_at"], "prepare")
+            self.assertEqual(failed["stopped_at"], "forward")
             self.assertIn("1.500", failed["reason"])
             self.assertNotIn("forward", failed)
             self.p.target[4] = .1
@@ -594,15 +596,15 @@ class StairLoop(unittest.TestCase):
         frame = self.run_loop()
         self.p.reset.assert_called_once()
         self.link.ready.assert_called_once()
-        self.assertEqual(self.link.stage.call_count, self.stop_at-200)
+        self.assertEqual(self.link.stage.call_count, self.stop_at-201)
         self.assertEqual(self.link.progress.call_count, 2)
         self.assertEqual(self.p.calls[:60], [(0., 0., True)]*60)
         self.assertEqual(self.p.calls[60], (.30, 0., True))
         self.assertEqual(self.p.calls[61], (.30, .02, False))
         self.assertEqual(self.p.calls[85:], [(0., 0., True)]*30)
         frames = [call.args[0] for call in self.link.stage.call_args_list]
-        self.assertEqual(frames[1].q[23], 0.)
-        self.assertEqual((frames[40].q[23], frames[40].kp[23], frames[40].kd[23]), (.1, 20., 1.2))
+        self.assertEqual(frames[0].q[23], 0.)
+        self.assertEqual((frames[39].q[23], frames[39].kp[23], frames[39].kd[23]), (.1, 20., 1.2))
         self.assertEqual(frame.q[23], 0.)
         self.assertFalse(np.any(frame.dq) or np.any(frame.tau))
 
@@ -636,7 +638,10 @@ class StairLoop(unittest.TestCase):
 
     def test_no_automatic_forward_and_early_stop(self):
         self.link.command = lambda: "stop" if self.f.now-self.origin >= 9_000_000_000 else "hold"
-        self.assertIsNotNone(self.run_loop())
+        self.assertIsNone(self.run_loop())
+        self.link.ready.assert_called_once()
+        self.link.stage.assert_not_called()
+        self.assertEqual(self.link.progress.call_count, 8)
         self.assertEqual(self.p.calls, [(0., 0., True)]*450)
         self.link.command = lambda: "stop"
         self.assertIsNone(self.run_loop())
@@ -644,19 +649,54 @@ class StairLoop(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "준비 전"):
             self.run_loop()
 
-    def test_unsafe_hold_never_reports_readiness(self):
+    def test_unsent_elbow_prediction_cannot_seed_first_owned_hold(self):
+        elbow = pc.ACTOR_TO_SDK.index(18)
+        self.p.names[elbow] = "left_elbow_joint"
+        self.p.target[elbow] = 1.297*.02*self.p.speed[elbow]
+        self.stop_at = 211
+
+        def take_over():
+            command = self.command()
+            if self.link.owned:
+                # First owned sample arrives between 50 Hz decisions.
+                self.f.joints[18].q = -.04 if self.f.now-self.origin == 201*pc.PERIOD_NS else -.05
+            return command
+
+        self.link.command = take_over
+        self.assertEqual(self.run_loop().q[18], -.04)
+        self.link.ready.assert_called_once()
+        self.link.reject_forward.assert_not_called()
+        self.assertEqual([c.args[0].q[18] for c in self.link.stage.call_args_list], [-.04]*10)
+
+    def test_first_forward_rate_violation_preserves_hold(self):
         self.p.target[4] = .3
-        with self.assertRaisesRegex(ValueError, "첫 자세.*4.*1.500"):
-            self.run_loop()
-        self.link.ready.assert_not_called()
-        self.link.stage.assert_not_called()
-        self.assertEqual(len(self.p.calls), 51)
-        self.f.now = self.origin
+        self.assertEqual(self.run_loop().q[23], 0.)
+        self.link.ready.assert_called_once()
+        self.link.reject_forward.assert_called_once()
+        self.assertRegex(self.link.reject_forward.call_args.args[0], "첫 자세.*4.*1.500")
+        self.assertEqual(sum(speed > 0 for speed, _, _ in self.p.calls), 1)
+        self.assertTrue(all(c.args[2] == "hold" and c.args[0].q[23] == 0.
+                            for c in self.link.stage.call_args_list))
+
+    def test_first_forward_torque_violation_preserves_hold(self):
         self.p.target[4] = .15
         self.p.effort[4] = 10.
-        with self.assertRaisesRegex(ValueError, "PD.*4.*1.500"):
+        self.assertEqual(self.run_loop().q[23], 0.)
+        self.link.reject_forward.assert_called_once()
+        self.assertRegex(self.link.reject_forward.call_args.args[0], "PD.*4.*1.500")
+
+    def test_rejected_first_forward_cannot_hide_unsafe_hold(self):
+        def drift():
+            if self.f.now-self.origin >= 240*pc.PERIOD_NS:
+                self.f.joints[23].q = .35
+            return self.command()
+
+        self.link.command = drift
+        self.p.target[4] = .60
+        with self.assertRaisesRegex(ValueError, "PD.*4.*1.167"):
             self.run_loop()
-        self.link.ready.assert_not_called()
+        self.link.reject_forward.assert_not_called()
+        self.assertEqual(self.link.stage.call_count, 240-201)
 
     def test_second_target_and_repeated_pd_are_checked(self):
         def change():
@@ -709,7 +749,8 @@ class StairLoop(unittest.TestCase):
 
         self.link.command = wait_for_owner
         with patch.object(self.p, "step", side_effect=slow_first):
-            self.assertIsNotNone(self.run_loop())
+            self.assertIsNone(self.run_loop())
+        self.link.stage.assert_not_called()
         self.link.ready.assert_called_once()
         self.assertFalse(self.link.owned)
         self.assertEqual(len(self.p.calls), 51)
@@ -720,7 +761,7 @@ class StairLoop(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "실시간 처리 지연"):
             self.run_loop()
         self.assertTrue(self.link.owned)
-        self.assertEqual(self.link.stage.call_count, 1)  # Only the pre-handoff candidate.
+        self.link.stage.assert_not_called()
 
     def test_slow_inference_after_ownership_still_stops_before_stage(self):
         original = self.p.step
@@ -731,7 +772,7 @@ class StairLoop(unittest.TestCase):
         with patch.object(self.p, "step", side_effect=slow_owned):
             with self.assertRaisesRegex(ValueError, "단일 주기 처리 지연"):
                 self.run_loop()
-        self.assertEqual(self.link.stage.call_count, 4)
+        self.assertEqual(self.link.stage.call_count, 3)
 
     def test_continuous_depth_never_accepts_unexpected_return(self):
         depth = pc.Depth()
@@ -864,6 +905,19 @@ class LocalLink(unittest.TestCase):
         self.stage("forward")
         self.writer.Write.assert_not_called()
         self.assertEqual(self.link.command(), "hold")
+
+    def test_rejected_first_step_cancels_repeats_but_keeps_hold(self):
+        self.start()
+        self.forward()
+        self.parent.send(b"i 3.7 0.3")
+        self.link.reject_forward("left_elbow_joint")
+        self.assertIn("status blocked 첫 전진 거부", self.parent.recv(512).decode())
+        self.stage("hold")
+        self.writer.Write.assert_called_once()
+        self.assertEqual(self.link.command(), "hold")
+        self.parent.send(b"k")
+        self.assertEqual(self.link.command(), "hold")
+        self.forward()
 
     def test_invalid_speed_and_deadline_never_authorize_forward(self):
         self.start()

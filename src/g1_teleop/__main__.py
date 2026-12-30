@@ -355,7 +355,7 @@ def interact(controller, *, live=False):
     if not controller.mujoco:
         if b0:
             help_text += ("\nB0 거치대 지지 시험용 · 자립 보행 미검증 · 물리 조종기 필수"
-                          f"\nWalkRun FSM {B0_ENTRY_FSM}에서 s · 내장 보행 정지 후 B0 준비"
+                          f"\nWalkRun FSM {B0_ENTRY_FSM}에서 s · 내장 보행 정지 요청 후 B0 정책 선택 · 모터 인계 없음"
                           "\n준비 안내가 나오면 이동 키를 놓고 표준 직립 확인 후 Enter로 모터 제어권 인계"
                           "\n인계 확인 후 새 i/↑ 입력으로만 전진 · 다른 방향 미지원 · 자동 출발 없음"
                           f"\nB0에서 k/Space 전진 정지·관절 위치 유지 · f 상태 · 정지 후 b 또는 8 → Enter로 FSM {B0_ENTRY_FSM} 복귀 요청"

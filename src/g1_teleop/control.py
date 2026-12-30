@@ -203,7 +203,8 @@ class Controller:
     def _status(self, current):
         text = f"현재 FSM={display_fsm(current)} · {self.speed_summary()}"
         if self.stairs is not None:
-            text += f" · B0 {self.stairs.phase} · {self.stairs.status}"
+            status = self.stairs.blocked or self.stairs.status
+            text += f" · B0 {self.stairs.phase} · {status}"
         if self._awaiting_fsm is not None:
             text += f" · 요청한 FSM {self._awaiting_fsm} 진입 미확인"
         return text
@@ -413,7 +414,7 @@ class Controller:
                    for name in ("SwitchToUserCtrl", "SwitchToInternalCtrlLast")):
             raise RuntimeError("설치된 SDK 바인딩에 사용자 제어 전환 함수 없음")
         self.stairs = self.stair_factory()
-        return f"s · FSM {current} 정지 요청 수락 · B0 {self.stairs.status}"
+        return f"s · FSM {current} 정지 요청 수락 · B0 정책 선택 · {self.stairs.status}"
 
     def _sync_stairs(self, current, now):
         job = self.stairs
@@ -537,7 +538,9 @@ class Controller:
             if not 0 <= self.clock()-received < PULSE_SECONDS:
                 job.hold()
                 return "전진 입력 만료"
-            job.forward(received, self.effective_straight_speed)
+            rejected = job.forward(received, self.effective_straight_speed)
+            if rejected:
+                return rejected
             return f"B0 전진 입력 {self.effective_straight_speed:.3f} m/s" if first else None
         if key in SPEED_FACTORS or key in ("+", "-", "="):
             return self._adjust_speed(key)

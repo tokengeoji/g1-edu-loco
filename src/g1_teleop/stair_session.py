@@ -8,6 +8,8 @@ import subprocess
 import sys
 import time
 
+from .control import PULSE_SECONDS
+
 
 class StairSession:
     def __init__(self, interface, domain):
@@ -30,6 +32,8 @@ class StairSession:
             self.sock.close()
             raise
         self.phase = "preparing"
+        self.blocked = None
+        self.repeat_until = 0.
         self.deadline = 0.
         self.status = "CUDA · D435i · 관절 · 몸통 IMU 확인 중"
         self.timeout = time.monotonic() + 35.
@@ -44,15 +48,20 @@ class StairSession:
 
     def forward(self, received_at, speed):
         now = time.monotonic()
-        if self.phase != "active" or not 0 <= now-received_at < 1.:
+        if self.phase != "active" or not 0 <= now-received_at < PULSE_SECONDS:
             raise RuntimeError("전진 입력 만료 또는 인계 미확인")
-        if self.deadline and received_at+1. <= self.deadline:
+        if self.blocked and received_at < self.repeat_until:
+            self.repeat_until = max(self.repeat_until, received_at + PULSE_SECONDS)
+            return self.blocked
+        self.blocked = None
+        if self.deadline and received_at + PULSE_SECONDS <= self.deadline:
             return
-        self.deadline = received_at + 1.
+        self.deadline = received_at + PULSE_SECONDS
         self.sock.send(f"i {self.deadline} {speed}".encode("ascii"))
 
     def hold(self):
         self.deadline = 0.
+        self.blocked = None
         self.sock.send(b"k")
 
     def release(self):
@@ -106,7 +115,7 @@ class StairSession:
                 raise RuntimeError(state[6:])
             if state == "ready" and self.phase == "preparing":
                 self.phase = "ready"
-                note = ("B0 준비 완료 · 거치대 지지, 표준 직립, 온도·배터리와 물리 조종기 확인 후 "
+                note = ("B0 준비 완료 · 정책 선택됨 · 모터 송신 없음 · 거치대 지지, 표준 직립, 온도·배터리와 물리 조종기 확인 후 "
                         "Enter로 실제 모터 제어권 인계 · Esc 취소")
             elif state == "active" and self.phase == "starting":
                 self.phase = "active"
@@ -117,6 +126,13 @@ class StairSession:
             elif state == "unstable" and self.phase == "releasing":
                 self.phase = "active"
                 note = "기체 정지 미확인 · B0 유지 · 복귀하려면 표준 직립에서 b → Enter"
+            elif state.startswith("status blocked "):
+                if self.phase == "active" and self.deadline:
+                    # Cancel even a newer i queued after k while the rejection
+                    # was in flight. Ignore repeats until key expiry or stop.
+                    self.hold()
+                    self.blocked = note = state[len("status blocked "):]
+                    self.repeat_until = now + PULSE_SECONDS
             elif state.startswith("status "):
                 self.status = state[7:]
             else:

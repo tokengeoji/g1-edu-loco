@@ -53,6 +53,7 @@ class Link:
         self.enabled = self.owned = self.started = False
         self.releasing = self.closing = False
         self.released = False
+        self.blocked = False
         self.deadline = self.owner_until = 0.
         self.speed = MAX_STRAIGHT_SPEED
         self.writes = 0
@@ -66,6 +67,11 @@ class Link:
 
     def progress(self, phase, decisions, peak_pd):
         self.send(f"status {phase} · B0 {decisions}회 · PD 요구 최대 {peak_pd:.3f}배 · 송신 {self.writes}회")
+
+    def reject_forward(self, reason):
+        self.deadline = 0.
+        self.blocked = True
+        self.send(f"status blocked 첫 전진 거부 · {reason} · 관절 위치 유지 · 키 반복 입력 취소")
 
     def command(self):
         if self.released:
@@ -94,6 +100,7 @@ class Link:
                 self.deadline = 0.
             elif packet == b"k":
                 self.deadline = 0.
+                self.blocked = False
                 stopped = True
             elif self.enabled and len(fields) == 2 and fields[0] == b"owner":
                 until = float(fields[1])
@@ -101,7 +108,7 @@ class Link:
                     raise RuntimeError("제어권 확인 만료 또는 역순")
                 self.owner_until, self.owned = until, True
             elif self.started and not self.releasing and len(fields) == 3 and fields[0] == b"i":
-                if stopped:
+                if stopped or self.blocked:
                     continue
                 until, speed = map(float, fields[1:])
                 if not (now < until <= self.clock()+PULSE_SECONDS and until >= self.deadline

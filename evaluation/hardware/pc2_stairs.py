@@ -332,7 +332,7 @@ def replay_entry(policy, data, states, images):
     """Run the real controller on recorded input only. No DDS, transfer or output."""
     ctrl = StairController(policy)
     report = dict(forward_mps=MAX_STRAIGHT_SPEED, motor_commands_sent=0)
-    # 50 warm-up decisions, first pre-transfer target, measured hold, first i.
+    # Fill one second of history, then emulate ownership and a fresh i.
     for tick, (i, image) in enumerate(zip(states[:53], images)):
         stage = "prepare" if tick <= 50 else "hold" if tick == 51 else "forward"
         sample = [data[k][i] for k in ("q", "dq", "tau_est", "wxyz", "gyro")]
@@ -341,6 +341,10 @@ def replay_entry(policy, data, states, images):
                                  owned=tick >= 51, speed=MAX_STRAIGHT_SPEED)
         except ValueError as error:
             return dict(report, stopped_at=stage, reason=str(error))
+        if stage == "prepare" and ctrl.prepared:
+            report[stage] = dict(policy_cycles=ctrl.decisions, motor_target=frame is not None)
+        if ctrl.rejected_forward:
+            return dict(report, stopped_at=stage, reason=ctrl.rejected_forward)
         if frame is not None:
             gap = np.abs(frame.q-sample[0])[policy.sdk]
             j = int(gap.argmax())
@@ -500,8 +504,12 @@ class JointFrame(NamedTuple):
     tau: np.ndarray
 
 
+class TargetLimit(ValueError):
+    """A candidate joint command exceeded a motor limit."""
+
+
 class StairController:
-    """B0 over live measurements, with a separate zero-speed and forward phase."""
+    """Warm the policy without output, then hold the measured pose until a fresh i."""
 
     def __init__(self, policy):
         check_mapping(policy)
@@ -513,58 +521,77 @@ class StairController:
         self.peak_pd = 0.
         self.order = np.argsort(policy.sdk)
         self.held = None
+        self.rejected_forward = None
         self.stationary = 0
         self.can_return = False
 
-    def limit(self, ratio, label):
+    @property
+    def prepared(self):
+        # Samples at t=0 through t=1s inclusive on the 50 Hz policy clock.
+        return self.decisions >= 51
+
+    def limit(self, ratio, label, error=TargetLimit):
         j = int(np.argmax(ratio))
         if not np.isfinite(ratio[j]) or ratio[j] > 1.:
-            raise ValueError(f"{label} · {self.p.names[j]} · {ratio[j]:.3f}배")
+            raise error(f"{label} · {self.p.names[j]} · {ratio[j]:.3f}배")
 
     def observe(self, q, dq, tau, quat, gyro, image, command, *, owned, speed):
         p = self.p
+        self.rejected_forward = None
         measured(p, q, dq, tau, quat, gyro)
         x, v = q[p.sdk], dq[p.sdk]
         forward = command == "forward"
+        require(not forward or (owned and self.prepared and self.goal is not None),
+                "관절 위치 유지 전 이동 입력")
         # The supported stop latches actual joint positions. Feeding a zero
         # speed through a locomotion actor is not a brake.
         stationary = abs(v).max() <= .30 and np.linalg.norm(gyro) <= .08
         if not owned or (forward and not self.forward_steps):
-            self.limit(abs(v)/.30, "정지 중 관절 속도 초과")
+            self.limit(abs(v)/.30, "정지 중 관절 속도 초과", ValueError)
             if not stationary:
                 raise ValueError("정지 중 몸통 각속도 초과")
         self.stationary = self.stationary + 1 if stationary and not forward else 0
         self.can_return = self.stationary >= READY_TICKS
-        if owned and not forward and self.held is None:
-            self.held = x.copy()
+        if not forward:
             self.forward_steps = 0
-        elif forward:
-            self.held = None
-        goal = self.goal
         if image is not None:
             check_depth(image)
-            if not forward:
-                self.forward_steps = 0
             if not self.forward_steps:
                 self.first = image.mean()
             previous = None if self.forward_steps else load_history(p, x, v, tau)
             target = p.step(q, dq, quat, gyro, image, self.first, speed if forward else 0.,
                             self.forward_steps*.02, previous_goal=previous)
             self.decisions += 1
-            self.forward_steps += int(forward)
-            if self.decisions <= 50:
-                return None
-            if self.held is None:
-                goal = damp_retraction(target, x, v)
-        if self.held is not None:
-            goal = self.held
-        if goal is None:
+        # The stationary inference warms history only. Never seed the first
+        # owned command or its rate check with an unsent network prediction.
+        if not owned or not self.prepared:
             return None
+        if not forward:
+            if self.held is None:
+                self.held = x.copy()
+            return self._frame(x, v, self.held)
+        if image is None:
+            return self._frame(x, v, self.goal)
+        try:
+            frame = self._frame(x, v, damp_retraction(target, x, v), first_step=not self.forward_steps)
+        except TargetLimit as error:
+            # Reject only an unstarted step. Recheck the existing hold against
+            # this sample. Any hold fault or subsequent step fault propagates.
+            if self.held is None:
+                raise
+            self.rejected_forward = str(error)
+            return self._frame(x, v, self.held)
+        self.held = None
+        self.forward_steps += 1
+        return frame
+
+    def _frame(self, x, v, goal, *, first_step=False):
+        p = self.p
         bad = (~np.isfinite(goal) | (goal < p.lower) | (goal > p.upper)
                | (goal < p.urdf[:, 0]) | (goal > p.urdf[:, 1]))
         if bad.any():
-            raise ValueError(f"목표각 범위 이탈 · {p.names[int(bad.argmax())]}")
-        if self.goal is None or (image is not None and self.forward_steps == 1):
+            raise TargetLimit(f"목표각 범위 이탈 · {p.names[int(bad.argmax())]}")
+        if self.goal is None or first_step:
             self.limit(abs(goal-x)/(.02*p.speed), "첫 자세 차이 20 ms 이동각 초과")
         if self.goal is not None:
             self.limit(abs(goal-self.goal)/(.02*p.speed), "목표 변화 20 ms 이동각 초과")
@@ -681,6 +708,9 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=Non
             shadow.observe(*sample, image)
         else:
             candidate = shadow.observe(*sample, image, command, owned=link.owned, speed=link.speed)
+            if shadow.rejected_forward:
+                link.reject_forward(shadow.rejected_forward)
+                command = "hold"
         end = clock()
         costs.append((end-started)/1.e6)
         late += int(end > due+PERIOD_NS)
@@ -709,13 +739,15 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=Non
 
                 link.stage(candidate, msg, command, shadow, check_time)
                 last = candidate
-                if not ready:
-                    link.ready()
-                    ready = True
-                if end >= progress_due:
-                    phase = f"{command} · 준비 중 20 ms 이상 지연 {overruns}회" if overruns else command
-                    link.progress(phase, shadow.decisions, shadow.peak_pd)
-                    progress_due = end + 1_000_000_000
+            if shadow.prepared and not ready:
+                link.ready()
+                ready = True
+            if ready and end >= progress_due:
+                phase = command if link.owned else "정책 선택 · 모터 송신 없음"
+                if overruns:
+                    phase += f" · 준비 중 20 ms 이상 지연 {overruns}회"
+                link.progress(phase, shadow.decisions, shadow.peak_pd)
+                progress_due = end + 1_000_000_000
     require(depth.error is None, depth.error)
     stale_depth = sum(age > MAX_AGE/1.e6 for age in ages)
     stale_state = sum(max(pair) > MAX_AGE/1.e6 for pair in state_ages)

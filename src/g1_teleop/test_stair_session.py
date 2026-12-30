@@ -37,9 +37,11 @@ class StairSessionTest(unittest.TestCase):
         return job
 
     def ready(self):
-        self.assertIn("B0", self.ctrl.handle("s"))
+        self.assertIn("B0 정책 선택", self.ctrl.handle("s"))
         self.child.send(b"ready")
-        self.assertIn("Enter", self.ctrl.tick())
+        note = self.ctrl.tick()
+        self.assertIn("모터 송신 없음", note)
+        self.assertIn("Enter", note)
 
     def enter(self):
         self.ready()
@@ -93,6 +95,40 @@ class StairSessionTest(unittest.TestCase):
         self.child.send(b"active")
         self.ctrl.tick()
         self.assertIsNone(self.ctrl.moving_key)
+
+    def test_rejected_first_step_keeps_user_control_and_clears_queued_input(self):
+        self.enter()
+        self.ctrl.handle("i")
+        self.assertTrue(self.child.recv(64).startswith(b"i "))
+        self.child.send("status blocked 첫 전진 거부 · 관절 위치 유지".encode())
+        # Operator stopped and retried before the rejection reached the UI.
+        self.ctrl.handle("k")
+        self.assertEqual(self.child.recv(64), b"k")
+        self.ctrl.handle("i")
+        self.assertTrue(self.child.recv(64).startswith(b"i "))
+        self.assertIn("첫 전진 거부", self.ctrl.tick())
+        self.assertEqual(self.child.recv(64), b"k")
+        self.assertIsNone(self.ctrl.moving_key)
+        self.assertIn("첫 전진 거부", self.ctrl.handle("f"))
+        self.assertTrue(self.child.recv(64).startswith(b"owner "))
+        self.assertIn("관절 위치 유지", self.ctrl.handle("i"))
+        self.ctrl.handle("k")
+        self.assertEqual(self.child.recv(64), b"k")
+        self.ctrl.handle("i")
+        self.assertTrue(self.child.recv(64).startswith(b"i "))
+        self.client.SwitchToInternalCtrlLast.assert_not_called()
+
+    def test_first_step_rejection_does_not_require_an_extra_key_after_expiry(self):
+        self.enter()
+        self.ctrl.handle("i")
+        self.assertTrue(self.child.recv(64).startswith(b"i "))
+        self.child.send(b"status blocked declined")
+        self.assertEqual(self.ctrl.tick(), "declined")
+        self.assertEqual(self.child.recv(64), b"k")
+        self.assertEqual(self.ctrl.handle("i"), "declined")
+        self.ctrl.stairs.repeat_until = time.monotonic() - .1
+        self.assertIn("B0 전진", self.ctrl.handle("i"))
+        self.assertTrue(self.child.recv(64).startswith(b"i "))
 
     def test_forward_stop_and_new_forward_without_changing_mode(self):
         self.enter()
