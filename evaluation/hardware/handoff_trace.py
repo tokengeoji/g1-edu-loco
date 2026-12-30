@@ -1,19 +1,26 @@
 # Author: Codex (IIC)
 """Bounded in-memory evidence for one handoff. File I/O only after the writer closes."""
 from collections import deque
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import tempfile
+import time
 
 import numpy as np
 
 
 class HandoffTrace:
     def __init__(self):
+        # Correlate with external video once, without using wall time for control.
+        start = time.monotonic_ns()
+        unix_ns = time.time_ns()
+        self.clock_anchor = dict(monotonic_ns=(start + time.monotonic_ns()) // 2,
+                                 unix_ns=unix_ns)
         self.before = deque(maxlen=60)
         self.baseline = None
         self.after = []
-        self.tail = deque(maxlen=20)
+        self.tail = deque(maxlen=600)  # Last three seconds at the nominal 200 Hz.
         self.current = None
         self.first = self.last = None
         self.max_gap = self.count = 0
@@ -63,7 +70,10 @@ class HandoffTrace:
     @staticmethod
     def record(row):
         q, dq, tau, quat, gyro = row["sample"]
-        result = {k: v for k, v in row.items() if k.endswith("_ns") or k == "tick"}
+        result = {k: v for k, v in row.items()
+                  if k.endswith("_ns") or k in ("tick", "command", "step_phase")}
+        if "speed_m_s" in row:
+            result["speed_m_s"] = float(row["speed_m_s"])
         result.update(q=q.tolist(), dq=dq.tolist(), tau_est=tau.tolist(), wxyz=quat.tolist(),
                       gyro=gyro.tolist(), motor_mode=list(row["modes"]),
                       motorstate=np.frombuffer(row["motorstate"], np.uint32).tolist())
@@ -82,7 +92,8 @@ class HandoffTrace:
         if self.baseline is not None and all(row is not self.baseline for row in self.before):
             rows.insert(0, self.baseline)
         with (path/"handoff.json").open("x") as stream:
-            json.dump(dict(clock="monotonic_ns", order="sdk", times=self.times,
+            json.dump(dict(clock="monotonic_ns", clock_anchor=self.clock_anchor,
+                           order="sdk", times=self.times,
                            writes=self.count, max_gap_ns=self.max_gap, end=reason,
                            samples=[self.record(row) for row in rows]),
                       stream, ensure_ascii=False, allow_nan=False)
@@ -104,6 +115,13 @@ def inspect_handoff(folder, root=Path("/workspace/runs")):
         raise ValueError("인계 기록 시간 또는 관절 순서 오류")
     lines = [f'{path.parent.name} · 종료 사유 {data["end"]}',
              f'DDS 쓰기 {data["writes"]}회 · 최대 간격 {data["max_gap_ns"]/1e6:.2f} ms']
+    if "clock_anchor" in data:
+        anchor = data["clock_anchor"]
+        request_ns = anchor["unix_ns"] + (t["request_ns"] - anchor["monotonic_ns"])
+        utc = datetime.fromtimestamp(request_ns / 1e9, timezone.utc)
+        lines.append(f'인계 요청 추정 시각 {utc.isoformat(timespec="milliseconds")}')
+    if "exit_fsm" in t:
+        lines.append(f'제어권 이탈 관측 FSM={t["exit_fsm"]} · 복귀 원인 미확인')
     if "confirmed_ns" not in t:
         return "\n".join(lines + ["FSM 1000 확인 시각 없음"])
     lines.append(f'RPC {(t["accepted_ns"]-t["request_ns"])/1e6:.2f} ms · '

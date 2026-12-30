@@ -73,7 +73,7 @@ class KeyboardInputTests(unittest.TestCase):
             self.assertEqual(cli.poll_queued(91, keys, "i"), " ")
 
     def test_gpu_handoff_discards_motion_during_startup_and_transfer(self):
-        controller = Mock(modes=cli.MODES, mujoco=False, stair_factory=Mock(), timed_velocity=False,
+        controller = Mock(modes=cli.MODES, mujoco=False, stair_factory=Mock(), timed_velocity=False, rise_cm=None,
                           exit_requested=False, moving_key=None, active_input_deadline=None, in_s_mode=False)
         controller.speed_summary.return_value = ""
         controller.close.return_value = ""

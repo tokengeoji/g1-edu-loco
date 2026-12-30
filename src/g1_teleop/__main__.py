@@ -329,6 +329,8 @@ def interact(controller, *, live=False):
     b0 = live and not controller.mujoco and controller.stair_factory is not None
     if not controller.mujoco:
         keys.commands += b"sb" if b0 else b"s"
+        if b0 and controller.rise_cm is not None:
+            keys.commands += b"n"
     prefix = "[모의] "
     if live:
         prefix = "[MuJoCo] " if controller.mujoco else "[실기체] "
@@ -354,10 +356,12 @@ def interact(controller, *, live=False):
     extra_help = EXTRA_HELP
     if not controller.mujoco:
         if b0:
+            action = ("새 i/↑ 전진 · 다른 방향 미지원" if controller.rise_cm is None else
+                      f"한 단 실험 {controller.rise_cm:g} cm · 정지 확인 후 매번 n → Enter · i/↑ 중단 · 접지 미확인")
             help_text += ("\nB0 거치대 지지 시험용 · 이전 인계 직후 낙상 보고 · 자립 보행 미검증 · 물리 조종기 필수"
                           f"\nWalkRun FSM {B0_ENTRY_FSM}에서 s · 내장 보행 정지 요청 후 B0 정책 선택 · 모터 인계 없음"
                           "\n준비 안내가 나오면 이동 키를 놓고 표준 직립 확인 후 Enter로 모터 제어권 인계"
-                          "\n인계 후 B0 속도 0으로 관절 목표 갱신 · 추론 50 Hz / 송신 200 Hz 분리 · 새 i/↑ 전진 · 다른 방향 미지원"
+                          f"\n인계 후 B0 속도 0으로 관절 목표 갱신 · 추론 50 Hz / 송신 200 Hz 분리 · {action}"
                           f"\nB0에서 k/Space 속도 0 요청 · 정지 보장 없음 · f 상태 · 정지 후 b 또는 8 → Enter로 FSM {B0_ENTRY_FSM} 복귀 요청"
                           "\nB0 종료 후 이미 내장 보행 정적 상태이면 b로 내장 보행 입력 복귀"
                           "\nB0에서 Ctrl+C는 관절 목표 전송을 종료합니다. 균형은 자동 복구되지 않습니다.")
@@ -446,6 +450,8 @@ def main(argv=None):
                       help="기체 연결 없이 키 입력만 연습")
     mode.add_argument("--stairs", dest="operation", choices=("up", "down"),
                       help="B0 계단 상행·하행 연습 (로컬 MuJoCo 전용, 실기 차단)")
+    parser.add_argument("--single-step", type=float, metavar="CM",
+                        help="GPU 실기 B0 한 단 상행 시험 · 실측 단높이(cm) · 거치대 지지 전용")
     parser.add_argument("--stair-start", type=int, metavar="1..100",
                         help="계단 모드의 고정 출발 조건 번호 (기본 1)")
     parser.add_argument("--interface", default=interface, metavar="NIC", help=f"G1 연결 인터페이스 (기본 {interface})")
@@ -463,6 +469,10 @@ def main(argv=None):
                              f"생략하면 기본 {MAX_STRAIGHT_SPEED:.2f} m/s에 선속도 배율 적용 "
                              f"(상한 {MAX_STRAIGHT_SPEED:.2f} m/s)")
     args = parser.parse_args(argv)
+    if args.single_step is not None:
+        if (mujoco or args.operation not in (None, "control") or os.environ.get("G1_B0_BACKEND") != "cuda"
+                or not 10 <= args.single_step <= 20):
+            parser.error("--single-step은 GPU 실기 B0 전용입니다. 실측 단높이 10~20 cm를 입력하세요.")
     # Dispatch before the live session lock, DDS discovery or any SDK client.
     if args.operation in ("up", "down"):
         if not mujoco:
@@ -548,10 +558,11 @@ def main(argv=None):
             stair_factory = None
             if live and not mujoco and os.environ.get("G1_B0_BACKEND") == "cuda":
                 from .stair_session import StairSession
-                stair_factory = partial(StairSession, args.interface, args.domain)
+                stair_factory = partial(StairSession, args.interface, args.domain, rise_cm=args.single_step)
 
             controller = Controller(client, run_fsm=args.run_fsm or default_run, stair_factory=stair_factory,
-                                    straight_speed=args.straight_speed, timed_velocity=args.timed_velocity, mujoco=mujoco)
+                                    straight_speed=args.straight_speed, timed_velocity=args.timed_velocity, mujoco=mujoco,
+                                    rise_cm=args.single_step)
             interact(controller, live=live)
     except EndSession:
         return 0

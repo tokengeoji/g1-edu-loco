@@ -239,7 +239,7 @@ class ManualHold(unittest.TestCase):
                 patch.object(output, "isatty", return_value=True), \
                 patch.dict(cli.os.environ, {"G1_B0_BACKEND": "cuda"}):
             self.assertEqual(cli.main(["--interface", "test-nic", "--domain", "7"]), 0)
-        self.factory.assert_called_once_with("test-nic", 7)
+        self.factory.assert_called_once_with("test-nic", 7, rise_cm=None)
         start.assert_not_called()
         self.job.close.assert_called_once_with()
         self.job.forward.assert_not_called()

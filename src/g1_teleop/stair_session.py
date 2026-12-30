@@ -12,7 +12,12 @@ from .control import PULSE_SECONDS
 
 
 class StairSession:
-    def __init__(self, interface, domain):
+    def __init__(self, interface, domain, rise_cm=None):
+        self.observed_exit = None
+        self.single_step = rise_cm is not None
+        self.step_ready = False
+        self.step_status = "" if rise_cm is None else f"한 단 {rise_cm:g} cm · 정지 확인 중"
+        options = [] if rise_cm is None else ["--single-step", str(rise_cm)]
         root = Path(__file__).resolve().parents[2]
         worker = root / "evaluation/hardware/stair_worker.py"
         if not worker.is_file():
@@ -25,7 +30,7 @@ class StairSession:
         try:
             with child:
                 self.process = subprocess.Popen(
-                    [sys.executable, "-B", str(worker), "--b0-split", str(child.fileno()), interface, str(domain)],
+                    [sys.executable, "-B", str(worker), "--b0-split", str(child.fileno()), interface, str(domain), *options],
                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, env=env,
                     pass_fds=(child.fileno(),), start_new_session=True)
         except BaseException:
@@ -68,7 +73,11 @@ class StairSession:
         if self.deadline and received_at + PULSE_SECONDS <= self.deadline:
             return
         self.deadline = received_at + PULSE_SECONDS
-        self.sock.send(f"i {self.deadline} {speed}".encode("ascii"))
+        key = "i"
+        if self.single_step:
+            key = "step"
+            self.step_ready = False
+        self.sock.send(f"{key} {self.deadline} {speed}".encode("ascii"))
 
     def hold(self):
         self.deadline = 0.
@@ -82,7 +91,11 @@ class StairSession:
 
     def revoke(self):
         try:
-            self.sock.send(b"revoke")
+            if self.observed_exit is None:
+                self.sock.send(b"revoke")
+            else:
+                fsm, now = self.observed_exit
+                self.sock.send(f"revoke {fsm} {now}".encode("ascii"))
         except OSError:
             pass
 
@@ -132,7 +145,8 @@ class StairSession:
                         "Enter로 실제 모터 제어권 인계 · Esc 취소")
             elif (state == "active" or state.startswith("active ")) and self.phase == "starting":
                 self.phase = "active"
-                note = "B0 모터 목표 송신 시작 · FSM=1000 · B0 속도 0 · 새 i/↑ 전진 · k/Space 속도 0 요청"
+                movement = self.step_status or "새 i/↑ 전진"
+                note = f"B0 모터 목표 송신 시작 · FSM=1000 · B0 속도 0 · {movement} · k/Space 속도 0 요청"
                 if state.startswith("active "):
                     self.status = state[7:]
                     note += " · " + self.status
@@ -142,6 +156,13 @@ class StairSession:
             elif state == "unstable" and self.phase == "releasing":
                 self.phase = "active"
                 note = "기체 정지 미확인 · B0 유지 · 복귀하려면 표준 직립에서 b → Enter"
+            elif self.single_step and state.startswith("step "):
+                _, phase, self.step_status = state.split(" ", 2)
+                self.step_ready = phase == "ready"
+                if phase != "climb":
+                    self.deadline = 0.
+                if self.phase == "active":
+                    note = self.step_status
             elif state.startswith("status blocked "):
                 if self.phase == "active" and self.deadline:
                     # Cancel even a newer i queued after k while the rejection

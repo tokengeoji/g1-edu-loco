@@ -112,6 +112,55 @@ class SplitLoop(unittest.TestCase):
                              lambda: self.f.now, self.advance, predictor=self.predict,
                              read_motor=self.pair, trace=self.link.trace)
 
+    def test_one_riser_zeros_intent_before_expiry_and_waits_for_fresh_key(self):
+        self.link.step = stair_worker.SingleStep(18)
+        self.end = 650
+
+        def event(t):
+            if t in (350, 520):
+                self.parent.send(f"owner {self.f.now/1e9+.95}".encode())
+            if t in (250, 390, 396, 430, 620):
+                self.parent.send(f"step {self.f.now/1e9+1} .3".encode())
+            if t == 610:
+                self.parent.send(b"i 4.9 .3")
+            if t == 635:
+                self.parent.send(b"k")
+        self.event = event
+
+        def feet(*args):
+            tick = (self.f.now-self.origin)//pc.PERIOD_NS
+            if 400 <= tick < 430:
+                return (.17, -.57), (-.1, -.75)
+            return (0., -.75), (0., -.75)
+
+        with patch("g1_teleop.single_step.soles", side_effect=feet):
+            self.exercise()
+        requests = [((ns-self.origin)//pc.PERIOD_NS, speed) for ns, speed, *_ in self.predict.requests]
+        forward = [tick for tick, speed in requests if speed]
+        self.assertTrue(any(390 <= tick < 410 for tick in forward))
+        self.assertTrue(any(620 <= tick < 635 for tick in forward))
+        self.assertTrue(all(390 <= tick < 410 or 620 <= tick < 635 for tick in forward))
+        self.assertIn("settle", {r["step_phase"] for r in self.link.trace.tail})
+        self.assertEqual(self.link.trace.tail[-1]["speed_m_s"], 0.)
+        self.assertFalse(self.link.owned)  # Final explicit revoke in advance.
+
+    def test_one_riser_timeout_never_renews_with_repeat(self):
+        self.link.step = stair_worker.SingleStep(18)
+        self.end = 450
+
+        def event(t):
+            if t == 350:
+                self.parent.send(b"owner 3.7")
+            if t == 390:
+                self.parent.send(b"step 3.05 .3")
+            if t == 400:
+                self.parent.send(b"step 3.9 .3")
+        self.event = event
+        self.exercise()
+        self.assertTrue(any(speed for _, speed, *_ in self.predict.requests))
+        self.assertFalse(any(speed for ns, speed, *_ in self.predict.requests if ns >= 3_050_000_000))
+        self.assertIn("만료", self.link.step.note)
+
     def test_delayed_inference_does_not_block_arm_or_leg_commands(self):
         self.event = lambda t: setattr(self.predict, "wait", pc.LAG_NS if t == 204 else pc.PERIOD_NS)
         self.exercise()
@@ -190,6 +239,16 @@ class SplitLoop(unittest.TestCase):
         self.assertEqual(self.predict.requests[54][1:3], (0., 0.))
         self.assertEqual(self.predict.requests[55][1:3], (.3, 0.))
         self.assertLess(self.frames[211-202][1][0, 3], self.frames[209-202][1][0, 3])
+
+    def test_external_return_records_observation_and_stops_writes(self):
+        self.event = lambda t: self.parent.send(b"revoke 802 2.1") if t == 220 else None
+        self.exercise()
+        times = self.link.trace.times
+        self.assertEqual(times["exit_fsm"], 802)
+        self.assertEqual(times["exit_observed_ns"], 2_100_000_000)
+        self.assertLess(times["last_owner_ns"], times["exit_observed_ns"])
+        self.assertLess(self.frames[-1][0], times["exit_observed_ns"])
+        self.assertFalse(self.link.released)
 
     def test_no_owner_no_write(self):
         self.send_owner = False

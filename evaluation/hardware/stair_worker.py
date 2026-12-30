@@ -14,6 +14,7 @@ else:
     from b0_predict import cuda_predictor
     from handoff_trace import HandoffTrace
 
+from g1_teleop.single_step import SingleStep
 from g1_teleop.control import B0_ENTRY_FSM, MAX_STRAIGHT_SPEED, PULSE_SECONDS
 
 
@@ -42,7 +43,8 @@ class UserOutput:
 
 
 class Link:
-    def __init__(self, sock, clock=time.monotonic):
+    def __init__(self, sock, clock=time.monotonic, rise_cm=None):
+        self.step = SingleStep(rise_cm) if rise_cm is not None else None
         self.sock, self.clock = sock, clock
         self.sock.setblocking(False)
         self.enabled = self.owned = self.started = False
@@ -85,9 +87,29 @@ class Link:
         timing = self.trace.summary() or f"송신 {self.writes}회"
         self.send(f"status {phase} · B0 {decisions}회 · PD 요구 최대 {peak_pd:.3f}배 · {timing}")
 
+    def step_status(self):
+        self.send(f"step {self.step.phase} {self.step.note}")
+
+    def stop_step(self, reason):
+        if self.step is not None and self.step.phase in ("climb", "settle"):
+            self.step.cancel(reason)
+            self.step_status()
+
+    def observe_step(self, stamp, sample, stationary):
+        step = self.step
+        phase = step.phase
+        step.observe(stamp, sample[0], sample[3], stationary)
+        if step.phase != phase:
+            self.step_status()
+        if step.phase != "climb":
+            self.deadline = 0.
+            self.zero_required |= self.sent_forward
+        return step.phase == "climb"
+
     def reject_forward(self, reason):
+        self.stop_step(reason)
         self.deadline = 0.
-        self.blocked = True
+        self.blocked = self.step is None
         self.send(f"status blocked 첫 전진 거부 · {reason} · B0 속도 0 유지 · 키 반복 입력 취소")
 
     def command(self):
@@ -97,6 +119,8 @@ class Link:
         if self.owned and now >= self.owner_until:
             raise RuntimeError("FSM 1000 확인 만료")
         if now >= self.deadline:
+            if self.deadline:
+                self.stop_step("입력 만료")
             self.deadline = 0.
             self.zero_required |= self.sent_forward
         stopped = False
@@ -112,11 +136,14 @@ class Link:
                 self.deadline = 0.
                 break
             fields = packet.split()
-            if packet == b"revoke":
+            if packet == b"revoke" or (len(fields) == 3 and fields[0] == b"revoke"):
+                if len(fields) == 3 and self.trace.times is not None:
+                    self.trace.times.update(exit_fsm=int(fields[1]), exit_observed_ns=round(float(fields[2])*1e9))
                 self.owned = False
                 self.closing = True
                 self.deadline = 0.
             elif packet == b"k":
+                self.stop_step("수동 정지")
                 self.deadline = 0.
                 self.blocked = False
                 stopped = True
@@ -133,15 +160,26 @@ class Link:
                     if self.owned or not 0 < requested <= accepted <= until:
                         raise RuntimeError("제어권 인계 시각 오류")
                     self.trace.ownership(requested, accepted, until-PULSE_SECONDS)
+                if self.trace.times is not None:
+                    self.trace.times["last_owner_ns"] = round((until-PULSE_SECONDS)*1e9)
                 self.owner_until, self.owned = until, True
-            elif self.started and not self.releasing and len(fields) == 3 and fields[0] == b"i":
+            elif self.started and not self.releasing and len(fields) == 3 and fields[0] in (b"i", b"step"):
                 if stopped or self.blocked:
                     continue
+                if self.step is not None:
+                    # Never accept a continuous pulse or renew a one-shot command.
+                    if fields[0] != b"step" or not self.step.start():
+                        self.step_status()
+                        continue
+                elif fields[0] != b"i":
+                    raise RuntimeError("한 단 모드 미선택")
                 until, speed = map(float, fields[1:])
                 if not (now < until <= self.clock()+PULSE_SECONDS and until >= self.deadline
                         and 0 < speed <= MAX_STRAIGHT_SPEED):
                     raise RuntimeError("전진 입력 기한 또는 속도 오류")
                 self.deadline, self.speed = until, speed
+                if self.step is not None:
+                    self.step_status()
             elif self.started and packet == b"return":
                 self.deadline = 0.
                 self.releasing = True
@@ -221,10 +259,14 @@ def main(args):
         with socket.socket(fileno=int(args[-3])) as channel:
             channel.send("error 구버전 텔레옵 · 분리 송신 미지원 · 인계 없음".encode())
         return 1
+    rise_cm = None
+    if len(args) == 6 and args[4] == "--single-step":
+        rise_cm = float(args[5])
+        args = args[:4]
     if len(args) != 4 or args[0] != "--b0-split":
         return 2
     with socket.socket(fileno=int(args[1])) as channel:
-        link = Link(channel)
+        link = Link(channel, rise_cm=rise_cm)
         reason = "closed"
         try:
             run(link, args[2], int(args[3]))

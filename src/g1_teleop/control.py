@@ -91,7 +91,8 @@ class Controller:
 
     # Keep the waist_3dof keyword for older callers.
     def __init__(self, client, *, waist_3dof=False, run_fsm=LAB_RUN_FSM, straight_speed=None,
-                 timed_velocity=False, clock=time.monotonic, mujoco=False, stair_factory=None):
+                 timed_velocity=False, clock=time.monotonic, mujoco=False, stair_factory=None, rise_cm=None):
+        self.rise_cm = rise_cm
         if type(run_fsm) is not int or run_fsm not in RUN_IDS:
             raise ValueError(f"지원하지 않는 Run FSM: {run_fsm}")
         if straight_speed is not None and not 0 < straight_speed <= MAX_STRAIGHT_SPEED:
@@ -129,7 +130,7 @@ class Controller:
     @property
     def moving_key(self):
         if self.stairs is not None:
-            return "i" if self.stairs.deadline else None
+            return "i" if self.stairs.deadline and self.rise_cm is None else None
         return self._moving_key
 
     @property
@@ -205,6 +206,8 @@ class Controller:
         if self.stairs is not None:
             status = self.stairs.blocked or self.stairs.status
             text += f" · B0 {self.stairs.phase} · {status}"
+            if self.rise_cm is not None:
+                text += f" · 한 단 {self.rise_cm:g} cm · {self.stairs.step_status}"
         if self._awaiting_fsm is not None:
             text += f" · 요청한 FSM {self._awaiting_fsm} 진입 미확인"
         return text
@@ -434,6 +437,7 @@ class Controller:
             if now >= self._switch_timeout:
                 raise RuntimeError(f"{CONFIRM_SECONDS:g}초 내 FSM 1000 미확인 · 마지막 FSM={current}")
         elif current != 1000:
+            job.observed_exit = (current, now)
             raise RuntimeError(f"사용자 제어 이탈 · FSM={current}")
         elif job.phase == "released":
             job.phase = "returning"
@@ -452,6 +456,8 @@ class Controller:
         job = self.stairs
         phase = job.phase
         note = job.poll()
+        if self._pending == "n" and not job.step_ready:
+            self._pending = None
         if phase != "active" and job.phase == "active":
             self._last_stop_at = self.clock()
         if self.clock() >= self._next_check or job.phase == "released":
@@ -524,7 +530,19 @@ class Controller:
                 return "복귀 취소 · B0 유지"
             job.release()
             return "B0 정지 상태 확인 중"
-        if key == "i" and selected is None:
+        single = self.rise_cm is not None
+        if single and key == "n":
+            if not job.step_ready or job.deadline:
+                return "한 단 입력 대기 불가 · 정지 조건 미충족 · 예약 없음"
+            if selected != "n":
+                self._confirm_deadline = self.clock() + CONFIRM_SECONDS
+            self._pending = "n"
+            return "양발 지지와 정지 확인 후 4초 안에 Enter로 한 단 요청"
+        if single and enter and selected != "n":
+            return "한 단 예약 없음 · 정지 확인 후 새 n → Enter"
+        if (single and enter) or (not single and key == "i" and selected is None):
+            if single and (not job.step_ready or self.clock() >= self._confirm_deadline):
+                return "한 단 확인 만료 · 정지 확인 후 새 n → Enter"
             received = self.clock() if received_at is None else received_at
             if self._last_stop_at is not None and received < self._last_stop_at:
                 return "전진 입력 만료 · 인계 또는 정지 후 새 키 대기"
@@ -543,6 +561,8 @@ class Controller:
             rejected = job.forward(received, self.effective_straight_speed)
             if rejected:
                 return rejected
+            if single:
+                return f"한 단 요청 · {self.effective_straight_speed:.3f} m/s · 자동 연장 없음"
             return f"B0 전진 입력 {self.effective_straight_speed:.3f} m/s" if first else None
         if key in SPEED_FACTORS or key in ("+", "-", "="):
             return self._adjust_speed(key)
@@ -550,6 +570,8 @@ class Controller:
         self._last_stop_at = self.clock()
         if stop:
             return "B0 속도 0 요청 · 실제 정지 미확인"
+        if single:
+            return "한 단 모드 · 속도 0 요청 · 정지 확인 후 n → Enter"
         return "B0는 전진만 지원 · 속도 0 요청 · b 또는 8 → Enter로 내장 보행 복귀"
 
     def handle(self, key, *, received_at=None, cancel_requested=None):
@@ -622,7 +644,9 @@ class Controller:
             except Exception as exc:
                 return self._abort_stairs(exc)
         if self._pending is not None and now >= self._confirm_deadline:
-            self._pending = None
+            expired, self._pending = self._pending, None
+            if expired == "n" and self.stair_hold:
+                return "한 단 확인 만료 · 정지 확인 후 새 n → Enter"
             if self.stair_hold:
                 return "복귀 확인 시간 만료 · b → Enter로 다시 요청"
             return "모드 선택 시간이 지났습니다."

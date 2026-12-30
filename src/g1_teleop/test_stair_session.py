@@ -25,6 +25,9 @@ class StairSessionTest(unittest.TestCase):
     def start(self):
         def spawn(args, **kwargs):
             fd, = kwargs["pass_fds"]
+            if self.ctrl.rise_cm is not None:
+                self.assertEqual(args[-2:], ["--single-step", "18"])
+                args = args[:-2]
             self.assertEqual(args[-4:], ["--b0-split", str(fd), "test-nic", "7"])
             self.assertIn("/opt/unitree_sdk2_python", kwargs["env"]["PYTHONPATH"])
             self.child = socket.fromfd(fd, socket.AF_UNIX, socket.SOCK_SEQPACKET)
@@ -32,7 +35,7 @@ class StairSessionTest(unittest.TestCase):
             self.addCleanup(self.child.close)
             return self.proc
         with patch("subprocess.Popen", side_effect=spawn):
-            job = StairSession("test-nic", 7)
+            job = StairSession("test-nic", 7, self.ctrl.rise_cm)
         self.addCleanup(job.stop)
         return job
 
@@ -54,6 +57,40 @@ class StairSessionTest(unittest.TestCase):
         self.assertTrue(self.child.recv(64).startswith(b"owner "))
         self.child.send(b"active")
         self.assertIn("송신 시작", self.ctrl.tick())
+
+    def test_one_step_needs_fresh_selection_after_stopping(self):
+        self.ctrl.rise_cm = 18
+        self.enter()
+        self.assertIn("예약 없음", self.ctrl.handle("n"))
+        self.assertIn("예약 없음", self.ctrl.handle("\r"))
+        self.child.send(b"step ready ready")
+        self.ctrl.tick()
+        self.ctrl.handle("i")
+        self.assertEqual(self.child.recv(128), b"k")
+        for _ in range(2):
+            self.assertIn("Enter", self.ctrl.handle("n"))
+            self.assertIn("한 단 요청", self.ctrl.handle("\r"))
+            self.assertTrue(self.child.recv(128).startswith(b"step "))
+            deadline = self.ctrl.stairs.deadline
+            self.assertIsNone(self.ctrl.moving_key)
+            self.ctrl.handle("\r")
+            self.ctrl.handle("n")
+            self.assertEqual(deadline, self.ctrl.stairs.deadline)
+            self.child.send(b"step settle stopping")
+            self.ctrl.tick()
+            self.assertFalse(self.ctrl.stairs.deadline)
+            self.ctrl.handle("n")
+            self.child.send(b"step ready ready")
+            self.ctrl.tick()
+            self.assertIn("예약 없음", self.ctrl.handle("\r"))
+        self.ctrl.handle("n")
+        self.ctrl.handle("k")
+        self.assertEqual(self.child.recv(128), b"k")
+        self.assertIn("예약 없음", self.ctrl.handle("\r"))
+        self.ctrl.handle("n")
+        self.ctrl._confirm_deadline = 0.
+        self.assertIn("만료", self.ctrl.handle("\r"))
+        self.client.SwitchToInternalCtrlLast.assert_not_called()
 
     def test_walk_to_run_request_is_separate_from_user_control(self):
         self.client.state = 501
@@ -222,7 +259,7 @@ class StairSessionTest(unittest.TestCase):
         self.assertIn("FSM 1000 확인 이후", note)
         self.assertIn("사용자 제어 이탈 · FSM=802", note)
         self.assertNotIn("송신 시작 전", note)
-        self.assertEqual(self.child.recv(64), b"revoke")
+        self.assertTrue(self.child.recv(64).startswith(b"revoke 802 "))
 
     def test_worker_timing_fault_does_not_request_802_or_imply_balance_recovery(self):
         for active, fault in ((False, "송신 전 주기 지연 20 ms 이상"),
@@ -341,7 +378,7 @@ class StairSessionTest(unittest.TestCase):
         self.client.state = 1
         self.ctrl._next_check = 0.
         self.assertIn("FSM=1", self.ctrl.tick())
-        self.assertEqual(self.child.recv(64), b"revoke")
+        self.assertTrue(self.child.recv(64).startswith(b"revoke 1 "))
         self.ctrl.handle("k")
         self.ctrl.handle("i")
         self.assertEqual(self.client.wrapper_calls, [("StopMove",)])

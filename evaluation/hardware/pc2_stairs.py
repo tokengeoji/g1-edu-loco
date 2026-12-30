@@ -717,14 +717,14 @@ class StairController:
         elif decision:
             self.forward_steps += 1
 
-    def _validate(self, x, v, goal):
+    def _validate(self, x, v, goal, stage="정책 목표"):
         p = self.p
         bad = (~np.isfinite(goal) | (goal < p.lower) | (goal > p.upper)
                | (goal < p.urdf[:, 0]) | (goal > p.urdf[:, 1]))
         if bad.any():
             raise TargetLimit(f"목표각 범위 이탈 · {p.names[int(bad.argmax())]}")
         extra, ratio = virtual_pd(p, x, v, goal)
-        self.limit(ratio, "가상 PD 토크 상한 초과")
+        self.limit(ratio, stage + " 가상 PD 토크 상한 초과")
         self.peak_pd = max(self.peak_pd, float(ratio.max()))
         return extra
 
@@ -739,7 +739,7 @@ class StairController:
         goal = np.clip(target, origin-delta, origin+delta)
         extra = self._validate(x, v, target)
         if not np.array_equal(goal, target):
-            extra = self._validate(x, v, goal)
+            extra = self._validate(x, v, goal, "속도 제한 후 송신 후보")
         self.pending = target
         ff = np.zeros(29)
         ff[p.sdk[25:]] = extra
@@ -826,6 +826,7 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=Non
           schedule=None, read_motor=None, trace=None):
     ready, last = False, None
     diagnostic = link is None
+    step = getattr(link, "step", None)
     require(diagnostic or read_pair is None, "진단 전용 수신기는 모터 제어에 사용할 수 없음")
     reader = read_pair if diagnostic else read_motor
     start = clock()
@@ -935,7 +936,16 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=Non
             dt = MOTOR_DT if last_accepted_at is None else min(PERIOD_NS, now-last_accepted_at)/1.e9
             if trace is not None:
                 trace.sample(now, t, u, msg, sample, link.owned)
+                trace.current.update(command=command, speed_m_s=link.speed if command == "forward" else 0.)
+                if step is not None:
+                    trace.current["step_phase"] = step.phase
             x, v, forward = shadow.sense(sample, command, link.owned)
+            if step is not None and link.started and not shadow.rejected_forward:
+                if not link.observe_step(t, sample, shadow.can_return):
+                    forward, command = False, "hold"
+                if trace is not None:
+                    trace.current.update(command=command, speed_m_s=link.speed if forward else 0.,
+                                         step_phase=step.phase)
             target, target_at = schedule.step(shadow, sample, depth, now, due, forward, link.speed)
             expired = schedule.goal_at is not None and now-schedule.goal_at >= MAX_AGE
             if target is None and (expired or (not forward and shadow.forward_steps)):
