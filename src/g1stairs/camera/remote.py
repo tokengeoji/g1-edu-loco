@@ -177,6 +177,12 @@ def image_pixels(msg):
                       strides=(step, channels * dtype.itemsize, dtype.itemsize))
 
 
+def _valid_depth(depth):
+    valid = np.isfinite(depth)
+    np.greater(depth, 0, out=valid, where=valid)
+    return valid
+
+
 def render_image(msg, columns, rows):
     """Downsample actual pixels for the terminal display."""
     image = image_pixels(msg)
@@ -196,7 +202,7 @@ def render_image(msg, columns, rows):
         light = pixels[..., 0] / 255
     else:
         depth = pixels[..., 0]
-        valid = np.isfinite(depth) & (depth > 0)
+        valid = _valid_depth(depth)
         light = np.zeros(depth.shape, dtype=np.float32)
         if valid.any():
             near, far = float(depth[valid].min()), float(depth[valid].max())
@@ -215,7 +221,7 @@ def depth_metrics(msg, u16_scale):
         raise ValueError("Supply --u16-scale in metres per unit for this 16UC1 publisher.")
     scale = u16_scale if encoding == "16UC1" else 1.0
     depth = image_pixels(msg)[..., 0]
-    valid = np.isfinite(depth) & (depth > 0)
+    valid = _valid_depth(depth)
     values = depth[valid]
     y, x = msg.height // 2, msg.width // 2
     window = np.s_[max(0, y - 2):y + 3, max(0, x - 2):x + 3]

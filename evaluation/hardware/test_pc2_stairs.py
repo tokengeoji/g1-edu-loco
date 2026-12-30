@@ -183,11 +183,13 @@ class Diagnostics(unittest.TestCase):
 
             old = replay()
             self.assertIsNone(old["entry_fsm_id"])
+            self.assertIn("skipped", old["teleop"])
             self.assertIn("fsm_mode_unknown", old["entry_blockers"])
             self.assertIn("fsm_id_not_501", replay(entry_fsm_id=1)["entry_blockers"])
             self.assertIn("fsm_mode_not_static", replay(entry_fsm_id=501, entry_fsm_mode=1)["entry_blockers"])
             inputs["speed"][51] = .5
             static = replay(entry_fsm_id=501, entry_fsm_mode=0)
+            self.assertIn("skipped", static["teleop"])
             self.assertEqual((static["entry_fsm_id"], static["entry_fsm_mode"]), (501, 0))
             self.assertEqual(static["observed_warmup_peak_horizontal_m_s"], 0.)
             self.assertFalse(static["transfer_allowed"])
@@ -321,6 +323,29 @@ class Diagnostics(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "CRC"):
                 pc.live_monitor(self.p, "fake", 0, "load")
             fallback.assert_not_called()
+
+    def test_live_readers_use_same_nonzero_inputs_and_teleop_speed(self):
+        f = self.f
+        f.meta = dict(depth_source="shared_z16", depth_scale_m=.00025, intrinsics={"fx": 350.})
+        f.joints[3].q = float(np.float32(.045))
+        f.joints[21].tau_est = float(np.float32(.12))
+        f.imu.gyroscope[1] = float(np.float32(.01))
+        raw = np.concatenate(pc.values(f.state, f.imu, f.crc)).astype(np.float32)
+        def snapshot(_):
+            return f.now, f.now, f.now//pc.PERIOD_NS, 112, raw.tobytes()
+        observer = NS(subscribe=Mock(return_value=object()), snapshot=snapshot)
+        with patch.dict(sys.modules, {"_g1_observe": observer}), patch.object(pc.realsense, "_sdk"), \
+                patch.object(pc, "depth_stream", return_value=contextlib.nullcontext(f)), \
+                patch.object(pc, "sensors", return_value=contextlib.nullcontext((f, f.inertial, f, f.crc))), \
+                patch.object(pc.time, "monotonic_ns", lambda: f.now), patch.object(pc.time, "sleep", f.wait):
+            a = pc.live_monitor(Model(), "fake", 0, "load")
+            b = pc.live_monitor(Model(), "fake", 0, "load", "python")
+        self.assertEqual(a.pop("state_reader"), "sdk2_cpp")
+        self.assertEqual(b.pop("state_reader"), "sdk2_python")
+        self.assertEqual(a, b)
+        self.assertEqual((a["depth_source"], a["depth_scale_m"]), ("shared_z16", .00025))
+        self.assertEqual(a["virtual_speed_mps"], .30)
+        self.assertEqual(a["motor_commands_sent"], 0)
 
     def test_clock_faults(self):
         f = self.f
@@ -501,6 +526,38 @@ class StairLoop(unittest.TestCase):
     def run_loop(self):
         f = self.f
         return pc.run_stairs(self.p, f, f.inertial, f, f.crc, self.link, lambda: f.now, f.wait)
+
+    def test_fsm501_recording_replays_real_prepare_hold_and_first_forward(self):
+        n = 60
+        inputs = dict(q=np.zeros((n, 29)), dq=np.zeros((n, 29)), tau_est=np.zeros((n, 29)),
+                      wxyz=np.tile(self.f.imu.quaternion, (n, 1)), gyro=np.zeros((n, 3)))
+        meta = dict(entry_fsm_id=501, entry_fsm_mode=0, end_fsm_id=501, end_fsm_mode=0)
+        with tempfile.TemporaryDirectory() as root, patch.object(
+                pc, "frames", return_value=(np.arange(n), [self.f.image]*n)):
+            path = Path(root)
+            (path/"manifest.json").write_text(json.dumps(meta))
+            np.savez(path/"inputs.npz", **inputs)
+            self.p.target[4] = .1
+            result = pc.recorded(self.p, path, "load")
+            self.assertEqual(result["virtual_speed_mps"], .50)
+            trial = result["teleop"]
+            self.assertEqual(self.p.calls[-53:], [(0., 0., True)]*52+[(.30, 0., True)])
+            self.assertEqual([trial[k]["max_gap_rad"] for k in ("prepare", "hold", "forward")], [.1, 0., .1])
+            self.assertEqual(trial["forward"]["sdk_index"], 23)
+            self.assertEqual(trial["forward"]["joint"], self.p.names[4])
+            self.assertAlmostEqual(trial["forward"]["max_travel_ratio"], .5)
+            self.assertEqual(trial["motor_commands_sent"], 0)
+            self.p.target[4] = .3
+            failed = pc.recorded(self.p, path, "load")["teleop"]
+            self.assertEqual(failed["stopped_at"], "prepare")
+            self.assertIn("1.500", failed["reason"])
+            self.assertNotIn("forward", failed)
+            self.p.target[4] = .1
+            with patch.object(pc.Shadow, "observe", side_effect=ValueError("비교 목표 범위 이탈")):
+                with self.assertRaisesRegex(ValueError, r'0\.50 m/s 비교 실패 .*teleop .*"forward"'):
+                    pc.recorded(self.p, path, "load")
+            (path/"manifest.json").write_text(json.dumps(dict(meta, end_fsm_mode=1)))
+            self.assertIn("skipped", pc.recorded(self.p, path, "load")["teleop"])
 
     def test_sdk_ordered_forward_and_measured_position_hold(self):
         self.p.target[4] = .1

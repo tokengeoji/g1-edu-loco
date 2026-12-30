@@ -182,6 +182,7 @@ def record_if_available(seconds, profile, device_index, write_frame, metadata):
             if calibration is None:
                 calibration = current
                 metadata.update(current)
+                metadata["depth_source"] = "shared_z16"
             elif current != calibration:
                 raise CameraError("CALIBRATION_CHANGED: shared SDK depth metadata changed")
             write_frame(image, sample)

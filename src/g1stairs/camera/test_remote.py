@@ -9,6 +9,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
+import numpy as np
+
 from . import remote
 
 
@@ -43,8 +45,12 @@ class RemoteTests(unittest.TestCase):
             self.assertEqual(remote.render_image(image(3, 1, "16UC1", data, 8, big), 3, 1), " @.")
 
     def test_infinite_and_nan_float_depth_are_blank(self):
-        data = struct.pack("<3f", float("inf"), 0.7, float("nan"))
-        self.assertEqual(remote.render_image(image(3, 1, "32FC1", data, 12), 3, 1), " @ ")
+        with np.errstate(invalid="raise"):
+            for big in (True, False):
+                data = struct.pack((">" if big else "<")+"3f", float("inf"), 0.7, float("nan"))
+                msg = image(3, 1, "32FC1", data, 12, big)
+                self.assertEqual(remote.render_image(msg, 3, 1), " @ ")
+                self.assertIn("Valid 1/3", remote.depth_metrics(msg, None))
 
     def test_invalid_image_does_not_read_across_rows(self):
         with self.assertRaisesRegex(ValueError, "stride"):

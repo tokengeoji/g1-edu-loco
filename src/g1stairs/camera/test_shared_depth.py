@@ -50,6 +50,7 @@ class SharedDepthTest(unittest.TestCase):
             expected = [self.publish(server, 7)]
 
             def consume(image, sample):
+                self.assertEqual(state["depth_source"], "shared_z16")
                 self.assertEqual(state["depth_scale_m"], .00025)
                 self.assertEqual(state["intrinsics"]["cx"], 318.)
                 self.assertEqual(image.dtype, np.uint16)

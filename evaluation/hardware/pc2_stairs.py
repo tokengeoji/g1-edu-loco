@@ -23,6 +23,7 @@ if __package__:
 else:
     from b0_replay import B0, MODEL, frames, normalized
 from g1_teleop import stair_sensors
+from g1_teleop.control import MAX_STRAIGHT_SPEED
 from g1_teleop.stair_sensors import TORSO, depth_pixels
 from g1stairs.camera import realsense
 from g1stairs.monitoring.telemetry import Receiver, subscribe
@@ -139,10 +140,11 @@ def virtual_pd(p, x, v, goal):
 
 
 class Shadow:
-    """First second warms history. A virtual 0.50 m/s request follows for one second."""
+    """Warm history for one second, then evaluate a virtual forward request."""
 
-    def __init__(self, policy, prior="pose"):
+    def __init__(self, policy, prior="pose", speed=.50):
         self.p = policy
+        self.speed = speed
         require(prior in ("pose", "load"), "초기 관절 이력 종류 오류")
         self.prior = prior
         self.max_offset = self.max_load = 0.
@@ -181,7 +183,7 @@ class Shadow:
                     previous = load_history(p, x, v, tau)
                     self.max_offset = max(self.max_offset, float(np.abs(previous-q).max()))
             target = p.step(q, dq, quat, gyro, image, self.first,
-                            .5 if t >= 50 else 0., max(0., (t-50)*.02),
+                            self.speed if t >= 50 else 0., max(0., (t-50)*.02),
                             previous_goal=previous)
             self.decisions += 1
             if t >= 50:
@@ -266,7 +268,7 @@ class Shadow:
                     prior_goal="measured_pose_proxy" if self.prior == "pose" else "load_equivalent_proxy",
                     peak_history_offset_rad=self.max_offset, peak_warmup_tau_est_nm=self.max_load,
                     prior_goal_verified=False, support_verified=False,
-                    transition_verified=False, virtual_speed_mps=.5, diagnostic_only=True,
+                    transition_verified=False, virtual_speed_mps=self.speed, diagnostic_only=True,
                     policy_cycles=self.decisions, virtual_walking_cycles=self.decisions-50,
                     observed_warmup_peak_joint_rad_s=self.max_speed,
                     observed_warmup_peak_gyro_rad_s=self.max_spin,
@@ -287,10 +289,10 @@ class Shadow:
 
 
 def recorded(policy, path, prior="pose"):
-    return replay_recording(Shadow(policy, prior), path)
+    return replay_recording(Shadow(policy, prior), path, teleop=True)
 
 
-def replay_recording(shadow, path):
+def replay_recording(shadow, path, *, teleop=False):
     policy = shadow.p
     meta = json.loads((path/"manifest.json").read_text())
     with np.load(path/"inputs.npz", allow_pickle=False) as saved:
@@ -302,11 +304,46 @@ def replay_recording(shadow, path):
         require(speed.shape == (len(data["q"]),) and np.isfinite(speed).all() and (speed >= 0.).all(),
                 "기록의 수평 속력 오류")
         horizontal = float(speed[states[:51]].max())
-    for i, image in zip(states[:100], images):
-        shadow.observe(*(data[k][i] for k in ("q", "dq", "tau_est", "wxyz", "gyro")), image)
+    fsm = tuple(meta.get(k) for k in ("entry_fsm_id", "entry_fsm_mode", "end_fsm_id", "end_fsm_mode"))
+    replay = teleop and all(type(v) is int for v in fsm) and fsm == (501, 0, 501, 0)
+    try:
+        for i, image in zip(states[:100], images):
+            shadow.observe(*(data[k][i] for k in ("q", "dq", "tau_est", "wxyz", "gyro")), image)
+    except ValueError as error:
+        if not replay:
+            raise
+        # A rejected 0.50 m/s reference must not hide the teleop result.
+        trial = replay_entry(policy, data, states, images)
+        raise ValueError(f"0.50 m/s 비교 실패 · {error} · teleop {json.dumps(trial, ensure_ascii=False)}") from error
     summary = shadow.summary(entry_fsm_id=meta.get("entry_fsm_id"),
                              entry_fsm_mode=meta.get("entry_fsm_mode"), horizontal=horizontal)
+    if teleop:
+        if replay:
+            summary["teleop"] = replay_entry(policy, data, states, images)
+        else:
+            summary["teleop"] = {"skipped": "기록 전후 FSM 501 정지 확인 없음"}
     return dict(summary, source="teleop_recording", effort_sampling_hz=50)
+
+
+def replay_entry(policy, data, states, images):
+    """Run the real controller on recorded input only. No DDS, transfer or output."""
+    ctrl = StairController(policy)
+    report = dict(forward_mps=MAX_STRAIGHT_SPEED, motor_commands_sent=0)
+    # 50 warm-up decisions, first pre-transfer target, measured hold, first i.
+    for tick, (i, image) in enumerate(zip(states[:53], images)):
+        stage = "prepare" if tick <= 50 else "hold" if tick == 51 else "forward"
+        sample = [data[k][i] for k in ("q", "dq", "tau_est", "wxyz", "gyro")]
+        try:
+            frame = ctrl.observe(*sample, image, "forward" if tick == 52 else "hold",
+                                 owned=tick >= 51, speed=MAX_STRAIGHT_SPEED)
+        except ValueError as error:
+            return dict(report, stopped_at=stage, reason=str(error))
+        if frame is not None:
+            gap = np.abs(frame.q-sample[0])[policy.sdk]
+            j = int(gap.argmax())
+            report[stage] = dict(max_gap_rad=float(gap[j]), sdk_index=int(policy.sdk[j]),
+                                 joint=policy.names[j], max_travel_ratio=float((gap/(.02*policy.speed)).max()))
+    return report
 
 
 class Depth:
@@ -403,25 +440,32 @@ def sensors(interface, domain, normalize=normalized, *, continuous=False):
             reader.Close()
 
 
-def live_monitor(policy, interface, domain, prior):
+def live_monitor(policy, interface, domain, prior, reader="auto"):
     """Keep high-frequency DDS callbacks off the diagnostic inference thread."""
-    try:
-        import _g1_observe as observer
-    except ModuleNotFoundError as error:
-        if error.name != "_g1_observe":
-            raise
+    observer = None
+    if reader == "auto":
+        try:
+            import _g1_observe as observer
+        except ModuleNotFoundError as error:
+            if error.name != "_g1_observe":
+                raise
+    shadow = Shadow(policy, prior, speed=MAX_STRAIGHT_SPEED)
+    if observer is None:
         with sensors(interface, domain, policy.normalize) as sources:
-            report = monitor(policy, *sources, prior=prior)
-        return dict(report, state_reader="sdk2_python")
-    realsense._sdk()
-    handle = observer.subscribe(domain, interface)
-    try:
-        with depth_stream(policy.normalize, False) as depth:
-            report = _loop(Shadow(policy, prior), None, None, depth, None, time.monotonic_ns,
-                           time.sleep, read_pair=lambda: observer.snapshot(handle))
-        return dict(report, state_reader="sdk2_cpp")
-    finally:
-        del handle
+            depth = sources[2]
+            report = _loop(shadow, *sources, time.monotonic_ns, time.sleep)
+    else:
+        realsense._sdk()
+        handle = observer.subscribe(domain, interface)
+        try:
+            with depth_stream(policy.normalize, False) as depth:
+                report = _loop(shadow, None, None, depth, None, time.monotonic_ns,
+                               time.sleep, read_pair=lambda: observer.snapshot(handle))
+        finally:
+            del handle
+    return dict(report, state_reader="sdk2_cpp" if observer else "sdk2_python",
+                depth_source=depth.meta.get("depth_source", "usb_z16"),
+                depth_scale_m=depth.meta["depth_scale_m"], intrinsics=depth.meta["intrinsics"])
 
 
 def unpack_observation(payload):
@@ -718,7 +762,9 @@ def main():
                         help="깊이 전처리·인코더·행동 정책·피드백 연산 장치. cuda는 GPU 연산 검증 필수")
     parser.add_argument("--interface", help="실제 기체 유선 NIC")
     parser.add_argument("--domain", type=int, default=0)
-    parser.add_argument("--prior", choices=("pose", "load"), default="pose",
+    parser.add_argument("--reader", choices=("auto", "python"), default="auto",
+                        help="--live 진단 수신기 · python은 현재 텔레옵과 같은 경로")
+    parser.add_argument("--prior", choices=("pose", "load"),
                         help="정지 이력을 측정각 또는 하중을 반영한 가상 목표각으로 구성")
     args = parser.parse_args()
     if (args.live or args.capture) and (not args.interface or not 0 <= args.domain <= 232):
@@ -733,9 +779,9 @@ def main():
             policy = B0(bundle(args.bundle), args.backend)
             check_mapping(policy)
             if args.live:
-                report = live_monitor(policy, args.interface, args.domain, args.prior)
+                report = live_monitor(policy, args.interface, args.domain, args.prior or "load", args.reader)
             elif args.state:
-                report = recorded(policy, args.state, args.prior)
+                report = recorded(policy, args.state, args.prior or "pose")
             else:
                 report = dict(artifact=BUNDLE_SHA, policy=MODEL, joints=len(policy.sdk),
                               sdk_layout=check_sdk(policy), motor_commands_sent=0)
