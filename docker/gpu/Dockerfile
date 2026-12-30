@@ -42,7 +42,7 @@ COPY AGENTS.md ./
 COPY AGENTS.md /workspace/
 ENV PYTHONPATH=/opt/g1-stair/src:/opt/g1-stair/native:${PYTHONPATH}
 RUN set -eu; cmake -S src/g1_teleop/native -B /tmp/g1-gpu-build -DCMAKE_BUILD_TYPE=Release \
-      -Dunitree_sdk2_DIR=/opt/unitree_robotics/lib/cmake/unitree_sdk2; \
+      -DG1_USERCTRL=ON -Dunitree_sdk2_DIR=/opt/unitree_robotics/lib/cmake/unitree_sdk2; \
     cmake --build /tmp/g1-gpu-build --parallel 2; cmake --install /tmp/g1-gpu-build --prefix "$PWD/native"; \
     chmod 755 docker/tools/{g1,g1-stair,pc2.sh}; \
     ln -sf "$PWD/docker/tools/g1" /usr/local/bin/g1; ln -sf "$PWD/docker/tools/g1-stair" /usr/local/bin/g1-stair; \

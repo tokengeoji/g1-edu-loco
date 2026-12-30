@@ -14,14 +14,15 @@ import sys
 import tarfile
 import threading
 import time
+from types import SimpleNamespace
 from typing import NamedTuple
 
 import numpy as np
 
 if __package__:
-    from .b0_replay import B0, MODEL, frames, normalized
+    from .b0_replay import B0, JointLayout, MODEL, frames, normalized
 else:
-    from b0_replay import B0, MODEL, frames, normalized
+    from b0_replay import B0, JointLayout, MODEL, frames, normalized
 from g1_teleop import stair_sensors
 from g1_teleop.control import B0_ENTRY_FSM, MAX_STRAIGHT_SPEED
 from g1_teleop.stair_sensors import TORSO, depth_pixels
@@ -95,8 +96,26 @@ def check_sdk(policy):
                 ((j+1)/128., policy.kp[j], policy.kd[j], 0., 0.), "SDK 관절 대응 오류")
     require(all((m.q, m.kp, m.kd, m.dq, m.tau) == (0.,)*5 for m in copy.motor_cmd[29:]),
             "미사용 모터 슬롯 변경")
-    return dict(disabled_slots=len(copy.motor_cmd), checked_joints=len(JOINT_NAMES),
-                actor_mapping_verified=True, crc_roundtrip=True, lowstate_crc_checked=True)
+    report = dict(disabled_slots=len(copy.motor_cmd), checked_joints=len(JOINT_NAMES),
+                  actor_mapping_verified=True, crc_roundtrip=True, lowstate_crc_checked=True)
+    try:
+        import _g1_userctrl as native
+    except ModuleNotFoundError as exc:
+        if exc.name != "_g1_userctrl" or os.getenv("G1_B0_BACKEND") == "cuda":
+            raise
+        return report  # CPU diagnostic image
+    # Compare the GPU image's actual packer against an independent SDK2 IDL
+    # reference. Deliberately never open a channel or call write().
+    fields = np.zeros((5, 29), np.float32)
+    for i, m in enumerate(copy.motor_cmd[:29]):
+        m.mode = 1
+        fields[:, i] = m.q, m.dq, m.kp, m.kd, m.tau
+    handle = native.allocate()
+    native.prepare(handle, copy.mode_pr, copy.mode_machine, fields.tobytes())
+    packet = native.packet(handle)
+    require(int.from_bytes(packet[-4:], "little") == crc.Crc(copy), "UserCtrl SDK2 패킷 CRC 불일치")
+    report.update(userctrl_mode1_joints=29, userctrl_unused_slots=6, userctrl_crc_checked=True)
+    return report
 
 
 def check_mapping(policy):
@@ -420,6 +439,10 @@ def replay_standing(policy, path):
                 frozen_depth_leg_max_rad=float(diff[:, legs].max()))
 
 
+class MissingDepthWindow(ValueError):
+    """No crop in the delayed input window. Stream health is checked separately."""
+
+
 class Depth:
     """Retain only the last few cropped USB frames and their host receipt times."""
 
@@ -463,8 +486,8 @@ class Depth:
         if frame is None:
             return None
         at, z = frame
-        if not diagnostic:
-            require(now-at <= MAX_AGE, "USB 깊이 40 ms 초과")
+        if not diagnostic and now-at > MAX_AGE:
+            raise MissingDepthWindow("USB 깊이 40 ms 초과")
         return at, self.normalize(z[None], self.meta["depth_scale_m"])[0]
 
     def check_stream(self, now):
@@ -585,7 +608,8 @@ class StairController:
 
     def __init__(self, policy):
         check_mapping(policy)
-        policy.reset()
+        if hasattr(policy, "reset"):
+            policy.reset()
         self.p = policy
         self.decisions = 0
         self.forward_steps = 0
@@ -610,6 +634,15 @@ class StairController:
             raise error(f"{label} · {self.p.names[j]} · {ratio[j]:.3f}배")
 
     def observe(self, q, dq, tau, quat, gyro, image, command, *, owned, speed, dt=MOTOR_DT):
+        sample = q, dq, tau, quat, gyro
+        x, v, forward = self.sense(sample, command, owned)
+        target = None
+        if image is not None:
+            target = self.predict(sample, image, forward, speed)
+        return self.render(x, v, forward, owned, target, dt)
+
+    def sense(self, sample, command, owned):
+        q, dq, tau, quat, gyro = sample
         p = self.p
         self.rejected_forward = None
         measured(p, q, dq, tau, quat, gyro)
@@ -629,7 +662,26 @@ class StairController:
             forward = False
         self.stationary = self.stationary + 1 if owned and stationary and not forward else 0
         self.can_return = self.stationary >= READY_TICKS
-        if image is None:
+        return x, v, forward
+
+    def inputs(self, sample, forward, speed):
+        q, dq, tau, quat, gyro = sample
+        p = self.p
+        # Only previously written targets may enter the observation history.
+        previous = (load_history(p, q[p.sdk], dq[p.sdk], tau)
+                    if self.goal is None else self.goal[self.order])
+        return (q, dq, quat, gyro, previous, speed if forward else 0.,
+                self.forward_steps*.02 if forward else 0.)
+
+    def predict(self, sample, image, forward, speed):
+        check_depth(image)
+        q, dq, quat, gyro, previous, velocity, age = self.inputs(sample, forward, speed)
+        if age == 0:
+            self.first = image.mean()
+        return self.p.step(q, dq, quat, gyro, image, self.first, velocity, age, previous_goal=previous)
+
+    def render(self, x, v, forward, owned, target, dt):
+        if target is None:
             if not owned:
                 return None
             require(forward or not self.forward_steps, "전진 종료 시 속도 0 추론 필요")
@@ -637,14 +689,6 @@ class StairController:
             # recent zero-speed prediction against the current joint sample.
             return self._frame(x, v, self.preview if self.goal is None else self.destination, dt)
 
-        check_depth(image)
-        if not forward or not self.forward_steps:
-            self.first = image.mean()
-        # Before the first write only the measured load is known. Thereafter
-        # feed back the accepted SDK target, including any forward correction.
-        previous = load_history(p, x, v, tau) if self.goal is None else self.goal[self.order]
-        target = p.step(q, dq, quat, gyro, image, self.first, speed if forward else 0.,
-                        self.forward_steps*.02 if forward else 0., previous_goal=previous)
         self.decisions += 1
         if not owned:
             if self.decisions >= HISTORY_CYCLES:
@@ -702,19 +746,88 @@ class StairController:
         return JointFrame(goal[self.order], np.zeros(29), p.kp[self.order], p.kd[self.order], ff)
 
 
-def run_stairs(policy, low, imu, depth, crc, link, clock=time.monotonic_ns, wait=time.sleep):
-    """Consume live sensors until stop or fault. Only the last valid frame is retained."""
-    return _loop(StairController(policy), low, imu, depth, crc, clock, wait, link)
+class PolicyClock:
+    """Sample at 50 Hz without making the 200 Hz loop wait on inference."""
+
+    def __init__(self, predictor):
+        self.predictor = predictor
+        self.due = 0
+        self.pending = None
+        self.last_depth = None
+        self.goal_at = None
+        self.skipped = 0
+        self.retry = None
+
+    def step(self, ctrl, sample, depth, now, due, forward, speed):
+        intent = speed if forward else 0.
+        if self.retry is not None:
+            target, requested, previous = self.retry
+            self.retry = None
+            if previous == intent and now-requested < MAX_AGE:
+                return target, requested
+        # A decision for a different input cannot start a step or cancel a stop.
+        if self.pending is not None:
+            requested, previous = self.pending
+            if previous != intent:
+                self.pending = requested, None
+            target = self.predictor.poll()
+            if target is None:
+                require(not ctrl.prepared or now-requested <= MAX_AGE, "B0 추론 응답 40 ms 초과")
+                return None, None
+            _, valid = self.pending
+            self.pending = None
+            if valid is not None and now-requested < MAX_AGE:
+                return target, requested
+            self.due = 0
+            self.skipped += 1
+
+        if due < self.due and (forward or not ctrl.forward_steps):
+            return None, None
+        try:
+            frame = depth.image_at(now)
+        except MissingDepthWindow:
+            # One dropped 60 Hz frame can leave a hole in the 20–40 ms
+            # window even when a newer crop has arrived. Never pad with zeros.
+            depth.check_stream(now)
+            self.skipped += 1
+            return None, None
+        require(frame is not None, "지연된 깊이 프레임 없음")
+        stamp, image = frame
+        require(LAG_NS <= now-stamp <= MAX_AGE and (self.last_depth is None or stamp >= self.last_depth),
+                "영상 시각 오류 또는 영상 수신 지연")
+        self.last_depth = stamp
+        self.due = due + LAG_NS
+        if self.predictor is None:
+            # Synchronous replay for deterministic input/output comparisons.
+            return ctrl.predict(sample, image, forward, speed), now
+        self.predictor.submit(*ctrl.inputs(sample, forward, speed), image, depth.meta["depth_scale_m"])
+        self.pending = now, intent
+        return None, None
+
+
+class LateFrame(Exception):
+    """Discard one unissued frame and take a new snapshot."""
+
+
+def run_stairs(policy, low, imu, depth, crc, link, clock=time.monotonic_ns, wait=time.sleep,
+               *, predictor=None, read_motor=None, trace=None):
+    """Run the motor loop. Only production uses the native paired reader and CUDA child."""
+    ctrl = StairController(policy)
+    schedule = PolicyClock(predictor)
+    return _loop(ctrl, low, imu, depth, crc, clock, wait, link, schedule=schedule,
+                 read_motor=read_motor, trace=trace)
 
 
 def monitor(policy, low, imu, depth, crc, clock=time.monotonic_ns, wait=time.sleep, *, prior="pose"):
     return _loop(Shadow(policy, prior), low, imu, depth, crc, clock, wait)
 
 
-def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=None):
+def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=None,
+          schedule=None, read_motor=None, trace=None):
     ready, last = False, None
     diagnostic = link is None
     require(diagnostic or read_pair is None, "진단 전용 수신기는 모터 제어에 사용할 수 없음")
+    reader = read_pair if diagnostic else read_motor
     start = clock()
     while True:
         if link is not None:
@@ -723,7 +836,7 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=Non
                 return None
             require(command == "hold", "준비 전 이동 입력")
         require(depth.error is None, depth.error)
-        received = (read_pair() is not None if read_pair is not None
+        received = (reader() is not None if reader is not None
                     else low.snapshot()[0] and imu.snapshot()[0])
         if received and depth.image_at(clock(), diagnostic=diagnostic) is not None:
             break
@@ -739,14 +852,18 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=Non
     overruns = 0
     max_elapsed = max_depth = max_policy = max_state = max_wake = 0
     progress_due = origin + 1_000_000_000
-    next_decision = 0
-    last_decision_at = None
+    owned_since = None
     last_accepted_at = None
     for tick in (range(400) if link is None else count()):
         due = origin + tick*PERIOD_NS
         delta = due-clock()
-        if delta > 0:
-            wait(delta/1.e9)
+        if delta > 0 and wait(delta/1.e9) and not diagnostic:
+            # The first lease or a replacement zero-speed prediction arrived
+            # during the regular sleep. Start a fresh period immediately.
+            wake = clock()
+            if wake < due:
+                origin -= due-wake
+                due = wake
         if link is not None:
             command = link.command()
             if command == "stop":
@@ -754,22 +871,33 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=Non
             require(command == "hold" or (ready and command == "forward"), "준비 전 또는 잘못된 이동 입력")
         require(depth.error is None, depth.error)
         started = clock()
-        if read_pair is None:
+        if not diagnostic:
+            if link.owned and owned_since is None:
+                owned_since = started
+            if started-due >= PERIOD_NS:
+                # Never run a burst of catch-up writes after a late wake.
+                overruns += int(started-due >= LAG_NS)
+                origin += started-due
+                due = started
+        if reader is None:
             low_item, imu_item = low.snapshot()[0], imu.snapshot()[0]
             require(low_item is not None and imu_item is not None, "관절 또는 IMU 누락")
             t, msg = low_item
             u, torso = imu_item
             current = (t, msg.tick, msg.crc)
         else:
-            pair = read_pair()
+            pair = reader()
             require(pair is not None, "관절 또는 IMU 누락")
-            t, u, seq, checksum, payload = pair
+            t, u, seq, checksum, payload = pair[:5]
+            if read_motor is not None:
+                msg = SimpleNamespace(mode_pr=pair[5], mode_machine=pair[6], modes=pair[7],
+                                      motorstate=pair[8], tick=seq)
             current = (t, seq, checksum)
         now = clock()
         require(now >= max(due, t, u), "처리 또는 센서 시각 역전")
         if not diagnostic:
             if link.owned:
-                require(now-due < LAG_NS, "실시간 처리 지연 20 ms 이상")
+                require(now-(last_accepted_at or owned_since) <= MAX_AGE, "모터 갱신 40 ms 초과")
             require(now-t <= MAX_AGE and now-u <= MAX_AGE, "관절 또는 IMU 수신 지연")
         # Distinct CRC-checked samples can share a firmware tick. Never refresh
         # its age until tick advances, or accept a replay with a new timestamp.
@@ -788,40 +916,40 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=Non
         repeated_imu += int(previous_imu == u)
         previous, previous_imu = current, u
         image = None
-        # Stop / expiry must never relabel a forward target as zero speed.
-        # Restart the 50 Hz clock on an off-cycle stop. A delayed preview
-        # cannot be used as the first owned target either.
-        refresh = (not diagnostic and link.owned and
-                   ((command == "hold" and shadow.forward_steps) or
-                    (shadow.goal is None and
-                     (last_decision_at is None or now-last_decision_at >= LAG_NS))))
-        if tick >= next_decision or refresh:
-            next_decision = tick + 4
-            last_decision_at = now
-            # Sample the diagnostic history on the same 50 Hz clock as replay.
-            sample_at = due if diagnostic else now
-            frame = depth.image_at(sample_at, diagnostic=diagnostic)
+        if diagnostic and tick % 4 == 0:
+            frame = depth.image_at(due, diagnostic=True)
             require(frame is not None, "지연된 깊이 프레임 없음")
             at, image = frame
-            min_age = 0 if diagnostic and tick == 0 else LAG_NS
-            require(sample_at-at >= min_age and (previous_frame is None or at >= previous_frame),
+            min_age = 0 if tick == 0 else LAG_NS
+            require(due-at >= min_age and (previous_frame is None or at >= previous_frame),
                     "영상 시각 오류")
-            if not diagnostic:
-                require(now-at <= MAX_AGE, "영상 수신 지연")
             repeated_frame += int(previous_frame == at)
             previous_frame = at
             ages.append((now-at)/1.e6)
         after_depth = clock()
-        sample = unpack_observation(payload) if read_pair is not None else values(msg, torso, crc)
+        sample = unpack_observation(payload) if reader is not None else values(msg, torso, crc)
         before_policy = clock()
         if link is None:
             shadow.observe(*sample, image)
         else:
             dt = MOTOR_DT if last_accepted_at is None else min(PERIOD_NS, now-last_accepted_at)/1.e9
-            candidate = shadow.observe(*sample, image, command, owned=link.owned, speed=link.speed, dt=dt)
+            if trace is not None:
+                trace.sample(now, t, u, msg, sample, link.owned)
+            x, v, forward = shadow.sense(sample, command, link.owned)
+            target, target_at = schedule.step(shadow, sample, depth, now, due, forward, link.speed)
+            expired = schedule.goal_at is not None and now-schedule.goal_at >= MAX_AGE
+            if target is None and (expired or (not forward and shadow.forward_steps)):
+                # A stop invalidates forward output immediately. Wait for a new
+                # zero-speed result without relabelling the last walking goal.
+                candidate = None
+            else:
+                candidate = shadow.render(x, v, forward, link.owned, target, dt)
             if shadow.rejected_forward:
                 link.reject_forward(shadow.rejected_forward)
-                command = "hold"
+                command, target_at = "hold", None
+                schedule.due = 0
+            if not link.owned and shadow.prepared and target_at is not None:
+                schedule.goal_at = target_at
         end = clock()
         costs.append((end-started)/1.e6)
         late += int(end > due+PERIOD_NS)
@@ -833,30 +961,52 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=Non
             max_depth = max(max_depth, after_depth-now)
             max_policy = max(max_policy, end-before_policy)
         if link is not None:
-            if link.owned:
-                require(end-due < LAG_NS, "단일 주기 처리 지연 20 ms 이상")
-            elif end-due >= LAG_NS:
-                # No motor output before ownership. Resume on the next tick
-                # instead of replaying missed preparation cycles in a burst.
+            if not link.owned and end-due >= LAG_NS:
                 origin += end-due
             require(depth.error is None, depth.error)
             if candidate is not None:
                 def check_time():
                     finished = clock()
                     require(depth.error is None, depth.error)
-                    require(finished-due < LAG_NS, "송신 전 주기 지연 20 ms 이상")
+                    if finished-due >= LAG_NS:
+                        raise LateFrame()
                     require(finished-min(tick_start, u) <= MAX_AGE, "송신 전 센서 수신 지연")
                     depth.check_stream(finished)
+                    source = target_at if target_at is not None else schedule.goal_at
+                    if source is None or finished-source > MAX_AGE:
+                        raise LateFrame()
+                    if trace is not None:
+                        trace.source = source
 
-                if link.stage(candidate, msg, command, shadow, check_time):
-                    shadow.accept(candidate, command, decision=image is not None)
-                    last_accepted_at = now
+                try:
+                    sent = link.stage(candidate, msg, command, shadow, check_time)
+                except LateFrame:
+                    # Do not terminate the writer for one delayed packet. Restart
+                    # immediately from fresh sensors, with no skipped slew steps.
+                    schedule.skipped += 1
+                    schedule.due = 0
+                    if target_at is not None:
+                        schedule.retry = (target, target_at, link.speed if forward else 0.)
+                    origin = clock()-(tick+1)*PERIOD_NS
+                    continue
+                if sent:
+                    last_accepted_at = clock()
+                    shadow.accept(candidate, command, decision=target_at is not None)
+                    if target_at is not None:
+                        schedule.goal_at = target_at
                     last = candidate
                 else:
-                    # An input can change during inference or HG packing.
-                    # Do not feed an unwritten target back into the policy.
-                    next_decision = tick + 1
-            if shadow.prepared and not ready:
+                    schedule.due = 0
+            if (shadow.prepared and not link.owned and read_motor is not None
+                    and not link.released and target_at is not None):
+                # Exercise native packing and match discovery before the
+                # operator can transfer control. No write, no slew advance.
+                preview = shadow._frame(x, v, shadow.preview, MOTOR_DT)
+                link.output.prepare(preview, msg)
+                depth.check_stream(clock())
+                link.output.check_reader()
+                link.send(f"preview {schedule.goal_at+MAX_AGE}")
+            if shadow.prepared and not link.owned and not ready:
                 link.ready()
                 ready = True
             if ready and end >= progress_due:
@@ -864,7 +1014,9 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=Non
                 if link.owned:
                     phase = "전진" if command == "forward" else "속도 0"
                 if overruns:
-                    phase += f" · 준비 중 20 ms 이상 지연 {overruns}회"
+                    phase += f" · 20 ms 이상 지연 {overruns}회"
+                if schedule.skipped:
+                    phase += f" · 지연·취소 폐기 {schedule.skipped}회"
                 link.progress(phase, shadow.decisions, shadow.peak_pd)
                 progress_due = end + 1_000_000_000
     require(depth.error is None, depth.error)
@@ -919,6 +1071,8 @@ def main():
                        help=f"정지한 FSM 501 또는 {B0_ENTRY_FSM}에서 센서 2초 기록만 수행")
     group.add_argument("--live", action="store_true", help="PC2 USB·DDS 약 2초 진단")
     group.add_argument("--state", type=Path, help="저장된 계단 센서 기록 폴더")
+    group.add_argument("--handoff", nargs="?", const="latest", metavar="DIR",
+                       help="가장 최근 또는 지정 폴더의 B0 인계 시각과 무릎·발목 토크 기록 조회")
     group.add_argument("--standing-state", type=Path,
                        help="저장 기록으로 정지 중 B0 출력과 구버전의 측정각 고정, 깊이 갱신 중단을 비교")
     group.add_argument("--check", action="store_true", help="모델과 ONNX 로딩만 확인")
@@ -928,7 +1082,7 @@ def main():
     parser.add_argument("--interface", help="실제 기체 유선 NIC")
     parser.add_argument("--domain", type=int, default=0)
     parser.add_argument("--reader", choices=("auto", "python"), default="auto",
-                        help="--live 진단 수신기 · python은 현재 텔레옵과 같은 경로")
+                        help="--live 진단 수신기 · python은 Python SDK2 수신기")
     parser.add_argument("--prior", choices=("pose", "load"),
                         help="정지 이력을 측정각 또는 하중을 반영한 가상 목표각으로 구성")
     args = parser.parse_args()
@@ -937,6 +1091,13 @@ def main():
     if (args.live or args.capture) and (not args.interface or not 0 <= args.domain <= 232):
         parser.error("--live 또는 --capture에는 실제 --interface와 유효한 DDS domain이 필요합니다.")
     try:
+        if args.handoff is not None:
+            if __package__:
+                from .handoff_trace import inspect_handoff
+            else:
+                from handoff_trace import inspect_handoff
+            print(inspect_handoff(args.handoff))
+            return 0
         if args.capture:
             capture_only(args.interface, args.domain)
             return 0

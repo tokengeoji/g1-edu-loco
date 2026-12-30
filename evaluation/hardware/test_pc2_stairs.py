@@ -525,16 +525,27 @@ class StandaloneCapture(unittest.TestCase):
                 run.assert_not_called()
             parent, worker = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
             with parent:
-                self.assertEqual(stair_worker.main(["--b0-policy", str(worker.detach()), "test-nic", "7"]), 0)
+                self.assertEqual(stair_worker.main(["--b0-policy", str(worker.detach()), "test-nic", "7"]), 1)
+                self.assertIn("인계 없음", parent.recv(256).decode())
+                run.assert_not_called()
+            parent, worker = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+            with parent:
+                self.assertEqual(stair_worker.main(["--b0-split", str(worker.detach()), "test-nic", "7"]), 0)
                 run.assert_called_once()
                 self.assertIsInstance(run.call_args.args[0], Link)
                 self.assertEqual(run.call_args.args[1:], ("test-nic", 7))
 
     def test_worker_only_accepts_static_802_before_opening_sensors(self):
-        with patch.dict(sys.modules, {"pc2_stairs": pc}), patch.object(pc, "B0"), \
-                patch.object(pc, "bundle"), patch.object(pc, "check_sdk"), \
-                patch.object(pc.subprocess, "run") as read, patch.object(pc, "sensors") as sensors, \
-                patch.object(stair_worker, "UserOutput") as output, patch.object(pc, "run_stairs") as run:
+        native = Mock()
+        with contextlib.ExitStack() as stack:
+            stack.enter_context(patch.dict(sys.modules, {"pc2_stairs": pc, "_g1_userctrl": native}))
+            for obj, name in ((pc, "JointLayout"), (pc, "bundle"), (pc, "check_mapping"),
+                              (stair_worker, "cuda_predictor"), (pc.realsense, "_sdk")):
+                stack.enter_context(patch.object(obj, name))
+            read = stack.enter_context(patch.object(pc.subprocess, "run"))
+            sensors = stack.enter_context(patch.object(pc, "depth_stream"))
+            output = stack.enter_context(patch.object(stair_worker, "UserOutput"))
+            run = stack.enter_context(patch.object(pc, "run_stairs"))
             for state in ([501, 0], [802, 1], [802, False], [802], [1000, 0]):
                 read.return_value = NS(returncode=0, stdout=json.dumps(state))
                 with self.assertRaisesRegex(ValueError, "FSM 802"):
@@ -542,7 +553,8 @@ class StandaloneCapture(unittest.TestCase):
             sensors.assert_not_called()
             output.assert_not_called()
             read.return_value = NS(returncode=0, stdout="[802, 0]")
-            stair_worker.run(NS(command=lambda: "hold"), "test-nic", 7)
+            stair_worker.run(NS(command=lambda: "hold", trace=None), "test-nic", 7)
+            native.subscribe.assert_called_once_with(7, "test-nic")
             sensors.assert_called_once()
             run.assert_called_once()
             output.return_value.close.assert_called_once_with()
@@ -961,23 +973,28 @@ class StairLoop(unittest.TestCase):
         self.assertEqual(len(self.p.calls), 51)
         self.assertIn("지연 2회", self.link.progress.call_args.args[0])
 
-    def test_late_wake_after_ownership_still_stops_before_stage(self):
-        self.link.ready.side_effect = lambda: setattr(self.f, "extra", pc.LAG_NS)
-        with self.assertRaisesRegex(ValueError, "실시간 처리 지연"):
-            self.run_loop()
-        self.assertTrue(self.link.owned)
-        self.link.stage.assert_not_called()
+    def test_one_late_wake_takes_a_new_sample_without_a_burst(self):
+        wait = self.f.wait
+        def late_once(dt):
+            self.f.extra = pc.LAG_NS if self.link.ready.called and not self.link.stage.called else 0
+            wait(dt)
+        self.f.wait = late_once
+        self.stop_at = 209
+        self.run_loop()
+        self.assertEqual(self.link.stage.call_count, 4)
 
-    def test_slow_inference_after_ownership_still_stops_before_stage(self):
-        original = self.p.step
-        def slow_owned(*args, **kwargs):
-            if self.link.owned:
-                self.f.now += pc.LAG_NS
-            return original(*args, **kwargs)
-        with patch.object(self.p, "step", side_effect=slow_owned):
-            with self.assertRaisesRegex(ValueError, "단일 주기 처리 지연"):
-                self.run_loop()
-        self.assertEqual(self.link.stage.call_count, 3)
+    def test_sustained_motor_stall_stops_without_a_stale_write(self):
+        writes = []
+        def late_prepare(frame, state, command, controller, check_time):
+            self.f.now += pc.LAG_NS + 1
+            check_time()
+            writes.append(frame)
+            return True
+        self.link.stage.side_effect = late_prepare
+        with self.assertRaisesRegex(ValueError, "모터 갱신"):
+            self.run_loop()
+        self.assertEqual(self.link.stage.call_count, 2)
+        self.assertEqual(writes, [])
 
     def test_continuous_depth_never_accepts_unexpected_return(self):
         depth = pc.Depth()
@@ -991,18 +1008,15 @@ class LocalLink(unittest.TestCase):
     """Use the SDK's IDL and CRC in memory. No DDS participant or writer."""
 
     def setUp(self):
-        publisher = patch("unitree_sdk2py.core.channel.ChannelPublisher", autospec=True)
-        self.factory = publisher.start()
-        self.addCleanup(publisher.stop)
-        self.writer = self.factory.return_value
-        self.writer.Write.return_value = True
+        self.writer = Mock()
+        self.writer.write.return_value = True
         self.parent, worker = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
         self.addCleanup(self.parent.close)
         self.addCleanup(worker.close)
         self.parent.setblocking(False)
         self.now = 3.
         self.link = Link(worker, lambda: self.now)
-        self.link.output = UserOutput()
+        self.link.output = UserOutput(self.writer)
         self.state = NS(mode_pr=0, mode_machine=5)
         self.frame = pc.JointFrame(*(np.arange(1, 30)/128. + i for i in range(5)))
         self.controller = NS(can_return=False)
@@ -1022,7 +1036,7 @@ class LocalLink(unittest.TestCase):
         self.stage("hold")
         self.assertEqual(self.parent.recv(64), b"active")
         self.assertEqual(self.link.writes, 1)
-        self.writer.Write.reset_mock()
+        self.writer.write.reset_mock()
         self.check_time.reset_mock()
 
     def forward(self):
@@ -1041,31 +1055,24 @@ class LocalLink(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "준비 전"):
             self.link.command()
         self.assertFalse(self.link.owned)
-        self.writer.Write.assert_not_called()
+        self.writer.write.assert_not_called()
         self.parent.close()
         self.assertEqual(self.link.command(), "stop")
 
-    def test_user_output_sdk_order_slots_and_crc_roundtrip(self):
-        from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowCmd_
-        from unitree_sdk2py.utils.crc import CRC
-        self.factory.assert_called_once_with("rt/user_lowcmd", LowCmd_)
-        self.writer.Init.assert_called_once_with()
+    def test_user_output_sdk_order_and_lost_reader(self):
+        handle = self.writer.allocate.return_value
+        self.writer.open_output.assert_called_once_with(handle)
+        self.writer.matched.return_value = False
+        with self.assertRaisesRegex(RuntimeError, "구독자"):
+            self.link.output.check_reader()
+        self.writer.write.assert_not_called()
         self.authorize()
         self.stage("hold")
         self.check_time.assert_called_once_with()
-        self.writer.Write.assert_called_once_with(self.link.output.msg, timeout=.001)
-        msg = LowCmd_.deserialize(self.writer.Write.call_args.args[0].serialize())
-        self.assertEqual((msg.mode_pr, msg.mode_machine), (0, 5))
-        self.assertEqual(len(msg.motor_cmd), 35)
-        self.assertEqual(CRC().Crc(msg), msg.crc)
-        for j, motor in enumerate(msg.motor_cmd):
-            self.assertEqual(motor.mode, 0)
-            expected = tuple(field[j] for field in self.frame) if j < 29 else (0.,)*5
-            self.assertEqual((motor.q, motor.dq, motor.kp, motor.kd, motor.tau), expected)
-        msg.motor_cmd[28].q += .1
-        self.assertNotEqual(CRC().Crc(msg), msg.crc)
+        self.writer.prepare.assert_called_once_with(handle, 0, 5, np.asarray(self.frame, np.float32).tobytes())
+        self.writer.write.assert_called_once_with(handle)
         self.link.output.close()
-        self.writer.Close.assert_called_once_with()
+        self.assertIsNone(self.link.output.output)
 
     def test_policy_targets_reach_hg_before_forward_and_on_expiry(self):
         f, p = Feed(), Model()
@@ -1095,12 +1102,12 @@ class LocalLink(unittest.TestCase):
             if tick == 420:
                 self.parent.send(b"revoke")
 
-        def capture(message, timeout):
-            self.assertEqual(self.link.output.crc.Crc(message), message.crc)
-            sent[(f.now-start)//pc.PERIOD_NS] = message.motor_cmd[23].q
+        def capture(handle):
+            fields = np.frombuffer(self.writer.prepare.call_args.args[-1], np.float32)
+            sent[(f.now-start)//pc.PERIOD_NS] = fields[23]
             return True
 
-        self.writer.Write.side_effect = capture
+        self.writer.write.side_effect = capture
         p.step = predict
         pc.run_stairs(p, f, f.inertial, f, f.crc, self.link, lambda: f.now, wait)
         self.assertEqual(list(sent), list(range(201, 420)))
@@ -1114,7 +1121,7 @@ class LocalLink(unittest.TestCase):
 
     def test_failed_first_write_never_acknowledges_active(self):
         self.authorize()
-        self.writer.Write.return_value = False
+        self.writer.write.return_value = False
         with self.assertRaisesRegex(RuntimeError, "전송 미확인"):
             self.stage("hold")
         self.assertEqual(self.link.writes, 0)
@@ -1132,9 +1139,9 @@ class LocalLink(unittest.TestCase):
         self.now = 3.5
         self.stage("forward")
         self.assertEqual(self.link.command(), "hold")
-        self.writer.Write.assert_not_called()
+        self.writer.write.assert_not_called()
         self.stage("hold")
-        self.writer.Write.assert_called_once()
+        self.writer.write.assert_called_once()
 
     def test_rechecks_owner_expiry_and_sensor_age_before_writing(self):
         self.start()
@@ -1145,7 +1152,7 @@ class LocalLink(unittest.TestCase):
         self.now = 4.
         with self.assertRaisesRegex(RuntimeError, "FSM 1000 확인 만료"):
             self.stage("forward")
-        self.writer.Write.assert_not_called()
+        self.writer.write.assert_not_called()
 
     def test_stop_wins_over_forward_in_same_input_batch(self):
         self.start()
@@ -1153,7 +1160,7 @@ class LocalLink(unittest.TestCase):
         self.parent.send(b"k")
         self.parent.send(b"i 3.7 0.3")
         self.stage("forward")
-        self.writer.Write.assert_not_called()
+        self.writer.write.assert_not_called()
         self.assertEqual(self.link.command(), "hold")
 
     def test_rejected_first_step_cancels_repeats_but_keeps_hold(self):
@@ -1163,7 +1170,7 @@ class LocalLink(unittest.TestCase):
         self.link.reject_forward("left_elbow_joint")
         self.assertIn("status blocked 첫 전진 거부", self.parent.recv(512).decode())
         self.stage("hold")
-        self.writer.Write.assert_called_once()
+        self.writer.write.assert_called_once()
         self.assertEqual(self.link.command(), "hold")
         self.parent.send(b"k")
         self.assertEqual(self.link.command(), "hold")
@@ -1176,7 +1183,7 @@ class LocalLink(unittest.TestCase):
             with self.subTest(packet=packet), self.assertRaisesRegex(RuntimeError, "기한 또는 속도"):
                 self.link.command()
             self.assertEqual(self.link.command(), "hold")
-        self.writer.Write.assert_not_called()
+        self.writer.write.assert_not_called()
 
     def test_release_requires_stable_hold_then_blocks_further_writes(self):
         self.start()
@@ -1190,7 +1197,7 @@ class LocalLink(unittest.TestCase):
         self.assertEqual(self.parent.recv(64), b"released")
         self.assertFalse(self.link.owned)
         self.stage("hold")
-        self.writer.Write.assert_called_once()
+        self.writer.write.assert_called_once()
 
     def test_revocation_drops_in_flight_command_and_all_future_output(self):
         self.start()
@@ -1199,16 +1206,16 @@ class LocalLink(unittest.TestCase):
         self.stage("forward")
         self.assertEqual(self.link.command(), "stop")
         self.stage("hold")
-        self.writer.Write.assert_not_called()
+        self.writer.write.assert_not_called()
 
     def test_disconnect_cancels_forward_and_allows_only_final_hold(self):
         self.start()
         self.forward()
         self.parent.close()
         self.stage("forward")
-        self.writer.Write.assert_not_called()
+        self.writer.write.assert_not_called()
         self.assertEqual(self.link.command(), "hold")
         self.stage("hold")
         self.assertEqual(self.link.command(), "stop")
         self.stage("hold")
-        self.writer.Write.assert_called_once()
+        self.writer.write.assert_called_once()

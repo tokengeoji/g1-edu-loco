@@ -1,6 +1,8 @@
 <!-- Author: Codex (IIC) -->
 # G1-EDU 키보드 텔레옵
 
+[실기체 트러블슈팅](../../docs/real/troubleshooting.md) · [FSM 1000 미확인](../../docs/real/troubleshooting.md#ownership) · [인계 직후 힘이 빠짐](../../docs/real/troubleshooting.md#support) · [송신 중단](../../docs/real/troubleshooting.md#timing)
+
 **현재 실기체에서는 속도 명령으로 계단에 진입하지 않는다.** [Unitree SDK2의 `Move`](https://github.com/unitreerobotics/unitree_sdk2/blob/main/include/unitree/robot/g1/loco/g1_loco_client.hpp#L217-L221)는 내장 보행기에 전후·좌우 속도와 회전 속도를 보낸다. 이 경로에서 학습한 B0의 관절 목표는 전달되지 않는다. 연구실 SDK 가이드는 현재 보행 모드에서 계단 등반을 피하도록 안내한다. [MuJoCo 계단 보행 연습](../../simulation/teleop/README.md#b0-stairs)은 별도 Linux 시뮬레이터 PC 전용이며 `--stairs`를 실기 대상으로 요청하면 SDK 연결 전에 거부한다.
 
 **G1 PC2의 `jsj-g1-gpu-d435i` 컨테이너에서 `g1 teleop`을 실행하면 실기체의 내장 보행기에 연결한다.** 기본 네트워크는 연구실 PC2의 유선 `eth0`, DDS 도메인 0이다. PC에서 공개 정책을 학습·재생하는 절차는 [Unitree Isaac Gym 실행 가이드](../../simulation/isaacgym/README.md)를 따른다.
@@ -15,9 +17,9 @@ Unitree의 모드 표에는 Walk Motion이 FSM 500, 허리 3자유도 보행이 
 
 ## 개발 중인 GPU 실기 텔레옵의 `s` 모드
 
-**시작 안내에 ‘인계 후 B0 속도 0으로 관절 목표 갱신’이 표시되는 GPU 텔레옵의 동작이다.** 실행 중인 구버전 텔레옵은 새 B0 작업 프로세스에 인계를 요청할 수 없다. 평지에서 내장 보행기를 조종할 때는 아래 일반 이동 키를 쓴다. 개발본의 `s`는 B0 정책을 선택한다. 실제 관절 명령을 보낼 수 있어 거치대와 하네스로 기체를 매단 시험에 한정한다. B0의 실제 평지·계단 보행은 시험하지 않았다.
+**시작 안내에 ‘추론 50 Hz / 송신 200 Hz 분리’가 표시되는 GPU 텔레옵의 동작이다.** 실행 중인 구버전 텔레옵은 새 B0 작업 프로세스에 인계를 요청할 수 없다. 평지에서 내장 보행기를 조종할 때는 아래 일반 이동 키를 쓴다. 개발본의 `s`는 B0 정책을 선택한다. 실제 관절 명령을 보낼 수 있어 거치대와 하네스로 기체를 매단 시험에 한정한다. B0의 실제 평지·계단 보행은 시험하지 않았다.
 
-**측정각을 고정하던 버전에서 실기 802 → 1000 인계 후 송신 중단과 낙상이 보고됐다.** [변경된 제어기](../../docs/real/stair-policy.md#zero-speed)는 인계 직후부터 정지·전진 모두 B0의 관절 목표를 사용한다. 실기 균형과 [송신 중단 문제](../../docs/real/stair-policy.md#standing-output)의 해결은 미확인이다. 지지 없이 인계를 재시도하지 않는다.
+**측정각을 고정하던 버전에서 실기 802 → 1000 인계 후 송신 중단과 낙상이 보고됐다.** [변경된 제어기](../../docs/real/stair-policy.md#split)는 인계 직후부터 정지·전진 모두 B0의 관절 목표를 사용한다. 실기 균형과 [송신 중단 문제](../../docs/real/stair-policy.md#standing-output)의 해결은 미확인이다. 지지 없이 인계를 재시도하지 않는다.
 
 일반 평지 조종은 기존 FSM 501을 사용한다. B0에 제어권을 넘기는 시험에는 [Unitree의 WALKRUN 조건](../../docs/real/stair-policy.md#walkrun)에 따라 연구실 기체에서 관측한 Run 모드 802를 사용한다. 내장 보행 중 `2 → Enter`는 별도의 Run 요청이다. 802에서는 팔이 움직일 수 있다. `s`가 802를 자동으로 요청하지 않는다. `f`에서 실제 모드를 확인한다.
 

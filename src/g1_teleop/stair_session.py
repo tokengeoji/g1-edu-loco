@@ -1,5 +1,5 @@
 # Author: Codex (IIC)
-"""One worker per operator request. Keep C++ and Python DDS in separate processes."""
+"""One isolated B0 motor worker per operator request."""
 import os
 from pathlib import Path
 import signal
@@ -25,13 +25,14 @@ class StairSession:
         try:
             with child:
                 self.process = subprocess.Popen(
-                    [sys.executable, "-B", str(worker), "--b0-policy", str(child.fileno()), interface, str(domain)],
+                    [sys.executable, "-B", str(worker), "--b0-split", str(child.fileno()), interface, str(domain)],
                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, env=env,
                     pass_fds=(child.fileno(),), start_new_session=True)
         except BaseException:
             self.sock.close()
             raise
         self.phase = "preparing"
+        self.preview_until = 0.
         self.blocked = None
         self.repeat_until = 0.
         self.deadline = 0.
@@ -39,10 +40,20 @@ class StairSession:
         self.timeout = time.monotonic() + 35.
         self.closing = None
 
+    def request(self, now):
+        if now >= self.preview_until:
+            return False
+        self.requested_at = now
+        self.sock.send(f"switch {now}".encode("ascii"))
+        return True
+
     def owner(self, now):
         if self.phase not in ("entering", "starting", "active"):
             raise RuntimeError("B0 제어권 확인 순서 오류")
-        self.sock.send(f"owner {now+1.}".encode("ascii"))
+        message = f"owner {now+PULSE_SECONDS}"
+        if self.phase == "entering":
+            message += f" {self.requested_at} {self.accepted_at}"
+        self.sock.send(message.encode("ascii"))
         if self.phase == "entering":
             self.phase = "starting"
 
@@ -113,13 +124,18 @@ class StairSession:
             state = packet.decode("utf8")
             if state.startswith("error "):
                 raise RuntimeError(state[6:])
-            if state == "ready" and self.phase == "preparing":
+            if state.startswith("preview "):
+                self.preview_until = int(state[8:])/1e9
+            elif state == "ready" and self.phase == "preparing":
                 self.phase = "ready"
                 note = ("B0 준비 완료 · 속도 0 목표 검사 통과 · 모터 송신 없음 · 거치대 지지, 표준 직립, 온도·배터리와 물리 조종기 확인 후 "
                         "Enter로 실제 모터 제어권 인계 · Esc 취소")
-            elif state == "active" and self.phase == "starting":
+            elif (state == "active" or state.startswith("active ")) and self.phase == "starting":
                 self.phase = "active"
                 note = "B0 모터 목표 송신 시작 · FSM=1000 · B0 속도 0 · 새 i/↑ 전진 · k/Space 속도 0 요청"
+                if state.startswith("active "):
+                    self.status = state[7:]
+                    note += " · " + self.status
             elif state == "released" and self.phase == "releasing":
                 self.phase = "released"
                 return None

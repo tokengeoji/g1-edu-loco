@@ -357,7 +357,7 @@ def interact(controller, *, live=False):
             help_text += ("\nB0 거치대 지지 시험용 · 이전 인계 직후 낙상 보고 · 자립 보행 미검증 · 물리 조종기 필수"
                           f"\nWalkRun FSM {B0_ENTRY_FSM}에서 s · 내장 보행 정지 요청 후 B0 정책 선택 · 모터 인계 없음"
                           "\n준비 안내가 나오면 이동 키를 놓고 표준 직립 확인 후 Enter로 모터 제어권 인계"
-                          "\n인계 후 B0 속도 0으로 관절 목표 갱신 · 새 i/↑ 전진 · 다른 방향 미지원"
+                          "\n인계 후 B0 속도 0으로 관절 목표 갱신 · 추론 50 Hz / 송신 200 Hz 분리 · 새 i/↑ 전진 · 다른 방향 미지원"
                           f"\nB0에서 k/Space 속도 0 요청 · 정지 보장 없음 · f 상태 · 정지 후 b 또는 8 → Enter로 FSM {B0_ENTRY_FSM} 복귀 요청"
                           "\nB0 종료 후 이미 내장 보행 정적 상태이면 b로 내장 보행 입력 복귀"
                           "\nB0에서 Ctrl+C는 관절 목표 전송을 종료합니다. 균형은 자동 복구되지 않습니다.")
@@ -405,6 +405,11 @@ def interact(controller, *, live=False):
                                             cancel_requested=cancel_requested)
                 if controller.exit_requested:
                     break
+                if (b0 and key in ("\r", "\n") and controller.in_s_mode
+                        and controller.stairs.phase == "entering"):
+                    # Do not put terminal flushing or escape-sequence decoding
+                    # between the switch RPC and the first ownership check.
+                    message = controller.tick() or message
                 if (b0 and controller.in_s_mode and controller.stairs.phase in ("preparing", "ready")
                         and key in ("s", "f")):
                     from g1stairs.camera import keepalive

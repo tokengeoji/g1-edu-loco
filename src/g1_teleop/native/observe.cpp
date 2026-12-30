@@ -1,5 +1,5 @@
 // Author: Codex (IIC)
-// Read-only G1 diagnostics. DDS callbacks never enter the Python interpreter.
+// Shared G1 state reader. DDS callbacks never enter the Python interpreter.
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
 
@@ -22,7 +22,11 @@ namespace {
 using unitree_hg::msg::dds_::IMUState_;
 using unitree_hg::msg::dds_::LowState_;
 using unitree::robot::ChannelSubscriber;
+#ifdef G1_USERCTRL
+constexpr char capsule_name[] = "_g1_userctrl.Subscription";
+#else
 constexpr char capsule_name[] = "_g1_observe.Subscription";
+#endif
 constexpr size_t joints = 29;
 static_assert(sizeof(float) == 4 && std::is_trivially_copyable_v<LowState_>);
 static_assert(sizeof(LowState_) % sizeof(uint32_t) == 0);
@@ -124,8 +128,22 @@ PyObject* snapshot(PyObject*, PyObject* capsule) {
         std::copy(imu.gyroscope().begin(), imu.gyroscope().end(), end);
         for (float v : values)
             if (!std::isfinite(v)) throw std::runtime_error("관절 또는 몸통 IMU 수신 오류");
+#ifdef G1_USERCTRL
+        std::array<uint8_t, joints> modes;
+        std::array<uint32_t, joints> statuses;
+        for (size_t i = 0; i < joints; ++i) {
+            modes[i] = low.motor_state()[i].mode();
+            statuses[i] = low.motor_state()[i].motorstate();
+        }
+        return Py_BuildValue("(KKIIy#iiy#y#)", low_ns, imu_ns, low.tick(), low.crc(),
+                             reinterpret_cast<const char*>(values.data()), Py_ssize_t(sizeof(values)),
+                             low.mode_pr(), low.mode_machine(),
+                             reinterpret_cast<const char*>(modes.data()), Py_ssize_t(modes.size()),
+                             reinterpret_cast<const char*>(statuses.data()), Py_ssize_t(sizeof(statuses)));
+#else
         return Py_BuildValue("(KKIIy#)", low_ns, imu_ns, low.tick(), low.crc(),
                              reinterpret_cast<const char*>(values.data()), Py_ssize_t(sizeof(values)));
+#endif
     } catch (const std::exception& e) {
         PyErr_SetString(PyExc_RuntimeError, e.what());
     } catch (...) {
@@ -139,9 +157,23 @@ PyMethodDef methods[] = {
     {"snapshot", snapshot, METH_O, "Return the latest validated sample pair or None."},
     {nullptr, nullptr, 0, nullptr}
 };
-PyModuleDef module = {PyModuleDef_HEAD_INIT, "_g1_observe", nullptr, -1, methods};
 }  // namespace
 
+#ifdef G1_USERCTRL
+// Build both halves into the same DSO so the static SDK has one ChannelFactory.
+extern PyMethodDef output_methods[];
+PyMODINIT_FUNC PyInit__g1_userctrl() {
+    static PyModuleDef module = {PyModuleDef_HEAD_INIT, "_g1_userctrl", nullptr, -1, methods};
+    PyObject* m = PyModule_Create(&module);
+    if (m && PyModule_AddFunctions(m, output_methods) < 0) {
+        Py_DECREF(m);
+        return nullptr;
+    }
+    return m;
+}
+#else
 PyMODINIT_FUNC PyInit__g1_observe() {
+    static PyModuleDef module = {PyModuleDef_HEAD_INIT, "_g1_observe", nullptr, -1, methods};
     return PyModule_Create(&module);
 }
+#endif

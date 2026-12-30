@@ -1,8 +1,18 @@
 # Author: Codex (IIC)
 """Isolated CUDA and SDK2 worker for a supported G1 UserCtrl trial."""
+import select
 import socket
 import sys
 import time
+
+import numpy as np
+
+if __package__:
+    from .b0_predict import cuda_predictor
+    from .handoff_trace import HandoffTrace
+else:
+    from b0_predict import cuda_predictor
+    from handoff_trace import HandoffTrace
 
 from g1_teleop.control import B0_ENTRY_FSM, MAX_STRAIGHT_SPEED, PULSE_SECONDS
 
@@ -10,40 +20,25 @@ from g1_teleop.control import B0_ENTRY_FSM, MAX_STRAIGHT_SPEED, PULSE_SECONDS
 class UserOutput:
     """SDK2 G1 expert interface, never the service-disabling rt/lowcmd path."""
 
-    def __init__(self):
-        from unitree_sdk2py.core.channel import ChannelPublisher
-        from unitree_sdk2py.idl.default import unitree_hg_msg_dds__LowCmd_ as Message
-        from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowCmd_
-        from unitree_sdk2py.utils.crc import CRC
+    def __init__(self, native):
+        self.sdk = native
+        self.output = native.allocate()
+        native.open_output(self.output)
 
-        self.msg, self.crc = Message(), CRC()
-        if len(self.msg.motor_cmd) != 35 or any(m.mode for m in self.msg.motor_cmd):
-            raise RuntimeError("G1 HG 메시지 초기화 실패")
-        # UserCtrl consumes q/dq/kp/kd/tau as in g1_userctrl_dds_example.
-        # Do not enable raw motor modes or populate the six unused slots.
-        self.publisher = ChannelPublisher("rt/user_lowcmd", LowCmd_)
-        self.publisher.Init()
+    def check_reader(self):
+        if not self.sdk.matched(self.output):
+            raise RuntimeError("rt/user_lowcmd 구독자 미확인")
 
     def prepare(self, frame, state):
-        self.msg.mode_pr = state.mode_pr
-        self.msg.mode_machine = state.mode_machine
-        for j in range(29):
-            motor = self.msg.motor_cmd[j]
-            motor.q = float(frame.q[j])
-            motor.dq = float(frame.dq[j])
-            motor.kp = float(frame.kp[j])
-            motor.kd = float(frame.kd[j])
-            motor.tau = float(frame.tau[j])
-        self.msg.crc = self.crc.Crc(self.msg)
+        payload = np.asarray(frame, dtype=np.float32).tobytes()
+        self.sdk.prepare(self.output, state.mode_pr, state.mode_machine, payload)
 
     def write(self):
-        # A positive timeout requires a matched reader in the pinned SDK.
-        # Less than its 100 ms retry interval prevents retrying a stale frame.
-        if not self.publisher.Write(self.msg, timeout=.001):
+        if not self.sdk.write(self.output):
             raise RuntimeError("rt/user_lowcmd 구독자 또는 전송 미확인")
 
     def close(self):
-        self.publisher.Close()
+        self.output = None
 
 
 class Link:
@@ -57,16 +52,38 @@ class Link:
         self.deadline = self.owner_until = 0.
         self.speed = MAX_STRAIGHT_SPEED
         self.writes = 0
+        self.trace = HandoffTrace()
+        self.zero_required = self.sent_forward = self.failed = False
+
+    def fail(self, reason):
+        if not self.failed:
+            self.failed = True
+            try:
+                self.send(("error " + reason[:400] + " · " + self.trace.summary()).rstrip(" ·"))
+            except OSError:
+                pass
 
     def send(self, message):
         self.sock.send(message.encode("utf8"))
+
+    def wait(self, seconds, predictor):
+        # During entry wake on the first lease. A stop that invalidated the
+        # last walking goal can resume as soon as its new result arrives.
+        if not self.owned:
+            channel = self.sock
+        elif self.zero_required and predictor.pending:
+            channel = predictor.channel
+        else:
+            return time.sleep(seconds)
+        return bool(select.select([channel], [], [], seconds)[0])
 
     def ready(self):
         self.send("ready")
         self.enabled = True
 
     def progress(self, phase, decisions, peak_pd):
-        self.send(f"status {phase} · B0 {decisions}회 · PD 요구 최대 {peak_pd:.3f}배 · 송신 {self.writes}회")
+        timing = self.trace.summary() or f"송신 {self.writes}회"
+        self.send(f"status {phase} · B0 {decisions}회 · PD 요구 최대 {peak_pd:.3f}배 · {timing}")
 
     def reject_forward(self, reason):
         self.deadline = 0.
@@ -81,6 +98,7 @@ class Link:
             raise RuntimeError("FSM 1000 확인 만료")
         if now >= self.deadline:
             self.deadline = 0.
+            self.zero_required |= self.sent_forward
         stopped = False
         while not self.closing:
             try:
@@ -102,10 +120,19 @@ class Link:
                 self.deadline = 0.
                 self.blocked = False
                 stopped = True
-            elif self.enabled and len(fields) == 2 and fields[0] == b"owner":
+                self.zero_required |= self.sent_forward
+            elif self.enabled and not self.owned and len(fields) == 2 and fields[0] == b"switch":
+                # Timestamp only. This message never authorizes a motor write.
+                self.trace.request(float(fields[1]))
+            elif self.enabled and len(fields) in (2, 4) and fields[0] == b"owner":
                 until = float(fields[1])
                 if not now < until <= self.clock()+PULSE_SECONDS or until < self.owner_until:
                     raise RuntimeError("제어권 확인 만료 또는 역순")
+                if len(fields) == 4:
+                    requested, accepted = map(float, fields[2:])
+                    if self.owned or not 0 < requested <= accepted <= until:
+                        raise RuntimeError("제어권 인계 시각 오류")
+                    self.trace.ownership(requested, accepted, until-PULSE_SECONDS)
                 self.owner_until, self.owned = until, True
             elif self.started and not self.releasing and len(fields) == 3 and fields[0] == b"i":
                 if stopped or self.blocked:
@@ -122,7 +149,7 @@ class Link:
                 raise RuntimeError("준비 전 또는 잘못된 입력")
         if self.closing and not self.owned:
             return "stop"
-        return "forward" if self.deadline else "hold"
+        return "forward" if self.deadline and not self.zero_required else "hold"
 
     def stage(self, frame, state, command, controller, check_time):
         if not self.owned:
@@ -142,51 +169,76 @@ class Link:
             self.send("unstable")
         self.output.write()
         self.writes += 1
+        if self.trace.current is not None:
+            self.trace.written(round(self.clock()*1.e9), frame, self.trace.source)
+        self.sent_forward = command == "forward"
+        if not self.sent_forward:
+            self.zero_required = False
         if self.closing:
             self.owned = False
         elif not self.started:
             self.started = True
-            self.send("active")
+            # Acknowledgement follows a successful DDS write, never an RPC alone.
+            self.send(("active " + self.trace.summary()).rstrip())
         return True
 
 
 def run(link, interface, domain):
     import pc2_stairs as pc
 
-    policy = pc.B0(pc.bundle(pc.BUNDLE), "cuda")
-    pc.check_sdk(policy)
+    policy = pc.JointLayout(pc.bundle(pc.BUNDLE))
+    pc.check_mapping(policy)
     if link.command() == "stop":
         return
     pc.static_snapshot(interface, domain, allowed_fsms=(B0_ENTRY_FSM,))
     if link.command() == "stop":
         return
-    with pc.sensors(interface, domain, policy.normalize, continuous=True) as sources:
-        link.output = UserOutput()
-        try:
-            pc.run_stairs(policy, *sources, link)
-        finally:
-            link.output.close()
+    import _g1_userctrl as transport
+
+    with cuda_predictor() as predictor:
+        if link.command() == "stop":
+            return
+        pc.realsense._sdk()
+        handle = transport.subscribe(domain, interface)
+        # The camera thread only gathers calibrated Z16 crops. The separate
+        # CUDA process normalizes the crop, runs the networks and owns history.
+        with pc.depth_stream(lambda batch, scale: batch, continuous=True) as depth:
+            link.output = UserOutput(transport)
+            try:
+                pc.run_stairs(policy, None, None, depth, None, link, predictor=predictor,
+                              wait=lambda dt: link.wait(dt, predictor),
+                              read_motor=lambda: transport.snapshot(handle), trace=link.trace)
+            except Exception as exc:
+                link.fail(str(exc))  # Notify the terminal before camera/CUDA teardown.
+                raise
+            finally:
+                link.output.close()
 
 
 def main(args):
-    # An already-open terminal treats "ready" as permission for UserCtrl.
-    # Never let that protocol start a new worker after an in-place update.
-    if len(args) == 3:
-        with socket.socket(fileno=int(args[0])) as channel:
-            channel.send("error 구버전 텔레옵은 B0 속도 0 제어와 호환되지 않음 · 인계 없음".encode())
+    # Refuse older terminals that do not send the handoff timing protocol.
+    if len(args) == 3 or (len(args) == 4 and args[0] == "--b0-policy"):
+        with socket.socket(fileno=int(args[-3])) as channel:
+            channel.send("error 구버전 텔레옵 · 분리 송신 미지원 · 인계 없음".encode())
         return 1
-    if len(args) != 4 or args[0] != "--b0-policy":
+    if len(args) != 4 or args[0] != "--b0-split":
         return 2
     with socket.socket(fileno=int(args[1])) as channel:
         link = Link(channel)
+        reason = "closed"
         try:
             run(link, args[2], int(args[3]))
+            if link.released:
+                reason = "released"
         except Exception as exc:
-            try:
-                link.send("error " + str(exc)[:400])
-            except OSError:
-                pass
+            reason = str(exc)[:400]
+            link.fail(reason)
             return 1
+        finally:
+            try:
+                link.trace.save(reason)
+            except (OSError, ValueError) as exc:
+                print(f"B0 인계 기록 실패 · {exc}", file=sys.stderr)
     return 0
 
 

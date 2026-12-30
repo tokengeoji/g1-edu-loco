@@ -1,7 +1,9 @@
 <!-- Author: Codex (IIC) -->
 # Real · G1 EDU 실기체 사용 가이드
 
-**이전 B0 실기 인계 후 송신 중단과 낙상이 보고됐다.** [정지 중에도 정책이 관절 목표를 갱신하는 변경](stair-policy.md#zero-speed)은 모의 송신까지 확인했다. 실기 자립 균형과 [송신 중단 문제](stair-policy.md#standing-output)의 해결은 미확인이다.
+[실기체 트러블슈팅](troubleshooting.md) · [인계 직후 힘이 빠짐](troubleshooting.md#support) · [카메라 지연](troubleshooting.md#depth) · [컨테이너 자동 시작](troubleshooting.md#docker)
+
+**이전 B0 실기 인계 후 송신 중단과 낙상이 보고됐다.** [B0 추론과 모터 송신을 분리한 변경](stair-policy.md#split)은 모의 송신까지 확인했다. 실기 자립 균형과 [송신 중단 문제](stair-policy.md#standing-output)의 해결은 미확인이다.
 
 **GPU 텔레옵 시작 안내에 ‘WalkRun FSM 802에서 s’가 표시되는 버전에만 아래 전환 절차가 적용된다.** 평지에서는 내장 보행기를 사용한다. D435i는 텔레옵과 독립적으로 계속 실행된다. 모델과 센서를 확인하는 [별도 진단](stair-policy.md#diagnostics)은 모터 명령을 보내지 않는다.
 

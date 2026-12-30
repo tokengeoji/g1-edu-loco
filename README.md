@@ -5,6 +5,7 @@
 
 | 목적 | 안내 |
 | --- | --- |
+| 실기체 트러블슈팅 | [텔레옵·B0 인계·균형·카메라·컨테이너 증상별 진단](docs/real/troubleshooting.md) |
 | 실기 계단 정책 · 2026-12-29 | [정지 중 PC2 센서 추론](docs/real/stair-policy.md) · [실기 보행 보류 사유와 800회 검증](docs/experiments/2026-12-27-stairs/pc2_stairs_20261229.md) |
 | 계단 속도 · 2026-12-24 | [18 cm 계단 학습 명령 재현 및 속도 비교](evaluation/local_mujoco/results/2026-12-24-eng5-speed/README.md) · 무경고 완주 상행 U296 0.60 m/s 74/100, 하행 U325 0.50 m/s 82/100 |
 | 계단 검증 · 2026-12-24 | [18 cm 10단 로컬 평가와 29개 관절 한계 비교](evaluation/local_mujoco/results/2026-12-24-eng5-18cm/README.md) · 1,200회 중 완주 372회, 무경고 완주 34회(2.83%) |

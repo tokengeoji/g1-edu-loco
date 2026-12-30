@@ -443,11 +443,10 @@ class Controller:
             return f"내장 보행 복귀 요청 수락 · FSM {B0_ENTRY_FSM} 확인 중"
         elif job.phase != "releasing":
             job.owner(now)
-        # Poll promptly during the initial 100 ms without increasing the
-        # normal gait RPC rate or repeating the switch request.
-        entering = (job.phase == "entering" and
-                    now - (self._switch_timeout - CONFIRM_SECONDS) < REPEAT_INTERVAL)
-        self._next_check = now + (HANDOFF_POLL_SECONDS if entering else REPEAT_INTERVAL)
+        # The robot can take longer than 100 ms to switch. Do not add a
+        # further 100 ms blind interval while waiting for the first lease.
+        interval = HANDOFF_POLL_SECONDS if job.phase == "entering" else REPEAT_INTERVAL
+        self._next_check = now + interval
 
     def _stair_tick(self):
         job = self.stairs
@@ -501,10 +500,13 @@ class Controller:
                 job.poll()
                 if self.exit_requested or (cancel_requested and cancel_requested()):
                     return "인계 취소 · 정지 상태에서 Enter로 다시 요청"
+                if not job.request(self.clock()):
+                    return "B0 정지 목표 갱신 중 · 인계 요청 없음 · 최신 상태 확인 후 Enter"
                 self._handoff = True
                 job.phase = "entering"
                 self._check("SwitchToUserCtrl", self.client.SwitchToUserCtrl())
-                self._switch_timeout = self.clock() + CONFIRM_SECONDS
+                job.accepted_at = self.clock()
+                self._switch_timeout = job.accepted_at + CONFIRM_SECONDS
                 self._next_check = 0.
                 return "B0 인계 요청 수락 · FSM 1000 확인 중"
             return "B0 준비 중 · 준비 완료 후 Enter" if job.phase == "preparing" else "B0 준비 완료 · Enter로 인계"

@@ -25,7 +25,7 @@ class StairSessionTest(unittest.TestCase):
     def start(self):
         def spawn(args, **kwargs):
             fd, = kwargs["pass_fds"]
-            self.assertEqual(args[-4:], ["--b0-policy", str(fd), "test-nic", "7"])
+            self.assertEqual(args[-4:], ["--b0-split", str(fd), "test-nic", "7"])
             self.assertIn("/opt/unitree_sdk2_python", kwargs["env"]["PYTHONPATH"])
             self.child = socket.fromfd(fd, socket.AF_UNIX, socket.SOCK_SEQPACKET)
             self.child.settimeout(.1)
@@ -39,6 +39,7 @@ class StairSessionTest(unittest.TestCase):
     def ready(self):
         self.assertIn("B0 정책 선택", self.ctrl.handle("s"))
         self.child.send(b"ready")
+        self.child.send(f"preview {time.monotonic_ns()+1_000_000_000}".encode())
         note = self.ctrl.tick()
         self.assertIn("모터 송신 없음", note)
         self.assertIn("Enter", note)
@@ -47,6 +48,7 @@ class StairSessionTest(unittest.TestCase):
         self.ready()
         self.assertIn("요청 수락", self.ctrl.handle("\r"))
         self.client.SwitchToUserCtrl.assert_called_once_with()
+        self.assertTrue(self.child.recv(128).startswith(b"switch "))
         self.client.state = 1000
         self.ctrl.tick()
         self.assertTrue(self.child.recv(64).startswith(b"owner "))
@@ -75,6 +77,7 @@ class StairSessionTest(unittest.TestCase):
         self.ctrl.handle("\r")
         self.ctrl.handle("i")
         self.child.send(b"ready")
+        self.child.send(f"preview {time.monotonic_ns()+1_000_000_000}".encode())
         self.ctrl.tick()
         self.ctrl.handle("i")
         self.ctrl.handle("\r", cancel_requested=lambda: True)
@@ -82,6 +85,7 @@ class StairSessionTest(unittest.TestCase):
         self.ctrl.handle("\r")
         self.ctrl.tick()
         self.ctrl.handle("i")
+        self.assertTrue(self.child.recv(128).startswith(b"switch "))
         # An accepted RPC alone never supplies an owner lease.
         with self.assertRaises(socket.timeout):
             self.child.recv(64)
@@ -188,6 +192,7 @@ class StairSessionTest(unittest.TestCase):
     def test_802_timeout_and_read_only_builtin_acknowledgement(self):
         self.ready()
         self.ctrl.handle("\r")
+        self.assertTrue(self.child.recv(128).startswith(b"switch "))
         self.ctrl.clock = lambda: self.ctrl._switch_timeout - .1
         self.assertIsNone(self.ctrl.tick())
         self.ctrl.clock = lambda: self.ctrl._switch_timeout + .1
@@ -208,6 +213,7 @@ class StairSessionTest(unittest.TestCase):
     def test_lost_1000_before_first_worker_ack_is_not_entry_timeout(self):
         self.ready()
         self.ctrl.handle("\r")
+        self.assertTrue(self.child.recv(128).startswith(b"switch "))
         self.client.state = 1000
         self.ctrl.tick()
         self.assertTrue(self.child.recv(64).startswith(b"owner "))
@@ -224,6 +230,7 @@ class StairSessionTest(unittest.TestCase):
             with self.subTest(active=active):
                 self.ready()
                 self.ctrl.handle("\r")
+                self.assertTrue(self.child.recv(128).startswith(b"switch "))
                 self.client.state = 1000
                 self.ctrl.tick()
                 self.assertTrue(self.child.recv(64).startswith(b"owner "))
@@ -245,6 +252,7 @@ class StairSessionTest(unittest.TestCase):
     def test_failed_handoff_only_unlocks_in_static_builtin_gait(self):
         self.ready()
         self.ctrl.handle("\r")
+        self.assertTrue(self.child.recv(128).startswith(b"switch "))
         self.ctrl._switch_timeout = 0.
         self.ctrl.tick()
         for state, mode in [(1000, 0), (802, 1), (501, 1), (1, 0)]:
@@ -259,11 +267,37 @@ class StairSessionTest(unittest.TestCase):
         self.client.state = 501
         self.assertIn("FSM 501 확인", self.ctrl.handle("b"))
 
+    def test_expired_preview_never_transfers_ownership(self):
+        self.ready()
+        self.child.send(b"preview 1")
+        self.assertIn("인계 요청 없음", self.ctrl.handle("\r"))
+        self.client.SwitchToUserCtrl.assert_not_called()
+        self.assertEqual(self.ctrl.stairs.phase, "ready")
+        self.child.send(f"preview {time.monotonic_ns()+40_000_000}".encode())
+        self.assertIn("요청 수락", self.ctrl.handle("\r"))
+        self.client.SwitchToUserCtrl.assert_called_once_with()
+
+    def test_slow_transitions_keep_short_poll_and_timestamp_first_lease(self):
+        self.ready()
+        self.ctrl.clock = lambda: 10.
+        self.ctrl.handle("\r")
+        self.assertEqual(self.child.recv(128), b"switch 10.0")
+        for now in (10., 10.11, 10.121, 11., 13.98):
+            self.ctrl.clock = lambda: now
+            self.ctrl.tick()
+            self.assertAlmostEqual(self.ctrl._next_check, now+.01)
+        self.client.state = 1000
+        self.ctrl.clock = lambda: 13.991
+        self.ctrl.tick()
+        self.assertEqual(self.child.recv(128).split(), [b"owner", b"14.991", b"10.0", b"10.0"])
+        self.client.SwitchToUserCtrl.assert_called_once_with()
+
     def test_prompt_readback_during_switch_does_not_retry_userctrl(self):
         self.ready()
         self.ctrl.clock = lambda: 10.
         self.ctrl.handle("\r")
         self.ctrl.tick()
+        self.assertTrue(self.child.recv(128).startswith(b"switch "))
         self.assertAlmostEqual(self.ctrl._next_check, 10.01)
         self.assertEqual(self.ctrl.stairs.phase, "entering")
         self.client.state = 1000

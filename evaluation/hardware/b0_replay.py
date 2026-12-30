@@ -157,36 +157,11 @@ def cuda_graph(ort, data, name, optimized=False, placement=None):
     return session
 
 
-class B0:
-    """One frozen policy state, in training order. All external angles are in SDK order."""
+class JointLayout:
+    """Identical frozen joint maps, gains and limits on both sides of the GPU process."""
 
-    def __init__(self, bundle, backend="cpu", *, optimized=True):
-        import onnxruntime as ort
-
-        if backend not in ("cpu", "cuda"):
-            raise ValueError("B0 backend: cpu / cuda")
-        self.backends = dict.fromkeys(("depth", "encoder", "actor", "feedback"), backend)
-        self.placement = {}
+    def __init__(self, bundle):
         hw = json.loads(checked(bundle, "after1/hardware.json"))
-        opts = ort.SessionOptions()
-        opts.intra_op_num_threads = opts.inter_op_num_threads = 1
-
-        def graph(path):
-            data = checked(bundle, MODEL+"/"+path)
-            if backend == "cuda":
-                return cuda_graph(ort, data, path, optimized, self.placement)
-            return ort.InferenceSession(data, opts, providers=["CPUExecutionProvider"])
-
-        self.encoder = graph("exported/0-depth_encoder.onnx")
-        self.actor = graph("exported/actor.onnx")
-        self.feedback = graph("feedback.onnx")
-        self.normalize = normalized
-        if backend == "cuda":
-            if __package__:
-                from .cuda_depth import CudaDepth
-            else:
-                from cuda_depth import CudaDepth
-            self.normalize = CudaDepth(normalized, batched=optimized)
         order = np.argsort(hw["actor_indices"])
         self.names = [hw["order_physx"][i] for i in order]
         self.sdk = np.array([JOINT_NAMES.index(n[:-6]) for n in self.names])
@@ -206,6 +181,38 @@ class B0:
         self.effort = axis("max_motor_torque_nm")
         self.kp = axis("kp_nm_per_rad")
         self.kd = axis("kd_nm_per_rad_s")
+
+
+class B0(JointLayout):
+    """One frozen policy state, in training order. All external angles are in SDK order."""
+
+    def __init__(self, bundle, backend="cpu", *, optimized=True):
+        import onnxruntime as ort
+
+        if backend not in ("cpu", "cuda"):
+            raise ValueError("B0 backend: cpu / cuda")
+        self.backends = dict.fromkeys(("depth", "encoder", "actor", "feedback"), backend)
+        self.placement = {}
+        super().__init__(bundle)
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads = opts.inter_op_num_threads = 1
+
+        def graph(path):
+            data = checked(bundle, MODEL+"/"+path)
+            if backend == "cuda":
+                return cuda_graph(ort, data, path, optimized, self.placement)
+            return ort.InferenceSession(data, opts, providers=["CPUExecutionProvider"])
+
+        self.encoder = graph("exported/0-depth_encoder.onnx")
+        self.actor = graph("exported/actor.onnx")
+        self.feedback = graph("feedback.onnx")
+        self.normalize = normalized
+        if backend == "cuda":
+            if __package__:
+                from .cuda_depth import CudaDepth
+            else:
+                from cuda_depth import CudaDepth
+            self.normalize = CudaDepth(normalized, batched=optimized)
         self.reset()
 
     def reset(self):
