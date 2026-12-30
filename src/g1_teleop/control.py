@@ -178,6 +178,8 @@ class Controller:
             self._moving_key = None
             self._input_count = self._accepted_count = 0
             return f"RPC 오류: {error}. 속도 0 응답도 확인하지 못했습니다: {stop_error}. 조종기를 확인하세요."
+        if self.stair_hold and self._handoff:
+            return f"제어권 확인 실패 · {error} · f 상태 조회 · 물리 조종기 확인"
         if self.stair_hold:
             return f"RPC 오류: {error} · 입력 잠금 유지 · f 상태 확인 후 k 정지 재요청"
         return f"RPC 오류: {error}. 직전 명령을 중단했습니다. 다음 입력에서 기체 상태를 다시 확인합니다."
@@ -364,10 +366,15 @@ class Controller:
         self._last_stop_at = self.clock()
 
     def _abort_stairs(self, reason):
+        phase = self.stairs.phase
         self._finish_stairs(revoke=True)
+        if phase == "entering":
+            return (f"B0 인계 미확인 · {reason} · B0 모터 송신 시작 전 · 물리 조종기 확인"
+                    " · f 상태 조회 · 내장 501 정지 상태에서 b로 입력 복귀")
         if self._handoff:
-            return f"B0 송신 중단 · {reason} · 제어권·정지 미확인 · 물리 조종기 확인"
-        return f"B0 전환 실패 · {reason} · 제어권 전환 없음 · s 재시도 또는 b → Enter로 내장 보행 확인"
+            return (f"B0 송신 중단 · FSM 1000 확인 이후 · {reason} · 제어권·정지 미확인"
+                    " · 물리 조종기 확인 · f 상태 조회")
+        return f"B0 준비 실패 · {reason} · 인계 요청 없음 · 내장 501 정지 상태에서 b로 입력 복귀"
 
     def _request_stairs(self, cancel_requested):
         self._pending = self._blocked_motion = None
@@ -411,10 +418,13 @@ class Controller:
                 return "FSM 501 복귀 확인 · 내장 보행 · 새 이동 키 대기"
             if current != 1000 or now >= self._switch_timeout:
                 raise RuntimeError(f"복귀 미확인 · FSM={current}")
-        elif job.phase == "entering" and current == 501 and now < self._switch_timeout:
-            pass  # RPC acceptance can precede the change in GetFsmId.
+        elif job.phase == "entering" and current != 1000:
+            if current != 501:
+                raise RuntimeError(f"인계 대기 중 FSM={current}")
+            if now >= self._switch_timeout:
+                raise RuntimeError(f"{CONFIRM_SECONDS:g}초 내 FSM 1000 미확인 · 마지막 FSM={current}")
         elif current != 1000:
-            raise RuntimeError(f"사용자 제어 미확인 · FSM={current}")
+            raise RuntimeError(f"사용자 제어 이탈 · FSM={current}")
         elif job.phase == "released":
             job.phase = "returning"
             self._check("SwitchToInternalCtrl(LAST)", self.client.SwitchToInternalCtrlLast())
@@ -461,15 +471,12 @@ class Controller:
                     self.stair_hold = False
                     return "속도 0 요청 수락 · 내장 보행"
             if key in ("b", "8"):
-                self._pending = "b"
-                self._confirm_deadline = self.clock() + CONFIRM_SECONDS
-                return "내장 보행 확인 · 4초 안에 Enter"
-            if enter and selected == "b" and self.clock() < self._confirm_deadline:
+                # No worker remains. This only acknowledges the existing gait.
                 self._static_501()
                 self._handoff = self.stair_hold = False
                 self._last_stop_at = self.clock()
                 return "FSM 501 확인 · 내장 보행 · 새 이동 키 대기"
-            return "B0 미동작 · f 상태 확인 · 내장 보행 복귀 후 b → Enter"
+            return "B0 미동작 · f 상태 조회 · 내장 501 정지 상태에서 b로 입력 복귀"
         if job.phase in ("preparing", "ready"):
             if stop or key in ("8", "b"):
                 self._finish_stairs()

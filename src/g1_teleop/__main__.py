@@ -358,6 +358,7 @@ def interact(controller, *, live=False):
                           "\n준비 안내가 나오면 이동 키를 놓고 표준 직립 확인 후 Enter로 모터 제어권 인계"
                           "\n인계 확인 후 새 i/↑ 입력으로만 전진 · 다른 방향 미지원 · 자동 출발 없음"
                           "\nB0에서 k/Space 전진 정지·관절 위치 유지 · f 상태 · 정지 후 b 또는 8 → Enter로 FSM 501 복귀 요청"
+                          "\nB0 종료 후 이미 FSM 501 정적 상태이면 b로 내장 보행 입력 복귀"
                           "\nB0에서 Ctrl+C는 관절 목표 전송을 종료합니다. 균형은 자동 복구되지 않습니다.")
         else:
             help_text += "\ns 정지"
@@ -401,9 +402,14 @@ def interact(controller, *, live=False):
                                             cancel_requested=cancel_requested)
                 if controller.exit_requested:
                     break
-                if b0 and controller.in_s_mode and controller.moving_key is None and key in ("s", "f"):
+                if (b0 and controller.in_s_mode and controller.stairs.phase in ("preparing", "ready")
+                        and key in ("s", "f")):
                     from g1stairs.camera import keepalive
-                    message = "\n".join(filter(None, (message, keepalive.describe(keepalive.status()))))
+                    try:
+                        camera = keepalive.describe(keepalive.status())
+                    except (OSError, KeyError, TypeError, ValueError) as error:
+                        camera = f"카메라 상태 표시 실패 · {error}"
+                    message = "\n".join(filter(None, (message, camera)))
                 pending = poll_queued(fd, keys, controller.moving_key, pending, controller.active_input_deadline)
                 received_at = started  # An input waiting after the RPC may be this old.
                 show(message, prefix)

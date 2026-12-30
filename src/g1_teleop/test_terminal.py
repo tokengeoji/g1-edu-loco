@@ -87,6 +87,7 @@ class KeyboardInputTests(unittest.TestCase):
             handled.append(key)
             if key == "s":
                 controller.in_s_mode = True
+                controller.stairs.phase = "preparing"
                 controller.moving_key = None
                 queued.extend([b"i", b"ii"])
             elif key == "\r":
@@ -104,6 +105,7 @@ class KeyboardInputTests(unittest.TestCase):
             nonlocal transferring
             if transferring:
                 transferring = False
+                controller.stairs.phase = "active"
                 queued.extend([b"i", b"\x1b[A", b"\r"])
                 return "인계 확인"
 
@@ -116,11 +118,12 @@ class KeyboardInputTests(unittest.TestCase):
                 patch.object(cli, "keyboard_terminal", return_value=contextlib.nullcontext()), \
                 patch.object(cli.select, "select", side_effect=select_ready), \
                 patch.object(cli.os, "read", side_effect=lambda *_: queued.pop(0) if queued else next(fresh)), \
-                patch("g1stairs.camera.keepalive.status", return_value={"error": "offline"}) as status:
+                patch("g1stairs.camera.keepalive.status", side_effect=OSError("offline")) as status:
             cli.interact(controller, live=True)
         self.assertEqual(handled, ["\x1b", "i", "s", "\x1b", "\r", "\x1b", "\r", "\x1b",
                                    "i", "f", "k", "f", "b"])
-        self.assertEqual(status.call_count, 2)  # Entry and idle status only.
+        status.assert_called_once_with()  # No camera status socket access during motor control.
+        self.assertIn("카메라 상태 표시 실패", output.getvalue())
         self.assertIn("거치대 지지 시험용", output.getvalue())
         self.assertIn("FSM 501에서 s", output.getvalue())
         self.assertIn("i/↑", output.getvalue())

@@ -132,8 +132,55 @@ class StairSessionTest(unittest.TestCase):
         self.ctrl.handle("i")
         self.client.SwitchToUserCtrl.assert_not_called()
         self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
-        self.ctrl.handle("b")
-        self.assertIn("501", self.ctrl.handle("\r"))
+        self.assertIn("501", self.ctrl.handle("b"))
+        self.assertIsNone(self.ctrl.handle("\r"))
+
+    def test_501_timeout_and_read_only_builtin_acknowledgement(self):
+        self.ready()
+        self.ctrl.handle("\r")
+        self.ctrl.clock = lambda: self.ctrl._switch_timeout - .1
+        self.assertIsNone(self.ctrl.tick())
+        self.ctrl.clock = lambda: self.ctrl._switch_timeout + .1
+        note = self.ctrl.tick()
+        self.assertIn("4초 내 FSM 1000 미확인", note)
+        self.assertIn("송신 시작 전", note)
+        self.assertEqual(self.child.recv(64), b"revoke")
+        self.assertEqual(self.child.recv(64), b"")
+        self.ctrl.handle("i")
+        self.assertTrue(self.ctrl.stair_hold)
+        self.assertIn("새 이동 키", self.ctrl.handle("b"))
+        self.assertFalse(self.ctrl.stair_hold)
+        self.client.SwitchToInternalCtrlLast.assert_not_called()
+        self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
+        self.assertIsNone(self.ctrl.handle("i", received_at=self.ctrl.clock()-.1))
+        self.assertIn("Move", self.ctrl.handle("i"))
+
+    def test_lost_1000_before_first_worker_ack_is_not_entry_timeout(self):
+        self.ready()
+        self.ctrl.handle("\r")
+        self.client.state = 1000
+        self.ctrl.tick()
+        self.assertTrue(self.child.recv(64).startswith(b"owner "))
+        self.client.state = 501
+        note = self.ctrl.handle("f")
+        self.assertIn("FSM 1000 확인 이후", note)
+        self.assertIn("사용자 제어 이탈 · FSM=501", note)
+        self.assertNotIn("송신 시작 전", note)
+        self.assertEqual(self.child.recv(64), b"revoke")
+
+    def test_failed_handoff_only_unlocks_in_static_501(self):
+        self.ready()
+        self.ctrl.handle("\r")
+        self.ctrl._switch_timeout = 0.
+        self.ctrl.tick()
+        for state, mode in [(1000, 0), (501, 1), (1, 0)]:
+            self.client.state = state
+            self.client.GetFsmMode.return_value = (0, mode)
+            self.assertIn("확인 실패", self.ctrl.handle("b"))
+            self.ctrl.handle("i")
+            self.assertTrue(self.ctrl.stair_hold)
+        self.assertEqual(self.client.wrapper_calls, [("StopMove",)])
+        self.client.SwitchToInternalCtrlLast.assert_not_called()
 
     def test_motion_or_failed_reads_cancel_entry(self):
         self.ready()
