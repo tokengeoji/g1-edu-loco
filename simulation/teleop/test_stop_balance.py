@@ -53,11 +53,18 @@ class ManualStop(unittest.TestCase):
         with self.assertRaises(Stopped):
             self.op.accept("i", 2.6)
 
-    def test_burst_or_lost_support_cannot_start(self):
+    def test_stop_in_buffered_keys_ends_trial_before_confirmation(self):
         self.entry.ready = True
-        self.op.accept(self.keys.read(b"s\ri"), 2.)
+        # The shared key reader converts a stop mixed with other keys to space.
+        with self.assertRaises(Stopped):
+            self.op.accept(self.keys.read(b"s\ri"), 2.)
         self.assertFalse(self.op.armed)
+        self.assertFalse(self.op.go)
+
+    def test_lost_support_cannot_start(self):
+        self.entry.ready = True
         self.op.accept("\n", 2.1)
+        self.assertTrue(self.op.armed)
         self.entry.ready = False
         self.op.accept("i", 2.2)
         self.assertFalse(self.op.go)

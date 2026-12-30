@@ -1,5 +1,19 @@
 # G1 계단 50회 경계 검산
 
+## 12월 30일 PC2 전환 모의시험
+
+[전환 검산 결과](../../../docs/experiments/2026-12-30-pc2/video-review.md)의 물리 틱 ZIP은 실측 자료와 구분한다. `pass` 묶음은 1차 도착 후보만 담는다. 전체 분모를 보려면 해당 비교의 `rest` 묶음도 함께 읽는다. `provisional`은 1차 도착, `confirmed`는 윗면 지지와 평지 전진을 다시 검사한 통과 건수다. `go4`와 `merge4`는 실제로 출발한 모의시험만 포함하므로 인계부터의 비율은 `stable4`의 미출발까지 포함해 계산한다.
+
+속도 비교 묶음은 `v045`, `v055`, `v050grad`다. 각 묶음은 양방향 200건이며 0.50 m/s 기준은 `63102`의 전진 보정 없는 200건이다. 이전 1,600건 중 도착한 99건을 담은 `old_` 묶음은 통과율의 분모로 쓸 수 없다. 이때 `variant`는 `robust`에서 발목 여유(rad), `hist`에서 관측 이력 방식, `latpanel`에서 추론 대기 틱(5 ms 단위)을 가리킨다.
+
+**컨테이너 내부** · 로컬 평가 환경에서 저장된 전진 자세 비교 ZIP을 읽는 예시
+
+```bash
+python3 -B evaluation/local_mujoco/milestones/transfer_check.py /workspace/runs/Ticks_*_63102*.zip
+```
+
+## 기존 학습 경계 평가
+
 [고정 평가 성적과 판정](../../../docs/experiments/2026-12-27-stairs/README.md)을 참조한다. 이 도구는 이미 구성된 로컬 평가 PC와 기존 MuJoCo 컨테이너를 사용한다. 실기체 인터페이스와 학습 제어 명령은 없다.
 
 ## 로컬 평가 PC에서 실행
