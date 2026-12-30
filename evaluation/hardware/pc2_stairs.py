@@ -33,6 +33,10 @@ BUNDLE = Path("/workspace/runs/gpu1_u346_f200_settled_20261229.tar")
 BUNDLE_SHA = "6e2f727f29c0f4e382c78951b035391d698283329cbc1b9bcf3fce03aa0bd48c"
 BUNDLE_BYTES = 5335040
 PERIOD_NS = 5_000_000
+MOTOR_DT = PERIOD_NS / 1.e9
+# Use the G1 UserCtrl example's arm motion rate while matching the first
+# arm posture. This does not slow the leg or waist policy to the arm rate.
+ARM_ENTRY_RAD_S = .5
 LAG_NS = 20_000_000
 MAX_AGE = 40_000_000
 HISTORY_CYCLES = 51  # Samples at t=0 through t=1s inclusive, at 50 Hz.
@@ -334,23 +338,30 @@ def replay_entry(policy, data, states, images):
     ctrl = StairController(policy)
     report = dict(forward_mps=MAX_STRAIGHT_SPEED, motor_commands_sent=0)
     # Fill one second of history, then emulate ownership and a fresh i.
+    # Between 50 Hz samples reuse the recorded state, not an invented response.
     for tick, (i, image) in enumerate(zip(states[:HISTORY_CYCLES+2], images)):
         stage = "prepare" if tick < HISTORY_CYCLES else "hold" if tick == HISTORY_CYCLES else "forward"
         sample = [data[k][i] for k in ("q", "dq", "tau_est", "wxyz", "gyro")]
-        try:
-            frame = ctrl.observe(*sample, image, "forward" if stage == "forward" else "hold",
-                                 owned=stage != "prepare", speed=MAX_STRAIGHT_SPEED)
-        except ValueError as error:
-            return dict(report, stopped_at=stage, reason=str(error))
-        if stage == "prepare" and ctrl.prepared:
-            report[stage] = dict(policy_cycles=ctrl.decisions, motor_target=frame is not None)
-        if ctrl.rejected_forward:
-            return dict(report, stopped_at=stage, reason=ctrl.rejected_forward)
+        command = "forward" if stage == "forward" else "hold"
+        for sub in range(1 if stage == "prepare" else 4):
+            try:
+                frame = ctrl.observe(*sample, image if sub == 0 else None, command,
+                                     owned=stage != "prepare", speed=MAX_STRAIGHT_SPEED)
+            except ValueError as error:
+                return dict(report, stopped_at=stage, reason=str(error))
+            if stage == "prepare" and ctrl.prepared:
+                report[stage] = dict(policy_cycles=ctrl.decisions, motor_target=frame is not None)
+            if ctrl.rejected_forward:
+                return dict(report, stopped_at=stage, reason=ctrl.rejected_forward)
+            if frame is not None:
+                ctrl.accept(frame, command, decision=sub == 0)
+                if sub == 0:
+                    requested = np.abs(ctrl.destination-sample[0][policy.sdk])
+                    report[stage] = dict(requested_travel_ratio=float((requested/(.02*policy.speed)).max()))
         if frame is not None:
-            ctrl.accept(frame, stage, decision=True)
             gap = np.abs(frame.q-sample[0])[policy.sdk]
             j = int(gap.argmax())
-            report[stage] = dict(max_gap_rad=float(gap[j]), sdk_index=int(policy.sdk[j]),
+            report[stage].update(max_gap_rad=float(gap[j]), sdk_index=int(policy.sdk[j]),
                                  joint=policy.names[j], max_travel_ratio=float((gap/(.02*policy.speed)).max()))
     return report
 
@@ -582,6 +593,9 @@ class StairController:
         self.peak_pd = 0.
         self.order = np.argsort(policy.sdk)
         self.preview = None
+        self.destination = self.pending = None
+        self.matching_arm = policy.sdk >= 15
+        self.entry_rate = np.minimum(policy.speed, ARM_ENTRY_RAD_S)
         self.rejected_forward = None
         self.stationary = 0
         self.can_return = False
@@ -595,7 +609,7 @@ class StairController:
         if not np.isfinite(ratio[j]) or ratio[j] > 1.:
             raise error(f"{label} · {self.p.names[j]} · {ratio[j]:.3f}배")
 
-    def observe(self, q, dq, tau, quat, gyro, image, command, *, owned, speed):
+    def observe(self, q, dq, tau, quat, gyro, image, command, *, owned, speed, dt=MOTOR_DT):
         p = self.p
         self.rejected_forward = None
         measured(p, q, dq, tau, quat, gyro)
@@ -604,10 +618,15 @@ class StairController:
         require(not owned or self.prepared, "정지 정책 준비 전 인계")
         require(not forward or (owned and self.goal is not None), "B0 첫 정지 목표 송신 전 이동 입력")
         stationary = abs(v).max() <= .30 and np.linalg.norm(gyro) <= .08
-        if not owned or (forward and not self.forward_steps):
+        if not owned:
             self.limit(abs(v)/.30, "정지 중 관절 속도 초과", ValueError)
             if not stationary:
                 raise ValueError("정지 중 몸통 각속도 초과")
+        elif forward and not self.forward_steps and not stationary:
+            # A matching arm can still be moving at the first key press.
+            # Reject that input without terminating the zero-speed controller.
+            self.rejected_forward = "정지 상태 미확인"
+            forward = False
         self.stationary = self.stationary + 1 if owned and stationary and not forward else 0
         self.can_return = self.stationary >= READY_TICKS
         if image is None:
@@ -616,7 +635,7 @@ class StairController:
             require(forward or not self.forward_steps, "전진 종료 시 속도 0 추론 필요")
             # A lease can arrive between policy ticks. Revalidate the most
             # recent zero-speed prediction against the current joint sample.
-            return self._frame(x, v, self.preview if self.goal is None else self.goal)
+            return self._frame(x, v, self.preview if self.goal is None else self.destination, dt)
 
         check_depth(image)
         if not forward or not self.forward_steps:
@@ -633,43 +652,51 @@ class StairController:
                 self.preview = target.copy()
             return None
         if not forward:
-            return self._frame(x, v, target)
+            return self._frame(x, v, target, dt)
         try:
-            return self._frame(x, v, damp_retraction(target, x, v), first_step=not self.forward_steps)
+            return self._frame(x, v, damp_retraction(target, x, v), dt)
         except TargetLimit as error:
             # Only an unstarted step can reuse the preceding zero-speed
             # policy target for this interval. Its PD check still applies.
             if self.forward_steps:
                 raise
             self.rejected_forward = str(error)
-            return self._frame(x, v, self.goal)
+            return self._frame(x, v, self.destination, dt)
 
     def accept(self, frame, command, *, decision):
         """Commit only a written target, or the equivalent step in replay."""
         self.goal = frame.q[self.p.sdk]
+        self.destination = self.pending
+        self.matching_arm &= self.goal != self.destination
         if command != "forward":
             self.forward_steps = 0
         elif decision:
             self.forward_steps += 1
 
-    def _validate(self, x, v, goal, *, first_step=False):
+    def _validate(self, x, v, goal):
         p = self.p
         bad = (~np.isfinite(goal) | (goal < p.lower) | (goal > p.upper)
                | (goal < p.urdf[:, 0]) | (goal > p.urdf[:, 1]))
         if bad.any():
             raise TargetLimit(f"목표각 범위 이탈 · {p.names[int(bad.argmax())]}")
-        if self.goal is None or first_step:
-            self.limit(abs(goal-x)/(.02*p.speed), "첫 자세 차이 20 ms 이동각 초과")
-        if self.goal is not None:
-            self.limit(abs(goal-self.goal)/(.02*p.speed), "목표 변화 20 ms 이동각 초과")
         extra, ratio = virtual_pd(p, x, v, goal)
         self.limit(ratio, "가상 PD 토크 상한 초과")
         self.peak_pd = max(self.peak_pd, float(ratio.max()))
         return extra
 
-    def _frame(self, x, v, goal, *, first_step=False):
+    def _frame(self, x, v, target, dt):
         p = self.p
-        extra = self._validate(x, v, goal, first_step=first_step)
+        # A policy destination may span many motor periods. Consume one
+        # increment per write, starting from the latest measured pose. Never
+        # advance while preparing, on a skipped write or for a missed period.
+        require(0. <= dt <= MOTOR_DT, "모터 주기 오류")
+        origin = x if self.goal is None else self.goal
+        delta = np.where(self.matching_arm, self.entry_rate, p.speed) * dt
+        goal = np.clip(target, origin-delta, origin+delta)
+        extra = self._validate(x, v, target)
+        if not np.array_equal(goal, target):
+            extra = self._validate(x, v, goal)
+        self.pending = target
         ff = np.zeros(29)
         ff[p.sdk[25:]] = extra
         return JointFrame(goal[self.order], np.zeros(29), p.kp[self.order], p.kd[self.order], ff)
@@ -714,6 +741,7 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=Non
     progress_due = origin + 1_000_000_000
     next_decision = 0
     last_decision_at = None
+    last_accepted_at = None
     for tick in (range(400) if link is None else count()):
         due = origin + tick*PERIOD_NS
         delta = due-clock()
@@ -789,7 +817,8 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=Non
         if link is None:
             shadow.observe(*sample, image)
         else:
-            candidate = shadow.observe(*sample, image, command, owned=link.owned, speed=link.speed)
+            dt = MOTOR_DT if last_accepted_at is None else min(PERIOD_NS, now-last_accepted_at)/1.e9
+            candidate = shadow.observe(*sample, image, command, owned=link.owned, speed=link.speed, dt=dt)
             if shadow.rejected_forward:
                 link.reject_forward(shadow.rejected_forward)
                 command = "hold"
@@ -821,6 +850,7 @@ def _loop(shadow, low, imu, depth, crc, clock, wait, link=None, *, read_pair=Non
 
                 if link.stage(candidate, msg, command, shadow, check_time):
                     shadow.accept(candidate, command, decision=image is not None)
+                    last_accepted_at = now
                     last = candidate
                 else:
                     # An input can change during inference or HG packing.
