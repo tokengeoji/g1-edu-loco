@@ -43,7 +43,7 @@ Isaac 주 실행에서는 몸 상태와 최근 깊이 영상으로 관절 목표
 
 ## 재현
 
-**A6000 · Isaac Lab 컨테이너 안, jsj 저장소 루트**
+**A6000 · Isaac Lab 컨테이너 안, 저장소 루트**
 
 ```bash
 export G1_STAIR_SAFE_FINISH=1 G1_STAIR_COMMAND_PROTOCOL=operator-clock-v1 G1_STAIR_LANE_LAYOUT=legacy

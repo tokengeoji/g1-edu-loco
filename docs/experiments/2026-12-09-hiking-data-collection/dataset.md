@@ -1,7 +1,7 @@
 <!-- Author: Codex (IIC) -->
 # 전체 SIM 수집 파일 열기
 
-개발 PC의 전체 데이터 묶음은 `/home/jsj/g1-hiking-verification/runs/collections-1210/g1-edu-hiking-sim-20261210.zip`에 있다. 다른 PC에서는 이 ZIP을 한 파일로 복사하고 같은 버전의 체크섬 영수증과 검사기를 사용한다. ZIP 안에서 `matrix-1209/M0/M0-stairs15-v050-r1/`처럼 단계와 실행 ID로 찾아갈 수 있다. [묶음 크기와 SHA-256](bundle.json) · [모든 파일의 경로·크기·SHA-256](bundle-files.csv.gz) · [검사기](bundle.py)
+개발 PC의 전체 데이터 묶음은 `$HOME/g1-hiking-verification/runs/collections-1210/g1-edu-hiking-sim-20261210.zip`에 있다. 다른 PC에서는 이 ZIP을 한 파일로 복사하고 같은 버전의 체크섬 영수증과 검사기를 사용한다. ZIP 안에서 `matrix-1209/M0/M0-stairs15-v050-r1/`처럼 단계와 실행 ID로 찾아갈 수 있다. [묶음 크기와 SHA-256](bundle.json) · [모든 파일의 경로·크기·SHA-256](bundle-files.csv.gz) · [검사기](bundle.py)
 
 | ZIP 내부 경로 | 내용 |
 |---|---|
@@ -19,7 +19,7 @@
 
 ```bash
 report=docs/experiments/2026-12-09-hiking-data-collection
-bundle=/home/jsj/g1-hiking-verification/runs/collections-1210/g1-edu-hiking-sim-20261210.zip
+bundle=$HOME/g1-hiking-verification/runs/collections-1210/g1-edu-hiking-sim-20261210.zip
 python3 "$report/bundle.py" verify "$bundle"
 python3 "$report/bundle.py" verify "$bundle" --prefix matrix-1209/M0/M0-stairs15-v050-r1 --extract extracted-15cm
 ```

@@ -43,7 +43,7 @@ seed 42의 이전 재생과 전체 공통 신호를 비교했다. reset 목표 �
 
 ## 재현
 
-기존 네트워크 차단 SIM 이미지 `g1-jsj:instinctmj-6edbc19` (sha256:c7416b212fa7ce74a398aade888eb05c97a640a33cde16b8bc7771333a5a1819)에 이 저장소 코드를 `/workspace`, 기존 해시 검증된 PT/YAML/동작 자산을 `/data`에 둔다. Python 3.11.18, InstinctMJ 0.1.0, MJLab 1.6.0, instinct_rl 1.0.2, MuJoCo/MuJoCo-Warp 3.11.0, torch 2.10.0, Warp 1.14.0, NumPy 2.4.2를 사용했다. 생성 명령과 새 `--full-trace` 계측기는 저장소에 있다. [실험 진입점](../../../../simulation/policy/upstream/diagnose_start.py) · [센서·PT·솔버 계측 코드](../../../../simulation/policy/upstream/native_trace.py)
+기존 네트워크 차단 SIM 이미지 `${INSTINCTMJ_IMAGE}` (sha256:c7416b212fa7ce74a398aade888eb05c97a640a33cde16b8bc7771333a5a1819)에 이 저장소 코드를 `/workspace`, 기존 해시 검증된 PT/YAML/동작 자산을 `/data`에 둔다. Python 3.11.18, InstinctMJ 0.1.0, MJLab 1.6.0, instinct_rl 1.0.2, MuJoCo/MuJoCo-Warp 3.11.0, torch 2.10.0, Warp 1.14.0, NumPy 2.4.2를 사용했다. 생성 명령과 새 `--full-trace` 계측기는 저장소에 있다. [실험 진입점](../../../../simulation/policy/upstream/diagnose_start.py) · [센서·PT·솔버 계측 코드](../../../../simulation/policy/upstream/native_trace.py)
 
 ```bash
 cd /workspace

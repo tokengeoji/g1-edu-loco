@@ -35,7 +35,7 @@
 
 ## 재현
 
-개발 PC의 격리된 native SIM 컨테이너 `jsj-hiking-20261209-native`에서 실행했다. 네트워크 모드는 `none`, 호스트 마운트는 0개, GPU는 GeForce RTX 3080 12 GiB다. 이미지 ID는 `sha256:c7416b212fa7ce74a398aade888eb05c97a640a33cde16b8bc7771333a5a1819`다. 코드 기준 리비전은 `dc66b73d0d19447c9ca018a2ec18e20c6a67f5bf`이며 InstinctMJ 0.1.0, MJLab 1.6.0, instinct_rl 1.0.2, MuJoCo / MuJoCo-Warp 3.11.0, Warp 1.14.0, PyTorch 2.10.0, NumPy 2.4.2, Python 3.11.18이었다. 모델과 4개 부속 파일의 해시는 각 실행 폴더의 `diagnostic.json`에, 안전 한계 파일 해시는 `joints.json`에 있다. [데이터 사전](../2026-12-09-hiking-data-collection/native/README.md) · [원자료 압축](raw.tar.gz)
+개발 PC의 격리된 native SIM 컨테이너 `${NATIVE_CONTAINER}`에서 실행했다. 네트워크 모드는 `none`, 호스트 마운트는 0개, GPU는 GeForce RTX 3080 12 GiB다. 이미지 ID는 `sha256:c7416b212fa7ce74a398aade888eb05c97a640a33cde16b8bc7771333a5a1819`다. 코드 기준 리비전은 `dc66b73d0d19447c9ca018a2ec18e20c6a67f5bf`이며 InstinctMJ 0.1.0, MJLab 1.6.0, instinct_rl 1.0.2, MuJoCo / MuJoCo-Warp 3.11.0, Warp 1.14.0, PyTorch 2.10.0, NumPy 2.4.2, Python 3.11.18이었다. 모델과 4개 부속 파일의 해시는 각 실행 폴더의 `diagnostic.json`에, 안전 한계 파일 해시는 `joints.json`에 있다. [데이터 사전](../2026-12-09-hiking-data-collection/native/README.md) · [원자료 압축](raw.tar.gz)
 
 이번 원본은 컨테이너의 `/output/recheck-1210`에 있다. `raw.tar.gz`의 SHA-256은 `1bfdb9056ee90bf1106c308d378e8020ef9b5a2b8eefb19a33613576ae1d1c77`이다. 압축 파일에는 조건별 실제 명령 인자·종료 정보·촬영·관절·정책·솔버 원시 신호, 표준출력과 `runtime-sha256.txt`가 들어 있다. 실제 종료 코드 3을 받은 유효 재생은 3회, 무효 재생은 0회다.
 

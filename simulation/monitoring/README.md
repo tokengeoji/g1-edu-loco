@@ -1,7 +1,7 @@
 <!-- Author: Codex (IIC) -->
 # 모의 보행 중 관절 상태 확인
 
-Docker 사용자는 [시뮬레이터 시작 가이드](../README.md#docker-sim)의 `g1 health`와 `g1 monitor` 예제를 따른다. 평지 텔레옵은 하체 12관절을, `g1 policy --output`은 전신 29관절을 같은 형식으로 기록한다. `g1 health --check-temperature 72 81`은 직접 입력한 두 온도 채널을 실기체 C++ 경보 코드에 전달한다. 실측값은 `g1 health --replay`로 PC2 기록에서 읽는다.
+[모의 보행 실험](../README.md#docker-sim)에서 평지 텔레옵은 하체 12관절을, `g1 policy --output`은 전신 29관절을 같은 형식으로 기록한다. `g1 health --check-temperature 72 81`은 직접 입력한 두 온도 채널을 실기체 C++ 경보 코드에 전달한다. 실측값은 `g1 health --replay`로 PC2 기록에서 읽는다.
 
 호스트의 Python 가상환경에서 온도 경보를 사용할 때는 C++17 컴파일러로 아래 명령을 한 번 실행한다. Docker 이미지에는 빌드한 라이브러리가 들어 있다.
 
@@ -11,7 +11,7 @@ c++ -std=c++17 -O2 -fPIC -shared src/g1_health_monitor/temperature_replay.cpp -o
 PYTHONPATH=src python -m simulation.monitoring.health --check-temperature 72 81
 ```
 
-별도 Ubuntu 22.04 시뮬레이션 PC에서 [설치 안내](../README.md)를 완료한다. 아래의 터미널은 모두 같은 저장소 루트에서 연다. 모델이 계산하는 각도, 각속도, 구동 토크를 실기체와 같은 웹 대시보드에서 볼 수 있다. 로봇 연결, DDS, ROS 2는 이 실험에 필요하지 않다.
+아래의 터미널은 모두 같은 저장소 루트에서 연다. 모델이 계산하는 각도, 각속도, 구동 토크를 실기체와 같은 웹 대시보드에서 볼 수 있다. 로봇 연결, DDS, ROS 2는 이 실험에 필요하지 않다.
 
 **시뮬레이션 PC · 터미널 1 · 평지 키보드 보행 및 기록**
 
@@ -29,7 +29,7 @@ source simulation/.venv/bin/activate
 PYTHONPATH=src python -m simulation.monitoring --run-dir simulation/runs/flat-01
 ```
 
-시뮬레이션 PC의 브라우저에서 <http://127.0.0.1:8765/>를 연다. 관절별 이름, 각도(rad), 각속도(rad/s), 모의 구동 토크(N·m)와 물리 시계를 확인할 수 있다. 대시보드는 최신 샘플을 표시하며 웹 서버는 `Ctrl+C`로 종료한다. 터미널에서 보려면 같은 명령에 `--tty`를 붙인다. 터미널은 관절 개수와 최대 절대 각속도를 출력하며 보행 기록이 닫히면 종료한다.
+로컬 대시보드에서 관절별 이름, 각도(rad), 각속도(rad/s), 모의 구동 토크(N·m)와 물리 시계를 확인할 수 있다. 대시보드는 최신 샘플을 표시하며 웹 서버는 `Ctrl+C`로 종료한다. 터미널에서 보려면 같은 명령에 `--tty`를 붙인다. 터미널은 관절 개수와 최대 절대 각속도를 출력하며 보행 기록이 닫히면 종료한다.
 
 **시뮬레이션 PC · 기록 재생**
 
@@ -38,7 +38,7 @@ source simulation/.venv/bin/activate
 PYTHONPATH=src python -m simulation.monitoring --run-dir simulation/runs/flat-01 --replay
 ```
 
-시간 슬라이더로 종료한 실험의 샘플을 비교한다. 웹 서버를 동시에 두 개 열 때는 하나에 `--port 8766`을 추가하고 브라우저에서도 같은 포트를 사용한다.
+시간 슬라이더로 종료한 실험의 샘플을 비교한다.
 
 | 상태 | 값의 근거 |
 | --- | --- |

@@ -3,11 +3,11 @@
 set -euo pipefail
 if [[ ${1:-} == camera && ${2:-} == connect ]]; then
   if [[ $# != 3 || ! $3 =~ ^[[:alnum:]_][[:alnum:]_.-]*@[[:alnum:]][[:alnum:].-]*$ ]]; then
-    echo '사용법: g1 camera connect 사용자@PC2_주소' >&2
+    echo '카메라 중계 대상 형식이 올바르지 않습니다.' >&2
     exit 2
   fi
   target=$3
-  state=$(mktemp -d /tmp/jsj-g1-ssh.XXXXXXXX)
+  state=$(mktemp -d /tmp/g1-camera.XXXXXXXX)
   tunnel_pid=''
   close_tunnel() {
     if [[ -n $tunnel_pid ]]; then
@@ -20,8 +20,7 @@ if [[ ${1:-} == camera && ${2:-} == connect ]]; then
   trap 'exit 130' INT
   trap 'exit 143' TERM
   trap 'exit 129' HUP
-  # LocalCommand runs after host authentication and successful local forwarding.
-  # Wait for OpenSSH's readiness without consuming one of the relay connections.
+  # Wait for readiness without consuming a relay connection.
   ssh -NT -o ExitOnForwardFailure=yes \
     -o PermitLocalCommand=yes -o "LocalCommand=touch '$state/ready'" \
     -o ServerAliveInterval=10 -o ServerAliveCountMax=3 \
@@ -30,7 +29,7 @@ if [[ ${1:-} == camera && ${2:-} == connect ]]; then
   while [[ ! -f $state/ready ]]; do
     if ! kill -0 "$tunnel_pid" 2>/dev/null; then
       wait "$tunnel_pid" || exit $?
-      echo 'SSH terminated before setting up the camera forwarding port.' >&2
+      echo 'Camera relay session terminated before startup.' >&2
       exit 1
     fi
     sleep 0.1
@@ -49,7 +48,7 @@ if [[ ${1:-} == camera && ${2:-} == rviz ]]; then
   exec xvfb-run -a -s "-screen 0 1280x800x24 -nolisten tcp +extension GLX" \
     bash /opt/g1-tools/g1stairs/camera/resources/rviz-web.sh "$@"
 fi
-printf '%s\n' 'Windows 개발 컨테이너' '  g1 camera connect 사용자@PC2_주소' '  g1 camera remote receive' \
+printf '%s\n' 'Windows 개발 컨테이너' '  g1 camera remote receive' \
   '  g1 camera remote tty --topic /g1_remote/color/image_raw' \
   '  g1 camera remote tty --topic /g1_remote/depth/image_rect_raw --depth-metrics --u16-scale 0.001' '  g1 camera rviz'
 [[ ${1:-} == --help || ${1:-} == -h || $# == 0 ]]

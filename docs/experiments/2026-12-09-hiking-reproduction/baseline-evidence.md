@@ -29,8 +29,8 @@
 
 | 용도 | 12월 9일에 읽은 값 | 원자료 |
 |---|---|---|
-| LAB MuJoCo | `jsj-g1-mujoco-official`, linux/amd64, network none, 이미지 ID `sha256:cb4decd603231f252a0c325b4408cd879fc264bfe007125a4a3398763daf6511`; Python 3.8.10, MuJoCo 3.2.3, NumPy 1.24.4, ORT 1.17.3 | 로컬 `~/g1-edu-loco-sim/runs/stair-policy/20261207-sensor-limited-stairs/<run_id>/` |
-| 저자 PT | `g1-jsj:instinctmj-6edbc19`, linux/amd64, 이미지 ID `sha256:c7416b212fa7ce74a398aade888eb05c97a640a33cde16b8bc7771333a5a1819`; Python 3.11.18, MuJoCo/MuJoCo Warp 3.11.0, Warp 1.14.0, PyTorch 2.10.0, mjlab 1.6.0, instinct-rl 1.0.2 | 동일 runs 루트의 `instinctmj-author/assets/parkour`, `instinctmj-author/output/play-*/joints.json` |
+| LAB MuJoCo | `${G1_MUJOCO_CONTAINER}`, linux/amd64, network none, 이미지 ID `sha256:cb4decd603231f252a0c325b4408cd879fc264bfe007125a4a3398763daf6511`; Python 3.8.10, MuJoCo 3.2.3, NumPy 1.24.4, ORT 1.17.3 | 로컬 `~/g1-edu-loco-sim/runs/stair-policy/20261207-sensor-limited-stairs/<run_id>/` |
+| 저자 PT | `${INSTINCTMJ_IMAGE}`, linux/amd64, 이미지 ID `sha256:c7416b212fa7ce74a398aade888eb05c97a640a33cde16b8bc7771333a5a1819`; Python 3.11.18, MuJoCo/MuJoCo Warp 3.11.0, Warp 1.14.0, PyTorch 2.10.0, mjlab 1.6.0, instinct-rl 1.0.2 | 동일 runs 루트의 `instinctmj-author/assets/parkour`, `instinctmj-author/output/play-*/joints.json` |
 | 저자 원본 소스 | InstinctMJ `6edbc19d4e386ba42ec8a0f8c705ec4a2f983ffb`, mjlab `0fb8a681136be94ffc636a3dd423cabb97d91f10` | 동일 runs 루트의 `instinctmj-author/source`, `instinctlab-original/onnxer.py` |
 
 **Ubuntu 시뮬레이션 개발 PC**에서 아래 명령으로 기존 원자료 153개 파일을 확인할 수 있다. `report`에는 이 Git 문서가 있는 디렉터리의 절대 경로를 넣는다.
@@ -38,9 +38,9 @@
 ```bash
 report="$HOME/g1-hiking-verification/docs/experiments/2026-12-09-hiking-reproduction"
 (cd "$HOME/g1-edu-loco-sim/runs" && sha256sum -c "$report/historical-sha256.txt")
-docker inspect --format '{{.Config.Image}} {{.Image}} {{.HostConfig.NetworkMode}}' jsj-g1-mujoco-official
-docker exec jsj-g1-mujoco-official python3 -c 'import sys,mujoco,numpy,onnxruntime; print(sys.version,mujoco.__version__,numpy.__version__,onnxruntime.__version__)'
-docker run --rm --network none --entrypoint python g1-jsj:instinctmj-6edbc19 -c 'import sys,importlib.metadata as m; print(sys.version, [m.version(p) for p in ("mujoco","mujoco-warp","warp-lang","torch","mjlab","instinct-rl")])'
+docker inspect --format '{{.Config.Image}} {{.Image}} {{.HostConfig.NetworkMode}}' ${G1_MUJOCO_CONTAINER}
+docker exec ${G1_MUJOCO_CONTAINER} python3 -c 'import sys,mujoco,numpy,onnxruntime; print(sys.version,mujoco.__version__,numpy.__version__,onnxruntime.__version__)'
+docker run --rm --network none --entrypoint python ${INSTINCTMJ_IMAGE} -c 'import sys,importlib.metadata as m; print(sys.version, [m.version(p) for p in ("mujoco","mujoco-warp","warp-lang","torch","mjlab","instinct-rl")])'
 ```
 
 11월 23일 실기체 전방 RGB 수신과 FSM 802 로그, 12월 3일 별도 Unitree 시뮬레이션 텔레옵·발 접촉·학습 설치 확인, 12월 7일 실기체 FSM 501 기록은 다른 제어기·센서 경로의 관측이다. 이 기록은 공개 Hiking으로 계단을 오른 횟수에 포함되지 않는다. [전방 RGB](../2026-11-23-front-rgb/README.md) · [실제 관절 로그](../2026-11-23-teleop/README.md) · [별도 시뮬레이션 텔레옵](../2026-12-03-mujoco-teleop) · [학습 설치 기록](../locomotion-notes.md) · [501·802 기록](../../teleop-802-501-comparison.md)

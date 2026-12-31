@@ -2,11 +2,13 @@
 import argparse
 from datetime import datetime, timezone
 import hashlib
+from ipaddress import IPv4Address
 import json
 import os
 from pathlib import Path
 import re
 import shutil
+import socket
 import subprocess
 import tempfile
 
@@ -323,7 +325,7 @@ def prepare(parent, pin, drive, destination, model, port, *, preflight=False):
         sources = [*ROOT.glob("simulation/isaaclab/stair_*.py"), *ROOT.glob("simulation/policy/training_prep/*.py")]
         manifest = dict(previous_manifest, argv=argv, source_commit=commit, started_utc=stamp,
                         source_sha256={str(f.relative_to(ROOT)):sha(f) for f in sources},
-                        live_url=f"http://127.0.0.1:{port}", command_successor=phase,
+                        live_url=f"http://{IPv4Address(socket.INADDR_LOOPBACK)}:{port}", command_successor=phase,
                         hyperparameters=dict(previous_manifest["hyperparameters"],optimizer_schedule=optimizer_mode,**settings))
         if round2:
             factors = training_factors(env)

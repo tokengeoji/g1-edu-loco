@@ -1,38 +1,29 @@
 <!-- Author: Codex (IIC) -->
 # G1 EDU 실기체 트러블슈팅
 
-[운영 가이드](README.md) · [텔레옵 키 안내](../../src/g1_teleop/README.md#b0-control) · [B0 시험 결과와 검증 한계](stair-policy.md) · [실기 인계 집계와 영상 대조](../experiments/2026-12-30-pc2/README.md)
+[실기 기록](README.md) · [정책별 검증 결과](stair-policy.md) · [인계 집계와 영상 대조](../experiments/2026-12-30-pc2/README.md)
 
-**인계 직후 힘이 빠졌다면 실기체에서 같은 동작을 반복하지 않는다.** 기체가 지지된 상태에서 기존 터미널 출력과 저장된 기록부터 확인한다. 이 문서의 진단 명령은 모터 명령을 보내지 않는다.
+인계 직후 지지가 사라진 사례는 기존 영상과 기록에서 먼저 확인한다. 같은 증상이라도 송신 전 실패, 송신 도중 중단, 보행 중 균형 상실은 서로 다른 시점에 발생한다.
 
 | 화면에 나온 메시지나 증상 | 먼저 확인할 항목 |
 |---|---|
-| [`s`를 눌러도 전환되지 않음](#selection) | GPU 버전, 소문자 키, 실제 FSM |
+| [`s`를 눌러도 전환되지 않음](#selection) | 제어기 버전, 실제 FSM |
 | [`인계 요청 수락` 뒤 `FSM 1000 미확인`](#ownership) | 요청 응답과 실제 제어권 확인을 구분 |
 | [전진 입력 없이 Enter 직후 무릎이 꺾이거나 힘이 빠짐](#support) | 첫 쓰기 여부와 무릎·발목 토크 변화 |
 | [`20 ms 이상` 또는 `송신 중단`](#timing) | 실패 단계, 송신 횟수와 최대 간격 |
 | [`첫 자세 차이` 또는 정책 시작 후 자세 이상](#joints) | 실행 버전, 관절 순서, 게인과 이전 동작 이력 |
 | [`USB 깊이 40 ms 초과`](#depth) | 깊이 수신 시각과 정책이 선택한 영상 시각 |
 | [전진하지 않음, 갑자기 802로 돌아옴](#return) | B0 송신 상태, 전진 입력 시각, 복귀 요청 유무 |
-| [PC2 재부팅 후 컨테이너가 켜짐](#docker) | Docker 재시작 정책과 컨테이너 시작 명령 |
 
 <a id="selection"></a>
 ## `s`를 눌러도 모드가 바뀌지 않는다
 
-- **버전 확인** — GPU 개발본은 시작 안내에 `WalkRun FSM 802에서 s`가 나온다. `FSM 501에서 s`나 `관절 위치 유지`가 표시되면 과거 버전이다. 추론과 송신을 분리한 버전에는 `추론 50 Hz / 송신 200 Hz 분리`도 표시된다. 이미 열었던 텔레옵은 실행 중에 새 코드로 바뀌지 않는다.
-- **키와 단계 확인** — 소문자 `s`는 내장 보행에 정지를 요청하고 B0를 준비한다. 대문자 `S`로는 선택할 수 없다. `준비 완료` 단계까지 B0의 모터 송신은 0회다. 준비 후 Enter를 받은 시점에 처음으로 제어권 인계를 요청한다.
-- **현재 모드 확인** — `FSM 802 요청 수락 · 현재 FSM=501`은 조회 시점에 여전히 501이었다는 뜻이다. 이 기체의 501은 내장 허리 3자유도 보행, 802는 WalkRun이다. `s`가 501에서 802로 자동 전환하지 않는다. [기체에서 확인한 모드](../teleop-802-501-comparison.md)
-
-**컨테이너 내부**에서 현재 FSM, `GetFsmMode`와 보행 서비스 상태만 읽는다. `GetFsmMode=0`은 서비스가 보고한 정적 상태다. 양발 지지와 실제 직립은 이 값으로 확인할 수 없다.
-
-```bash
-g1 teleop --status
-```
+기록에서 제어기와 모델 식별자, 실제 FSM, 인계 요청 여부를 찾는다. 12월 30일 시험의 U346과 31일 검산의 B12750은 같은 모드 이름으로 표시된다. [시작 모드와 관측 기록](stair-policy.md#walkrun)을 함께 본다.
 
 <a id="ownership"></a>
 ## 인계 요청은 수락됐는데 FSM 1000이 확인되지 않는다
 
-[Unitree 공식 예제 FAQ](https://github.com/unitreerobotics/unitree-app-templates/blob/7b3edef4fbd44ec872a906d7945877321f3aad5f/g1_mimic_demo/README.md#start-does-not-enter-user-control)는 시작 상태로 WALKRUN을 지정하고 인계 후 FSM 1000을 확인한다. 프로젝트는 [User Development Mode](https://support.unitree.com/home/en/G1_developer/high_motion_development)의 `SwitchToUserCtrl()`과 `rt/user_lowcmd`를 쓴다. 별도 디버그 모드 강제 진입이나 호스트 서비스 변경은 이 경로의 절차에 없다.
+[Unitree 공식 예제 FAQ](https://github.com/unitreerobotics/unitree-app-templates/blob/7b3edef4fbd44ec872a906d7945877321f3aad5f/g1_mimic_demo/README.md#start-does-not-enter-user-control)는 시작 상태로 WALKRUN을 지정하고 인계 후 FSM 1000을 확인한다.
 
 | 마지막으로 확인된 메시지 | 판단과 다음 확인 |
 |---|---|
@@ -58,15 +49,11 @@ g1 teleop --status
 <a id="trace"></a>
 ### 인계 기록 읽기
 
-분리 송신 버전은 인계 요청 시점부터의 기록과 직전 상태 일부를 메모리에 보관하고 모터 작업 프로세스가 종료할 때 `/workspace/runs/b0-handoff-*/handoff.json`에 저장한다. 인계가 확인되지 않으면 요청 시각만 남을 수 있다. 구버전, 강제 종료, 저장 오류라면 파일이 없을 수 있다. 원본 기록은 컨테이너 안에 보관한다.
+[기록기](../../evaluation/hardware/handoff_trace.py)는 송신 작업이 끝날 때 인계 정보를 `handoff.json`에 남긴다. 인계가 확인되지 않았으면 요청 시각만 남을 수 있고, 강제 종료나 저장 오류가 발생하면 파일이 없거나 비어 있을 수 있다.
 
 [한 단 모드](single-step.md) 도입 이후에는 인계 전 최대 60행과 인계 직후 200행에 이어 마지막 최대 600행(200 Hz에서 약 3초)을 남긴다. `clock_anchor`로 UTC를 추정한다. `command`와 `speed_m_s`는 처리 중인 입력이며 송신 성공은 `write_ns`로 구분한다. 한 단 모드에서 `step_phase`도 남긴다. `times.last_owner_ns`는 최근 FSM 1000 확인 시각이다. 작업 프로세스가 살아 있는 동안 텔레옵이 제어권 이탈을 관측해 전달한 경우에만 `exit_fsm`, `exit_observed_ns`가 남는다. 종료 후 FSM은 이 기록으로 알 수 없다. PD 초과 문구는 정책 목표와 속도 제한 후 송신 후보를 구분한다.
 
-**컨테이너 내부**에서 가장 최근에 저장한 인계 기록을 읽는다. 특정 기록을 보려면 같은 명령 뒤에 해당 기록 폴더 경로를 붙인다. 이 명령은 저장된 파일만 읽으며 모델, 카메라, DDS를 열지 않는다.
-
-```bash
-g1-stair --handoff
-```
+**저장 공백과 송신 중단을 구분한다.** 12월 30일 L7에는 시작 부근 260행과 종료 부근 600행이 남아 있다. 그 사이 31.83초 동안의 관절값은 복원할 수 없다. [실기 영상과 비교한 구간](../records.md)에서 양옆 시뮬레이터가 뒤늦게 나타나는 이유다.
 
 | 출력 | 해석 |
 |---|---|
@@ -82,7 +69,7 @@ g1-stair --handoff
 새 분리 송신 버전은 같은 폴더의 `policy.npz`에 카메라 수신 시각, 실제 18×32 Z16 입력과 단위, SDK 순서의 관절값, 몸통 IMU, 직전 목표, 속도와 경과 시간, 응답을 저장한다. 인계 요청 전 36개, 요청 후 처음 50개와 마지막 최대 3,000개 추론을 보관한다. 파일은 송신기가 닫힌 뒤 작성한다. 부하가 큰 원본 컬러 영상은 저장하지 않는다.
 
 - `target`은 B0 응답이다. 응답이 없으면 `reply_ns=-1`이고 목표는 결측이다. `eligible`은 응답 시점에 입력과 시간이 유효했다는 의미다. 실제 송신 횟수는 `writes`로 확인한다. 관절 검사와 속도 제한을 거친 실제 송신 목표는 `handoff.json`에 있다.
-- **컨테이너 내부**에서 `g1-stair --state /workspace/runs/<run>/policy.npz --backend cpu`로 재계산한다. `<run>`은 보관된 인계 폴더명으로 바꾼다. 송신하지 않은 응답도 정책 이력에 포함한다. `sequence`가 끊기면 36개 영상 이력과 초기 깊이 평균이 다시 확보된 구간만 비교한다. `compared`가 0이면 일치 여부를 판단할 수 없다. 이전 버전의 누락된 영상을 복원할 수는 없다.
+- 송신하지 않은 응답도 정책 이력에 포함한다. `sequence`가 끊기면 36개 영상 이력과 초기 깊이 평균을 확보한 구간만 비교한다. `compared`가 0이면 일치 여부를 판단할 수 없다.
 
 [기록 형식과 조회 코드](../../evaluation/hardware/handoff_trace.py) · [분리 송신 시험 결과](stair-policy.md#split)
 
@@ -102,24 +89,10 @@ g1-stair --handoff
 
 공식 WalkRun 예제의 [29축 설정](https://github.com/unitreerobotics/unitree-app-templates/blob/7b3edef4fbd44ec872a906d7945877321f3aad5f/g1_mimic_demo/deploy_template/config/config.yaml#L14-L21)을 [관절별 명령에 적용하는 코드](https://github.com/unitreerobotics/unitree-app-templates/blob/7b3edef4fbd44ec872a906d7945877321f3aad5f/g1_mimic_demo/deploy_template/include/FSM/State_Passive.h#L13-L20)와 [이 프로젝트의 송신 코드](../../src/g1_teleop/native/userctrl.cpp)를 함께 확인한다. 분리 송신 버전은 SDK 슬롯 0~28에서 명령의 `mode=1`을 설정하고 미사용 6개 슬롯은 0으로 둔다. 이 기체의 펌웨어가 해당 값을 처리하는 방식과 낙상의 인과관계는 미확인이다.
 
-**컨테이너 내부**에서 텔레옵 작업 종료 후 저장된 모델과 CUDA 실행, SDK 직렬화를 점검한다. 이 검사는 DDS 채널을 열지 않으며 실기 균형과 모터 응답은 검증하지 않는다.
-
-```bash
-g1-stair --check --backend cuda
-```
-
 <a id="depth"></a>
 ## 카메라 프레임은 늘어나는데 USB 깊이가 40 ms를 넘는다
 
-**컨테이너 내부**에서 D435i의 컬러와 깊이 수신을 따로 확인한다.
-
-```bash
-g1 camera status --wait 20
-```
-
-- **깊이 수신이 멈춤** — [USB 장치 매핑과 센서 확인](../../docker/gpu/README.md#camera-remap)에서 D435i와 다른 카메라를 구분한다. 컬러 수신만으로 깊이 수신을 판단하지 않는다.
-- **깊이 수신은 이어짐** — 누적 유효 프레임 수는 각 추론에 사용한 프레임의 지연을 알려주지 않는다. 정책은 수신 후 20~40 ms가 지난 영상을 선택한다. 분리 버전에서는 이 구간이 잠시 비어도 유효한 새 깊이가 도착했다면 해당 추론을 건너뛴다. 마지막 유효 깊이 수신 후 40 ms가 넘으면 `USB 깊이 수신 중단`이 표시될 수 있다. [센서 진단](stair-policy.md#diagnostics) 깊이가 전부 0인 프레임은 유효 시각을 갱신하지 않는다.
-- 내장 보행에는 D435i가 필요 없다. B0는 속도 0일 때도 깊이 입력을 사용한다. 카메라가 끊긴 상태의 자립 균형은 검증되지 않았다.
+먼저 [카메라 기록](../camera-check.md)에서 프레임 자체가 없었는지, 수신했지만 유효 깊이가 없었는지 구분한다. 정책은 수신 후 20~40 ms가 지난 영상을 선택한다. 새 유효 깊이가 있더라도 이 범위의 프레임이 없으면 해당 추론을 건너뛴다. 모든 픽셀이 0인 영상은 유효 수신 시각을 갱신하지 않는다. B0는 속도 0에서도 깊이를 입력받는다.
 
 <a id="return"></a>
 ## 전진하지 않거나 내장 보행으로 돌아왔다
@@ -127,15 +100,3 @@ g1 camera status --wait 20
 - `Move(7105) 수락`은 내장 보행 서비스의 응답이다. 실제 발걸음과 B0 실행 여부는 별도로 확인한다.
 - B0는 인계 후 속도 0으로 시작한다. 첫 쓰기 성공 후 받은 새 전진 입력만 유효하다. `첫 전진 거부`, 입력 만료, 정지 요청 여부를 확인한다. 속도 0 요청만으로 정지 거리를 알 수 없다.
 - `B0 미동작` 뒤 802가 조회됐다면 **내장 보행 복귀 요청 수락**이 앞에 있었는지 확인한다. [텔레옵](../../src/g1_teleop/control.py)은 송신 오류 때 자동으로 복귀 명령을 보내지 않는다. 이후 802가 확인돼도 복귀 원인과 실제 균형 회복은 불명이다.
-- B0가 종료되고 기체가 이미 내장 501 또는 802의 정적 상태라면 `b`는 상태를 조회하고 키 입력을 복구한다. B0가 제어 중일 때의 `b`는 복귀 선택이므로 [상태별 의미](../../src/g1_teleop/README.md#b0-control)를 구분한다. Ctrl+C로 송신을 끝내도 내장 제어 복귀가 보장되지는 않는다.
-
-<a id="docker"></a>
-## 컨테이너는 수동으로, 카메라는 자동으로 켜고 싶다
-
-**G1 호스트**에서 대상 이름, 역할, 재시작 정책과 시작 명령을 조회한다.
-
-```bash
-docker inspect -f '{{.Name}} {{index .Config.Labels "org.iic.g1.role"}} {{.HostConfig.RestartPolicy.Name}} {{json .Config.Cmd}}' jsj-g1-gpu-d435i
-```
-
-목표 설정은 역할 `operator-gpu`, 재시작 정책 `no`, 시작 명령 `["g1","camera","keep-alive"]`다. `unless-stopped`가 보이면 [운영 컨테이너 재시작 정책](../../docker/gpu/README.md#컨테이너-수동-시작과-카메라-자동-실행)을 확인한다. [Docker 재시작 정책 변경](https://docs.docker.com/reference/cli/docker/container/update/#update-a-containers-restart-policy---restart)은 이미 실행 중인 컨테이너를 중지하지 않는다. SSH나 `docker exec` 셸을 닫아도 컨테이너와 그 안의 카메라 발행기는 계속 실행된다.

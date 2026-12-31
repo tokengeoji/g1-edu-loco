@@ -43,7 +43,7 @@ def discover_type(participant):
 def main():
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, stop)
-    ChannelFactoryInitialize(0, "eth0")
+    ChannelFactoryInitialize(0, os.environ["G1_INTERFACE"])
     discovery = DomainParticipant(0)
     msg_type = discover_type(discovery)
     sub = ChannelSubscriber(TOPIC, msg_type)

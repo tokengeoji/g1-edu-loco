@@ -6,10 +6,13 @@ from io import BytesIO
 import ipaddress
 import json
 import queue
+import socket
 import threading
 import time
 from urllib.parse import urlsplit
 
+
+LOOPBACK = str(ipaddress.IPv4Address(socket.INADDR_LOOPBACK))
 
 PAGE = """<!doctype html>
 <html lang="ko">
@@ -165,7 +168,7 @@ class _ViewerHandler(BaseHTTPRequestHandler):
 class LiveView:
     """Camera work stays on the simulator thread; JPEG and HTTP use CPU threads."""
 
-    def __init__(self, *, bind="127.0.0.1", port=8765, width=1280, height=720, fps=10., run_id="",
+    def __init__(self, *, bind=LOOPBACK, port=8765, width=1280, height=720, fps=10., run_id="",
                  allow_nonlocal=False):
         address = ipaddress.IPv4Address(bind)
         if not address.is_loopback and not allow_nonlocal:
@@ -311,14 +314,13 @@ _RELAY_PATHS = frozenset(("/", "/status.json", "/live.mjpeg", "/frame.jpg"))
 
 def _pipe_to_container(port):
     """Relay one fixed viewer GET over SSH stdio into container loopback."""
-    import socket
     import sys
 
     path = sys.stdin.buffer.read(100).decode("ascii").strip()
     if path not in _RELAY_PATHS:
         raise ValueError("Unknown viewer route")
-    request = f"GET {path} HTTP/1.0\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n".encode()
-    with socket.create_connection(("127.0.0.1", port), timeout=15.) as connection:
+    request = f"GET {path} HTTP/1.0\r\nHost: {LOOPBACK}:{port}\r\nConnection: close\r\n\r\n".encode()
+    with socket.create_connection((LOOPBACK, port), timeout=15.) as connection:
         connection.sendall(request)
         while chunk := connection.recv(65536):
             sys.stdout.buffer.write(chunk)
@@ -371,8 +373,8 @@ def _serve_ssh_tunnel(args):
                     if tunnel.poll() is None:
                         tunnel.terminate()
 
-    with _LiveHTTPServer(("127.0.0.1", args.local_port), RelayHandler) as server:
-        print(f"Open http://127.0.0.1:{server.server_address[1]} on this computer.", flush=True)
+    with _LiveHTTPServer((LOOPBACK, args.local_port), RelayHandler) as server:
+        print(f"Local viewer ready on port {server.server_address[1]}.", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
@@ -384,8 +386,8 @@ def main():
 
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    tunnel = commands.add_parser("tunnel", help="Open the viewer from a computer with SSH access")
-    tunnel.add_argument("ssh_host", help="Existing SSH destination, e.g. user@server")
+    tunnel = commands.add_parser("tunnel", help="Relay the simulation viewer")
+    tunnel.add_argument("ssh_host", help="Configured destination")
     tunnel.add_argument("container", help="Name of the already-running Isaac container")
     tunnel.add_argument("--local-port", type=int, default=8765)
     tunnel.add_argument("--remote-port", type=int, default=8765)

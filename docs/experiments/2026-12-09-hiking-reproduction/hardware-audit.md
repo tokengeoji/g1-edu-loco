@@ -22,6 +22,6 @@
 
 ```bash
 d=docs/experiments/2026-12-09-hiking-reproduction
-docker exec -i -w /workspace jsj-g1-mujoco-official python3 - < "$d/inspect_hardware.py" > /tmp/hiking-hardware-check.json
+docker exec -i -w /workspace ${G1_MUJOCO_CONTAINER} python3 - < "$d/inspect_hardware.py" > /tmp/hiking-hardware-check.json
 cmp "$d/hardware-model.json" /tmp/hiking-hardware-check.json
 ```

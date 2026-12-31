@@ -186,7 +186,7 @@ class TerminalKeys:
     def read(self, data, repeat_key=None):
         if not data:
             return self.exit_key
-        # SSH may deliver several identical autorepeat arrows in one read.
+        # A terminal may deliver several identical autorepeat arrows in one read.
         if (self.state == "normal" and repeat_key and len(data) > 3 and
                 data[:2] in (b"\x1b[", b"\x1bO") and self.arrows.get(data[2]) == repeat_key and
                 data == data[:3] * (len(data) // 3)):
@@ -435,8 +435,8 @@ def main(argv=None):
     mujoco = os.environ.get("G1_TELEOP_TARGET") == "mujoco"
     interface = "lo" if mujoco else "eth0"
     parser = argparse.ArgumentParser(prog="g1 teleop",
-                                     description=("MuJoCo G1 키보드 조종 (컨테이너 내부 lo, DDS 도메인 0)" if mujoco else
-                                                  "실기체 G1 키보드 조종 (연구실 PC2 기본 eth0, DDS 도메인 0)"))
+                                     description=("MuJoCo G1 키보드 조종" if mujoco else
+                                                  "실기체 G1 키보드 조종"))
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--live", dest="operation", action="store_const", const="control", help=argparse.SUPPRESS)
     mode.add_argument("--status", dest="operation", action="store_const", const="status",
@@ -453,8 +453,8 @@ def main(argv=None):
                         help="선택 사항 · GPU B0를 실측 단높이(cm) 한 단 전용으로 제한. 기본 s에서 i 연속 / n → Enter 한 단")
     parser.add_argument("--stair-start", type=int, metavar="1..100",
                         help="계단 모드의 고정 출발 조건 번호 (기본 1)")
-    parser.add_argument("--interface", default=interface, metavar="NIC", help=f"G1 연결 인터페이스 (기본 {interface})")
-    parser.add_argument("--domain", type=int, default=0, help="보행 SDK DDS 도메인 ID (기본 0)")
+    parser.add_argument("--interface", default=interface, metavar="NIC", help="보행 SDK 인터페이스")
+    parser.add_argument("--domain", type=int, default=0, help="보행 SDK DDS 도메인 ID")
     parser.add_argument("--service", choices=("auto", "sport"), default="auto",
                         help="공식 G1 LocoClient 서비스 sport (기본 auto와 동일). 구형 loco는 지원하지 않습니다.")
     parser.add_argument("--run-fsm", type=int, choices=RUN_IDS,

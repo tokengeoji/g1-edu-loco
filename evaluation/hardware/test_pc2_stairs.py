@@ -576,7 +576,7 @@ class StandaloneCapture(unittest.TestCase):
                 patch.object(pc, "static_snapshot") as snapshot, \
                 patch.object(pc.stair_sensors, "capture") as capture:
             with self.assertRaisesRegex(OSError, "crc_aarch64"):
-                pc.capture_only("eth0", 0)
+                pc.capture_only("test-interface", 0)
             snapshot.assert_not_called()
             capture.assert_not_called()
 

@@ -52,6 +52,6 @@ MuJoCo 3.2.3에서 G1 EDU 29축과 기하학적 스테레오 깊이 모델로 **
 
 ## 재현 조건
 
-- 같은 `jsj-g1-mujoco-official` 컨테이너에서 Ubuntu 20.04, Python 3.8.10, MuJoCo 3.2.3, Python ONNX Runtime 1.17.3으로 실행했다. Unitree 공개 G1 29축 모델에 논문 저자의 `parkour_onboard_preview_stair` 가중치를 적용했다. 몸통 각속도와 중력은 몸통 링크 축으로 계산한다. 모델의 관성 주축이 회전해 있을 때도 두 관측의 기준축이 일치하는지 시험했다. [Unitree 로봇 모델](https://github.com/unitreerobotics/unitree_mujoco/tree/1eb6642e3f3fdfb7fb13a9794fd6a2dd93ea0e7d/unitree_robots/g1) · [관측 회귀시험](../../../simulation/policy/test_rollout.py)
+- 같은 `${G1_MUJOCO_CONTAINER}` 컨테이너에서 Ubuntu 20.04, Python 3.8.10, MuJoCo 3.2.3, Python ONNX Runtime 1.17.3으로 실행했다. Unitree 공개 G1 29축 모델에 논문 저자의 `parkour_onboard_preview_stair` 가중치를 적용했다. 몸통 각속도와 중력은 몸통 링크 축으로 계산한다. 모델의 관성 주축이 회전해 있을 때도 두 관측의 기준축이 일치하는지 시험했다. [Unitree 로봇 모델](https://github.com/unitreerobotics/unitree_mujoco/tree/1eb6642e3f3fdfb7fb13a9794fd6a2dd93ea0e7d/unitree_robots/g1) · [관측 회귀시험](../../../simulation/policy/test_rollout.py)
 - 깊이 인코더·actor·배포 YAML의 SHA-256을 확인했다. 물리는 2 ms, 정책 추론은 20 ms 간격이다. 제어 입력으로 지형의 설계 치수나 미래의 발 접촉을 제공하지 않는다. 연구실 이식 환경은 Unitree 모델의 발 충돌 형상과 MuJoCo의 접촉 계산을 사용한다. 시험 결과만으로 15 cm 실패의 원인을 하나로 특정할 수 없다. [학습 데이터·관측·실기 실험 논문](https://arxiv.org/abs/2601.07718) · [배포 파일 검증](../../../simulation/policy/prepare.py)
 - PC의 `~/g1-edu-loco-sim/runs/stair-policy/20261207-sensor-limited-stairs/<run_id>/`에 조건별 궤적, 관절 상태, 깊이 입력과 원본 `result.json`이 있다. CSV의 `run_id`로 같은 실행을 찾을 수 있다. 새 실행에서는 터미널 첫 줄에 저장 경로가 표시된다.

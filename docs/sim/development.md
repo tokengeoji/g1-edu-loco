@@ -1,7 +1,7 @@
 <!-- Author: Codex (IIC) -->
 # MuJoCo에서 G1 장면과 내 제어 코드 개발하기
 
-**Ubuntu 터미널**에서 `docker exec -it jsj-g1-mujoco-official bash`로 작업 셸에 들어간다. 아래 셸 명령은 모두 컨테이너 안에서 실행한다. 호스트 편집기에서 연 `~/g1-edu-loco-sim`은 컨테이너의 `/workspace`에 연결돼 있다.
+아래 예제는 로컬 MuJoCo 시뮬레이션 환경의 작업 디렉터리 `/workspace`를 기준으로 한다.
 
 <a id="edu29"></a>
 
@@ -34,7 +34,7 @@ print("RGB 영상", frame / "rgb.png")
 PY
 ```
 
-캡처 폴더는 호스트의 `~/g1-edu-loco-sim/runs/g1-unitree-29/captures/` 아래에 생긴다.
+캡처는 `runs/g1-unitree-29/captures/`에 저장된다.
 
 | 파일 | 분석할 값 |
 | --- | --- |

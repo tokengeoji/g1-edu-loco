@@ -17,7 +17,7 @@ port=$((10#$port))
 self_test=false
 if [[ ${1:-} == --self-test ]]; then self_test=true; shift; fi
 if [[ $self_test == false && ! -t 1 ]]; then
-  echo '실행 중인 컨테이너의 대화형 셸에서 g1 camera rviz를 실행하세요. PC2 호스트에서는 docker exec -it jsj-g1-tools g1 camera rviz를 사용하세요.' >&2
+  echo 'RViz를 보려면 대화형 터미널이 필요합니다.' >&2
   exit 2
 fi
 state=$(mktemp -d)

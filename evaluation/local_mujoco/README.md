@@ -61,7 +61,7 @@ GPU 1 Mix U75는 랜덤 상행 38/45, 하행 6/18을 완주했습니다. Rand-Br
 
 아래 명령은 **로컬 Linux 시뮬레이션 PC 호스트**의 저장소 루트에서 시작합니다. 평가 폴더는 `evaluation/local_mujoco`입니다. 실행 시 생성되는 `results/` 작업 파일과 이번 날짜별 기록을 구분하세요.
 
-1. NVIDIA GPU, Docker와 NVIDIA Container Toolkit, MuJoCo 3.2.3 및 G1 XML을 갖춘 기존 `jsj-g1-mujoco-official` 컨테이너가 필요합니다. [Sim 실행 환경](../../docs/sim/README.md#sim-versions)을 참조하세요.
+1. NVIDIA GPU, Docker와 NVIDIA Container Toolkit, MuJoCo 3.2.3 및 G1 XML을 갖춘 평가용 컨테이너가 필요합니다. [Sim 실행 환경](../../docs/sim/README.md#sim-versions)을 참조하세요.
 2. 호스트에서 Python 3.10, NumPy, MuJoCo 3.2.3의 EGL 렌더링, Pillow, Noto Sans CJK, DejaVu Sans Mono, H.264 인코딩을 지원하는 ffmpeg가 필요합니다. 변환에는 PyTorch 2.4.1, ONNX 1.17.0, ONNX Runtime 1.19.2를 사용했습니다.
 3. 직접 확보한 업데이트 100 체크포인트를 평가 폴더 속 `checkpoints/gpu0_u100.pt`와 `checkpoints/gpu1_u100.pt`에 놓으세요. [해시와 검증 결과](results/2026-12-16-u100/model_checks.json)를 대조하세요. 모델 가중치, 원본 체크포인트와 시뮬레이션 로그는 배포하지 않습니다.
 4. 초기 설치에는 여유 공간 25 GB 이상과 로컬 X11 연결을 확인하세요. `setup_isaac_local.sh`는 NVIDIA 이미지 이용 약관에 동의한 환경을 전제로 하며 `xhost +local:docker`를 적용합니다. G1 USD와 학습 저장소를 준비하고 학습 저장소의 `prepare.sh`를 컨테이너에서 실행합니다.
@@ -85,7 +85,6 @@ MuJoCo 단계에서 에피소드별 장면과 물리 기록을 생성합니다. 
 **시뮬레이션 PC 호스트에서 확인**
 
 ```bash
-docker exec jsj-g1-isaaclab-local bash -c 'cat /isaac-sim/VERSION; echo; cat /workspace/isaaclab/VERSION; git -C /workspace/g1-edu-loco rev-parse HEAD'
 python3 tests/verify_isaac.py
 python3 tests/verify_isaac_gallery.py
 ```
@@ -94,7 +93,7 @@ python3 tests/verify_isaac_gallery.py
 
 # G1 로컬 MuJoCo 계단 RL 정책 비교 평가 환경 (`evaluation/local_mujoco`)
 
-로컬 개발 PC의 기존 MuJoCo 컨테이너(`jsj-g1-mujoco-official`)와 기존 파이프라인(`rollout.py`, `episode_trace.py`, `check_episode.py`, `check_continuous.py`, PPO94의 `run_mujoco.py` · `render_replay.py`)을 재사용·일반화해 여러 G1 계단 RL ONNX 정책(`ppo50`, `gpu0_best`, `gpu1_latest` 등)을 동일 물리 조건으로 비교 평가합니다. (로컬 작업 복사본 경로: `~/g1-local-eval/`)
+로컬 개발 PC의 기존 MuJoCo 컨테이너와 기존 파이프라인(`rollout.py`, `episode_trace.py`, `check_episode.py`, `check_continuous.py`, PPO94의 `run_mujoco.py` · `render_replay.py`)을 재사용·일반화해 여러 G1 계단 RL ONNX 정책(`ppo50`, `gpu0_best`, `gpu1_latest` 등)을 동일 물리 조건으로 비교 평가합니다. (로컬 작업 복사본 경로: `~/g1-local-eval/`)
 
 ## 1. 공통 고정 평가 조건
 

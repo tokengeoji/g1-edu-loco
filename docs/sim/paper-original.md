@@ -8,17 +8,16 @@
 | 논문 페이지에서 받은 계단 정책으로 연구실 G1 시뮬레이션을 구동하면 어떻게 되는가 | InstinctLab 원본 `onnxer.py` + `parkour_onboard_preview_stair`의 `0-depth_encoder.onnx`, `actor.onnx` | 5 cm 4단을 5.10초에 올랐다. 255회 × 29축에서 연구실 추론 경로와 원본 행동 출력의 최대 절대차는 0이었다. [이번 실행 JSON](../experiments/2026-12-07-paper-original/onnx-check.json) |
 | 저자가 제공한 MuJoCo 환경에서 정책을 재생하면 어떻게 되는가 | InstinctMJ의 `Instinct-Parkour-Target-Amp-G1-Play-v0` + 저자가 해당 환경용으로 공개한 `model_57000.pt` | 체크포인트를 불러와 첫 행동을 계산했다. 왼쪽 무릎의 지연된 목표각 변화가 연구실 한계를 넘어 0.000초에 중단됐다. [명령·초기 상태·환경 기록](../experiments/2026-12-07-paper-original/native-play.json) |
 | 연구실 G1 EDU 관절·센서 한계 안에서 지정한 계단을 올랐는가 | 연구실 MuJoCo 실행기 `g1 stairs run` + 논문의 Stair ONNX | 5 cm 4단 5.10초 상단 도달, 나머지 17개 조건은 관절 한계에서 정지. [계단 높이별 결과·접촉 시각·그림](../experiments/2026-12-07-stair-policy/README.md) |
-| 연구실의 실제 G1에서 무엇을 할 수 있는가 | PC2의 `g1 teleop`으로 내장 보행기를 조종하고 D435i 영상과 관절 상태를 수집한다. | 실제 PC2에 이 연구 정책을 배포한 계단 시험은 아직 없다. [실기체 조작 순서](../real/README.md) |
+| 실제 계단 시험 | 실측 자세와 목표 송신 이력이 일부 남아 있다. | [실기 시도 및 기록 공백](../experiments/2026-12-30-pc2/README.md)을 참조한다. |
 
 ## 저자 MuJoCo 프로그램 재생
 
 저자의 재생 명령은 `instinct-play`다. 이 PC에서는 저장소에서 사용하던 저자 리비전 `6edbc19`를 고정했다. Play는 여러 지형이 섞인 4×10 격자를 생성한다. 지형 생성과 시작 위치는 원본 코드를 사용하므로, 재생 시간만으로 특정 계단의 완주를 판정할 수 없다. [저자 실행 안내](https://github.com/project-instinct/InstinctMJ/blob/6edbc19d4e386ba42ec8a0f8c705ec4a2f983ffb/README.md#quick-start) · [원본 재생 코드](https://github.com/project-instinct/InstinctMJ/blob/6edbc19d4e386ba42ec8a0f8c705ec4a2f983ffb/src/instinct_mj/scripts/instinct_rl/play.py) · [저자 체크포인트·참조 동작 폴더](https://drive.google.com/drive/folders/1B2AP5MEC5hDF7w5ws9oIiRKStL_gRxhE)
 
-**Ubuntu 시뮬레이션 PC · 저장소 루트 / 최초 1회**. NVIDIA GPU가 있는 개발 PC에서 실행한다. 체크포인트·설정·참조 동작 5개의 해시를 검증한다. Docker 이미지는 저자의 소스 리비전과 의존성 잠금 파일을 사용한다. 데이터는 저자 코드가 찾는 경로에 연결한다. 이번 실행 환경은 RTX 3080 12 GB, Python 3.11.18, MuJoCo·MuJoCo Warp 3.11.0, mjlab 1.6.0, PyTorch 2.10.0이다. [시뮬레이션 환경표](README.md#sim-versions)
+**Ubuntu 시뮬레이션 PC · 저장소 루트 / 최초 1회**. NVIDIA GPU가 있는 개발 PC에서 실행한다. 체크포인트·설정·참조 동작 5개의 해시를 검증한다. [이미지 정의](../../simulation/policy/upstream/Dockerfile)는 저자의 코드와 의존성 잠금 파일을 고정한다. [재생 스크립트](../../simulation/policy/upstream/play.sh)가 지정한 이미지가 필요하다. 데이터는 저자 코드가 찾는 경로에 연결한다. 이번 실행 환경은 RTX 3080 12 GB, Python 3.11.18, MuJoCo·MuJoCo Warp 3.11.0, mjlab 1.6.0, PyTorch 2.10.0이다. [시뮬레이션 환경표](README.md#sim-versions)
 
 ```bash
 python3 simulation/policy/upstream/fetch.py runs/instinctmj-author/assets/parkour
-docker build -t g1-jsj:instinctmj-6edbc19 simulation/policy/upstream
 ```
 
 **같은 Ubuntu 터미널 · 저자 체크포인트로 재생**. 원본 Play의 환경 하나를 최대 300 제어 스텝(6초) 동안 실행한다. 매 5 ms 물리 스텝 직전에 별도 관측기가 29축의 목표각·변화율·목표 각속도와 토크를 검사한다. 물리 스텝 전후에는 계산된 관절각·각속도·구동 토크도 검사한다. 한계를 처음 벗어난 명령이나 상태에서 실행을 끝내고 마지막 허용 상태와 거부 사유를 저장한다. 저자의 정책 출력·물리 설정은 그대로 사용한다. 이미지와 모델은 재사용하고 임시 컨테이너는 실행이 끝나면 제거된다.
@@ -62,12 +61,12 @@ docker build -t g1-jsj:instinctmj-6edbc19 simulation/policy/upstream
 
 논문의 ZIP에는 Stair·Stand 각각의 ONNX 두 개와 설정, 참조 모션이 있다. 위에서 쓰는 InstinctMJ 전용 체크포인트는 다른 배포 폴더에 있다. 논문의 Isaac 재생 스크립트에서 문서화한 `--load_run` 절차는 먼저 학습 체크포인트를 읽는다. 아래 명령은 **연구실 MuJoCo**에서 센서 관측을 만들고, 저자의 ONNX 추론 함수가 낸 행동으로 해당 시뮬레이션의 G1을 움직인다. [논문 ZIP](https://drive.google.com/file/d/10tQylYHdKLVDVnmVHrygLB70neHnPdoF/view) · [Isaac 재생 코드](https://github.com/project-instinct/InstinctLab/blob/de6b92f01eb155d51f30e8ed1ea7aecd2eb1f057/source/instinctlab/instinctlab/tasks/parkour/scripts/play.py#L150-L180)
 
-**Ubuntu 시뮬레이션 PC · 저장소 루트**에서 기존 `jsj-g1-mujoco-official` 컨테이너와 [계단 가중치](README.md#install)를 준비한 뒤 실행한다.
+**로컬 MuJoCo 시뮬레이션 환경**에서 [공개 가중치](../../simulation/policy/README.md)와 원본 로더를 비교한다.
 
 ```bash
 mkdir -p runs/instinctlab-original
 curl -fL https://raw.githubusercontent.com/project-instinct/InstinctLab/de6b92f01eb155d51f30e8ed1ea7aecd2eb1f057/source/instinctlab/instinctlab/tasks/parkour/scripts/onnxer.py -o runs/instinctlab-original/onnxer.py
-docker exec jsj-g1-mujoco-official python /workspace/simulation/policy/upstream/check_paper_onnx.py /workspace/runs/instinctlab-original/onnxer.py
+python simulation/policy/upstream/check_paper_onnx.py runs/instinctlab-original/onnxer.py
 ```
 
 검증기는 원본 로더와 가중치의 SHA-256을 확인하고, 같은 관측을 받은 두 경로의 행동을 관절 목표로 변환하기 전에 비교한다. 원본 출력을 받은 연구실 제어기는 5.10초 동안 **축별 목표각 93회, 목표각 변화율 10회**를 제한했다. 각 2 ms 스텝에서 실제 시뮬레이션 관절각·각속도·토크는 한계 이내였다. 양발의 단별 첫 접촉 시각, 상단 도달 시각, 몸통 끝 위치까지 기존 기록과 일치했다. [이번 실행의 제한 횟수·접촉·판정](../experiments/2026-12-07-paper-original/onnx-check.json) · [실행 코드](../../simulation/policy/upstream/check_paper_onnx.py) · [깊이 입력·발 접촉 화면](../experiments/2026-12-07-stair-policy/README.md)

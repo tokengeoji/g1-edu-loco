@@ -155,7 +155,7 @@ def main(argv=None, *, simulated_ros=False):
         return remote.main(argv[1:])
     parser = argparse.ArgumentParser(prog="g1 camera", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("remote", help="stream ROS camera images over an SSH tunnel or view them on a development PC")
+    commands.add_parser("remote", help="relay or view read-only ROS camera images")
     commands.add_parser("keep-alive", help="keep the D435i open and retry after stream interruptions")
     commands.add_parser("setup", help="start the D435i once, or check the running camera")
     status = commands.add_parser("status", help="check fresh color and depth from the container camera service")

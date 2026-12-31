@@ -1,46 +1,11 @@
 <!-- Author: Codex (IIC) -->
 # 별도 학습 환경 · Isaac Gym에서 G1 학습·재생하기
 
-일상적인 시뮬레이션 실행은 [Sim · 공식 MuJoCo 시작 가이드](../../docs/sim/README.md)를 따른다. 이 문서의 `compose.isaacgym.yaml`은 이전 학습 로그를 열거나 새 정책을 학습할 때 선택한다.
+[G1 EDU 계단 시뮬레이션](../../docs/sim/README.md)과 구분해 두어야 할 과거 평지 기반 실험이다.
 
 이 컨테이너는 NVIDIA Isaac Gym Preview 4에서 Unitree의 `--task=g1`을 실행한다. 제조사가 등록한 G1 과제는 **평지에서 다리 12개 관절로 속도 명령을 추종**한다. 좌우 다리는 각각 엉덩이 피치·롤·요, 무릎, 발목 피치·롤로 구성된다. 이 과제의 URDF에서는 허리 요가 고정 조인트이며 허리 롤·피치는 독립 자유도로 존재하지 않는다. 같은 저장소에 있는 29자유도 URDF는 이 과제가 선택하는 모델과 별개의 자산이다. [Unitree 소개](https://support.unitree.com/home/en/rl_gym/intro) · [공식 과제 설정](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/legged_gym/envs/g1/g1_config.py) · [12축 모델의 허리](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/resources/robots/g1_description/g1_12dof.urdf#L429-L450)
 
-원본 Gym은 환경마다 목표 전후·좌우 속도와 방향을 뽑고, 현재 방향과의 오차에서 목표 회전속도를 계산한다. 기본 명령 갱신 간격은 10초이고 에피소드를 초기화할 때도 다시 뽑는다. 키를 누르지 않아도 움직일 수 있다. **501·502 FSM, 키보드 보행 텔레옵, DDS 도메인은 실기체 운용에 해당한다.** 실제 G1 EDU에서 내장 보행기를 조종할 때는 PC2 컨테이너의 `g1 teleop`을 사용한다. [목표 명령 생성 코드](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/legged_gym/envs/base/legged_robot.py#L280-L306) · [실기체 사용법](../../src/g1_teleop/README.md)
-
-## 설치와 시작
-
-시뮬레이션 PC는 x86-64 Ubuntu, NVIDIA GPU·드라이버, Docker Engine과 Compose, NVIDIA Container Toolkit의 CDI 장치 `nvidia.com/gpu=0`을 사용한다. GUI 재생에는 사용자가 접근할 수 있는 X11 디스플레이가 필요하다. NVIDIA에서 Preview 4 패키지를 받아 다음 위치에 둔다. Docker가 패키지를 풀고 시스템 Python에 설치하므로 컨테이너 안에서 Conda나 venv를 생성할 단계는 없다. [NVIDIA 다운로드](https://developer.nvidia.com/isaac-gym/download) · [Unitree 설치 안내](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/doc/setup_en.md) · [GPU 장치 설정](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/cdi-support.html)
-
-**Ubuntu 시뮬레이션 PC · 처음 설치할 때**
-
-```bash
-git clone --branch dev https://github.com/tokengeoji/g1-edu-loco.git ~/g1-edu-loco-sim
-cd ~/g1-edu-loco-sim
-mkdir -p simulation/vendor/isaacgym-sdk
-cp ~/Downloads/IsaacGym_Preview_4_Package.tar.gz simulation/vendor/isaacgym-sdk/
-docker compose -f compose.isaacgym.yaml up -d --build
-```
-
-**Ubuntu 시뮬레이션 PC · 이전 버전에서 공식 구성으로 업데이트할 때**
-
-이전 컨테이너에서 진행 중인 실험을 끝낸 뒤 아래 명령을 실행한다. 빌드에는 처음 설치할 때와 같은 NVIDIA 패키지가 필요하다.
-
-```bash
-cd ~/g1-edu-loco-sim
-git switch dev
-git pull --ff-only origin jsj
-docker compose -f compose.isaacgym.yaml up -d --build isaacgym
-```
-
-**Ubuntu 시뮬레이션 PC · 공식 구성이 이미 설치되어 있을 때 셸 열기**
-
-```bash
-cd ~/g1-edu-loco-sim
-docker compose -f compose.isaacgym.yaml up -d
-docker compose -f compose.isaacgym.yaml exec isaacgym bash
-```
-
-이 셸의 시작 경로는 `/opt/unitree_rl_gym`이다. 컨테이너 시작만으로 GPU 학습이나 뷰어가 자동 실행되지는 않는다. 시뮬레이션 컨테이너는 `network_mode: none`으로 동작한다. 학습 결과는 Docker 볼륨 `jsj-g1-isaacgym_logs`에 저장되어 컨테이너를 다시 만들어도 사용할 수 있다. [Compose 설정](../../compose.isaacgym.yaml) · [이미지 구성](docker/Dockerfile)
+원본 Gym은 환경마다 목표 전후·좌우 속도와 방향을 뽑고, 현재 방향과의 오차에서 목표 회전속도를 계산한다. 기본 명령 갱신 간격은 10초이고 에피소드를 초기화할 때도 다시 뽑는다. [목표 명령 생성 코드](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/legged_gym/envs/base/legged_robot.py#L280-L306)
 
 ## 학습과 재생
 
@@ -60,16 +25,6 @@ python legged_gym/scripts/play.py --task=g1
 ```
 
 재생은 기본적으로 최대 100개 환경을 열어 저장된 정책을 평가한다. 로봇 한 대만 보려면 `--num_envs=1`, 특정 실행을 선택하려면 `--load_run <실행 디렉터리 이름> --checkpoint <반복 번호>`를 붙인다. 재생할 때 G1의 배포용 정책도 `logs/g1/exported/policies/policy_lstm_1.pt`로 내보낸다. [공식 Play 코드](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/legged_gym/scripts/play.py) · [공식 실행 인자](https://github.com/unitreerobotics/unitree_rl_gym/blob/276801e46c5d433564f24658bac64f254b7d2d4b/legged_gym/utils/helpers.py#L97-L137)
-
-**Ubuntu 시뮬레이션 PC · 체크포인트를 창 없이 백그라운드 재생**
-
-```bash
-cd ~/g1-edu-loco-sim
-docker compose -f compose.isaacgym.yaml exec -d isaacgym python legged_gym/scripts/play.py --task=g1 --headless
-docker compose -f compose.isaacgym.yaml top isaacgym
-```
-
-공식 `play.py`는 정해진 스텝 수만 재생하고 종료한다. 셸에서 실행한 학습·재생은 `Ctrl+C`로 끝낸다. 컨테이너와 그 안에서 실행 중인 프로세스를 모두 중지하려면 **시뮬레이션 PC**에서 `docker compose -f compose.isaacgym.yaml stop isaacgym`을 실행한다.
 
 ### 설치 직후 빠르게 실행 확인하기
 

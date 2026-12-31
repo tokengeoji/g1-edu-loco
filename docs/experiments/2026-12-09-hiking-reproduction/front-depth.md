@@ -20,9 +20,9 @@
 
 ## 원자료와 재현
 
-개발 PC 원자료는 `/home/jsj/g1-hiking-verification/runs/front-1209/<M0 run ID>/<initial|approach|last_accepted>/`에 있다. 각 폴더에 depth_m.npy, 광학 파라미터·시각의 frame.json, 실측 패치·경계 증거 surfaces.json, 가시성 마스크·평가 정답을 분리한 height_map.npz가 있다. [원자료 SHA-256](front-sha256.txt)
+개발 PC 원자료는 `$HOME/g1-hiking-verification/runs/front-1209/<M0 run ID>/<initial|approach|last_accepted>/`에 있다. 각 폴더에 depth_m.npy, 광학 파라미터·시각의 frame.json, 실측 패치·경계 증거 surfaces.json, 가시성 마스크·평가 정답을 분리한 height_map.npz가 있다. [원자료 SHA-256](front-sha256.txt)
 
-SIM 렌더 컨테이너 `jsj-g1-mujoco-official`, `/tmp/hiking-front-1209` 셸에서 실행했다. 입력 폴더마다 M0 해당 실행의 manifest.json, terrain.json, physics_steps.npz가 필요하다. 데이터 처리 경로는 이번 브랜치의 코드와 해시가 일치했다.
+SIM 렌더 컨테이너 `${G1_MUJOCO_CONTAINER}`, `/tmp/hiking-front-1209` 셸에서 실행했다. 입력 폴더마다 M0 해당 실행의 manifest.json, terrain.json, physics_steps.npz가 필요하다. 데이터 처리 경로는 이번 브랜치의 코드와 해시가 일치했다.
 
 ```bash
 OPENBLAS_NUM_THREADS=1 python docs/experiments/2026-12-09-hiking-reproduction/measure_front.py \

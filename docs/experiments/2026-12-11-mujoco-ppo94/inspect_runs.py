@@ -9,7 +9,7 @@ import sys
 
 import numpy as np
 
-SOURCE = Path(os.environ.get("G1_SIM_REPO", "/home/jsj/g1-hiking-verification"))
+SOURCE = Path(os.environ.get("G1_SIM_REPO", Path(__file__).resolve().parents[3]))
 sys.path.insert(0, str(SOURCE))
 from simulation.policy.check_continuous import level_times
 from simulation.policy.check_episode import validate

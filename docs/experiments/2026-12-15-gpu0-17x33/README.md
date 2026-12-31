@@ -1,7 +1,7 @@
 <!-- Author: Codex -->
 # GPU 0 고정 4단 PPO 검증 기록
 
-2026-12-15 UTC에 A6000 컨테이너 `jsj-g1-stair-a6000-0`에서 실행했다. GPU 0 한 장(PCI `00000000:19:00.0`, 드라이버 580.178.04, 49,140 MiB)과 최초 고정 UUID가 일치했다. 실험은 Isaac Lab 시뮬레이션에 한정했다. 실기체의 안전성이나 보행 성능은 확인하지 않았다.
+2026-12-15 UTC에 A6000 컨테이너 `GPU 0`에서 실행했다. GPU 0 한 장(PCI `00000000:19:00.0`, 드라이버 580.178.04, 49,140 MiB)과 최초 고정 UUID가 일치했다. 실험은 Isaac Lab 시뮬레이션에 한정했다. 실기체의 안전성이나 보행 성능은 확인하지 않았다.
 
 [실행 명령과 보상 정의](../../../simulation/isaaclab/README.md#sequential-stair-ppo) · [검증 수치와 기준선](validation.json) · [학습 소스](https://github.com/tokengeoji/g1-edu-loco/tree/83f19fbe9819da7adccdcfd973271cbb83edef84/simulation/isaaclab)
 

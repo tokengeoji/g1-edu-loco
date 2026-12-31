@@ -34,7 +34,7 @@ Isaac 고정 정책의 75개 조건에서 첫 계단 접촉 바로 전 2 ms의 �
 
 ## 지정 Sim PC 재현
 
-지정 Sim PC의 `jsj` 체크아웃과 기존 MuJoCo 3.2.3 환경을 사용한다. PPO 210의 비공개 체크포인트 이름은 `g1-official-stair-ppo-0210-seq-210.pt`이며 크기는 18,612,297 바이트다. 아래 환경 변수의 값은 해당 PC의 체크포인트 파일 및 Unitree RL Lab 체크아웃 경로다. 실행 기록에는 두 정책의 출처, 체크포인트와 소스 해시, 시작 자세, 전환 시각과 전후 상태 해시, 실패 시점과 원인을 남긴다. [체크포인트 검증 영수증](../2026-12-11-official-stair-finetune/plateau-0205/periodic-backup-0210.json)
+지정 Sim PC의 기존 체크아웃과 기존 MuJoCo 3.2.3 환경을 사용한다. PPO 210의 비공개 체크포인트 이름은 `g1-official-stair-ppo-0210-seq-210.pt`이며 크기는 18,612,297 바이트다. 아래 환경 변수의 값은 해당 PC의 체크포인트 파일 및 Unitree RL Lab 체크아웃 경로다. 실행 기록에는 두 정책의 출처, 체크포인트와 소스 해시, 시작 자세, 전환 시각과 전후 상태 해시, 실패 시점과 원인을 남긴다. [체크포인트 검증 영수증](../2026-12-11-official-stair-finetune/plateau-0205/periodic-backup-0210.json)
 
 **지정 Sim PC의 시뮬레이션 환경 · 저장소 루트**
 

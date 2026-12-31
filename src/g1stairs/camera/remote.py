@@ -1,5 +1,5 @@
 # Author: Codex (IIC)
-"""Watch G1 ROS images and receive a read-only ROS stream over a wired SSH tunnel."""
+"""Read-only relay and viewer for G1 camera images and telemetry."""
 import argparse
 from collections import deque
 from contextlib import closing
@@ -46,7 +46,7 @@ def message_types():
 def read_exact(stream, size):
     data = stream.read(size)
     if len(data) != size:
-        raise EOFError("Relay or SSH tunnel closed before the next complete message.")
+        raise EOFError("Relay closed before the next complete message.")
     return data
 
 
@@ -118,7 +118,7 @@ def serve(ros, node, args):
         listener.bind((LOOPBACK, args.port))
         listener.listen(1)
         listener.settimeout(0.5)
-        print(f"G1 read-only relay on {LOOPBACK}:{args.port}; waiting for SSH forwarding.", flush=True)
+        print("G1 read-only relay ready.", flush=True)
         while ros.ok():
             try:
                 peer, _ = listener.accept()
@@ -274,7 +274,7 @@ def tty_view(ros, node, args):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="g1 camera remote", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    server = commands.add_parser("serve", help="PC2: send selected ROS topics over the local SSH endpoint")
+    server = commands.add_parser("serve", help="relay selected ROS topics locally")
     client = commands.add_parser("receive", help="Windows container: publish received samples on /g1_remote")
     terminal = commands.add_parser("tty", help="Render actual ROS Image pixels as terminal grayscale")
     for cmd in (server, client):

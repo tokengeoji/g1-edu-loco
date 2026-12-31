@@ -1,13 +1,13 @@
 <!-- Author: ChatGPT (IIC, 2026-12-09) -->
 # Hiking in the Wild — 학습 전 SIM 검증 TODO / Agent 실행 계약
 
-검토 기준: jsj 커밋 ac0482e83f2c6d48833bf92d028d11b842b11dcb, 2026-12-07 실험 기록. 2026-12-09 실행 증거와 12월 9~10일 후속 수집본을 아래에 연결했다. 완료 표시는 검증한 범위에 적용한다.
+검토 기준: 커밋 ac0482e83f2c6d48833bf92d028d11b842b11dcb, 2026-12-07 실험 기록. 2026-12-09 실행 증거와 12월 9~10일 후속 수집본을 아래에 연결했다. 완료 표시는 검증한 범위에 적용한다.
 
 ## 0. 연구 목적과 절대 규칙
 
 기존 공개 정책 재현(A0~A6)의 측정 대상은 계단 상승이다. 후속 학습은 사용자 요청에 따라 G1 EDU 29축, 기본 D435i와 신체 상태로 정면 상승·하강을 함께 수행하는 보행을 목표로 한다. 단일 정책과 방향별 전문 정책·전환기 구성을 같은 조건에서 비교한다. 정면 진행, 좌우 교대 보행, 팔·허리 사용, 손 제어 제외. MID360/LiDAR, SLAM, 센서 융합, 독립 평지·경사 재학습은 범위 밖이다.
 
-- [AGENTS.md](../../AGENTS.md)를 우선 준수한다. 현 단계는 **SIM 전용**이다. PC2 SSH/ROS/DDS 접속, 실제 로봇 센서 신규 수집, 모터 제어, 펌웨어·호스트 변경 금지. 기존 실측 기록은 읽기만 한다. 자체 계단 정책의 Isaac Lab → MuJoCo Sim-to-Sim 합격 및 사용자 승인 후에만 REAL 단계를 별도로 시작한다.
+- [AGENTS.md](../../AGENTS.md)를 우선 준수한다. 현 단계는 **SIM 전용**이다. 실제 로봇 센서 신규 수집, 모터 제어, 펌웨어·호스트 변경 금지. 기존 실측 기록은 읽기만 한다. 자체 계단 정책의 Isaac Lab → MuJoCo Sim-to-Sim 합격 및 사용자 승인 후에만 REAL 단계를 별도로 시작한다.
 - 기존 FSM 501 텔레옵, 실기체 운영 환경, 모니터링, 기존 실험 및 공개 가중치는 보존한다. 기존 개발 PC MuJoCo 컨테이너와 저자 원본 InstinctMJ 환경을 분리한다. 타인의 이미지·컨테이너·파일에 손대지 않는다. `dev` 브랜치만 작업한다. main 직접 반영 금지.
 - **실제 기체에서 구현 가능한 조건만 연구용 SIM 성공으로 인정한다.** [관절별 하드웨어 한계](hardware-limits.md) 및 Unitree 공식 모델/제품 문서, 기존 실제 기체 확인 기록을 근거로 29축 각도·각속도·토크·행동 변화율·제어 주기·관절 방향·질량·관성·발 형상·충돌·센서 장착을 검증한다. 목표 명령과 물리 스텝의 결과를 모두 검사하고 초과 후보 상태는 폐기한다. 원본보다 제한 확대, 모터 출력 임의 증대, 충돌 제거, 보행 보조/외력/가상 지지, 순간이동, 실제 없는 센서·액추에이터·정답 입력 금지. 정책 동작 중 리셋이나 수동 관절 조작으로 성공시키지 않는다.
 - 관절별 제한만으로 기체의 실제 가능성이 입증되지는 않는다. 병렬 링크(발목·허리)의 결합 가동 범위, 토크-속도 곡선, 연속/순간 토크, 전류·열·전압, 기계적 간섭, 센서 지연·가림·노이즈, 실제 추론 시간도 고려한다. 기존 자료에서 확인되지 않은 안전 핵심 조건은 UNKNOWN으로 표시하고, 근거 있는 보수적 한도가 없으면 해당 시험은 BLOCKED 또는 진단 전용으로 분류한다. SIM 통과는 실제 기체 안전 보증이 아니다. 상충하는 공식 자료는 적용 근거와 보수적인 선택을 명시한다. 예: 연구실 무릎 120 N·m 제한과 저자 모델 139 N·m 차이; 저자 설정을 그대로 사용해 한계를 완화하지 않는다.
@@ -43,7 +43,7 @@
 - [x] [카메라 가림 오류 수정 및 정면 상승·하강 짝 비교](../experiments/2026-12-10-stair-descent/optics-comparison/README.md). 교정한 센서로 기본 하강 56/90, 확장 하강 118/240 완주를 측정했다. [교정된 기록의 무결성](../experiments/2026-12-10-stair-descent/data-integrity/README.md) · [교정 후 보상 검산](../experiments/2026-12-10-stair-rl-prep/policy-comparison/reward/scalar-optics/README.md).
 - [x] 중간 reset 없는 정면 상승→상부 평탄면→하강→하단 1초 정지 50회, 16회 완주·34회 실패·무효 0회. [조건별 결과·원자료·모델 재생](../experiments/2026-12-10-continuous-stairs/README.md) · [연속 코스 보상 재생](../experiments/2026-12-10-continuous-stairs/reward/README.md).
 - [x] 저자 원본과 단일 reset 변경 조건의 첫 거부를 다시 계측하고, M4에 쓸 수 있는 자료를 재점검했다. A4 완주와 M4 실측은 위의 미완료 항목으로 유지한다. [독립 원본 재검증](../experiments/2026-12-10-native-recheck/README.md).
-- [x] A6000 GPU 1 전용 컨테이너에서 작업 셸 진입. 사용자 실행 로그에서 PCI 주소, Unitree RL Lab 설치, USD 레이어 4개·계단 체크포인트 검증, Codex CLI 버전을 확인했다. [서버 실행 기록·명령](../../simulation/isaaclab/README.md).
+- [x] A6000 GPU 1 실험에서 Unitree RL Lab 설치를 확인하고 USD 레이어 4개와 계단 체크포인트를 검증했다. [환경과 검증 기록](../../simulation/isaaclab/README.md).
 - [x] A6000 GPU에서 보존된 MuJoCo 입력 재생(`RUNTIME_AND_REFERENCE_VERIFIED`)과 PhysX 29축 자산 점검(`ASSET_INVENTORIED`)을 확인했다. [점검 결과 위치](../experiments/2026-12-10-isaaclab-ppo/README.md).
 - [x] Isaac Lab 양방향 파일럿에서 20개 환경 병렬 PPO 14회, 14,921개 전이를 수집했다. 280개 에피소드 모두 하드웨어 한계로 종료됐다. [실행 로그](../experiments/2026-12-10-isaaclab-ppo/progress.jsonl).
 - [ ] B. [학습 설계](../experiments/2026-12-10-stair-rl-prep/policy-comparison/README.md)의 동일 예산·다중 시드 후보 비교와 평가. 다음 학습은 사용자 승인 후 진행한다.
@@ -104,7 +104,7 @@ SI 단위, sim/wall clock 구분, episode_id/physics_step/inference_id/frame_id�
 
 ## 5. A3 — 순차 시험 행렬
 
-기존 [실행 안내](README.md#stairs)에서 실제 CLI help와 옵션을 확인한다. 필요한 seed/지형 옵션이 없으면 SIM 전용으로 추가하고 테스트한다. 아래 순서·수치는 기존 LAB 조건 또는 PROPOSED 비교 설계이다. 임의로 시험 조건을 바꿔 성공시키지 않는다.
+[계단 과제](README.md#stairs)의 조건과 실제 CLI 옵션을 대조한다. 필요한 seed/지형 옵션이 없으면 SIM 전용으로 추가하고 테스트한다. 아래 순서·수치는 기존 LAB 조건 또는 PROPOSED 비교 설계이다. 임의로 시험 조건을 바꿔 성공시키지 않는다.
 
 | 단계 | 시험 | 반복/목적 |
 |---|---|---|
@@ -141,7 +141,7 @@ g1 stairs run --terrain stairs --steps 4 --step-height 0.15 --step-depth 0.35 --
 - docs/experiments/<실제날짜>-hiking-reproduction/README.md: 환경·명령·조건·결과·근거·차이·실패 분석·미해결 항목.
 - trials.csv: 모든 run의 ID/seed/조건/결과/실패종류/진행거리/시간/접촉/제한 및 clip 횟수/로그 위치. 조건별 성공 n/N, INVALID/BLOCKED 분모 별도, 평균·분산 또는 적절한 분포 및 신뢰구간. 독립 반복이 아닌 경우 명시.
 - model-audit.md, paper-vs-lab.md, hardware-capability.csv, 대표 입력/출력 그래프, raw artifact index/해시, 재현 명령. 기존 코드 변경의 테스트 결과와 diff.
-- training-design.md: **실행하지 말고** 이후 A6000 SSH Docker / Unitree RL Lab + Isaac Lab에서 쓸 설계 제안. 호환 체크포인트 및 공개 AMP 참조 모션 검토, Actor/critic 입력과 29축 action/PD, PPO rollout 생성, 보상/종료/커리큘럼/도메인 랜덤화/holdout, 학습→MuJoCo export 계약을 명시. MuJoCo 기록은 분석·환경 설계·선택적 모방학습 근거이지 그대로 on-policy PPO 데이터가 아니다. 평지·경사 독립 학습 금지. 후속 공동 설계에는 상승·하강 접근, 단별 지지 전환과 지정 도착면 정지를 포함. 논문 구조·가중치 호환성이 불명확하면 대안과 근거를 보고한다.
+- training-design.md: **실행하지 말고** 이후 Unitree RL Lab과 Isaac Lab에서 쓸 설계 제안. 호환 체크포인트 및 공개 AMP 참조 모션 검토, Actor/critic 입력과 29축 action/PD, PPO rollout 생성, 보상/종료/커리큘럼/도메인 랜덤화/holdout, 학습→MuJoCo export 계약을 명시. MuJoCo 기록은 분석·환경 설계·선택적 모방학습 근거이지 그대로 on-policy PPO 데이터가 아니다. 평지·경사 독립 학습 금지. 후속 공동 설계에는 상승·하강 접근, 단별 지지 전환과 지정 도착면 정지를 포함. 논문 구조·가중치 호환성이 불명확하면 대안과 근거를 보고한다.
 
 ## 8. GATE A / 후속 GATE C
 
@@ -149,4 +149,4 @@ GATE A: 위 A0~A6 각각 실제 증거 및 재현 명령, 비교표, 실패 원�
 
 후속 C: Isaac Lab에서 학습한 정책을 고정해 MuJoCo에서 같은 Observation/Action/export·물리·하드웨어 한계·다양한 holdout 계단·양방향 접근/도착면 안정화·연속 코스·제어권 전환을 검증. 성공률/안정성/안전 기준을 실험 전에 사용자와 확정한다. 원본 정책 재현이 자체 정책 Sim-to-Sim 완료를 뜻하지 않는다. GATE C에서 불합격·핵심 미검증이면 REAL 금지. 통과 및 사용자 승인 후에도 실기체 적용은 별도 안전 절차와 숙련자 감독, 제어권 충돌 방지 및 실제 동작 전 확인이 필수다.
 
-마지막으로 이 TODO를 실제 실행 증거 링크로 갱신하고 GitHub jsj에 커밋한다. 하지 않은 실험은 체크하지 않는다. 학습이나 REAL 단계로 자동 진행하지 않는다.
+체크한 항목은 실행 증거와 함께 해석한다. 제안과 실제 검증 결과는 구분한다.

@@ -27,7 +27,7 @@
 
 ## 원자료와 실행 재현
 
-중간 높이 40회에서 실제 정책 깊이 노출 4,110회, 정책 추론 6,835회, 물리 후보 68,189개(거부 31개), 솔버 접촉점 332,476행을 보존했다. 각 실행의 manifest.json과 terrain.json, depth_frames.npz, policy_steps.npz, commands.npz, physics_steps.npz, contacts.csv 및 결과·종료 상태를 기존 스키마로 검사했다. 성공 및 실패 원자료는 개발 PC의 `/home/jsj/g1-hiking-verification/runs/height-prep-1210/height/`에 있다. 같은 시드의 5.0·7.5 cm 원 데이터는 기존 `runs/matrix-1209/M1/`에 있다. [기존 원자료 ZIP 안내](../../2026-12-09-hiking-data-collection/dataset.md) · [원자료 필드 단위](../../2026-12-09-hiking-reproduction/recording.md)
+중간 높이 40회에서 실제 정책 깊이 노출 4,110회, 정책 추론 6,835회, 물리 후보 68,189개(거부 31개), 솔버 접촉점 332,476행을 보존했다. 각 실행의 manifest.json과 terrain.json, depth_frames.npz, policy_steps.npz, commands.npz, physics_steps.npz, contacts.csv 및 결과·종료 상태를 기존 스키마로 검사했다. 성공 및 실패 원자료는 개발 PC의 `$HOME/g1-hiking-verification/runs/height-prep-1210/height/`에 있다. 같은 시드의 5.0·7.5 cm 원 데이터는 기존 `runs/matrix-1209/M1/`에 있다. [기존 원자료 ZIP 안내](../../2026-12-09-hiking-data-collection/dataset.md) · [원자료 필드 단위](../../2026-12-09-hiking-reproduction/recording.md)
 
 추가로 5.0·7.5 cm 시드 1000을 각 한 번 재실행했다. 두 실행 모두 같은 결과·종료 시각, 깊이~물리의 92개 NPZ 배열 필드 각각의 동일 값, 궤적 CSV 바이트, 서로 다른 실행 ID를 제외한 모든 접촉 CSV 필드가 기존 M1과 일치했다. 첫 자동 비교는 접촉 CSV의 실행 ID도 동일해야 한다고 처리해 중단됐다. 이미 종료된 두 실행을 보존하고 양쪽 ID를 검증한 뒤 나머지 필드를 대조해 40회를 진행했다. 데이터의 `bridge/bridge-*`와 `bridge-parity.json`에서 확인할 수 있다. 2회 재현은 시행 수·성공률과 따로 집계했다.
 
@@ -41,7 +41,7 @@ python "$study/run_heights.py" --output /tmp/hiking/runs/new-height-prep \
   --checkpoint /tmp/hiking/simulation/vendor/hiking_stair --workers 6
 ```
 
-**개발 PC.** 수집한 전체 ZIP은 `/home/jsj/g1-hiking-verification/runs/height-prep-1210-archive/height-trace-20261210.zip`이다. 파일 755개(압축 크기 286,960,623바이트)의 크기·SHA-256을 전수 검증했다. ZIP SHA-256은 `75c118f509b6b26b5ba791cccc7073536374d83acdae1a11b3c0e3ed624677a2`이다. 데이터셋 구조와 전체 원본 경로는 색인에 있다. [ZIP 영수증](bundle.json) · [파일별 체크섬](bundle-files.csv.gz) · [분석 코드](analyze.py)
+**개발 PC.** 수집한 전체 ZIP은 `$HOME/g1-hiking-verification/runs/height-prep-1210-archive/height-trace-20261210.zip`이다. 파일 755개(압축 크기 286,960,623바이트)의 크기·SHA-256을 전수 검증했다. ZIP SHA-256은 `75c118f509b6b26b5ba791cccc7073536374d83acdae1a11b3c0e3ed624677a2`이다. 데이터셋 구조와 전체 원본 경로는 색인에 있다. [ZIP 영수증](bundle.json) · [파일별 체크섬](bundle-files.csv.gz) · [분석 코드](analyze.py)
 
 ```bash
 study=docs/experiments/2026-12-10-stair-rl-prep/heights

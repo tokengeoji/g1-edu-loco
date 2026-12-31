@@ -17,7 +17,7 @@ Isaac Lab에서 학습한 학생 정책의 94회차 체크포인트를 동결해
 
 모델은 `g1-stair-ppo-0094.pt`, SHA-256 `d3ff2485a6536d42f3f699e02b16f4abbe5d37eb8231e5ac0fed4e6655637633`이다. 94회차 평균 정책의 encoder·actor를 ONNX로 내보내고 983회(상승 511, 하강 216, 연속 256) 전체의 실제 입력으로 PyTorch 출력을 재계산했다. 29차원 행동의 최대 절대 차이는 0.000001669 이하였다. 형상·제어 설정은 공개 정책에서 계승했다. [내보낸 그래프 해시](model/export.json) · [체크포인트 검증 기록](https://github.com/tokengeoji/g1-edu-loco/blob/50f913a177c15778dbc04f262c5802f26ec1e3f1/docs/experiments/2026-12-10-stair-rl-prep/isaac-reliability/latest-checkpoint.json)
 
-개발 PC의 네트워크 차단 MuJoCo 컨테이너 `jsj-g1-mujoco-official`에서 실행했다. 물리와 PD는 500 Hz, 정책은 50 Hz, 기하학적 스테레오 깊이는 30 Hz다. 수락한 관절·루트 자세만 정확한 장면에 재생해 영상을 만들었다. 영상 오른쪽 위는 그 시점까지 획득한 가장 최근 전처리 깊이다. MuJoCo 3.2.3, ONNX Runtime 1.17.3, Python 3.8.10, 로봇 XML SHA-256 `423e28bd718b19f7a65cda539b6f794ddbb268b4b9bdbd85f4bd982b30729617`를 사용했다. [실제 실행기 리비전](https://github.com/tokengeoji/g1-edu-loco/blob/f09325f574ebb6fc02f27a256b0df30e610c526d/simulation/policy/rollout.py)
+개발 PC의 네트워크 차단 MuJoCo 컨테이너 `${G1_MUJOCO_CONTAINER}`에서 실행했다. 물리와 PD는 500 Hz, 정책은 50 Hz, 기하학적 스테레오 깊이는 30 Hz다. 수락한 관절·루트 자세만 정확한 장면에 재생해 영상을 만들었다. 영상 오른쪽 위는 그 시점까지 획득한 가장 최근 전처리 깊이다. MuJoCo 3.2.3, ONNX Runtime 1.17.3, Python 3.8.10, 로봇 XML SHA-256 `423e28bd718b19f7a65cda539b6f794ddbb268b4b9bdbd85f4bd982b30729617`를 사용했다. [실제 실행기 리비전](https://github.com/tokengeoji/g1-edu-loco/blob/f09325f574ebb6fc02f27a256b0df30e610c526d/simulation/policy/rollout.py)
 
 개발 PC 원본은 `~/Downloads/g1-mujoco-ppo94/episodes/{up,down,continuous}/`에 있다. 각 폴더에는 실제 센서 노출, 896차원 Actor 입력, 행동, 관절·토크, 물리·접촉 및 종료 원인, 수락 자세와 장면이 들어 있다. [원본 파일별 크기·SHA-256](evidence-files.json)
 

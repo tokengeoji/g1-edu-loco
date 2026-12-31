@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 # Author: Codex (IIC)
-"""Run the SSH terminal instructions without a Docker daemon or a network connection."""
+"""Check the standalone workspace without a Docker daemon or a network connection."""
 import json
 import os
 from pathlib import Path
 import pty
-import re
 from select import select
 import shutil
 import subprocess
@@ -15,8 +14,8 @@ import unittest
 
 
 HERE = Path(__file__).resolve().parent
-IMAGE = "jsj-g1-isaaclab:2.3.0"
-NAME = "jsj-g1-stair-a6000-0"
+IMAGE = "nvcr.io/nvidia/isaac-lab:2.3.0"
+NAME = "g1-local-stair"
 GPU = "GPU-01234567-abcd-abcd-abcd-0123456789ab"
 BUS = "00000000:19:00.0"
 URL = "https://github.com/tokengeoji/g1-edu-loco.git"
@@ -32,7 +31,7 @@ def fake_docker(args):
     raise ValueError(f"Unexpected Docker command: {args}")
 
 
-class SshSetupTest(unittest.TestCase):
+class LocalSetupTest(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -45,11 +44,10 @@ class SshSetupTest(unittest.TestCase):
         # Exclude network protocols even if git is accidentally called on the host.
         self.env = dict(os.environ, PATH=f"{self.bin}:{os.environ['PATH']}", TEST_FOLDER=temp.name,
                         GIT_ALLOW_PROTOCOL="file", GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
-        blocks = re.findall(r"^```bash\n(.*?)^```", (HERE / "README.md").read_text(), re.M | re.S)
-        self.recipe, = (block for block in blocks if "git clone " in block and "docker run " in block)
+        self.env["ACCEPT_EULA"] = "Y"
 
     def run_recipe(self, mode):
-        result = subprocess.run(["/bin/bash", "-c", self.recipe], cwd=self.temp,
+        result = subprocess.run(["/bin/bash", str(HERE / "start_local.sh")], cwd=self.temp,
                                 env=dict(self.env, TEST_MODE=mode), stdin=subprocess.DEVNULL,
                                 capture_output=True, text=True, timeout=20)
         calls = self.temp / "calls.jsonl"
@@ -63,7 +61,7 @@ class SshSetupTest(unittest.TestCase):
         work, = (args for args in calls if args[0] == "run" and IMAGE in args)
         return work, calls
 
-    def test_documented_setup(self):
+    def test_local_setup(self):
         work, calls = self.work_command()
         self.assertEqual(calls, [work])
         self.assertEqual(work[work.index("--name") + 1], NAME)

@@ -20,9 +20,9 @@
 개발용 SIM 분석 환경의 저장소 루트에서 아래와 같이 실행했다. 확인된 원본 ZIP과 기존 저자 자산은 읽기 전용 입력이다. 새 PC에서는 공개 ZIP을 받고, PT와 참조 파일은 기존 `simulation/policy/upstream/fetch.py`로 준비한다. 두 소스 경로는 manifest에 기록한 리비전으로 체크아웃한다. Unitree XML은 공개 소스 SHA와 연구실 컨테이너 파일이 일치했다. Stair의 두 ONNX와 env.yaml도 12/7 추론 기록과 일치했다. [해시 대조 기준](../2026-12-07-paper-original/onnx-check.json)
 
 ```bash
-PYTHONNOUSERSITE=1 /home/jsj/miniconda3/envs/g1-rpl-matched-mujoco/bin/python \
+PYTHONNOUSERSITE=1 $HOME/miniconda3/envs/g1-rpl-matched-mujoco/bin/python \
   docs/experiments/2026-12-09-hiking-reproduction/audit_models.py \
-  /tmp/hiking-model-a0-verified.zip /home/jsj/g1-edu-loco-sim/runs/instinctmj-author/assets/parkour \
-  /tmp/instinctlab-a0 /home/jsj/g1-edu-loco-sim/runs/instinctmj-author/source/InstinctMJ \
-  /tmp/hiking-a0-g1_29dof.xml --lab-container jsj-hiking-20261209-lab
+  /tmp/hiking-model-a0-verified.zip $HOME/g1-edu-loco-sim/runs/instinctmj-author/assets/parkour \
+  /tmp/instinctlab-a0 $HOME/g1-edu-loco-sim/runs/instinctmj-author/source/InstinctMJ \
+  /tmp/hiking-a0-g1_29dof.xml --lab-container ${LAB_CONTAINER}
 ```

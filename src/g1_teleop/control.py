@@ -6,7 +6,7 @@ import time
 
 
 # LocoClient.Move(..., continous_move=False) uses a one-second SetVelocity.
-# Keep that upper bound on the robot even if the SSH session disappears.
+# Keep that upper bound on the robot even if the terminal session disappears.
 PULSE_SECONDS = 1.0
 REPEAT_INTERVAL = 0.1
 HANDOFF_POLL_SECONDS = 0.01

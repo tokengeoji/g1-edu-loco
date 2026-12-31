@@ -1,7 +1,7 @@
 <!-- Author: Codex (IIC) -->
 # 5 cm 안정 지지 보상 사전 캘리브레이션
 
-2026-12-13에 원격 jsj 커밋 `52162ec4`의 평가기로 A6000 Docker 컨테이너에서 측정했다. 세 정책 각각 동일한 75개 코스, release reset, operator-clock-v1, seed 31001, 4단, 엄격한 material-v4 판정, 평균 행동, optimizer 0스텝을 사용했다. 각 코스 유형은 5개 높이와 5개 디딤판 깊이의 조합을 1회씩 실행했다.
+2026-12-13에 당시 커밋 `52162ec4`의 평가기로 A6000 Docker 컨테이너에서 측정했다. 세 정책 각각 동일한 75개 코스, release reset, operator-clock-v1, seed 31001, 4단, 엄격한 material-v4 판정, 평균 행동, optimizer 0스텝을 사용했다. 각 코스 유형은 5개 높이와 5개 디딤판 깊이의 조합을 1회씩 실행했다.
 
 ## 고정 75조건
 

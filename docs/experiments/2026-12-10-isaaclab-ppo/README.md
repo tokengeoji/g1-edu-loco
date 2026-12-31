@@ -1,7 +1,7 @@
 <!-- Author: Codex (IIC) -->
 # A6000 · Isaac Lab 계단 PPO 파일럿
 
-2026년 12월 10일 A6000 GPU 1번의 컨테이너 `jsj-g1-stair-a6000-1`에서 실행했다. Isaac Lab 2.3.0이 20개 G1 환경을 구성하고, Isaac Sim이 물리와 RTX 렌더링을, 프로젝트의 PyTorch 코드가 PPO 갱신을 수행했다. 단독 상승 8개·단독 하강 8개·연속 코스 4개를 배정했다. 병렬 구간에서 PPO 14회, Adam 41스텝, 14,921개 전이를 기록했다. 에피소드 280개가 모두 `hardware_limit_exceeded`로 종료됐다. [실행 종료 JSON](session.json) · [슬롯별 결과와 PPO 지표](progress.jsonl)
+2026년 12월 10일 A6000 GPU 1번의 컨테이너 `GPU 1`에서 실행했다. Isaac Lab 2.3.0이 20개 G1 환경을 구성하고, Isaac Sim이 물리와 RTX 렌더링을, 프로젝트의 PyTorch 코드가 PPO 갱신을 수행했다. 단독 상승 8개·단독 하강 8개·연속 코스 4개를 배정했다. 병렬 구간에서 PPO 14회, Adam 41스텝, 14,921개 전이를 기록했다. 에피소드 280개가 모두 `hardware_limit_exceeded`로 종료됐다. [실행 종료 JSON](session.json) · [슬롯별 결과와 PPO 지표](progress.jsonl)
 
 | 컨테이너 내부 경로 | 내용 |
 | --- | --- |

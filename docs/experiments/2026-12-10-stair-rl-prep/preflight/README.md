@@ -48,7 +48,7 @@ A6000의 후보 구성은 Unitree RL Lab 커밋 4960b847, Isaac Lab v2.3.0, Isaa
 
 ```bash
 d=docs/experiments/2026-12-10-stair-rl-prep/preflight
-py=/home/jsj/miniconda3/envs/g1-rpl-matched-mujoco/bin/python
+py=$HOME/miniconda3/envs/g1-rpl-matched-mujoco/bin/python
 model=/tmp/g1-stair-source-check
 result_dir=$(mktemp -d)
 "$py" -s "$d/replay.py" "$model" runs/matrix-1209 --device cpu --batch 1 --output "$result_dir/cpu-single.json"

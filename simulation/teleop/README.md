@@ -7,7 +7,7 @@
 
 **Linux 시뮬레이터 PC 전용이다.** 한 번에 상행 또는 하행 한 번을 키보드로 진행한다. 그래픽 창을 열거나 실기체에 명령을 보내지 않는다. PC2의 내장 보행기에서 계단을 시도하지 않는다.
 
-기존 로컬 `jsj-g1-mujoco-official` 컨테이너와 `~/g1-local-eval/milestones/pilots/gpu1_physxfit_200`의 평가 자료가 필요하다. 자료의 루트는 `G1_EVAL_HOME`으로 지정할 수 있다. 스크립트는 컨테이너 임시 폴더에 코드를 복사하고 `g1 teleop --stairs`를 호출한다. 시작 전에 정책, 보정, 설정, 장면 코드와 로봇 XML의 SHA-256을 확인한다. 자료가 없거나 일치하지 않으면 종료한다. 기존 설치는 유지하고 종료 시 임시 복사본과 시험 파일을 정리한다.
+로컬 MuJoCo 시뮬레이션 환경과 U346·F200 평가 자료가 필요하다. 자료의 루트는 `G1_EVAL_HOME`으로 지정할 수 있다. 스크립트는 컨테이너 임시 폴더에 코드를 복사하고 `g1 teleop --stairs`를 호출한다. 시작 전에 정책, 보정, 설정, 장면 코드와 로봇 XML의 SHA-256을 확인한다. 자료가 없거나 일치하지 않으면 종료한다. 기존 설치는 유지하고 종료 시 임시 복사본과 시험 파일을 정리한다.
 
 **Linux 시뮬레이터 PC 터미널 · 저장소 루트에서 한 줄씩 실행**
 
@@ -24,11 +24,7 @@
 
 2026년 12월 29일 터미널 기능 시험에서 양방향 각 1건이 안전 검산을 통과했다. 오른쪽 발목 각도 한계로 2건, 왼쪽 무릎 접촉으로 1건이 중단됐다. 특히 무릎 접촉은 10단 지지 표시 후에 발생했다. `k`, Space, Ctrl+C, 입력 만료도 각각 완주 판정 없이 종료됐다. 의도적으로 고른 조건이므로 성공률 추정에는 쓰지 않는다.
 
-**Linux 시뮬레이터 PC 터미널 · 컨테이너 의존성 재확인**
-
-```bash
-docker --host unix:///var/run/docker.sock exec jsj-g1-mujoco-official python3 -c 'import platform,mujoco,onnxruntime,numpy;print(platform.python_version(),mujoco.__version__,onnxruntime.__version__,numpy.__version__)'
-```
+[모델과 의존성 버전](../../docs/sim/README.md#sim-versions)
 
 <a id="stopped-stairs"></a>
 
@@ -48,13 +44,9 @@ docker --host unix:///var/run/docker.sock exec jsj-g1-mujoco-official python3 -c
 
 평지 정책은 내장 보행기의 대역이다. 제동과 자세 유지에는 시뮬레이터의 발 하중, 질량중심과 거리 정보를 쓴다. 실기체 전환과 기체 센서 오차는 검증하지 않았다.
 
-**개발 PC의 저장소 루트에서 무인 시험과 환경 확인**
+**로컬 시뮬레이터의 무인 시험**
 
 ```bash
-uname -m && cat /etc/os-release
-docker --host unix:///var/run/docker.sock version --format '{{.Server.Version}}'
-docker --host unix:///var/run/docker.sock exec jsj-g1-mujoco-official cat /etc/os-release
-docker --host unix:///var/run/docker.sock exec jsj-g1-mujoco-official python3 -c 'import platform,mujoco,onnxruntime,numpy;print(platform.python_version(),mujoco.__version__,onnxruntime.__version__,numpy.__version__)'
 out=$(mktemp -d)
 ./simulation/teleop/entry_test.sh 100 balanced settled > "$out/paired.jsonl" &&
 python3 simulation/teleop/entry_report.py --stopped "$out/paired.jsonl" > "$out/summary.json"
@@ -88,7 +80,6 @@ python3 simulation/teleop/entry_report.py --stopped "$out/timing.jsonl" > "$out/
 **Linux Sim PC · 저장소 루트**에서 실행한다. 앞 절의 B0 평가 자료와 로컬 MuJoCo 컨테이너를 사용한다. `pose`는 측정각, `load`는 하중을 반영한 정지 목표각, `load10`은 추정 토크에 가정한 ±10% 오차를 적용한다. `--prior`를 생략하면 기존의 실제 모의 목표각을 쓴다. [평가 결과와 실기 한계](../../docs/experiments/2026-12-27-stairs/pc2_stairs_20261229.md)
 
 ```bash
-docker --host unix:///var/run/docker.sock exec jsj-g1-mujoco-official python3 -B -c 'import sys,numpy,onnxruntime,mujoco; print(sys.version,numpy.__version__,onnxruntime.__version__,mujoco.__version__)'
 out=$(mktemp -d)
 for prior in pose load load10; do
     ./simulation/teleop/entry_test.sh 100 settled --probe depth60 --prior "$prior" > "$out/$prior.jsonl" &&

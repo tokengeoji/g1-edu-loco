@@ -41,7 +41,7 @@
 ```bash
 p=docs/experiments/2026-12-10-stair-rl-prep
 out=$(mktemp -d)
-py=/home/jsj/miniconda3/envs/g1-rpl-matched-mujoco/bin/python
+py=$HOME/miniconda3/envs/g1-rpl-matched-mujoco/bin/python
 model=/tmp/g1-stair-source-check
 export OPENBLAS_NUM_THREADS=1
 "$py" -s "$p/preflight/export_check.py" "$model" runs/matrix-1209 "$out/graphs"

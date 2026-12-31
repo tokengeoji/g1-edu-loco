@@ -1,7 +1,6 @@
 // Author: 김명준 (Kim Myeongjun), IIC 연구실
 // 용도: Unitree G1-EDU 배터리 상태 / 모터 발열·저온 모니터 (읽기 전용, 로봇에 명령을 보내지 않음)
 // 사용: ./g1_health_monitor <network_interface> [warn] [danger] [cold_warn] [cold_danger]
-//   예: ./g1_health_monitor eth0 70 80 10 5
 //   조건: cold_danger < cold_warn < warn < danger
 
 #include <algorithm>

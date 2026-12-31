@@ -30,10 +30,10 @@
 
 ```bash
 data="$HOME/g1-edu-loco-sim/runs/instinctmj-author/assets/parkour"
-native=jsj-hiking-native-replay-$(date +%s)
+native=hiking-native-replay-$(date +%s)
 docker create --name "$native" --network none --device nvidia.com/gpu=all \
     --env MUJOCO_GL=egl --env USER=sim --env TORCHINDUCTOR_CACHE_DIR=/tmp/instinct-home/.cache/torchinductor \
-    --entrypoint sleep g1-jsj:instinctmj-6edbc19 infinity
+    --entrypoint sleep ${INSTINCTMJ_IMAGE} infinity
 docker start "$native"
 docker exec "$native" mkdir -p /workspace/simulation /workspace/docs/experiments/2026-12-07-paper-original /output /data
 docker cp simulation/mujoco "$native:/workspace/simulation/"

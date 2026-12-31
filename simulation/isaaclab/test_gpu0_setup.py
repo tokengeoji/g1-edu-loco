@@ -4,7 +4,6 @@ from hashlib import sha256
 from io import BytesIO
 import os
 from pathlib import Path
-import re
 import subprocess
 import tarfile
 from tempfile import TemporaryDirectory
@@ -79,9 +78,7 @@ esac
             docker.chmod(0o755)
             env = dict(os.environ, PATH=f"{tmp}:{os.environ['PATH']}", MODE=mode, REV="a" * 40,
                        SCRIPT=str(HERE / "start_gpu0.sh"))
-            guide = (HERE / "README.md").read_text()
-            command = re.search(r"^```bash\n(.*?)^```", guide, re.M | re.S).group(1)
-            result = subprocess.run(["bash", "-c", command], cwd=tmp, env=env, timeout=15,
+            result = subprocess.run(["bash", env["SCRIPT"]], cwd=tmp, env=env, timeout=15,
                                     capture_output=True, text=True)
             return result, (Path(tmp) / "calls").read_text()
 

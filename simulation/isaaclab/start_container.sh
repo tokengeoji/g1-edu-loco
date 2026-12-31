@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Author: Codex (IIC)
-# Execute on the client PC. Sends Docker API requests via SSH to the training server.
 set -eu -o pipefail
 if [[ $# != 1 || $1 != ssh://* || ${ACCEPT_EULA:-} != Y ]]; then
-    echo 'Usage after accepting the NVIDIA image license: ACCEPT_EULA=Y bash start_container.sh ssh://user@training-server' >&2
+    echo 'A configured Docker endpoint and NVIDIA license acceptance are required.' >&2
     exit 2
 fi
 root=$(cd "$(dirname "$0")/../.." && pwd)

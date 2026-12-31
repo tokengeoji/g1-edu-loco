@@ -39,13 +39,13 @@ class LiveClientTests(unittest.TestCase):
         robot.GetFsmId.return_value = (0, 802)
         factory = Mock(return_value=robot)
         with patch.dict(sys.modules, {"_g1_loco": SimpleNamespace(connect=factory)}):
-            self.assertEqual(connect(7, "enp4s0", "auto"), (robot, "sport", 802))
-        factory.assert_called_once_with(7, "enp4s0")
+            self.assertEqual(connect(7, "mock_nic", "auto"), (robot, "sport", 802))
+        factory.assert_called_once_with(7, "mock_nic")
         self.assertEqual(robot.mock_calls, [call.GetFsmId()])
 
     def test_legacy_endpoint_cannot_redirect_the_official_client(self):
         factory = Mock()
         with patch.dict(sys.modules, {"_g1_loco": SimpleNamespace(connect=factory)}):
             with self.assertRaisesRegex(RuntimeError, "loco.*Unitree G1 LocoClient"):
-                connect(0, "eth0", "loco")
+                connect(0, "mock_nic", "loco")
         factory.assert_not_called()

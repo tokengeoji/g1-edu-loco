@@ -65,8 +65,8 @@ class OdometryFeedbackTests(unittest.TestCase):
         with patch.dict(sys.modules, sdk), patch("g1_teleop.feedback.time", clock), \
                 patch("g1_teleop.feedback.Receiver", return_value=receiver), redirect_stdout(output):
             with self.assertRaises(KeyboardInterrupt):
-                watch_odometry("eth0", 0)
-        channel.ChannelFactoryInitialize.assert_called_once_with(0, "eth0")
+                watch_odometry("mock_nic", 0)
+        channel.ChannelFactoryInitialize.assert_called_once_with(0, "mock_nic")
         channel.ChannelSubscriber.assert_called_once_with(TOPIC, type(sample))
         channel.ChannelSubscriber.return_value.Init.assert_called_once_with(receiver.on_sample, 0)
         channel.ChannelSubscriber.return_value.Close.assert_called_once_with()

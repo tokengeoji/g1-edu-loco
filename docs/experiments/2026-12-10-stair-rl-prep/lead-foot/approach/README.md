@@ -19,7 +19,7 @@
 
 ## 실행과 검산
 
-사전등록한 행렬에서 14회 모두 원래 공개 ONNX, MuJoCo 3.2.3, ORT 1.17.3, 커밋 d780f750703718fd7f133812bf0cddb47ae23197과 기존 500 Hz 보호 한계를 사용했다. 연구실 전용 CPU 컨테이너 jsj-hiking-20261209-lab의 이미지 SHA-256은 cb4decd603231f252a0c325b4408cd879fc264bfe007125a4a3398763daf6511이다. 네트워크 none·마운트 0·비특권 설정에서 실행했다. run.py가 매 실행 직후 check_episode.py를 수행했다. 중앙의 0.85 m 재실행은 이전 상승과 하강의 각 기준선과 76개 NPZ 필드, 궤적 CSV, 종료 시각이 일치했다. 원자료 245개와 전체 ZIP의 SHA-256을 다시 확인했다. [기준선 대조 기록](nominal-parity.json) · [기록 파일 목록](bundle-files.csv.gz) · [ZIP 검증 영수증](bundle.json)
+사전등록한 행렬에서 14회 모두 원래 공개 ONNX, MuJoCo 3.2.3, ORT 1.17.3, 커밋 d780f750703718fd7f133812bf0cddb47ae23197과 기존 500 Hz 보호 한계를 사용했다. 연구실 전용 CPU 컨테이너 ${LAB_CONTAINER}의 이미지 SHA-256은 cb4decd603231f252a0c325b4408cd879fc264bfe007125a4a3398763daf6511이다. 네트워크 none·마운트 0·비특권 설정에서 실행했다. run.py가 매 실행 직후 check_episode.py를 수행했다. 중앙의 0.85 m 재실행은 이전 상승과 하강의 각 기준선과 76개 NPZ 필드, 궤적 CSV, 종료 시각이 일치했다. 원자료 245개와 전체 ZIP의 SHA-256을 다시 확인했다. [기준선 대조 기록](nominal-parity.json) · [기록 파일 목록](bundle-files.csv.gz) · [ZIP 검증 영수증](bundle.json)
 
 개발 PC의 원자료는 runs/first-foot-approach-1210/ 및 runs/first-foot-approach-1210.zip에 있다. 각 방향의 _records 디렉터리에 실행과 검산 명령이 있다. 보존한 사전등록표로 같은 시험을 재현하는 **SIM 컨테이너 내부** 명령이다.
 

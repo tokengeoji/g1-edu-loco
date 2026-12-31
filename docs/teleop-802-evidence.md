@@ -1,7 +1,7 @@
 <!-- Author: Codex (IIC) -->
 # G1 FSM 802 보행 실험 기록 · 2026-11-23
 
-11월 26일 운영자는 501에서 키보드 정면 출발을 확인했다. 802의 순수 전진·선회 계측, 2초 시험, 허리 옵션과 현재 조작법은 [FSM 802·501 정면 출발 비교](teleop-802-501-comparison.md)에 정리했다.
+11월 26일 운영자는 501에서 키보드 정면 출발을 확인했다. 802의 순수 전진·선회 계측, 2초 시험, 허리 3축 설정과 평지 관측 결과은 [FSM 802·501 정면 출발 비교](teleop-802-501-comparison.md)에 정리했다.
 
 FSM 802에서 순수 전후진 ±0.15 m/s를 시험한 두 번의 기록에는 속도 요청의 성공 응답이 있지만 여섯 구간 모두 보행기가 정적 상태에 머물렀다. 운영자는 이후 +0.30 m/s에서 전진을 관찰했다. 다만 곧게 선 자세에서는 첫발 없이 기울기만 한 경우도 있었다. 현재 텔레옵은 옵션 없이 이 전진 속도를 요청한다. 802의 첫발 개시 조건과 −0.30 m/s 순수 후진의 재현성은 미확인이다.
 
@@ -34,26 +34,20 @@ W1과 W4는 요청 직전 0.4초 동안 몸통 피치 중앙값이 각각 1.005�
 
 | 변경 | 키 입력의 의미 |
 | --- | --- |
-| [유효시간 안에서 재전송](https://github.com/tokengeoji/g1-edu-loco/commit/5772562e0f894eb0368db5cc91bfb217010a4adf) | 입력의 남은 기한을 지정해 `SetVelocity`를 갱신한다. 2차 기록에서는 실제 재전송 후에도 ±0.15 m/s 순수 전후진이 제자리였다. |
-| [공식 Move·StopMove로 전환](https://github.com/tokengeoji/g1-edu-loco/commit/26feaca0a4755f89638aac427b841fc93c810d4b) | 방향 키를 한 번 누르면 1초짜리 `Move` 한 번을 요청한다. 마지막 키 입력 1초 뒤 또는 정지 키에서 `StopMove`를 요청한다. 이 버전의 기본 직진은 0.15 m/s였다. |
-| [순수 전후진 기본값과 첫발 기록기](https://github.com/tokengeoji/g1-edu-loco/commit/45e18350f1653147f4aa19c14925d8f8a8a7da2d) | 기본 배율에서 `i`와 `,`가 ±0.30 m/s를 요청한다. 명시한 `--straight-speed`는 그 값을 고정한다. `m`은 옵션 유무와 관계없이 같은 후진 우회전 벡터를 보낸다. 소문자 `j/l`은 제자리 회전, 대문자 `J/L`은 옆걸음이다. |
+| 유효시간 안에서 재전송 (`5772562`) | 입력의 남은 기한을 지정해 `SetVelocity`를 갱신한다. 2차 기록에서는 실제 재전송 후에도 ±0.15 m/s 순수 전후진이 제자리였다. |
+| 공식 Move·StopMove로 전환 (`26feaca`) | 방향 키를 한 번 누르면 1초짜리 `Move` 한 번을 요청한다. 마지막 키 입력 1초 뒤 또는 정지 키에서 `StopMove`를 요청한다. 이 버전의 기본 직진은 0.15 m/s였다. |
+| 순수 전후진 기본값과 첫발 기록기 (`45e1835`) | 기본 배율에서 `i`와 `,`가 ±0.30 m/s를 요청한다. 명시한 `--straight-speed`는 그 값을 고정한다. `m`은 옵션 유무와 관계없이 같은 후진 우회전 벡터를 보낸다. 소문자 `j/l`은 제자리 회전, 대문자 `J/L`은 옆걸음이다. |
 
 공식 G1 전진 예제는 `Move(0.3, 0, 0)`을 사용한다. `Move`는 내부에서 속도·회전·유효시간을 7105 서비스로 전송한다. 0.30 m/s는 예제 입력값이며, 제조사 문서에서 802의 최소 보행 속도나 다리가 몸통보다 먼저 움직이는 조건은 확인되지 않았다. 변경 후 오프라인 테스트 151개가 통과했다. [Unitree 전진 예제](https://github.com/unitreerobotics/unitree_sdk2_python/blob/814556d15970dd2ecf1c9984e845ca02ab07e206/example/g1/high_level/g1_loco_client_example.py#L91-L97) · [Unitree SDK 구현](https://github.com/unitreerobotics/unitree_sdk2_python/blob/814556d15970dd2ecf1c9984e845ca02ab07e206/unitree_sdk2py/g1/loco/g1_loco_client.py#L140-L153)
 
 ## 원본과 다음 기록을 읽는 방법
 
-1. Notion의 **G1 EDU → 실험 데이터 → 2026-11-23 · FSM 802 보행**에서 01:39와 02:26 세션의 원본 ZIP을 찾는다. 2차의 `motion-window-summary.csv`에서 위 W 번호를 확인하고, `rpc.jsonl`에서 요청 ID와 응답을, `motors.jsonl`에서 같은 구간의 관절 목표와 실측을 대조한다. `sportmodestate.csv`는 정적·동적 상태, `odommodestate.csv`는 몸통 자세와 추정 위치를 담는다. 2차 원본에서 관절 CSV 세 개와 요청 구간 JSON을 다시 생성해 ZIP 안의 네 파일과 바이트 단위로 대조했다. [관절 CSV 재계산 코드와 시험별 검산 결과](experiments/2026-11-23-teleop/)
-2. 새 세션은 입력 키(`i`, `,`, `m`), 코드 커밋, 속도 옵션, 시작 자세와 눈으로 본 첫발을 함께 기록한다. 아래 읽기 전용 기록기는 첫 속도 요청·첫 동적 상태·몸통 기울기·좌우 다리 반응을 같은 PC2 수신 시계에서 비교하는 데 쓴다.
-3. `state/teleop.jsonl`에는 수신한 속도·정지 요청과 보행 상태 변화가, `state/samples.jsonl`에는 IMU 피치와 관절 실측이 있다. `state/manifest.json`에서 누락·폐기 표본을 확인한다. 이 기록기는 RPC 응답·발 접촉·오도메트리를 저장하지 않는다. 요청 수락이나 실제 보폭은 별도 관측이 필요하다. [기록기 사용법과 출력 항목](../src/g1stairs/monitoring/README.md)
-
-**컨테이너 내부 · 30초 읽기 전용 기록**
-
-```bash
-g1 monitor record --with-teleop --nic eth0 --domain 0 --run "first-step-$(date +%Y%m%d-%H%M%S)" --seconds 30
-```
+1. 01:39와 02:26 세션을 구분한다. 2차의 `motion-window-summary.csv`에서 위 W 번호를 확인하고, `rpc.jsonl`에서 요청 ID와 응답을, `motors.jsonl`에서 같은 구간의 관절 목표와 실측을 대조한다. `sportmodestate.csv`는 정적·동적 상태, `odommodestate.csv`는 몸통 자세와 추정 위치를 담는다. 2차 원본에서 관절 CSV 세 개와 요청 구간 JSON을 다시 생성해 ZIP 안의 네 파일과 바이트 단위로 대조했다. [관절 CSV 재계산 코드와 시험별 검산 결과](experiments/2026-11-23-teleop/)
+2. 새 세션은 입력 키(`i`, `,`, `m`), 코드 커밋, 속도 옵션, 시작 자세와 눈으로 본 첫발을 함께 기록한다. 상태 기록기는 첫 속도 요청·첫 동적 상태·몸통 기울기·좌우 다리 반응을 같은 PC2 수신 시계에서 비교하는 데 쓴다.
+3. `state/teleop.jsonl`에는 수신한 속도·정지 요청과 보행 상태 변화가, `state/samples.jsonl`에는 IMU 피치와 관절 실측이 있다. `state/manifest.json`에서 누락·폐기 표본을 확인한다. 이 기록기는 RPC 응답·발 접촉·오도메트리를 저장하지 않는다. 요청 수락이나 실제 보폭은 별도 관측이 필요하다. [기록기와 출력 항목](../src/g1stairs/monitoring/README.md)
 
 ## 같은 날의 카메라·계단 상태
 
-05:18 UTC에 `rt/frontvideostream`을 기체가 광고한 DDS 메시지 형식으로 구독해 5.1초간 영상 패킷 148개(720p 72개, 360p 76개)를 받았다. 별도의 8초 관측에서 복호화한 640×360 컬러 영상 23장을 받았다. 설치 SDK의 고정 타입으로 검사했던 구독은 필드 구성이 달라 매칭되지 않았다. 같은 네트워크에서 머리 D435i의 ROS RGB·depth 토픽은 각각 발행자 0개·수신 0장이었다. USB 장치 목록에서는 D435i를 확인했다. 이 관측에서 전방 컬러의 물리 카메라와 머리 깊이 발행 실패 원인은 확정할 수 없다. 실험에 사용한 전방 영상 수신기와 디코더의 소스 사본은 이 분석 기록에 첨부했다. [실험용 전방 영상 수신 코드](experiments/2026-11-23-front-rgb/) · [카메라 수신 경로](camera-check.md) · [Unitree SDK에 포함된 고정 메시지](https://github.com/unitreerobotics/unitree_sdk2_python/blob/814556d15970dd2ecf1c9984e845ca02ab07e206/unitree_sdk2py/idl/unitree_go/msg/dds_/_Go2FrontVideoData_.py#L19-L27)
+05:18 UTC에 전방 컬러 영상 패킷을 5.1초 동안 148개(720p 72개, 360p 76개) 받았다. 별도 8초 관측에서는 640×360 영상 23장을 복호화했다. 머리 D435i 장치는 인식됐지만 같은 관측에서 해당 카메라의 RGB와 깊이 표본은 모두 0장이었다. 미수신 원인은 확인되지 않았다. [실험용 전방 영상 수신 코드](experiments/2026-11-23-front-rgb/) · [날짜별 카메라 기록](camera-check.md)
 
-계단 치수·발바닥 지지 후보 계산 코드는 보정한 깊이 입력을 사용한다. 위 관측에는 머리 깊이 프레임이 없어 현장 계단에 대한 실측 결과가 없다. 실제 G1의 연속 등반 가능성은 미확인이다. [계단 분석 코드와 논문 근거](stair-analysis.md) · [발 디딤 후보 평가 및 10초 온도 모니터 변경](https://github.com/tokengeoji/g1-edu-loco/commit/349ba23523b84ef061df6fc43409d626066f9e82)
+계단 치수·발바닥 지지 후보 계산 코드는 보정한 깊이 입력을 사용한다. 위 관측에는 머리 깊이 프레임이 없어 현장 계단에 대한 실측 결과가 없다. 실제 G1의 연속 등반 가능성은 미확인이다. [계단 분석 코드와 논문 근거](stair-analysis.md)

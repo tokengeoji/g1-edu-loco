@@ -1,21 +1,18 @@
 <!-- Author: Codex (IIC) -->
-# Sim · 연구실 MuJoCo 컨테이너 환경 점검
+# 공개 MuJoCo 모델과 기체의 차이
 
-[공식 G1 예제 실행 및 현재 버전](README.md) · [실기체 사용 가이드](../real/README.md)
+[시뮬레이터 비교](README.md) · [실기체와 센서](../real/README.md)
 
 <a id="communications"></a>
 
-## PC1·PC2·개발 PC의 역할과 통신
+## 제어와 관측
 
-실기체와 시뮬레이터 모두 이 저장소의 **PC2 키보드 프로그램 `g1 teleop`**과 Unitree 공식 C++ `LocoClient`를 사용한다. 숫자 키와 Enter 확인은 연구실 코드가 처리한다. 고수준 보행 요청은 SDK2 DDS로 전달된다. [PC2 텔레옵](../../src/g1_teleop/control.py) · [Unitree LocoClient](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/include/unitree/robot/g1/loco/g1_loco_client.hpp)
-
-| 기능 | 실기체 | MuJoCo 개발 PC |
+| 항목 | 실기체 | 시뮬레이터 |
 | --- | --- | --- |
-| 보행 명령 | PC2 → `eth0`의 DDS 도메인 0 → 로봇 내부 `sport` 서비스 | 컨테이너의 PC2 텔레옵 → `lo`의 DDS 도메인 0 → 프로젝트 `sport` 서비스 → MuJoCo. 프로젝트가 속도와 모드 요청을 공식 C++ 제어기의 가상 조종기 입력으로 변환한다. `g1_ctrl`은 `rt/lowstate`를 읽고 `rt/lowcmd`에 관절 목표·게인을 발행한다. [시뮬레이터 서비스](../../simulation/mujoco/official/sdk/loco_service.cpp) |
-| 관절·기체 상태 | 로봇의 HG `rt/lowstate`와 추정기 `rt/odommodestate`를 PC2에서 구독 | 같은 DDS 토픽·메시지 형식으로 29축 각도·속도·구동 토크, IMU, 월드 좌표의 골반 위치·속도를 발행한다. 온도 필드의 0은 모형의 기본값이며 발열 측정에는 사용할 수 없다. |
-| 전방 영상·깊이 | PC2에 USB로 연결한 D435i를 사용한다. 연구실 기체의 별도 전방 RGB 발행기도 있다. Windows 개발 PC는 SSH 중계를 통해 영상을 받는다. [실기체 영상 경로](../real/README.md) | `g1 camera start`로 장면에서 계산한 640×480 컬러·깊이를 Foxy에서 발행한다. `/g1/head/color/image_raw`는 BGR8, `/g1/head/depth/image_rect_raw`는 16UC1(mm)이다. 각각의 `camera_info`와 `/tf`를 함께 제공한다. |
-| LiDAR | 기체에 설치한 센서와 드라이버가 측정·발행한다. | `g1 lidar start`로 `mid360_link`에서 16×360개 광선을 쏴 `/g1/lidar/points`로 XYZ(m)를 발행한다. 카메라는 최대 30 Hz, LiDAR는 최대 10 Hz이며, ROS 센서 구독 QoS는 Best Effort다. [센서 모델](../../simulation/mujoco/official/g1_sensors.py) · [ROS 발행기](../../simulation/mujoco/official/ros_sensors.py) |
-| 개발 PC 연결 | PC1·PC2는 물리 기체 안에 있고, 개발 PC가 PC2에 SSH로 접속한다. [Real 가이드](../real/README.md) | 한 컨테이너 안에서 시뮬레이션 서비스와 PC2 프로그램을 별도 프로세스로 실행한다. 셸은 `docker exec`로 연다. Docker 네트워크는 `none`이고 DDS는 컨테이너 내부에서만 교환된다. |
+| 평지 보행 | 내장 제어기가 속도와 모드 요청을 처리한다. | [모의 서비스](../../simulation/mujoco/official/sdk/loco_service.cpp)가 입력을 공개 제어기의 조종기 형식으로 바꾼다. |
+| 관절과 자세 | 관절 인코더, 몸통 IMU, 추정 토크를 기록한다. | 29축 관절각·속도와 구동 토크를 계산한다. 모터 온도의 기본값을 실측값으로 해석하면 안 된다. |
+| 전방 영상 | D435i의 RGB와 깊이, 카메라 보정값을 사용한다. | 640×480 컬러와 깊이를 최대 30 Hz로 렌더링한다. 깊이는 mm 단위다. |
+| LiDAR | 장착한 센서로 측정한다. | [센서 모델](../../simulation/mujoco/official/g1_sensors.py)이 16×360개 광선으로 최대 10 Hz의 점군을 계산한다. |
 
 <a id="walk-ids"></a>
 
@@ -121,85 +118,18 @@
 | 항목 | MuJoCo 개발 이미지에서 확인한 값 | PC2와의 관계 |
 | --- | --- | --- |
 | 운영체제·런타임 | Ubuntu 20.04.6 x86-64, Python 3.8.10, MuJoCo 3.2.3, C++ ONNX Runtime 1.22.0, Python ONNX Runtime 1.17.3 | PC2 컨테이너는 Ubuntu 20.04 ARM64다. |
-| ROS 2·DDS | Foxy, `rmw_cyclonedds_cpp` 0.7.11, Cyclone DDS C·Python 0.10.2, 도메인 0 | PC2도 Foxy·Cyclone DDS 0.10.2와 같은 `unitree_ros2` 메시지 소스 `668d1ec`을 사용하도록 구성했다. |
+| ROS 2·DDS | Foxy, `rmw_cyclonedds_cpp` 0.7.11, Cyclone DDS C·Python 0.10.2 | PC2도 Foxy·Cyclone DDS 0.10.2와 같은 `unitree_ros2` 메시지 소스 `668d1ec`을 사용하도록 구성했다. |
 | Unitree SDK2 | C++ 2.0.0 (`aaf69cb`), Python 패키지 1.0.1 (`814556d`) | PC2 이미지가 사용하는 SDK 커밋과 같다. C++ 텔레옵은 SDK에 포함된 DDS 라이브러리를, ROS 2 센서는 위 Foxy 미들웨어를 사용한다. |
 | 고수준 서비스 | `sport` API 1.0.0.0. 상태 조회의 패키지 버전 표시는 `MuJoCo simulation` | 실제 기체의 PC1 펌웨어와 `ai_sport` 버전은 실기체에서 확인한다. |
 
-시뮬레이터 이미지의 ROS 검사는 로드된 DDS 라이브러리와 Image·CameraInfo·LowState 직렬화를 확인한다. 실제 PC1·PC2와 Windows 간 네트워크 지연이나 USB 동작은 실기체에서 측정할 항목이다. [시뮬레이터 이미지](../../simulation/mujoco/official/Dockerfile) · [PC2 이미지](../../docker/base/Dockerfile) · [Windows 이미지](../../docker/windows/Dockerfile) · [빌드 검사](../../docker/tools/verify-foxy.py)
-
 <a id="version-check"></a>
-
-## 설치 버전 다시 확인하기
-
-**Ubuntu 데스크톱 터미널 · 설치된 엔진, 패키지와 공식 소스 버전 확인**
-
-```bash
-docker exec -i jsj-g1-mujoco-official python - <<'PYVERS'
-import platform
-import mujoco, numpy, onnxruntime, torch, yaml
-
-print("MuJoCo engine", mujoco.mj_versionString(), " / Python package", mujoco.__version__)
-print("Python", platform.python_version(), " / PyTorch", torch.__version__, " / CUDA build", torch.version.cuda)
-print("NumPy", numpy.__version__, " / PyYAML", yaml.__version__)
-print("Python ONNX Runtime", onnxruntime.__version__)
-PYVERS
-docker exec jsj-g1-mujoco-official python /opt/g1/verify-foxy.py
-docker exec jsj-g1-mujoco-official dpkg-query -W ros-foxy-rmw-cyclonedds-cpp
-docker exec jsj-g1-mujoco-official git --git-dir=/opt/unitree_ros2/.git rev-parse HEAD
-docker exec jsj-g1-mujoco-official git -C /opt/unitree_rl_gym rev-parse HEAD
-docker exec jsj-g1-mujoco-official ldd /opt/unitree_rl_lab/deploy/robots/g1_29dof/bin/g1_ctrl
-docker exec jsj-g1-mujoco-official sha256sum /opt/unitree_rl_lab/deploy/robots/g1_29dof/config/policy/velocity/v0/{exported/policy.onnx,params/deploy.yaml}
-docker exec jsj-g1-mujoco-official g1-sim status
-```
-
-**Ubuntu 데스크톱 터미널 · 호스트와 컨테이너 OS, Docker, NVIDIA 드라이버 확인**
-
-```bash
-grep '^PRETTY_NAME=' /etc/os-release
-docker exec jsj-g1-mujoco-official grep '^PRETTY_NAME=' /etc/os-release
-docker version --format '{{.Server.Version}}'
-nvidia-smi --query-gpu=name,driver_version --format=csv,noheader
-```
-
 <a id="update"></a>
-
-## 기존 설치 갱신
-
-호스트에서 체크아웃과 이미지를 갱신한다. 스크립트가 새 이미지를 빌드한 뒤 기존 작업 컨테이너를 정지·백업하고 새 컨테이너를 같은 이름으로 시작한다. 바인드 마운트한 저장소, 장면과 캡처는 호스트에 보존된다. 같은 이미지이면 기존 컨테이너를 사용한다. 다른 작업 폴더에서 만든 동명 컨테이너가 있으면 해당 폴더와 마운트를 확인한다. [설치 스크립트](../../simulation/mujoco/official/setup-container.sh)
-
-```bash
-cd ~/g1-edu-loco-sim
-git pull --ff-only origin jsj
-./simulation/mujoco/official/setup-container.sh
-```
-
 <a id="gpu"></a>
-
-## GPU 렌더링과 성능 확인
-
-준비 스크립트는 NVIDIA CDI를 사용할 수 있는 PC에서 모든 NVIDIA GPU를 컨테이너에 전달한다. 연구실 PC에서는 RTX 3080이 MuJoCo 창을 그리고, 공개 예제의 물리 계산과 보행 정책 추론은 CPU에서 실행된다. 작성한 PyTorch 코드에서는 CUDA 12.1을 사용할 수 있다. NVIDIA CDI가 없는 PC에서는 소프트웨어 렌더링을 사용한다. CPU 및 메모리 사용량에는 별도의 Docker 상한을 두지 않는다. `/dev/shm`의 크기 상한은 호스트 메모리 용량에 맞춘다.
-
-이 PC의 논리 CPU 32개와 시스템 메모리 62.5 GiB는 데스크톱 및 다른 작업과 공유한다. 공유 메모리도 사용한 만큼만 할당된다. Ubuntu 호스트에서 `docker ps`로 실행 중인 컨테이너를 확인한다. MuJoCo 작업에 필요한 컨테이너는 `jsj-g1-mujoco-official` 하나다. [Docker 자원 제한](https://docs.docker.com/engine/containers/resource_constraints/) · [NVIDIA CDI](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/cdi-support.html)
-
-**이 PC에서 측정한 렌더링 시간.** 2490×1376 해상도에서 같은 G1 장면을 화면에 표시하지 않고 3프레임 예열 후 12프레임을 그렸다. 프레임당 렌더링 시간의 중앙값은 CPU 소프트웨어 렌더러 `llvmpipe`에서 **251 ms**, RTX 3080에서 **0.80 ms**였다. 이 수치는 OpenGL 그리기가 끝날 때까지의 시간이다. 실제 뷰어의 프레임 속도에는 물리 계산, 정책 추론과 화면 표시도 영향을 준다.
-
-**Ubuntu 호스트**에서 `docker stats --no-stream`으로 실행 중인 컨테이너의 CPU·메모리 사용량을 확인한다. **작업 컨테이너 안**에서는 아래 명령으로 PyTorch가 보는 GPU를 확인할 수 있다.
-
-```bash
-python -c 'import torch; print("PyTorch", torch.__version__, "CUDA", torch.version.cuda, "GPU count", torch.cuda.device_count())'
-```
-
 <a id="display"></a>
 
-## 창이 뜨지 않을 때
+## 버전과 표시 시점
 
-로그인한 Ubuntu 그래픽 데스크톱의 터미널에서 `echo "$DISPLAY"`로 X11 디스플레이가 지정됐는지 확인한다. `g1-sim`은 오류 메시지를 실행한 셸에 표시한다. X11이 `Authorization required` 또는 `Failed to open display`를 출력하면 호스트의 그래픽 터미널에서 현재 로컬 계정에만 표시 권한을 준 뒤 컨테이너 안에서 `g1-sim`을 다시 실행한다.
-
-```bash
-xhost "+SI:localuser:$(id -un)"
-```
-
-이번에 추가한 권한은 재생을 끝낸 뒤 같은 터미널에서 `xhost "-SI:localuser:$(id -un)"`로 회수할 수 있다.
+[엔진과 모델 버전](README.md#sim-versions)을 먼저 대조한다. 영상 프레임률이나 화면의 움직임으로 물리 스텝과 관절 명령 간격을 추정하지 않는다. 실험별 물리 시각과 센서 시각을 확인한다.
 
 <a id="model"></a>
 
@@ -208,8 +138,6 @@ xhost "+SI:localuser:$(id -un)"
 ## 컨테이너에 포함된 Unitree 원본
 
 공식 29축 모델은 `/opt/unitree_mujoco/unitree_robots/g1/`, 제어기 설정과 정책은 `/opt/unitree_rl_lab/deploy/robots/g1_29dof/config/`에 있다. `g1-sim`은 PC2 키보드와 센서를 이 제어기에 연결하는 연구실 실행기다.
-
-Unitree의 **순정 C++ 뷰어와 저수준 DDS 연결**만 시험하려면 먼저 `g1-sim` 창을 닫는다. 같은 컨테이너의 첫 번째 셸에서 `unitree_mujoco -r g1 -s scene_29dof.xml -i 0 -n lo`, 두 번째 셸에서 `g1_ctrl --network lo`를 실행한다. 제어기가 `Passive`로 시작하며 29개 모터에 댐핑 명령을 보낸다. 제조사의 전체 게임패드 실습에는 Linux 조이스틱 장치와 공식 안내의 조이스틱·가상 지지대 설정이 추가로 필요하다. 이 PC에서 키보드로 걷는 기본 절차는 [Sim 시작 가이드](README.md)에 있다. [Unitree Sim2Sim 원문](https://github.com/unitreerobotics/unitree_rl_lab/blob/4960b84732b0c2ec593dccbfe963fda1bcd7b1e3/README.md#sim2sim)
 
 ### 12축 RL Gym 예제
 

@@ -126,7 +126,7 @@ def prepare(work, pin, preflight, *, version="v1"):
         now = datetime.now(timezone.utc).isoformat()
         deploy.save(out / "manifest.json", dict(manifest, argv=argv, started_utc=now, source_commit=commit,
                     source_sha256=sources, command_successor=phase, signal_factors=factors, continual=continual,
-                    live_url=f"http://127.0.0.1:{port}"))
+                    live_url=f"http://localhost:{port}"))
         deploy.save(out / "session.json", dict(p, status="prepared"))
         template = PARENT.parent / deploy.SOURCE
         services = deploy.service_sources(template, work, namespace=run.removeprefix("isaac-"))

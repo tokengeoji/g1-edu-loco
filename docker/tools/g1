@@ -23,7 +23,7 @@ case "$command" in
   interfaces) exec ip -br -4 addr ;;
   health)
     if [[ ${1:-} == --help || ${1:-} == -h ]]; then
-      printf '%s\n' 'jsj-g1-tools 컨테이너 안에서 실행' \
+      printf '%s\n' '기체 상태 모니터' \
         'g1 health NIC [warn=70] [danger=80] [cold_warn=10] [cold_danger=5]'
       exit 0
     fi
@@ -40,7 +40,7 @@ case "$command" in
     case "${1:-}" in
       --help|-h|'')
         python3 -m g1stairs.camera --help
-        printf '%s\n' '' 'jsj-g1-tools 컨테이너에서 사용할 수 있는 추가 명령' \
+        printf '%s\n' '' '카메라 도구' \
           'g1 camera probe-usb' 'g1 camera rviz [--self-test]' 'g1 camera compressed-view TOPIC'
         ;;
       rviz)
@@ -55,15 +55,12 @@ case "$command" in
     ;;
   help|--help|-h)
     cat <<'HELP'
-PC2 호스트에서 컨테이너 셸 열기
-  docker exec -it jsj-g1-tools bash
-
-jsj-g1-tools 컨테이너 안에서 실행
+G1 EDU 연구 도구
   g1 interfaces                       로봇 네트워크 인터페이스 확인
-  g1 health NIC [options]             C++ 모터 온도·배터리 모니터 (DDS 도메인 0)
+  g1 health NIC [options]             C++ 모터 온도·배터리 모니터
   g1 monitor COMMAND [options]        웹 대시보드·상태 기록
-  g1 teleop [options]                 실기체 키보드 조종 (eth0, DDS 0) · i 전진, k 정지, --status 상태 조회
-  g1 camera COMMAND [options]         D435i 상태(status), 시작(start), 외부 TTY·RViz 연결(remote), 깊이 기록·재생
+  g1 teleop [options]                 실기체 키보드 조종과 상태 조회
+  g1 camera COMMAND [options]         D435i 상태, 깊이 기록·재생과 시각화
   g1 stairs calibrate [options]       기록한 깊이와 실측 기준점으로 고정 자세 보정
   g1 stairs live [options]            헤드 깊이로 단높이(cm) 표시, --map으로 관측 평면도 표시
   g1 stairs view [options]            저장된 측정 결과를 같은 터미널 표와 평면도로 확인

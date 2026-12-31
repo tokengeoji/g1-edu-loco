@@ -2,6 +2,8 @@
 """Observe a local walking simulation without opening a DDS participant."""
 
 import argparse
+from ipaddress import IPv4Address
+import socket
 import sys
 from pathlib import Path
 
@@ -29,7 +31,7 @@ def main():
         if args.tty:
             terminal(source)
         else:
-            serve(source, "127.0.0.1", args.port)
+            serve(source, str(IPv4Address(socket.INADDR_LOOPBACK)), args.port)
     except KeyboardInterrupt:
         return 0
     except (OSError, KeyError, ValueError) as err:

@@ -12,7 +12,7 @@ import unittest
 
 
 HERE = Path(__file__).resolve().parent
-ENDPOINT = "ssh://operator@fixture.invalid"
+ENDPOINT = "ssh://fixture.invalid"
 IMAGE = "jsj-g1-isaaclab:2.3.0"
 BASE = ("nvcr.io/nvidia/isaac-lab:2.3.0@sha256:"
         "f1eae1f847cc77e00738d919138d78dde9a12589da9a83b4909555a4abeddb20")

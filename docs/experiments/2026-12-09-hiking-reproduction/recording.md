@@ -1,7 +1,7 @@
 <!-- Author: Codex (IIC) -->
 # 시뮬레이션 기록의 단위와 재현 방법
 
-원자료 루트는 개발 PC의 `/home/jsj/g1-hiking-verification/runs/matrix-1209`다. 예를 들어 M0의 15 cm 중앙 조건 첫 회는 `M0/M0-stairs15-v050-r1/`에 있다. 접두사가 같은 이름을 실행 ID로 사용한다. 컨테이너 안에서는 루트가 `/tmp/hiking/runs/matrix-1209`였다. 동일한 파일을 단계별로 압축한 사본은 개발 PC의 `runs/matrix-1209-archives`에 두었다. 압축 폴더에 있는 M3는 이미 실행한 M0 기록을 참조한다. [파일별 SHA-256·바이트 수](raw-files.csv.gz) · [단계별 압축파일·크기·해시](raw-archives.csv) · [실행 행렬](preregistration.md)
+원자료 루트는 개발 PC의 `$HOME/g1-hiking-verification/runs/matrix-1209`다. 예를 들어 M0의 15 cm 중앙 조건 첫 회는 `M0/M0-stairs15-v050-r1/`에 있다. 접두사가 같은 이름을 실행 ID로 사용한다. 컨테이너 안에서는 루트가 `/tmp/hiking/runs/matrix-1209`였다. 동일한 파일을 단계별로 압축한 사본은 개발 PC의 `runs/matrix-1209-archives`에 두었다. 압축 폴더에 있는 M3는 이미 실행한 M0 기록을 참조한다. [파일별 SHA-256·바이트 수](raw-files.csv.gz) · [단계별 압축파일·크기·해시](raw-archives.csv) · [실행 행렬](preregistration.md)
 
 | 파일 | 시간과 배열을 읽는 방법 |
 |---|---|
@@ -28,7 +28,7 @@ python simulation/policy/reproduction_matrix.py --plan
 python simulation/policy/reproduction_matrix.py --stage all --output "$RUN_ROOT/matrix" --source-commit "$G1_SOURCE_COMMIT" --workers 8
 ```
 
-이 작업에서는 기존 연구실 이미지 `g1-jsj:unitree-rl-mujoco` (sha256:cb4decd603231f252a0c325b4408cd879fc264bfe007125a4a3398763daf6511)의 별도 `--network none` 컨테이너를 사용했다. 기존 폴더의 추적 소스와 해시 확인된 모델을 컨테이너 레이어에 복사했다. 설치된 Ubuntu 20.04, Python 3.8.10, MuJoCo 3.2.3, ONNX Runtime 1.17.3 CPU, NumPy 1.24.4를 사용했다. 행렬의 실험 코드 커밋은 `8a12a1c888da77665f4ca657b90c8d6d0d8a3a02`다. 스케줄러의 설계 SHA는 사전등록 문서와 각 기록에서 대조할 수 있다. 전체 결과를 내려받은 브랜치에서 위 재현 명령을 실행할 수 있다. [모델 감사](model-audit.md) · [행렬 실행 코드](../../../simulation/policy/reproduction_matrix.py)
+이 작업에서는 기존 연구실 이미지 `${MUJOCO_IMAGE}` (sha256:cb4decd603231f252a0c325b4408cd879fc264bfe007125a4a3398763daf6511)의 별도 `--network none` 컨테이너를 사용했다. 기존 폴더의 추적 소스와 해시 확인된 모델을 컨테이너 레이어에 복사했다. 설치된 Ubuntu 20.04, Python 3.8.10, MuJoCo 3.2.3, ONNX Runtime 1.17.3 CPU, NumPy 1.24.4를 사용했다. 행렬의 실험 코드 커밋은 `8a12a1c888da77665f4ca657b90c8d6d0d8a3a02`다. 스케줄러의 설계 SHA는 사전등록 문서와 각 기록에서 대조할 수 있다. 전체 결과를 내려받은 브랜치에서 위 재현 명령을 실행할 수 있다. [모델 감사](model-audit.md) · [행렬 실행 코드](../../../simulation/policy/reproduction_matrix.py)
 
 **GitHub의 실제 수치 표본.** 두 파일에는 마지막 추론의 원시 영상 8장과 전처리 영상 8장, 전체 768/128/896/29 텐서, 명령 및 마지막 물리 후보가 함께 들어 있다. 5 cm 파일의 `accepted`는 참이고 15 cm 파일은 거짓이다. 전체 원자료 6개 압축 파일을 다시 열어 3,019개 구성 파일의 크기와 SHA-256을 인덱스와 대조했다. [5 cm 표본](samples/M0-05-final.npz) · [15 cm 표본](samples/M0-15-final.npz) · [표본 추출 코드](export_sample.py)
 

@@ -8,7 +8,6 @@ import json
 import math
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 
@@ -34,7 +33,7 @@ TERMINATIONS = {
 }
 W, H = 1080, 608
 TOP, SCENE_H, FPS = 66, 480, 25
-FFMPEG = shutil.which("ffmpeg") or "/home/jsj/miniconda3/envs/g1-rpl-original-sim/bin/ffmpeg"
+FFMPEG = "ffmpeg"
 DARK = (19, 35, 43)
 WHITE = (242, 247, 249)
 SOFT = (177, 197, 203)
