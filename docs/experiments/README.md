@@ -9,7 +9,7 @@
 
 | 확인하려는 내용 | 기록 |
 |---|---|
-| 실제로 어디에서 균형을 잃었나? | [실기 영상과 관절 CSV](2026-12-30-pc2/replay.md) · [영상 관찰과 제어 시각](2026-12-30-pc2/video-review.md) |
+| 실제로 어디에서 균형을 잃었나? | [실기 영상과 관절 CSV](2026-12-30-pc2/replay.md) · [영상 관찰과 제어 시각](2026-12-30-pc2/video-review.md) · [스윙 궤적·걸림·학습 보상 재분석](2026-12-30-pc2/gait-clearance-audit.md) |
 | 어떤 관절이 한계를 넘었나? | [인계 기록](2026-12-30-pc2/README.md) · [최근 7건](2026-12-30-pc2/latest_by_axis.csv) · [전체 22건](2026-12-30-pc2/all_by_axis.csv) |
 | 모의시험은 실기와 얼마나 달랐나? | [자세와 하중](2026-12-30-pc2/transfer.md) · [송신 간격](2026-12-30-pc2/slew_comparison.csv) · [인계 조건](2026-12-31-b0-adaptation/handoff.md) |
 | 기존 모델과 적응 후보의 차이는? | [고정 자세](2026-12-31-b0-adaptation/README.md) · [F200 제거](2026-12-31-f200-ablation.md) · [기존 보행 보존](2026-12-31-b0-adaptation/retention.md) |

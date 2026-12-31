@@ -1,7 +1,7 @@
 <!-- Author: Codex (IIC) -->
 # 실기 영상과 두 시뮬레이터의 기록 재생
 
-[실기 분석](README.md) · [실제 영상에서 확인한 동작](video-review.md) · [자료실](../../records.md)
+[실기 분석](README.md) · [실제 영상에서 확인한 동작](video-review.md) · [스윙 궤적·걸림·학습 보상 재분석](gait-clearance-audit.md) · [자료실](../../records.md)
 
 12월 30일 촬영본 4편에서 구간 6개를 추렸다. 영상은 자막 없이 원본 시간 간격을 유지한다. 왼쪽 갈색 계단은 **Isaac Sim RTX**, 가운데는 **실기 촬영본**, 오른쪽 파란 계단은 **MuJoCo**다. 제어 기록이 없는 시간에는 양옆을 비웠다. 원본을 열려면 해당 Drive 자료의 열람 권한이 필요하다.
 
