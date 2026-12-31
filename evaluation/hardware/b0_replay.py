@@ -17,9 +17,9 @@ from g1stairs.camera.realsense import _is_g1_head_camera
 from g1stairs.monitoring.telemetry import JOINT_NAMES
 
 
-def checked(root, name):
+def checked(root, name, hashes=HASHES):
     data = root[name] if isinstance(root, dict) else (root / name).read_bytes()
-    if hashlib.sha256(data).hexdigest() != HASHES[name]:
+    if hashlib.sha256(data).hexdigest() != hashes[name]:
         raise ValueError(f"B0 구성 불일치 · {name}")
     return data
 
@@ -186,6 +186,9 @@ class JointLayout:
 class B0(JointLayout):
     """One frozen policy state, in training order. All external angles are in SDK order."""
 
+    model = MODEL
+    hashes = HASHES
+
     def __init__(self, bundle, backend="cpu", *, optimized=True):
         import onnxruntime as ort
 
@@ -198,7 +201,7 @@ class B0(JointLayout):
         opts.intra_op_num_threads = opts.inter_op_num_threads = 1
 
         def graph(path):
-            data = checked(bundle, MODEL+"/"+path)
+            data = checked(bundle, self.model+"/"+path, self.hashes)
             if backend == "cuda":
                 return cuda_graph(ort, data, path, optimized, self.placement)
             return ort.InferenceSession(data, opts, providers=["CPUExecutionProvider"])

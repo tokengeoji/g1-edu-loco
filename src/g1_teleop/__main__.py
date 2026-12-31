@@ -356,7 +356,7 @@ def interact(controller, *, live=False):
         if b0:
             action = ("i/↑ 연속 전진 · 정지 후 n → Enter 한 단 시도 · 단차 자동 추정" if controller.rise_cm is None else
                       f"한 단 실험 {controller.rise_cm:g} cm · 정지 확인 후 매번 n → Enter · i/↑ 중단 · 접지 미확인")
-            help_text += ("\nB0 거치대 지지 시험용 · 이전 인계 직후 낙상 보고 · 자립 보행 미검증 · 물리 조종기 필수"
+            help_text += ("\nB0 계단 모드 · B12750 정책 · 거치대 지지 시험용 · 이전 인계 직후 낙상 보고 · 자립 보행 미검증 · 물리 조종기 필수"
                           f"\nWalkRun FSM {B0_ENTRY_FSM}에서 s · 내장 보행 정지 요청 후 B0 정책 선택 · 모터 인계 없음"
                           "\n준비 안내가 나오면 이동 키를 놓고 표준 직립 확인 후 Enter로 모터 제어권 인계"
                           f"\n인계 후 B0 속도 0으로 관절 목표 갱신 · 추론 50 Hz / 송신 200 Hz 분리 · {action}"

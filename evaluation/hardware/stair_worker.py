@@ -252,6 +252,8 @@ def run(link, interface, domain):
         with pc.depth_stream(lambda batch, scale: batch, continuous=True) as depth:
             link.output = UserOutput(transport)
             try:
+                if link.trace is not None:
+                    link.trace.policy = pc.MODEL
                 pc.run_stairs(policy, None, None, depth, None, link, predictor=predictor,
                               wait=lambda dt: link.wait(dt, predictor),
                               read_motor=lambda: transport.snapshot(handle), trace=link.trace)

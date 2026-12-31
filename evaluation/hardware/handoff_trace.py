@@ -17,6 +17,7 @@ class HandoffTrace:
         unix_ns = time.time_ns()
         self.clock_anchor = dict(monotonic_ns=(start + time.monotonic_ns()) // 2,
                                  unix_ns=unix_ns)
+        self.policy = None
         self.before = deque(maxlen=60)
         self.baseline = None
         self.after = []
@@ -133,7 +134,7 @@ class HandoffTrace:
         if self.baseline is not None and all(row is not self.baseline for row in self.before):
             rows.insert(0, self.baseline)
         with (path/"handoff.json").open("x") as stream:
-            json.dump(dict(clock="monotonic_ns", clock_anchor=self.clock_anchor,
+            json.dump(dict(policy=self.policy, clock="monotonic_ns", clock_anchor=self.clock_anchor,
                            order="sdk", times=self.times,
                            writes=self.count, max_gap_ns=self.max_gap, end=reason,
                            samples=[self.record(row) for row in rows]),

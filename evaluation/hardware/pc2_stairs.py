@@ -20,9 +20,9 @@ from typing import NamedTuple
 import numpy as np
 
 if __package__:
-    from .b0_replay import B0, JointLayout, MODEL, frames, normalized
+    from .b0_replay import B0 as ReplayPolicy, JointLayout, frames, normalized
 else:
-    from b0_replay import B0, JointLayout, MODEL, frames, normalized
+    from b0_replay import B0 as ReplayPolicy, JointLayout, frames, normalized
 from g1_teleop import stair_sensors
 from g1_teleop.control import B0_ENTRY_FSM, B0_FORWARD_SPEED
 from g1_teleop.stair_sensors import TORSO, depth_pixels
@@ -30,8 +30,9 @@ from g1stairs.camera import realsense
 from g1stairs.monitoring.telemetry import Receiver, subscribe
 from stop_balance import READY_TICKS, ankle_torque, damp_retraction, equivalent_rest_target
 
-BUNDLE = Path("/workspace/runs/gpu1_u346_f200_settled_20261229.tar")
-BUNDLE_SHA = "6e2f727f29c0f4e382c78951b035391d698283329cbc1b9bcf3fce03aa0bd48c"
+MODEL = "gpu1_f200b_12750"
+BUNDLE = Path("/workspace/runs/gpu1_b12750_f200_u13096.tar")
+BUNDLE_SHA = "c291c9c3c6547ce6464deacb0887a6256a3ad6d8b79608131fa588e1bea6ba4d"
 BUNDLE_BYTES = 5335040
 PERIOD_NS = 5_000_000
 MOTOR_DT = PERIOD_NS / 1.e9
@@ -50,6 +51,17 @@ ACTOR_TO_SDK = (15, 22, 14, 16, 23, 13, 17, 24, 12, 18, 25, 0, 6, 19, 26,
                 1, 7, 20, 27, 2, 8, 21, 28, 3, 9, 4, 10, 5, 11)
 
 
+class B0(ReplayPolicy):
+    """One B12750 policy for the existing stair mode. Keep historical B0 replay intact."""
+
+    model = MODEL
+    hashes = {
+        MODEL + "/exported/actor.onnx": "dda305555dc152ff414bc227544b6b9820f3bac2d79b3993ccdbc295f8ccc6ad",
+        MODEL + "/exported/0-depth_encoder.onnx": "5eb78e8d00261287690c5935c338c22d8274ff5b7178fa5d9cc8624ba8d3f94e",
+        MODEL + "/feedback.onnx": ReplayPolicy.hashes[ReplayPolicy.model + "/feedback.onnx"],
+    }
+
+
 def require(ok, message):
     if not ok:
         raise ValueError(message)
@@ -57,9 +69,9 @@ def require(ok, message):
 
 def bundle(path):
     require(not path.is_symlink() and path.is_file() and path.stat().st_size == BUNDLE_BYTES,
-            "B0 모델 묶음 경로 또는 크기 불일치")
+            "B12750 모델 묶음 경로 또는 크기 불일치")
     data = path.read_bytes()
-    require(hashlib.sha256(data).hexdigest() == BUNDLE_SHA, "B0 모델 묶음 해시 불일치")
+    require(hashlib.sha256(data).hexdigest() == BUNDLE_SHA, "B12750 모델 묶음 해시 불일치")
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as tar:
         return {m.name: tar.extractfile(m).read() for m in tar if m.isfile()}
 
