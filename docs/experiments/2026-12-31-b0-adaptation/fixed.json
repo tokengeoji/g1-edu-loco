@@ -2328,5 +2328,212 @@
       "feedback": 0.0,
       "full": 3.159046173095703e-06
     }
+  },
+  "B13150": {
+    "UP": {
+      "n": 100,
+      "outcomes": {
+        "complete": 100
+      },
+      "basic": 98,
+      "safe": 88,
+      "support_by_step": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "first_supported": {
+        "L": [
+          75,
+          64
+        ],
+        "R": [
+          25,
+          24
+        ]
+      },
+      "mean_velocity_mps": 0.6066505548673647,
+      "nonfoot": 0,
+      "contact_episodes": {},
+      "joint_limits": {
+        "urdf": {
+          "episodes": 2,
+          "joints": {
+            "left_ankle_roll_joint": {
+              "episodes": 1,
+              "max_excess": 0.00469702527114052,
+              "longest_ms": 55.0
+            },
+            "right_ankle_roll_joint": {
+              "episodes": 1,
+              "max_excess": 0.0019606605486252593,
+              "longest_ms": 35.0
+            }
+          }
+        },
+        "edu": {
+          "episodes": 2,
+          "joints": {
+            "left_ankle_roll_joint": {
+              "episodes": 1,
+              "max_excess": 0.00469702527114052,
+              "longest_ms": 55.0
+            },
+            "right_ankle_roll_joint": {
+              "episodes": 1,
+              "max_excess": 0.0019606605486252593,
+              "longest_ms": 35.0
+            }
+          }
+        },
+        "velocity": {
+          "episodes": 0,
+          "joints": {}
+        },
+        "torque": {
+          "episodes": 0,
+          "joints": {}
+        },
+        "raw_target": {
+          "episodes": 0,
+          "joints": {}
+        }
+      },
+      "surface_audit": {
+        "tested": 98,
+        "geometry_failed": 0,
+        "extra_contact": 0,
+        "flat_failed": 10,
+        "confirmed": 88
+      },
+      "paired_vs_B10150": {
+        "kept": 78,
+        "new": 10,
+        "lost": 11,
+        "neither": 1
+      }
+    },
+    "DOWN": {
+      "n": 100,
+      "outcomes": {
+        "guard": 52,
+        "complete": 48
+      },
+      "basic": 31,
+      "safe": 29,
+      "support_by_step": [
+        100,
+        99,
+        92,
+        89,
+        81,
+        77,
+        56,
+        53,
+        48,
+        48
+      ],
+      "first_supported": {
+        "L": [
+          81,
+          26
+        ],
+        "R": [
+          19,
+          3
+        ]
+      },
+      "mean_velocity_mps": 0.5954007385000825,
+      "nonfoot": 1,
+      "contact_episodes": {
+        "right_knee_link": 1,
+        "right_ankle_pitch_link": 1
+      },
+      "joint_limits": {
+        "urdf": {
+          "episodes": 69,
+          "joints": {
+            "right_ankle_pitch_joint": {
+              "episodes": 52,
+              "max_excess": 0.06515045713187073,
+              "longest_ms": 25.0
+            },
+            "right_ankle_roll_joint": {
+              "episodes": 20,
+              "max_excess": 0.011634937442868754,
+              "longest_ms": 200.0
+            },
+            "left_ankle_roll_joint": {
+              "episodes": 3,
+              "max_excess": 0.02480956848177235,
+              "longest_ms": 40.0
+            }
+          }
+        },
+        "edu": {
+          "episodes": 69,
+          "joints": {
+            "right_ankle_pitch_joint": {
+              "episodes": 52,
+              "max_excess": 0.06515045713187073,
+              "longest_ms": 25.0
+            },
+            "right_ankle_roll_joint": {
+              "episodes": 20,
+              "max_excess": 0.011634937442868754,
+              "longest_ms": 200.0
+            },
+            "left_ankle_roll_joint": {
+              "episodes": 3,
+              "max_excess": 0.02480956848177235,
+              "longest_ms": 40.0
+            }
+          }
+        },
+        "velocity": {
+          "episodes": 0,
+          "joints": {}
+        },
+        "torque": {
+          "episodes": 0,
+          "joints": {}
+        },
+        "raw_target": {
+          "episodes": 0,
+          "joints": {}
+        }
+      },
+      "surface_audit": {
+        "tested": 31,
+        "geometry_failed": 0,
+        "extra_contact": 0,
+        "flat_failed": 2,
+        "confirmed": 29
+      },
+      "paired_vs_B10150": {
+        "neither": 65,
+        "new": 20,
+        "lost": 6,
+        "kept": 9
+      }
+    },
+    "hash": "0039ed7fc57b7e5b4cc338c699bb24007e696308a3b24b9f02e7934c1bb41e00",
+    "onnx": 5.245208740234375e-06,
+    "imu": {
+      "checkpoint": "0039ed7fc57b7e5b4cc338c699bb24007e696308a3b24b9f02e7934c1bb41e00",
+      "probe_count": 901,
+      "episodes": 200,
+      "joint_error_rad": 8.86394668775381e-08,
+      "mean": 2.384185791015625e-06,
+      "feedback": 0.0,
+      "full": 2.384185791015625e-06
+    }
   }
 }
