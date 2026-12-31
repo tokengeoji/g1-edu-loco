@@ -13,7 +13,7 @@ from unittest.mock import Mock, patch
 
 import numpy as np
 
-from g1stairs.camera.test_realsense import _device, _profile, _sdk
+from g1_camera.test_realsense import _device, _profile, _sdk
 
 from . import live
 
@@ -72,7 +72,7 @@ class LiveStairTests(unittest.TestCase):
         frame.get_timestamp.return_value = 1.
         pipe.try_wait_for_frames.side_effect = [(True, frames), KeyboardInterrupt()]
         with patch.object(live.realsense, "_sdk", return_value=sdk), redirect_stdout(io.StringIO()), \
-                patch("g1stairs.camera.shared_depth.record_if_available", return_value=False), \
+                patch("g1_camera.shared_depth.record_if_available", return_value=False), \
                 patch.object(live, "camera_rays", return_value=np.zeros((3, 3, 3))), \
                 patch.object(live, "deproject", wraps=live.deproject) as project:
             with self.assertRaises(KeyboardInterrupt):

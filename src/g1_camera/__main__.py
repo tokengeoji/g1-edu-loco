@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from g1stairs.session import create_part, dump_line, read_json, read_jsonl, run_path, write_json
+from g1_recording.session import create_part, dump_line, read_json, read_jsonl, run_path, write_json
 
 from . import inspection, keepalive, publish, realsense, ros_depth
 

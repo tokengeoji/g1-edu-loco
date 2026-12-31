@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from g1stairs.session import read_json, write_json
+from g1_recording.session import read_json, write_json
 
 from . import calibration_points
 

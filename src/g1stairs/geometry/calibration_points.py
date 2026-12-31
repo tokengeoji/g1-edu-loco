@@ -9,8 +9,8 @@ from pathlib import Path
 
 import numpy as np
 
-from g1stairs.camera.inspection import save_depth_preview
-from g1stairs.session import read_json, read_jsonl, recorded_frame_path, run_path
+from g1_camera.inspection import save_depth_preview
+from g1_recording.session import read_json, read_jsonl, recorded_frame_path, run_path
 
 from .projection import Calibration, camera_rays
 

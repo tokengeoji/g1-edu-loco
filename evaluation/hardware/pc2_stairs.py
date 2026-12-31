@@ -26,8 +26,8 @@ else:
 from g1_teleop import stair_sensors
 from g1_teleop.control import B0_ENTRY_FSM, B0_FORWARD_SPEED
 from g1_teleop.stair_sensors import TORSO, depth_pixels
-from g1stairs.camera import realsense
-from g1stairs.monitoring.telemetry import Receiver, subscribe
+from g1_camera import realsense
+from g1_recording.telemetry import Receiver, subscribe
 from stop_balance import READY_TICKS, ankle_torque, damp_retraction, equivalent_rest_target
 
 MODEL = "gpu1_f200b_12750"
@@ -81,7 +81,7 @@ def check_sdk(policy):
     from unitree_sdk2py.idl.default import unitree_hg_msg_dds__LowCmd_ as Message
     from unitree_sdk2py.idl.default import unitree_hg_msg_dds__LowState_ as State
     from unitree_sdk2py.utils.crc import CRC
-    from g1stairs.monitoring.telemetry import JOINT_NAMES
+    from g1_recording.telemetry import JOINT_NAMES
 
     check_mapping(policy)
     msg, crc = Message(), CRC()

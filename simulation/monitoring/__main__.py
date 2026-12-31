@@ -7,7 +7,7 @@ import socket
 import sys
 from pathlib import Path
 
-from g1stairs.monitoring.dashboard import Recording, serve
+from g1_recording.dashboard import Recording, serve
 
 from .health import Latest, terminal
 

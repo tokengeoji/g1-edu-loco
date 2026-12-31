@@ -26,10 +26,12 @@ RUN set -eu; wheel=/tmp/onnxruntime_gpu-1.16.0-cp38-cp38-linux_aarch64.whl; \
 COPY docker/gpu/install-codex docker/gpu/
 # The installer verifies the CLI in a disposable home. Keep its temp aliases out of the image.
 RUN bash docker/gpu/install-codex && test -x /usr/local/bin/codex
+COPY src/g1_camera/ src/g1_camera/
+COPY src/g1_recording/ src/g1_recording/
 COPY src/g1stairs/ src/g1stairs/
 COPY src/g1_teleop/ src/g1_teleop/
 COPY evaluation/hardware/*.py evaluation/hardware/*.cu evaluation/hardware/
-RUN set -eu; for file in src/g1stairs/camera/yuyv_cuda src/g1stairs/geometry/projection evaluation/hardware/stair_depth; do \
+RUN set -eu; for file in src/g1_camera/yuyv_cuda src/g1stairs/geometry/projection evaluation/hardware/stair_depth; do \
       /usr/local/cuda-11.4/bin/nvcc -O3 --std=c++14 -arch=sm_87 --cudart=static -Xcompiler=-fPIC \
         --shared "$file.cu" -o "${file%/*}/_${file##*/}.so"; \
     done
@@ -50,10 +52,8 @@ RUN set -eu; cmake -S src/g1_teleop/native -B /tmp/g1-gpu-build -DCMAKE_BUILD_TY
     ln -s "$PWD" /workspace/g1-source; \
     printf '%s\n' 'PS1="[G1 NVIDIA] \w\\$ "' >> /root/.bashrc; \
     mkdir -p /workspace/runs /run/g1-tools; \
-    python3 -c 'import _g1_loco, g1_teleop, g1stairs; assert all(m.__file__.startswith("/opt/g1-stair/") for m in (_g1_loco,g1_teleop,g1stairs))'; \
-    python3 -m unittest discover -s src/g1_teleop -t src -q; \
-    python3 -m unittest discover -s src/g1stairs/camera -t src -q; \
-    python3 -m unittest discover -s src/g1stairs/geometry -t src -q; \
+    python3 -c 'import _g1_loco, g1_camera, g1_recording, g1_teleop, g1stairs; assert all(m.__file__.startswith("/opt/g1-stair/") for m in (_g1_loco,g1_camera,g1_recording,g1_teleop,g1stairs))'; \
+    python3 -m unittest discover -s src -t src -q; \
     PYTHONPATH="$PWD/wheels:/opt/unitree_sdk2_python:$PYTHONPATH" python3 -m unittest discover -s evaluation/hardware -q; \
     g1-stair --help >/dev/null; g1 camera start --help >/dev/null
 ENV G1_B0_BACKEND=cuda G1_CAMERA_COLOR_BACKEND=cuda G1_STAIR_PROJECTION_BACKEND=cuda

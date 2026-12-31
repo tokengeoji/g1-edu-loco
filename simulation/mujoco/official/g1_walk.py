@@ -26,7 +26,7 @@ WORKSPACE = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(WORKSPACE / "src"))
 from g1_teleop.__main__ import LIVE_LOCK
 from g1_teleop.control import PULSE_SECONDS
-from g1stairs.monitoring.telemetry import JOINT_NAMES
+from g1_recording.telemetry import JOINT_NAMES
 
 POLICY_DIR = Path("/opt/unitree_g1_velocity")
 CAPTURE_DIR = WORKSPACE / "runs/g1-unitree-29/captures"

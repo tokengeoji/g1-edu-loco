@@ -20,6 +20,10 @@
 | [실험 문서](docs/experiments/README.md) | 날짜별 보고서, 집계표와 검산 코드 |
 | [참고 자료](docs/experiments/2026-12-27-stairs/reference.md) | 논문·공개 구현·연구 설정의 차이와 [Unitree 자료](docs/locomotion-training-data.md) |
 
+## [기체 소프트웨어](src/)
+
+[카메라](src/g1_camera/) · [텔레옵](src/g1_teleop/) · [배터리·온도](src/g1_health_monitor/) · [관절·IMU 기록](src/g1_recording/) · [계단 형상 분석](src/g1stairs/)
+
 ## 같은 조건에서 비교한 결과
 
 MuJoCo 고정 자세 시험에서 같은 정책으로 방향별 100회씩 평가했다. 각 칸은 **일반 완주 / 안전 완주** 횟수다.
@@ -32,4 +36,4 @@ MuJoCo 고정 자세 시험에서 같은 정책으로 방향별 100회씩 평가
 
 [전체 비교표](docs/experiments/2026-12-31-b0-adaptation/README.md) · [F200을 제거한 대조 시험](docs/experiments/2026-12-31-f200-ablation.md) · [실측 정지 자세에서의 결과](docs/experiments/2026-12-31-b0-adaptation/response.md)
 
-[다음 검증 과제](TODO.md) · [정책과 시뮬레이션 코드](simulation/README.md) · [실기 기록 분석 코드](evaluation/hardware/) · [기체 소프트웨어](src/)
+[다음 검증 과제](TODO.md) · [정책과 시뮬레이션 코드](simulation/README.md) · [실기 기록 분석 코드](evaluation/hardware/)

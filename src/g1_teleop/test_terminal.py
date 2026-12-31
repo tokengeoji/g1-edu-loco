@@ -118,7 +118,7 @@ class KeyboardInputTests(unittest.TestCase):
                 patch.object(cli, "keyboard_terminal", return_value=contextlib.nullcontext()), \
                 patch.object(cli.select, "select", side_effect=select_ready), \
                 patch.object(cli.os, "read", side_effect=lambda *_: queued.pop(0) if queued else next(fresh)), \
-                patch("g1stairs.camera.keepalive.status", side_effect=OSError("offline")) as status:
+                patch("g1_camera.keepalive.status", side_effect=OSError("offline")) as status:
             cli.interact(controller, live=True)
         self.assertEqual(handled, ["\x1b", "i", "s", "\x1b", "\r", "\x1b", "\r", "\x1b",
                                    "i", "f", "k", "n", "f", "b"])

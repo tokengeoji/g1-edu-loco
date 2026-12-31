@@ -9,7 +9,7 @@ import time
 from contextlib import ExitStack, contextmanager
 from functools import partial
 
-from g1stairs.session import dump_line
+from .session import dump_line
 
 
 REQUEST_TOPICS = ("rt/api/sport/request", "rt/api/loco/request")

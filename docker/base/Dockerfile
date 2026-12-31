@@ -146,6 +146,8 @@ RUN cmake -S g1_teleop/native -B /tmp/g1-loco-build \
     cmake --install /tmp/g1-loco-build && \
     python3 -c 'import _g1_loco; assert callable(_g1_loco.connect)' && \
     rm -rf /tmp/g1-loco-build
+COPY src/g1_camera/ ./g1_camera/
+COPY src/g1_recording/ ./g1_recording/
 COPY src/g1stairs/ ./g1stairs/
 COPY config/ ./config/
 COPY docker/tools/g1 /usr/local/bin/g1
@@ -155,8 +157,8 @@ ENV LIBGL_ALWAYS_SOFTWARE=1 QT_X11_NO_MITSHM=1 \
     PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     PYTHONPATH=/opt/g1-tools:${PYTHONPATH}
 RUN set -e; chmod 0755 /usr/local/bin/g1 /usr/local/bin/g1-pc2-create-command; mkdir -p /run/g1-tools /workspace/runs; \
-    bash -n /usr/local/bin/g1; bash -n /usr/local/bin/g1-pc2-create-command; bash -n g1stairs/camera/resources/rviz-web.sh; \
-    test -s g1stairs/camera/resources/image.rviz; test -s /usr/share/novnc/vnc.html; \
+    bash -n /usr/local/bin/g1; bash -n /usr/local/bin/g1-pc2-create-command; bash -n g1_camera/resources/rviz-web.sh; \
+    test -s g1_camera/resources/image.rviz; test -s /usr/share/novnc/vnc.html; \
     for tool in rviz2 Xvfb xvfb-run xauth xwininfo x11vnc websockify; do command -v "$tool" >/dev/null; done; \
     python3 -c 'from importlib.metadata import version; from unitree_sdk2py.g1.loco.g1_loco_client import LocoClient; assert version("pyrealsense2") == "2.54.1.5217"'; \
     g1 monitor --help >/dev/null; g1 teleop --help >/dev/null; \
@@ -165,8 +167,8 @@ RUN set -e; chmod 0755 /usr/local/bin/g1 /usr/local/bin/g1-pc2-create-command; m
 
 # Exercise the real input-to-command logic with local test doubles during the build.
 RUN python3 -m unittest -q g1_teleop.test_control g1_teleop.test_preview g1_teleop.test_status \
-    g1_teleop.test_feedback g1_teleop.test_services g1_teleop.test_stair_hold g1stairs.camera.test_inspection \
-    g1stairs.camera.test_publish g1stairs.camera.test_remote
+    g1_teleop.test_feedback g1_teleop.test_services g1_teleop.test_stair_hold g1_camera.test_inspection \
+    g1_camera.test_publish g1_camera.test_remote
 
 # Mark G1 operator shells so interactive commands are entered in the right place.
 RUN printf '%s\n' 'PS1="[jsj-g1-tools] \w\\$ "' >> /root/.bashrc

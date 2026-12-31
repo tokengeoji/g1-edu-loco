@@ -42,9 +42,8 @@ RUN set -e; \
     rm -rf build log
 
 # Include only the read-only client entry point from the operator toolbox.
-COPY src/g1stairs/__init__.py /opt/g1-tools/g1stairs/
-COPY src/g1stairs/camera/__init__.py src/g1stairs/camera/remote.py /opt/g1-tools/g1stairs/camera/
-COPY src/g1stairs/camera/resources/ /opt/g1-tools/g1stairs/camera/resources/
+COPY src/g1_camera/__init__.py src/g1_camera/remote.py /opt/g1-tools/g1_camera/
+COPY src/g1_camera/resources/ /opt/g1-tools/g1_camera/resources/
 COPY docker/windows/g1 /usr/local/bin/g1
 COPY docker/windows/loopback.xml docker/windows/remote.rviz /opt/g1/
 COPY docker/tools/verify-foxy.py /opt/g1/verify-foxy.py
@@ -64,6 +63,6 @@ RUN set -e; \
     test "$(ros2 pkg prefix rmw_cyclonedds_cpp)" = /opt/ros/foxy; \
     dpkg-query -W -f='${Version}\n' ros-foxy-rmw-cyclonedds-cpp | grep -E '^0\.7\.11[-+]'; \
     ros2 interface show unitree_hg/msg/LowState >/dev/null; g1 camera remote receive --help >/dev/null; \
-    test -s /usr/share/novnc/vnc.html; bash -n /opt/g1-tools/g1stairs/camera/resources/rviz-web.sh
+    test -s /usr/share/novnc/vnc.html; bash -n /opt/g1-tools/g1_camera/resources/rviz-web.sh
 WORKDIR /workspace
 CMD ["sleep", "infinity"]

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import os
 
 import numpy as np
-from g1stairs.session import read_json
+from g1_recording.session import read_json
 
 
 @dataclass(frozen=True)

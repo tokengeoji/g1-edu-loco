@@ -7,8 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from g1stairs.session import read_json
-
+from .session import read_json
 from .telemetry import Temperatures, serialize
 
 

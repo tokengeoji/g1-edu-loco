@@ -31,7 +31,7 @@ case ${1:-help} in
         case ${2:-help} in
             start|view|capture|status) exec python "$scripts/sensor_module.py" "$@" ;;
             record|record-ros) exec python "$scripts/operator_commands.py" "$@" ;;
-            discover|replay|remote) shift; exec python -m g1stairs.camera "$@" ;;
+            discover|replay|remote) shift; exec python -m g1_camera "$@" ;;
             help|--help|-h) usage ;;
             *) usage >&2; exit 2 ;;
         esac

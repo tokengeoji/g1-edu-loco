@@ -1,1 +1,1 @@
-"""Read-only data capture and stair geometry tools for a G1-EDU."""
+"""Stair geometry and foot support analysis for a G1-EDU."""

@@ -4,7 +4,7 @@
 import math
 import time
 
-from g1stairs.monitoring.telemetry import Receiver
+from g1_recording.telemetry import Receiver
 
 
 TOPIC = "rt/odommodestate"

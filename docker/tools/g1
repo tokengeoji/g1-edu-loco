@@ -29,7 +29,7 @@ case "$command" in
     fi
     exec g1_health_monitor "$@"
     ;;
-  monitor) exec python3 -m g1stairs.monitoring "$@" ;;
+  monitor) exec python3 -m g1_recording "$@" ;;
   teleop) exec python3 -m g1_teleop "$@" ;;
   stairs)
     if [[ ${1:-} == live ]]; then configure_camera_network; fi
@@ -39,18 +39,19 @@ case "$command" in
     configure_camera_network
     case "${1:-}" in
       --help|-h|'')
-        python3 -m g1stairs.camera --help
+        python3 -m g1_camera --help
         printf '%s\n' '' '카메라 도구' \
           'g1 camera probe-usb' 'g1 camera rviz [--self-test]' 'g1 camera compressed-view TOPIC'
         ;;
       rviz)
         shift
+        camera_dir=$(python3 -c 'import g1_camera; print(g1_camera.__path__[0])')
         exec xvfb-run -a -s "-screen 0 1280x800x24 -nolisten tcp +extension GLX" \
-          bash /opt/g1-tools/g1stairs/camera/resources/rviz-web.sh "$@"
+          bash "$camera_dir/resources/rviz-web.sh" "$@"
         ;;
-      compressed-view) shift; exec python3 -m g1stairs.camera.compressed_view "$@" ;;
-      probe-usb) shift; exec python3 -m g1stairs.camera probe "$@" ;;
-      *) exec python3 -m g1stairs.camera "$@" ;;
+      compressed-view) shift; exec python3 -m g1_camera.compressed_view "$@" ;;
+      probe-usb) shift; exec python3 -m g1_camera probe "$@" ;;
+      *) exec python3 -m g1_camera "$@" ;;
     esac
     ;;
   help|--help|-h)

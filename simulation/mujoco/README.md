@@ -47,7 +47,7 @@ MUJOCO_GL=egl python simulation/mujoco/terrain_depth.py --terrain ramp --slope-d
 ```bash
 xdg-open simulation/runs/stairs-001/depth/rgb.png
 xdg-open simulation/runs/stairs-001/depth/depth_preview.png
-PYTHONPATH=src python -m g1stairs.camera replay --runs-dir simulation/runs --run stairs-001
+PYTHONPATH=src python -m g1_camera replay --runs-dir simulation/runs --run stairs-001
 PYTHONPATH=src python -m g1stairs.geometry view --runs-dir simulation/runs --run stairs-001 --map
 cat simulation/runs/ramp-001/depth/comparison.json
 ```

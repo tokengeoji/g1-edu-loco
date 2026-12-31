@@ -16,9 +16,8 @@ ENV PYTHONPATH=/opt/g1-stair/wheels:/opt/unitree_sdk2_python:/opt/g1-stair/src:$
     OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 COPY src/g1_teleop/__init__.py src/g1_teleop/control.py src/g1_teleop/stair_sensors.py \
     src/g1_teleop/single_step.py src/g1_teleop/sole_geometry.py ./src/g1_teleop/
-COPY src/g1stairs/__init__.py src/g1stairs/session.py ./src/g1stairs/
-COPY src/g1stairs/monitoring/__init__.py src/g1stairs/monitoring/telemetry.py ./src/g1stairs/monitoring/
-COPY src/g1stairs/camera/__init__.py src/g1stairs/camera/realsense.py src/g1stairs/camera/shared_depth.py src/g1stairs/camera/keepalive.py ./src/g1stairs/camera/
+COPY src/g1_camera/ ./src/g1_camera/
+COPY src/g1_recording/ ./src/g1_recording/
 COPY simulation/teleop/stop_balance.py simulation/teleop/b0_stairs.py ./simulation/teleop/
 COPY evaluation/hardware/*.py ./evaluation/hardware/
 COPY docker/tools/pc2.sh ./pc2.sh

@@ -34,19 +34,19 @@ if [[ ${1:-} == camera && ${2:-} == connect ]]; then
     fi
     sleep 0.1
   done
-  python3 -m g1stairs.camera.remote receive
+  python3 -m g1_camera.remote receive
   exit
 fi
 if [[ ${1:-} == camera && ${2:-} == remote ]]; then
   shift 2
   case ${1:-} in
-    receive|tty|--help|-h) exec python3 -m g1stairs.camera.remote "$@" ;;
+    receive|tty|--help|-h) exec python3 -m g1_camera.remote "$@" ;;
   esac
 fi
 if [[ ${1:-} == camera && ${2:-} == rviz ]]; then
   shift 2
   exec xvfb-run -a -s "-screen 0 1280x800x24 -nolisten tcp +extension GLX" \
-    bash /opt/g1-tools/g1stairs/camera/resources/rviz-web.sh "$@"
+    bash /opt/g1-tools/g1_camera/resources/rviz-web.sh "$@"
 fi
 printf '%s\n' 'Windows 개발 컨테이너' '  g1 camera remote receive' \
   '  g1 camera remote tty --topic /g1_remote/color/image_raw' \

@@ -1,7 +1,7 @@
 <!-- Author: Codex (IIC) -->
 # 내장 보행기와 계단 정책
 
-[입력 처리](control.py)는 평지 이동과 계단 정책의 제어권을 구분한다. 평지에서는 [Unitree LocoClient](https://github.com/unitreerobotics/unitree_sdk2/blob/main/include/unitree/robot/g1/loco/g1_loco_client.hpp)가 속도 요청을 전달한다. 계단 정책은 카메라 깊이, 관절 상태와 몸통 IMU를 받아 29축 목표각을 계산한다.
+[입력 처리](control.py)는 평지 이동과 계단 정책의 제어권을 구분한다. 평지에서는 [Unitree LocoClient](https://github.com/unitreerobotics/unitree_sdk2/blob/main/include/unitree/robot/g1/loco/g1_loco_client.hpp)가 속도 요청을 전달한다. 계단 정책은 [카메라 깊이](../g1_camera/), [관절 상태와 몸통 IMU](stair_sensors.py)를 받아 29축 목표각을 계산한다.
 
 | 경로 | 입력과 출력 | 검증 자료 |
 |---|---|---|
@@ -26,4 +26,4 @@
 <a id="no-motion"></a>
 ## 이동 요청 뒤 첫걸음이 없었던 사례
 
-12월 7일 실기 시험에서 FSM 501은 키보드 전진·후진·정지가 관찰됐고 FSM 802는 전후진이 관찰되지 않았다. [첫걸음 분석](../g1stairs/monitoring/README.md)은 요청 직후의 모드 변화, 몸통 피치와 다리 각도를 대조한다. [실측 기록과 해석 범위](../../docs/teleop-802-evidence.md)
+12월 7일 실기 시험에서 FSM 501은 키보드 전진·후진·정지가 관찰됐고 FSM 802는 전후진이 관찰되지 않았다. [첫걸음 분석](../g1_recording/README.md)은 요청 직후의 모드 변화, 몸통 피치와 다리 각도를 대조한다. [실측 기록과 해석 범위](../../docs/teleop-802-evidence.md)

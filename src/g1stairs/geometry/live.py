@@ -4,8 +4,8 @@
 import math
 from pathlib import Path
 
-from g1stairs.camera import realsense, ros_depth
-from g1stairs.camera.publish import CAMERA_ROOT, IMAGE_NAMES
+from g1_camera import realsense, ros_depth
+from g1_camera.publish import CAMERA_ROOT, IMAGE_NAMES
 
 from .projection import camera_rays, deproject, load_calibration
 from .surfaces import MeasurementOptions, measure_surfaces

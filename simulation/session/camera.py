@@ -3,7 +3,7 @@
 
 import numpy as np
 
-from g1stairs.session import create_part, run_path, write_json
+from g1_recording.session import create_part, run_path, write_json
 from simulation.mujoco.terrain_depth import CAMERA, SCALE_M, capture, head_manifest, write_head_frame
 
 

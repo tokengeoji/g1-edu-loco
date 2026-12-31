@@ -8,9 +8,8 @@ import time
 from contextlib import ExitStack
 from pathlib import Path
 
-from g1stairs.session import create_part, dump_line, read_json, read_jsonl, run_path
-
 from .dashboard import Live, Recording, serve
+from .session import create_part, dump_line, read_json, read_jsonl, run_path
 from .telemetry import TEMPERATURE_PERIOD_S, TOPIC, Receiver, Temperatures, serialize, subscribe
 from .teleop_trace import record_teleop
 

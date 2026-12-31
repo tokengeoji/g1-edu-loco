@@ -35,7 +35,7 @@ class PublicWorld:
         if model.nu != 29 or model.nv != 35 or model.nq != 36:
             raise ValueError("Expected the official floating-base G1 29-DoF model")
         # Unitree's g1_29dof.xml has one torque motor per SDK index.
-        from g1stairs.monitoring.telemetry import JOINT_NAMES
+        from g1_recording.telemetry import JOINT_NAMES
         self.motors = np.array([model.actuator(name).id for name in JOINT_NAMES])
         joints = model.actuator_trnid[self.motors, 0]
         self.joint_names = tuple(model.joint(j).name for j in joints)

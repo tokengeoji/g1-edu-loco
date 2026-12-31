@@ -13,8 +13,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "simulation/teleop")]
 from b0_stairs import HASHES, MODEL
-from g1stairs.camera.realsense import _is_g1_head_camera
-from g1stairs.monitoring.telemetry import JOINT_NAMES
+from g1_camera.realsense import _is_g1_head_camera
+from g1_recording.telemetry import JOINT_NAMES
 
 
 def checked(root, name, hashes=HASHES):

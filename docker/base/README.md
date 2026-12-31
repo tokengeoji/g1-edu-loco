@@ -10,4 +10,4 @@
 | Unitree SDK2 | C++ 보행 서비스, Python 상태 구독 및 29축 관절 자료 해석 |
 | RealSense SDK | D435i 깊이와 센서 보정 정보 수집 |
 
-[하드웨어와 실기 기록](../../docs/real/README.md) · [관절·IMU 기록 형식](../../src/g1stairs/monitoring/README.md) · [온도 판정](../../src/g1_health_monitor/README.md)
+[하드웨어와 실기 기록](../../docs/real/README.md) · [관절·IMU 기록 형식](../../src/g1_recording/README.md) · [온도 판정](../../src/g1_health_monitor/README.md)

@@ -13,7 +13,7 @@ from sensor_msgs.msg import CameraInfo, Image, PointCloud2, PointField
 from std_msgs.msg import Header
 from tf2_msgs.msg import TFMessage
 
-from g1stairs.camera.publish import CAMERA_ROOT, IMAGE_NAMES
+from g1_camera.publish import CAMERA_ROOT, IMAGE_NAMES
 
 
 def transform(info, frame, stamp):

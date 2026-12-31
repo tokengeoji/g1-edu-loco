@@ -6,7 +6,7 @@ import time
 import numpy as np
 from PIL import Image
 
-from g1stairs.session import dump_line, write_json
+from g1_recording.session import dump_line, write_json
 
 
 SCALE_M = 0.001

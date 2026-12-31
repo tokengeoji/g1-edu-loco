@@ -9,7 +9,8 @@ new=jsj-g1-gpu-d435i
 root=/opt/g1-stair
 helper=$root/docker/gpu/remap-camera
 files=(AGENTS.md native/{_g1_loco,_g1_observe,_g1_userctrl}.so src/g1_teleop/native/{CMakeLists.txt,loco_client.cpp,observe.cpp,userctrl.cpp}
-       src/g1_teleop/*.py src/g1_teleop/README.md src/g1stairs/camera/*.py
+       src/g1_teleop/*.py src/g1_teleop/README.md src/g1_camera/*.py src/g1_camera/resources src/g1_camera/_yuyv_cuda.so
+       src/g1_recording/*.py src/g1_recording/dashboard.html
        evaluation/hardware/*.py evaluation/hardware/*.cu evaluation/hardware/_stair_depth.so
        docker/gpu/*.py docker/gpu/remap-camera docker/gpu/requirements.txt
        docker/gpu/README.md docker/tools/g1 docker/tools/g1-stair docs/real/*.md

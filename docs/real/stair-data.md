@@ -9,7 +9,7 @@
 
 | 신호 | 측정값과 저장 범위 |
 |---|---|
-| D435i | 640×480 Z16, 60 Hz 설정. [센서 입력](../../src/g1stairs/camera/shared_depth.py)에서 18×32개 지점을 추출한다. SDK 내부 보정과 깊이 단위, 장치 시각과 수신 시각을 사용한다. 전체 영상과 장착 자세는 이 자료에 없다. |
+| D435i | 640×480 Z16, 60 Hz 설정. [원본 깊이](../../src/g1_camera/realsense.py)에서 [정책 입력 코드](../../src/g1_teleop/stair_sensors.py)가 18×32개 지점을 추출한다. SDK 내부 보정과 깊이 단위, 장치 시각과 수신 시각을 사용한다. 전체 영상과 장착 자세는 이 자료에 없다. |
 | 29축 관절 | 직렬 모드의 각도·각속도·추정 토크. 실제 송신 목표와는 별도 값이다. |
 | 몸통 IMU | 자세 쿼터니언과 각속도. [Unitree 29축 예제](https://github.com/unitreerobotics/unitree_sdk2/blob/aaf69cb56c9d5ed63d8b284008ec3a8ab999bec1/example/g1/low_level/g1_ankle_swing_example.cpp)와 축 순서를 대조한다. |
 | 이동 상태 | 수평 속력과 회전 속도. 이 값만으로 발 하중이나 양발 정지를 확인할 수 없다. |
@@ -26,10 +26,10 @@
 
 | 자료 | 해석 |
 |---|---|
-| [원본 깊이](../../src/g1stairs/camera/realsense.py) | 장치 시각, 시계 종류, 프레임 번호, 수신 시각과 m/단위 환산값을 남긴다. 원시값 0은 결측이다. |
-| [정류된 깊이](../../src/g1stairs/camera/ros_depth.py) | 같은 광학 프레임·시각의 `CameraInfo`와 짝을 맞춘다. `depth/frames.jsonl`의 영상 시각과 수신 시각을 구분한다. |
-| [전방 컬러](../../src/g1stairs/camera/front_video.py) | 별도 카메라의 640×360 BGR8 영상이다. 촬영 시각과 보정 정보가 없는 자료는 깊이 정합과 거리 계산에서 제외한다. |
-| [기체 상태](../../src/g1stairs/monitoring/telemetry.py) | 관절과 기체 IMU, 기체 tick, 단조 수신 시각을 남긴다. 파일 이름이 같아도 두 시계의 오차와 전송 지연을 확인해야 한다. |
+| [원본 깊이](../../src/g1_camera/realsense.py) | 장치 시각, 시계 종류, 프레임 번호, 수신 시각과 m/단위 환산값을 남긴다. 원시값 0은 결측이다. |
+| [정류된 깊이](../../src/g1_camera/ros_depth.py) | 같은 광학 프레임·시각의 `CameraInfo`와 짝을 맞춘다. `depth/frames.jsonl`의 영상 시각과 수신 시각을 구분한다. |
+| [전방 컬러](../../src/g1_camera/front_video.py) | 별도 카메라의 640×360 BGR8 영상이다. 촬영 시각과 보정 정보가 없는 자료는 깊이 정합과 거리 계산에서 제외한다. |
+| [기체 상태](../../src/g1_recording/telemetry.py) | 관절과 기체 IMU, 기체 tick, 단조 수신 시각을 남긴다. 파일 이름이 같아도 두 시계의 오차와 전송 지연을 확인해야 한다. |
 
 정지 자세에서 [광학 좌표를 바닥 기준 좌표로 변환](../../src/g1stairs/geometry/projection.py)하면 수평면과 모서리를 추정할 수 있다. 보행 중에는 각 영상 시각의 몸통 자세와 허리·다리 관절, 카메라 장착 변환이 필요하다.
 

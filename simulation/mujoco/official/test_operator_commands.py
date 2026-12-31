@@ -11,10 +11,10 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from g1stairs.camera.__main__ import main as camera
+from g1_camera.__main__ import main as camera
 from g1stairs.geometry.__main__ import main as geometry
-from g1stairs.monitoring.telemetry import serialize
-from g1stairs.session import read_json, read_jsonl
+from g1_recording.telemetry import serialize
+from g1_recording.session import read_json, read_jsonl
 from simulation.mujoco.official import operator_commands
 
 

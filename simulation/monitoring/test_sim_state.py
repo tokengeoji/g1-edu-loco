@@ -8,7 +8,7 @@ from pathlib import Path
 
 import mujoco
 
-from g1stairs.monitoring.dashboard import Recording
+from g1_recording.dashboard import Recording
 from simulation.monitoring.__main__ import Latest
 from simulation.monitoring.sim_state import SimStateRecorder
 

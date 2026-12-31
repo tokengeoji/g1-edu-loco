@@ -4,7 +4,7 @@
 import math
 import time
 
-from g1stairs.monitoring.telemetry import JOINT_NAMES, TOPIC, Receiver, serialize, subscribe
+from g1_recording.telemetry import JOINT_NAMES, TOPIC, Receiver, serialize, subscribe
 
 
 SNAPSHOT_TIMEOUT_NS = 3_000_000_000

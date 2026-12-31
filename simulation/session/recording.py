@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
-from g1stairs.session import run_path
+from g1_recording.session import run_path
 
 
 ROOT = Path(__file__).resolve().parents[2]

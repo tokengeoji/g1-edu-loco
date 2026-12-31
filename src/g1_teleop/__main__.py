@@ -415,7 +415,7 @@ def interact(controller, *, live=False):
                     message = controller.tick() or message
                 if (b0 and controller.in_s_mode and controller.stairs.phase in ("preparing", "ready")
                         and key in ("s", "f")):
-                    from g1stairs.camera import keepalive
+                    from g1_camera import keepalive
                     try:
                         camera = keepalive.describe(keepalive.status())
                     except (OSError, KeyError, TypeError, ValueError) as error:

@@ -7,8 +7,8 @@ from pathlib import Path
 
 import numpy as np
 
-from g1stairs.camera.realsense import CameraError
-from g1stairs.session import create_part, dump_line, read_json, read_jsonl, recorded_frame_path, run_path
+from g1_camera.realsense import CameraError
+from g1_recording.session import create_part, dump_line, read_json, read_jsonl, recorded_frame_path, run_path
 
 from . import calibration_points, feasibility, live
 from .projection import Calibration, camera_rays, deproject, load_calibration

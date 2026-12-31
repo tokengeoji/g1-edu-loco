@@ -9,7 +9,7 @@ import threading
 import time
 from pathlib import Path
 
-from g1stairs.session import read_json, read_jsonl
+from g1_recording.session import read_json, read_jsonl
 
 
 class Latest:

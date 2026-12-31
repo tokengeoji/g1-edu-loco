@@ -233,7 +233,7 @@ class ManualHold(unittest.TestCase):
                 patch.object(cli, "keyboard_terminal", return_value=nullcontext()), \
                 patch.object(cli.select, "select", side_effect=ready), \
                 patch.object(cli.os, "read", side_effect=events), \
-                patch("g1stairs.camera.keepalive.status", return_value={"error": "offline"}) as status, \
+                patch("g1_camera.keepalive.status", return_value={"error": "offline"}) as status, \
                 patch(__package__ + ".stair_session.StairSession", self.factory), patch("subprocess.Popen") as start, \
                 patch.object(sys, "stdin"), redirect_stdout(StringIO()) as output, \
                 patch.object(output, "isatty", return_value=True), \

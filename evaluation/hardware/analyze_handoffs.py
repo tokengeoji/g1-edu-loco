@@ -14,7 +14,7 @@ else:
     import pc2_stairs as pc
 
 from g1_teleop.sole_geometry import soles
-from g1stairs.monitoring.telemetry import JOINT_NAMES
+from g1_recording.telemetry import JOINT_NAMES
 
 
 def limits(policy):

@@ -8,9 +8,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from g1stairs.session import read_jsonl
-
 from . import __main__ as monitor
+from .session import read_jsonl
 from .dashboard import Live
 
 

@@ -48,11 +48,11 @@ PYTHONPATH=src python -m simulation.monitoring --run-dir simulation/runs/flat-01
 
 `simulation/runs/flat-01/state/samples.jsonl`에 시뮬레이터 출처와 모든 샘플이 기록된다. 정상 종료 시 `state/manifest.json`의 `complete`가 `true`가 되고 최종 샘플 수가 기록된다. 단일 관절의 각속도는 다리 움직임을 확인하는 지표다. 전진·후진 성공 판정에는 평지 보행 `--smoke`가 별도로 출력하는 몸체 변위를 확인한다.
 
-실제 모터 온도가 포함된 이전 PC2 기록을 시뮬레이션 PC에 이미 보관하고 있다면 아래 명령으로 실측 온도 표시를 다시 확인할 수 있다. `$HOME/g1-recordings` 아래에 `walk-01/state/manifest.json`과 `walk-01/state/samples.jsonl`이 있는 예다. 실기체에서 새로 기록하는 절차는 [기존 온도·배터리 모니터](../../src/g1stairs/monitoring/README.md)에 있다.
+실제 모터 온도가 포함된 이전 PC2 기록을 시뮬레이션 PC에 이미 보관하고 있다면 아래 명령으로 실측 온도 표시를 다시 확인할 수 있다. `$HOME/g1-recordings` 아래에 `walk-01/state/manifest.json`과 `walk-01/state/samples.jsonl`이 있는 예다. 파일별 기록 항목은 [전신 상태 기록](../../src/g1_recording/README.md)과 [온도·배터리 모니터](../../src/g1_health_monitor/README.md)에서 확인할 수 있다.
 
 **시뮬레이션 PC · 저장된 실측 온도 기록 재생**
 
 ```bash
 source simulation/.venv/bin/activate
-PYTHONPATH=src python -m g1stairs.monitoring serve --runs-dir "$HOME/g1-recordings" --run walk-01
+PYTHONPATH=src python -m g1_recording serve --runs-dir "$HOME/g1-recordings" --run walk-01
 ```

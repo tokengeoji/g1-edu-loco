@@ -12,7 +12,7 @@ import onnxruntime as ort
 import yaml
 
 from simulation.policy.rollout import JOINTS
-from src.g1stairs.monitoring.telemetry import JOINT_NAMES
+from src.g1_recording.telemetry import JOINT_NAMES
 
 
 @dataclass

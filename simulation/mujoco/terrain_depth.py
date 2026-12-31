@@ -22,8 +22,8 @@ SIM_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SIM_DIR.parent / "src"))
 from g1stairs.geometry import __main__ as stairs_cli
 from g1stairs.geometry.projection import Calibration, camera_rays, deproject
-from g1stairs.camera.simulated import MAX_M, MIN_M, SCALE_M, depth_preview, encode_depth, write_head_frame
-from g1stairs.session import create_part, read_jsonl, run_path, write_json
+from g1_camera.simulated import MAX_M, MIN_M, SCALE_M, depth_preview, encode_depth, write_head_frame
+from g1_recording.session import create_part, read_jsonl, run_path, write_json
 
 
 WIDTH, HEIGHT = 424, 240

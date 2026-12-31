@@ -13,7 +13,7 @@ import math
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from g1stairs.session import read_json, read_jsonl, run_path
+from g1_recording.session import read_json, read_jsonl, run_path
 
 
 def _finite(value):

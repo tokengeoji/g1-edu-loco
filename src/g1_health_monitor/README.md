@@ -12,4 +12,4 @@
 
 배터리 전압·전류·온도의 단위와 값이 0인 센서의 사용 여부는 실물과 대조해야 한다. 시뮬레이터 시험 입력과 실기 측정값은 따로 집계한다.
 
-[전신 기록 형식](../g1stairs/monitoring/README.md) · [하드웨어와 실기 기록](../../docs/real/README.md)
+[전신 기록 형식](../g1_recording/README.md) · [하드웨어와 실기 기록](../../docs/real/README.md)

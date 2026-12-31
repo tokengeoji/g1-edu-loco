@@ -6,9 +6,9 @@ import time
 
 import numpy as np
 
-from g1stairs.camera import realsense
-from g1stairs.monitoring.telemetry import JOINT_NAMES, Receiver, subscribe
-from g1stairs.session import create_part
+from g1_camera import realsense
+from g1_recording.telemetry import JOINT_NAMES, Receiver, subscribe
+from g1_recording.session import create_part
 
 TORSO = "rt/secondary_imu"
 ODOM = "rt/odommodestate"

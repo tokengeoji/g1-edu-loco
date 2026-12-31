@@ -28,7 +28,7 @@ docker exec jsj-g1-tools $root/docker/gpu/migration check \\
   "\$(docker image ls -q g1-jsj:gpu)" "\$(docker ps -aq --filter 'name=^/jsj-g1-gpu$')" && \\
 docker build --pull=false --platform linux/arm64 -t g1-jsj:gpu -f docker/gpu/Dockerfile 'https://github.com/tokengeoji/g1-edu-loco.git#dev' && \\
 $devices && \\
-docker exec jsj-g1-gpu python3 -B -m g1stairs.camera.cuda_color && \\
+docker exec jsj-g1-gpu python3 -B -m g1_camera.cuda_color && \\
 docker exec jsj-g1-gpu python3 -B -m g1stairs.geometry.cuda_projection && \\
 docker exec jsj-g1-gpu mkdir /workspace/previous && \\
 docker exec jsj-g1-tools tar -C /workspace -cf - g1-native ${root##*/} | docker exec -i jsj-g1-gpu tar -C /workspace/previous --no-same-owner -xkf - && \\

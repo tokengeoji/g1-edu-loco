@@ -18,4 +18,4 @@
 - [RealSense SDK](https://github.com/realsenseai/librealsense/tree/v2.54.1/wrappers/python/examples)가 읽은 장치의 깊이 단위와 변환된 영상의 단위를 구분한다. 기록기가 mm로 바꾼 영상에서는 750이 0.750 m다.
 - 영상 크기와 시각, 광학 프레임이 보정 정보와 일치하는지 확인한다. 계단 치수 오차를 구하려면 같은 단의 독립 실측값이 필요하다.
 
-[실기 기록 형식](real/stair-data.md) · [계단 치수와 오차 계산](stair-analysis.md#data) · [깊이 지연 분석](real/troubleshooting.md#depth)
+[카메라 코드](../src/g1_camera/) · [실기 기록 형식](real/stair-data.md) · [계단 치수와 오차 계산](stair-analysis.md#data) · [깊이 지연 분석](real/troubleshooting.md#depth)

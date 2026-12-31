@@ -58,7 +58,7 @@ done
 
 websockify --web /usr/share/novnc "$web_bind:$port" "127.0.0.1:$rfb_port" &
 children+=("$!")
-rviz2 -d "${G1_RVIZ_CONFIG:-/opt/g1-tools/g1stairs/camera/resources/image.rviz}" "$@" &
+rviz2 -d "${G1_RVIZ_CONFIG:-$(dirname "$0")/image.rviz}" "$@" &
 children+=("$!")
 
 # Wait for a mapped RViz window and the noVNC page before announcing the viewer.

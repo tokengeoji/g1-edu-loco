@@ -10,13 +10,13 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from g1stairs.camera.__main__ import _point_to_frame, _replay
+from g1_camera.__main__ import _point_to_frame, _replay
 from g1stairs.geometry.projection import Calibration, camera_rays, deproject
 from g1stairs.geometry.surfaces import MeasurementOptions, measure_surfaces
 from g1stairs.geometry.terminal import format_stairs
 from g1stairs.geometry.terminal_map import format_stair_map
-from g1stairs.monitoring.__main__ import positive
-from g1stairs.session import create_part, read_json, write_json
+from g1_recording.__main__ import positive
+from g1_recording.session import create_part, read_json, write_json
 
 
 def depth_frames(seconds):
@@ -103,8 +103,8 @@ def live(args):
 
 
 def health(args):
-    from g1stairs.monitoring.telemetry import Receiver, serialize, subscribe
-    from g1stairs.monitoring.__main__ import wait_for_first
+    from g1_recording.telemetry import Receiver, serialize, subscribe
+    from g1_recording.__main__ import wait_for_first
     from simulation.monitoring.health import format_health
 
     if not args.cold_danger < args.cold_warn < args.warn < args.danger:
@@ -120,10 +120,10 @@ def health(args):
 
 def main(argv):
     if argv[:1] == ["monitor"]:
-        from g1stairs.monitoring.__main__ import main as monitor
+        from g1_recording.__main__ import main as monitor
         return monitor(argv[1:], simulated=True)
     if argv[:2] == ["camera", "record-ros"]:
-        from g1stairs.camera.__main__ import main as camera
+        from g1_camera.__main__ import main as camera
         return camera(argv[1:], simulated_ros=True)
     if argv[:1] == ["health"]:
         parser = argparse.ArgumentParser(prog="g1 health", description="시뮬레이션 관절 상태 · 온도와 BMS는 미제공")

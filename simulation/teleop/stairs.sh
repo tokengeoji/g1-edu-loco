@@ -23,7 +23,7 @@ cleanup() {
 }
 trap cleanup EXIT
 tar cf - -C "$repo/src" g1_teleop/{__init__,__main__,control}.py \
-    -C "$repo" src/g1stairs/monitoring/telemetry.py -C "$repo/simulation/mujoco" entry_alignment.py \
+    -C "$repo" src/g1_recording/telemetry.py -C "$repo/simulation/mujoco" entry_alignment.py \
     -C "$here" b0_stairs.py entry_trials.py stop_balance.py \
     -C "$repo/evaluation/local_mujoco/milestones" {raw_eval,residual,strict,support_geometry,verify_ticks}.py \
     -C "$input" "$model" after1/hardware.json source/{matrix_50.json,eng5_scene.py,eng5_depth_hz_runner.py,eng5_judge.py} |

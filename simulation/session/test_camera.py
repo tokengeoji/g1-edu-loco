@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from g1stairs.session import read_json, read_jsonl
+from g1_recording.session import read_json, read_jsonl
 from simulation.mujoco.terrain_depth import CAMERA, HEIGHT, WIDTH
 from simulation.session.camera import capture_camera
 from simulation.session.world import World

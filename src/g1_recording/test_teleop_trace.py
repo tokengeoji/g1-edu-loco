@@ -10,9 +10,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from g1stairs.session import read_json, read_jsonl
-
 from . import __main__ as monitor
+from .session import read_json, read_jsonl
 from .teleop_trace import FSM_TOPIC, REQUEST_TOPICS, TeleopTrace, hg_sport_state_type
 from .test_temperature import lowstate
 

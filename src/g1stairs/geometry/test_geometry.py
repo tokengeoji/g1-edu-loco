@@ -7,9 +7,8 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from g1stairs.camera.synthetic import stairs_fixture
-
-from g1stairs.session import write_json
+from g1_camera.synthetic import stairs_fixture
+from g1_recording.session import write_json
 
 from .__main__ import _measure
 from .projection import Calibration, camera_rays, deproject

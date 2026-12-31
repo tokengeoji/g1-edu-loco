@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from g1stairs.camera import keepalive, publish, realsense
+from g1_camera import keepalive, publish, realsense
 
 
 def check(backend):

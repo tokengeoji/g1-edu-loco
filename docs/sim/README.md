@@ -30,7 +30,10 @@
 | 2026년 12월 15일 4단 PPO | RTX A6000, Isaac Sim 5.1.0-rc.19, Isaac Lab 2.3.0, PyTorch 2.7.0+cu128, Unitree RL Lab 0.2.1 | [실험 결과](../experiments/2026-12-15-gpu0-17x33/README.md) · [보상과 판정](../../simulation/isaaclab/README.md) |
 | 12월 29일 B0 전환 | Ubuntu 22.04.5 호스트, Ubuntu 20.04.6 환경, Python 3.8.10, MuJoCo 3.2.3, ONNX Runtime CPU 1.17.3, NumPy 1.24.4 | [전환 실험](../../simulation/teleop/README.md#stopped-stairs) |
 | 12월 31일 저장 명령 재생 | 물리 계산은 Isaac Sim 5.1 PhysX와 MuJoCo 3.2.3에서 200 Hz로 수행했다. 비교 영상은 각각 Isaac Sim 6.1 RTX와 MuJoCo 3.17 EGL로 렌더링했다. | [실기와 재생 기록](../records.md) |
+| 12월 31일 카메라·기록 모듈 분리 검증 | 개발 PC의 Ubuntu 22.04.5, Python 3.10.12, MuJoCo 3.2.3과 ROS 2 Humble 메시지로 오프라인 검사 | [상태 기록 조회](../../src/g1_recording/) · [깊이 재생](../../src/g1_camera/) |
 | 논문 저자 MuJoCo 환경 | MuJoCo·MuJoCo Warp 3.11.0, NVIDIA Warp 1.14.0, PyTorch 2.10.0, mjlab 1.6.0, instinct-rl 1.0.2 | [저자 버전과 가중치](paper-original.md) |
+
+**기록 호환성**을 확인하기 위해 모듈 분리 전(`d2a8c6b`)과 후의 출력을 비교했다. 기존 MuJoCo 상태 기록 38건(2,151개 표본)에서 표본 수와 첫·마지막 표본을 포함한 조회 결과가 일치했다. GPU 0 U100의 `A_up_17x33_center` 깊이 249프레임을 이전 코드로 Z16 형식에 저장한 뒤 두 버전으로 재생한 요약도 일치했다. 실기 센서 수신과 보행은 이 검사에 포함하지 않았다.
 
 <a id="operator"></a>
 <a id="어떤-모델과-가중치가-동작하나"></a>
