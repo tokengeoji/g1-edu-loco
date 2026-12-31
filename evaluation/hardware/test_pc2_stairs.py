@@ -125,6 +125,7 @@ class Diagnostics(unittest.TestCase):
         self.assertEqual(self.p.calls[50], (.5, 0., True))
         self.assertEqual(self.p.calls[-1], (.5, .98, False))
         self.assertEqual((report["policy_cycles"], report["ankle_samples"]), (100, 200))
+        self.assertEqual(report["controller"], pc.B0.model)
         self.assertEqual(report["motor_commands_sent"], 0)
         self.assertTrue(report["diagnostic_only"])
         self.assertFalse(report["transition_verified"] or report["support_verified"])

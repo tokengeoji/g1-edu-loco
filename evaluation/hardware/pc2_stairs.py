@@ -300,7 +300,7 @@ class Shadow:
             blockers.append("torso_spin_over_sim_reference")
         if self.max_speed > .30:
             blockers.append("joint_speed_over_sim_reference")
-        return dict(controller="U346 + F200 + settled", motor_commands_sent=0,
+        return dict(controller=MODEL, motor_commands_sent=0,
                     entry_fsm_id=entry_fsm_id, entry_fsm_mode=entry_fsm_mode,
                     entry_blockers=blockers, transfer_allowed=False,
                     prior_goal="measured_pose_proxy" if self.prior == "pose" else "load_equivalent_proxy",
