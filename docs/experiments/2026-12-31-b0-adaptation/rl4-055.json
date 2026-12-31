@@ -1,0 +1,275 @@
+{
+  "condition": {
+    "count": 10,
+    "speed": 0.55,
+    "brake": 0.0,
+    "reps": 34,
+    "seed": 871992,
+    "split": "dev",
+    "spread": false
+  },
+  "actor_sha": {
+    "rl4s": "3f9f42a92b81c2f911b01ae981523751f9583a29c0a154c36073f67d9fd4c00c"
+  },
+  "models": {
+    "rl4s": {
+      "UP": {
+        "ready": 102,
+        "entered": 102,
+        "first": 102,
+        "recovery": 62,
+        "skipped": 0,
+        "complete": 23,
+        "safe": 23,
+        "stopped": 0,
+        "passed": 23,
+        "trials": 102,
+        "ticks": 132978,
+        "contact_points": 697556,
+        "failed_before_one_s": 0,
+        "reasons": {
+          "angle_left_ankle_pitch_joint": 4,
+          "angle_right_ankle_pitch_joint": 1,
+          "contact_left_hip_yaw_link": 2,
+          "contact_left_knee_link": 9,
+          "contact_right_knee_link": 44,
+          "landing": 23,
+          "정책 목표 가상 PD 토크 상한 초과": 19
+        },
+        "contact_trials": {
+          "left_ankle_pitch_link": 4,
+          "left_hip_yaw_link": 2,
+          "left_knee_link": 9,
+          "right_knee_link": 44
+        },
+        "pd_target_rejected_axes": {
+          "left_knee_joint": 17,
+          "right_ankle_pitch_joint": 1,
+          "right_knee_joint": 1
+        },
+        "step_support": [
+          102,
+          62,
+          59,
+          51,
+          45,
+          40,
+          36,
+          33,
+          31,
+          25
+        ],
+        "median_first_s_diff_mm": 2.772513607948909,
+        "median_first_s_shift_mm": 19.59815363944772,
+        "joint_max": {
+          "position": {
+            "left_ankle_pitch_joint": {
+              "trials": 4,
+              "excess": 0.035480780068163575
+            },
+            "right_ankle_pitch_joint": {
+              "trials": 1,
+              "excess": 0.030791830197425263
+            }
+          },
+          "velocity": {},
+          "torque": {},
+          "target": {},
+          "sent": {},
+          "applied": {}
+        },
+        "by_first_support": {
+          "L": [
+            45,
+            45,
+            45,
+            3
+          ],
+          "R": [
+            57,
+            57,
+            57,
+            20
+          ]
+        },
+        "by_initial_distance_cm": {
+          "40": [
+            32,
+            32,
+            32,
+            7
+          ],
+          "50": [
+            30,
+            30,
+            30,
+            9
+          ],
+          "60": [
+            40,
+            40,
+            40,
+            7
+          ]
+        },
+        "by_lag_ticks": {
+          "1": [
+            34,
+            34,
+            34,
+            8
+          ],
+          "2": [
+            34,
+            34,
+            34,
+            6
+          ],
+          "3": [
+            34,
+            34,
+            34,
+            9
+          ]
+        }
+      },
+      "DOWN": {
+        "ready": 101,
+        "entered": 101,
+        "first": 67,
+        "recovery": 62,
+        "skipped": 4,
+        "complete": 4,
+        "safe": 0,
+        "stopped": 0,
+        "passed": 0,
+        "trials": 102,
+        "ticks": 106830,
+        "contact_points": 592318,
+        "failed_before_one_s": 0,
+        "reasons": {
+          "angle_left_ankle_pitch_joint": 10,
+          "angle_left_ankle_roll_joint": 1,
+          "angle_right_ankle_pitch_joint": 10,
+          "angle_right_ankle_roll_joint": 9,
+          "boundary_or_fall": 12,
+          "contact_left_ankle_pitch_link": 15,
+          "contact_left_knee_link": 6,
+          "contact_right_ankle_pitch_link": 27,
+          "contact_right_knee_link": 7,
+          "entry_not_stable": 1,
+          "정책 목표 가상 PD 토크 상한 초과": 4
+        },
+        "contact_trials": {
+          "left_ankle_pitch_link": 19,
+          "left_knee_link": 6,
+          "right_ankle_pitch_link": 32,
+          "right_knee_link": 7
+        },
+        "pd_target_rejected_axes": {
+          "left_ankle_pitch_joint": 2,
+          "right_ankle_pitch_joint": 2
+        },
+        "step_support": [
+          67,
+          62,
+          53,
+          45,
+          37,
+          25,
+          18,
+          13,
+          4,
+          0
+        ],
+        "median_first_s_diff_mm": 2.7725136079490564,
+        "median_first_s_shift_mm": 21.70443433757903,
+        "joint_max": {
+          "position": {
+            "right_ankle_pitch_joint": {
+              "trials": 10,
+              "excess": 0.010494722439838178
+            },
+            "right_ankle_roll_joint": {
+              "trials": 9,
+              "excess": 0.0029719571047662763
+            },
+            "left_ankle_pitch_joint": {
+              "trials": 10,
+              "excess": 0.04057502590467543
+            },
+            "left_ankle_roll_joint": {
+              "trials": 1,
+              "excess": 0.0026102230998203413
+            }
+          },
+          "velocity": {},
+          "torque": {},
+          "target": {},
+          "sent": {},
+          "applied": {}
+        },
+        "by_first_support": {
+          "L": [
+            43,
+            43,
+            43,
+            0
+          ],
+          "R": [
+            24,
+            24,
+            24,
+            0
+          ],
+          "none": [
+            35,
+            34,
+            0,
+            0
+          ]
+        },
+        "by_initial_distance_cm": {
+          "40": [
+            39,
+            38,
+            13,
+            0
+          ],
+          "50": [
+            34,
+            34,
+            29,
+            0
+          ],
+          "60": [
+            29,
+            29,
+            25,
+            0
+          ]
+        },
+        "by_lag_ticks": {
+          "1": [
+            34,
+            34,
+            19,
+            0
+          ],
+          "2": [
+            34,
+            33,
+            25,
+            0
+          ],
+          "3": [
+            34,
+            34,
+            23,
+            0
+          ]
+        }
+      }
+    }
+  }
+}

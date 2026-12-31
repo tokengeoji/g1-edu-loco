@@ -1,0 +1,268 @@
+{
+  "condition": {
+    "count": 10,
+    "speed": 0.5,
+    "brake": 0.0,
+    "reps": 34,
+    "seed": 871992,
+    "split": "dev",
+    "spread": false
+  },
+  "actor_sha": {
+    "rl4s": "3f9f42a92b81c2f911b01ae981523751f9583a29c0a154c36073f67d9fd4c00c"
+  },
+  "models": {
+    "rl4s": {
+      "UP": {
+        "ready": 102,
+        "entered": 102,
+        "first": 102,
+        "recovery": 75,
+        "skipped": 0,
+        "complete": 51,
+        "safe": 51,
+        "stopped": 0,
+        "passed": 51,
+        "trials": 102,
+        "ticks": 168066,
+        "contact_points": 828072,
+        "failed_before_one_s": 0,
+        "reasons": {
+          "angle_left_ankle_pitch_joint": 1,
+          "angle_right_ankle_pitch_joint": 5,
+          "contact_left_knee_link": 9,
+          "contact_right_knee_link": 23,
+          "landing": 51,
+          "정책 목표 가상 PD 토크 상한 초과": 13
+        },
+        "contact_trials": {
+          "left_ankle_pitch_link": 2,
+          "left_knee_link": 9,
+          "right_ankle_pitch_link": 1,
+          "right_knee_link": 23
+        },
+        "pd_target_rejected_axes": {
+          "left_knee_joint": 10,
+          "right_knee_joint": 3
+        },
+        "step_support": [
+          102,
+          75,
+          74,
+          70,
+          69,
+          67,
+          64,
+          60,
+          58,
+          54
+        ],
+        "median_first_s_diff_mm": 2.772513607948909,
+        "median_first_s_shift_mm": 19.59815363944772,
+        "joint_max": {
+          "position": {
+            "right_ankle_pitch_joint": {
+              "trials": 5,
+              "excess": 0.055550771672769006
+            },
+            "left_ankle_pitch_joint": {
+              "trials": 1,
+              "excess": 0.029342757188018043
+            }
+          },
+          "velocity": {},
+          "torque": {},
+          "target": {},
+          "sent": {},
+          "applied": {}
+        },
+        "by_first_support": {
+          "L": [
+            42,
+            42,
+            42,
+            14
+          ],
+          "R": [
+            60,
+            60,
+            60,
+            37
+          ]
+        },
+        "by_initial_distance_cm": {
+          "40": [
+            32,
+            32,
+            32,
+            17
+          ],
+          "50": [
+            30,
+            30,
+            30,
+            21
+          ],
+          "60": [
+            40,
+            40,
+            40,
+            13
+          ]
+        },
+        "by_lag_ticks": {
+          "1": [
+            34,
+            34,
+            34,
+            20
+          ],
+          "2": [
+            34,
+            34,
+            34,
+            16
+          ],
+          "3": [
+            34,
+            34,
+            34,
+            15
+          ]
+        }
+      },
+      "DOWN": {
+        "ready": 101,
+        "entered": 101,
+        "first": 65,
+        "recovery": 61,
+        "skipped": 5,
+        "complete": 10,
+        "safe": 6,
+        "stopped": 0,
+        "passed": 6,
+        "trials": 102,
+        "ticks": 115446,
+        "contact_points": 631644,
+        "failed_before_one_s": 0,
+        "reasons": {
+          "angle_left_ankle_pitch_joint": 13,
+          "angle_right_ankle_pitch_joint": 22,
+          "angle_right_ankle_roll_joint": 3,
+          "boundary_or_fall": 13,
+          "contact_left_ankle_pitch_link": 11,
+          "contact_left_knee_link": 3,
+          "contact_right_ankle_pitch_link": 24,
+          "contact_right_knee_link": 3,
+          "entry_not_stable": 1,
+          "landing": 6,
+          "정책 목표 가상 PD 토크 상한 초과": 3
+        },
+        "contact_trials": {
+          "left_ankle_pitch_link": 12,
+          "left_knee_link": 3,
+          "right_ankle_pitch_link": 27,
+          "right_knee_link": 3
+        },
+        "pd_target_rejected_axes": {
+          "right_ankle_pitch_joint": 3
+        },
+        "step_support": [
+          65,
+          61,
+          57,
+          50,
+          39,
+          33,
+          28,
+          20,
+          12,
+          8
+        ],
+        "median_first_s_diff_mm": 2.7725136079490564,
+        "median_first_s_shift_mm": 21.70443433757903,
+        "joint_max": {
+          "position": {
+            "right_ankle_pitch_joint": {
+              "trials": 22,
+              "excess": 0.02063090290598857
+            },
+            "right_ankle_roll_joint": {
+              "trials": 3,
+              "excess": 0.002646289349308717
+            },
+            "left_ankle_pitch_joint": {
+              "trials": 13,
+              "excess": 0.043662915553590365
+            }
+          },
+          "velocity": {},
+          "torque": {},
+          "target": {},
+          "sent": {},
+          "applied": {}
+        },
+        "by_first_support": {
+          "L": [
+            42,
+            42,
+            42,
+            6
+          ],
+          "R": [
+            23,
+            23,
+            23,
+            0
+          ],
+          "none": [
+            37,
+            36,
+            0,
+            0
+          ]
+        },
+        "by_initial_distance_cm": {
+          "40": [
+            39,
+            38,
+            11,
+            3
+          ],
+          "50": [
+            34,
+            34,
+            30,
+            2
+          ],
+          "60": [
+            29,
+            29,
+            24,
+            1
+          ]
+        },
+        "by_lag_ticks": {
+          "1": [
+            34,
+            34,
+            19,
+            6
+          ],
+          "2": [
+            34,
+            33,
+            24,
+            0
+          ],
+          "3": [
+            34,
+            34,
+            22,
+            0
+          ]
+        }
+      }
+    }
+  }
+}
